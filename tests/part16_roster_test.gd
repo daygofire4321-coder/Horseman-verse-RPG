@@ -4,6 +4,7 @@ const Game = preload("res://scenes/prototype_story_v26.tscn")
 const Save = preload("res://scripts/core/save_store.gd")
 const Party = preload("res://scripts/core/party_engine.gd")
 const Data = preload("res://scripts/core/content_store.gd")
+const Battle = preload("res://scripts/core/party_battle_engine.gd")
 const Food = preload("res://scripts/core/household_food.gd")
 
 var failures: Array[String] = []
@@ -132,6 +133,34 @@ func _skip_and_party() -> void:
 	game.free()
 
 
+func _trained_support() -> void:
+	var game := _new_game(17)
+	var save: Dictionary = game.get("save_data")
+	var love: Dictionary = save["campaigns"]["love_beyond"]
+	love["training"] = {
+		"azazel": {"learned": ["open_the_line", "scapegoats_cover"], "points": 0},
+		"azrael": {"learned": ["grace_for_the_wounded", "merciful_restraint"], "points": 0},
+	}
+	game.call("_party_load")
+	var roster: Variant = game.get("party_engine")
+	var sheets := {"azazel": roster.sheet("azazel", save), "azrael": roster.sheet("azrael", save)}
+	sheets["azazel"]["hp"] = 40
+	var battle := Battle.new()
+	battle.setup(["azrael", "azazel"], [], sheets, ["bandit_heavy"], {"trained_tactics": true})
+	var hit := battle.use_move("open_the_line", 0)
+	_check(hit["ok"] and int(battle.enemies[0]["exposed"]) == 9, "Azazel's tactical feint creates a meaningful follow-up.")
+	var next := battle.use_move("grace_for_the_wounded", 1)
+	_check(next["ok"] and int(battle.allies[1]["hp"]) == 58,
+		"Azrael's angelic recovery actually heals an ally for 18, with no Haniel-specific bonus.")
+	_check(int(battle.enemies[0]["exposed"]) == 9, "A healing turn does not consume the opening.")
+	var before := int(battle.enemies[0]["hp"])
+	battle.use_move("crimson_flame", 0)
+	_check(before - int(battle.enemies[0]["hp"]) == 30 and int(battle.enemies[0]["exposed"]) == 0,
+		"The +9 setup boosts exactly one subsequent direct hit.")
+	_check(battle.move_cooldown_left("grace_for_the_wounded") == 2, "Azrael's stronger utility has a real cooldown.")
+	game.free()
+
+
 func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1":
 		printerr("Use an isolated XDG_DATA_HOME and PALEVERSE_ISOLATED_TEST=1.")
@@ -139,5 +168,6 @@ func _run() -> void:
 		return
 	_exact_and_legacy()
 	_skip_and_party()
+	_trained_support()
 	print("Part 16 roster unlock tests: %s" % ("PASS" if failures.is_empty() else "FAIL"))
 	quit(0 if failures.is_empty() else 1)

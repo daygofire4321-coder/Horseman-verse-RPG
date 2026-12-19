@@ -4,7 +4,7 @@
 
 Train Asmodeus in black ice, hellfire, and demonic techniques; Haniel in archery and angelic magic; Alric in hammerwork; and Joren in sling attacks and tricks. Joren unlocks after Part Nine. In Part Sixteen, Azazel unlocks when he answers Haniel’s call for help, then Azrael unlocks after their reconciliation, before he returns to Heaven. These are optional party unlocks, not changes to the story. Learned moves appear in Skills or Guard in optional party battles, with recovery rounds for stronger techniques.
 
-Pull `arc1-progression-balance`, then press **F5**. [All 19 techniques and the balance notes](docs/training_paths_026.md).
+Pull `arc1-progression-balance`, then press **F5**. [All 20 techniques and the balance notes](docs/training_paths_026.md).
 
 ## F5: Prototype 025 — Shared Hunger and Training Food
 

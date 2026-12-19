@@ -162,18 +162,18 @@
         "unlock_after_part": 15,
         "cooldown": 2,
         "scorch": 5,
-        "description": "A restrained burst of crimson fire. Surviving targets take 5 ember damage before attacking. Rests for two rounds."
+        "description": "Azazel places infernal embers where the foe must move. If it survives the hit, the seal deals 5 more damage before it attacks. Rests for two rounds."
       },
       {
         "id": "open_the_line",
         "name": "Open the Line",
         "kind": "damage",
-        "power": 15,
+        "power": 12,
         "points_required": 20,
         "unlock_after_part": 16,
         "cooldown": 1,
-        "expose": 6,
-        "description": "Azazel creates an opening. The next direct hit on that enemy gains 6 damage. Rests for one round."
+        "expose": 9,
+        "description": "Read the enemy’s stance and bait them out of position. The next direct hit gains 9 damage. Rests for one round."
       },
       {
         "id": "scapegoats_cover",
@@ -184,7 +184,7 @@
         "unlock_after_part": 16,
         "cooldown": 2,
         "ward_percent": 55,
-        "description": "Cover one ally, cutting incoming damage by 55% this enemy phase. Does not heal. Rests for two rounds."
+        "description": "Azazel times a veil of demonic smoke to cover one ally, reducing incoming damage by 55% for the phase. Does not heal. Rests for two rounds."
       }
     ],
     "azrael": [
@@ -219,7 +219,17 @@
         "unlock_after_part": 16,
         "cooldown": 1,
         "pierce": 3,
-        "description": "A measured finisher that ignores up to 3 armor. Rests for one round."
+        "description": "Azrael traces a line of angelic light along his scythe, then makes one measured cut that ignores up to 3 armor. Rests for one round."
+      },
+      {
+        "id": "grace_for_the_wounded",
+        "name": "Grace for the Wounded",
+        "kind": "heal",
+        "power": 18,
+        "points_required": 20,
+        "unlock_after_part": 16,
+        "cooldown": 2,
+        "description": "The quiet angelic healing Azrael once practiced beyond Heaven’s watch. Restores up to 18 HP to one living ally. Rests for two rounds."
       }
     ]
   }

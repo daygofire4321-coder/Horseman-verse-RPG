@@ -20,11 +20,12 @@ Joren becomes a selectable optional fighter and trainee after completing Part 9.
 | Joren | Pocket Sand | 9 | 2 | No damage; reduces one enemy's next attack by 45%, rests 2 rounds |
 | Joren | Ricochet Shot | 12 | 3 | 16-power sling shot, 7 damage to a second living enemy, rests 2 rounds |
 | Azazel | Crimson Seal | 15* | 2 | 21-power strike, then 5 ember damage before the target attacks, rests 2 rounds |
-| Azazel | Open the Line | 16 | 2 | 15-power strike that sets up +6 damage on the next direct hit, rests 1 round |
-| Azazel | Scapegoat’s Cover | 16 | 3 | Protects one ally against 55% of incoming damage for a phase, rests 2 rounds |
+| Azazel | Open the Line | 16 | 2 | 12-power tactical feint that sets up +9 damage on the next direct hit, rests 1 round |
+| Azazel | Scapegoat’s Cover | 16 | 3 | Demonic smoke protects one ally against 55% of incoming damage for a phase, rests 2 rounds |
 | Azrael | Gravity Well | 15* | 2 | 18-power strike, cuts the target’s next attack by 40%, rests 1 round |
 | Azrael | Judgment Arc | 16 | 2 | 22-power scythe sweep with 8 splash damage, rests 2 rounds |
-| Azrael | Merciful Restraint | 16 | 3 | 27-power strike that pierces 3 armor, rests 1 round |
+| Azrael | Merciful Restraint | 16 | 3 | 27-power angelic scythe strike that pierces 3 armor, rests 1 round |
+| Azrael | Grace for the Wounded | 16 | 2 | Angelic healing restores 18 HP to one ally, rests 2 rounds |
 
 *The starting technique is trainable immediately upon that character’s Part 16 roster unlock.*
 

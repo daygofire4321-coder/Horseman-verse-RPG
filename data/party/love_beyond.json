@@ -78,7 +78,7 @@
       }
     },
     "azazel": {
-      "role": "Crimson Fire / Support",
+      "role": "Infernal Magic / Tactician",
       "unlock_after_part": 16,
       "unlock_story_flag": "azazel_roster_unlocked",
       "base_stats": {
@@ -88,12 +88,12 @@
       },
       "ability": {
         "name": "Hell’s Strategist",
-        "description": "Uses controlled crimson flame and creates openings for his allies.",
+        "description": "Azazel reads the battlefield and times demonic magic to set up or protect his allies.",
         "implemented": false
       }
     },
     "azrael": {
-      "role": "Scythe / Gravity Control",
+      "role": "Scythe / Gravity / Angelic Aid",
       "unlock_after_part": 16,
       "unlock_story_flag": "azrael_roster_unlocked",
       "base_stats": {
@@ -103,7 +103,7 @@
       },
       "ability": {
         "name": "Judgment",
-        "description": "Wields his scythe and uses gravity to control fights.",
+        "description": "Azrael combines gravity and scythe strikes with angelic light and measured healing.",
         "implemented": false
       }
     }
