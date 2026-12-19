@@ -280,7 +280,12 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 		fallback.text = id.replace("_", " ").capitalize()
 		fallback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		fallback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		frame.add_child(fallback)
+	var effects := Control.new()
+	effects.name = "BattlerEffects"
+	effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(effects)
 	var unit: Dictionary = {}
 	var pool: Array = party_battle.enemies if enemy_side else party_battle.allies
 	if index < pool.size():
@@ -317,7 +322,9 @@ func _battle_roster_row(content: VBoxContainer) -> void:
 	# inside info cards. Enemies LEFT / allies RIGHT, with side HUDs.
 	var stage := Control.new()
 	stage.name = "BattlefieldStage"
-	stage.custom_minimum_size = Vector2(1040, 240)
+	var row_count := maxi(party_battle.enemies.size(), party_battle.allies.size())
+	var stage_height := maxf(252.0, 138.0 + (row_count - 1) * 66.0)
+	stage.custom_minimum_size = Vector2(1040, stage_height)
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(stage)
@@ -347,18 +354,21 @@ func _battle_roster_row(content: VBoxContainer) -> void:
 	var battlers := Control.new()
 	battlers.name = "FacingBattlers"
 	battlers.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	battlers.size = Vector2(stage_width, 240)
+	battlers.size = Vector2(stage_width, stage_height)
 	stage.add_child(battlers)
+	# Alternate between two lanes on each side. Adjacent vertical steps are
+	# shorter than a sprite, so the horizontal gap must fit the full target,
+	# plus the ally's attack lunge. Even rows still clear one another vertically.
+	var outer_x := 216.0 + (stage_width - 1040.0) * 0.20
+	var lane_gap := 162.0
 	for i in range(party_battle.enemies.size()):
 		var foe: Dictionary = party_battle.enemies[i]
-		var enemy_y := 18.0 + float(i) * 62.0
 		_field_battler_sprite(battlers, str(foe.get("id", "")), i, true,
-			stage_width * 0.245 + float(i % 2) * 18.0, enemy_y)
+			outer_x + float(i % 2) * lane_gap, 12.0 + float(i) * 66.0)
 	for i in range(party_battle.allies.size()):
 		var ally: Dictionary = party_battle.allies[i]
-		var ally_y := 8.0 + float(i) * 61.0
 		_field_battler_sprite(battlers, str(ally.get("id", "")), i, false,
-			stage_width * 0.635 + float(i % 2) * 20.0, ally_y)
+			stage_width - 126.0 - outer_x - float(i % 2) * lane_gap, 12.0 + float(i) * 66.0)
 
 
 func _field_target_markers(enemy_side: bool, indices: Array) -> void:
@@ -373,11 +383,13 @@ func _field_target_markers(enemy_side: bool, indices: Array) -> void:
 		var marker := Label.new()
 		marker.name = "FieldTarget_" + str(i)
 		marker.text = "◆"
-		marker.position = Vector2(51, -9)
+		marker.position = Vector2(39, -14)
+		marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		marker.custom_minimum_size.x = 30
 		marker.add_theme_font_size_override("font_size", 25)
 		marker.add_theme_color_override("font_color", HUD_GOLD)
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame.add_child(marker)
+		frame.get_node("BattlerEffects").add_child(marker)
 
 
 func _party_battle_pick_target(move_id: String) -> void:

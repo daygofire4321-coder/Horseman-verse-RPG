@@ -485,8 +485,8 @@ func _party_battle_pick_target(move_id: String) -> void:
 func _party_battle_food_targets(slot_index: int) -> void:
 	if party_battle == null or party_battle.finished:
 		return
-	var content := _battle_panel("CHOOSE WHO EATS")
-	_front_label(content, "Prepared food costs this fighter's turn.", 16, UI_ICE)
+	var content := _battle_panel("CHOOSE WHO NEEDS HEALING")
+	_front_label(content, "Using a healing supply costs this fighter's turn.", 16, UI_ICE)
 	var row := HBoxContainer.new()
 	row.name = "CombatTargetChoices"
 	row.add_theme_constant_override("separation", 12)

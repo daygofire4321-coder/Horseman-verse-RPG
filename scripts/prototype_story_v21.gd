@@ -172,6 +172,9 @@ func _combat_hp_snapshot() -> Dictionary:
 func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> void:
 	if frame == null or delta == 0:
 		return
+	var effects := frame.get_node_or_null("BattlerEffects") as Control
+	if effects == null:
+		return
 	var number := Label.new()
 	number.name = "CombatFloatingValue"
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -185,7 +188,9 @@ func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -
 	number.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.86))
 	number.add_theme_constant_override("shadow_offset_x", 1)
 	number.add_theme_constant_override("shadow_offset_y", 2)
-	frame.add_child(number)
+	# Put animated labels in a free-position layer; PanelContainer would
+	# otherwise reset their position during layout.
+	effects.add_child(number)
 	# Frame itself is the real sprite; briefly brighten it to show impact.
 	var end_color := frame.modulate
 	if delta < 0:
@@ -233,7 +238,7 @@ func _combat_actor_lunge(id: String) -> void:
 		return
 	var start: float = frame.position.x
 	var motion := create_tween()
-	motion.tween_property(frame, "position:x", start - 35.0, 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	motion.tween_property(frame, "position:x", start - 28.0, 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(frame, "position:x", start, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 

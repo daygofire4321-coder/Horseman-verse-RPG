@@ -44,3 +44,9 @@
 **Remaining caveat:** The user's report that battle HUDs or extra character bios remain on-screen, and whether every Part Six transition works visually, still require real desktop screenshots to confirm. The original two-wave narrative intentionally permits progression on a loss, so that design decision has not been changed.
 
 Retest prologue at 1280×720, then Part Six Wave One and Wave Two with explicit target selection and enemy counterattacks, then Cliffside ordinary-day continuation.
+
+## December follow-up: combat mouse targets
+
+The helpers added in November made sprite targets clickable, but their visible frames still overlapped. On the modern battle screen, a real click inside the 90×43 pixel shared target region for the first two enemies was routed to the second enemy. This pass puts battlers in alternating lanes with separate click areas, leaves room around the HP panels, and puts target markers and floating HP changes on a noninteractive effects layer. The text-button targets remain available.
+
+Automated pointer checks use the current scene at 1280×720 and 1920×1080, click both enemy sprites and a wounded third ally, and verify the actual recipient of damage or healing. This does not change combat rules or the authored cliffside alley outcomes. A native Windows and mobile playtest remains separate.
