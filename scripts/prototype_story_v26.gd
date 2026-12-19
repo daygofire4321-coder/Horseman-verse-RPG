@@ -2,6 +2,21 @@ extends "res://scripts/prototype_story_v25.gd"
 ## Show and use the whole learned repertoire in optional party combat.
 
 
+func _ready() -> void:
+	super._ready()
+	var reason := SaveStore.save_block_reason()
+	if reason == "":
+		return
+	var notice := AcceptDialog.new()
+	notice.name = "SaveProtectionNotice"
+	notice.title = "Saving unavailable"
+	notice.dialog_text = reason + "\nThe original is unchanged. Progress in this session will not be saved."
+	notice.confirmed.connect(notice.queue_free)
+	notice.canceled.connect(notice.queue_free)
+	add_child(notice)
+	notice.call_deferred("popup_centered")
+
+
 func _uses_full_training_kit() -> bool:
 	return true
 

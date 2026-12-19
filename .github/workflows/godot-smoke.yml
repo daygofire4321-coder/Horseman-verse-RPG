@@ -87,3 +87,12 @@ jobs:
           set -o pipefail
           timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/alric_smithy_test.gd 2>&1 | tee "$RUNNER_TEMP/smithy.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/smithy.log"
+
+      - name: Run save protection and failed transaction tests (isolated save)
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/save_protection_test.gd 2>&1 | tee "$RUNNER_TEMP/save-protection.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/save-protection.log"

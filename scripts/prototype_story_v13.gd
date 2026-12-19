@@ -24,9 +24,8 @@ func _inventory_load() -> void:
 		_inventory_persist()
 
 
-func _inventory_persist() -> void:
-	if not party_disable_disk_writes:
-		SaveStore.write_save(save_data)
+func _inventory_persist() -> bool:
+	return party_disable_disk_writes or SaveStore.write_save(save_data)
 
 
 func _show_menu() -> void:
@@ -174,7 +173,7 @@ func _inventory_slot_actions(index: int) -> void:
 		var unequip := _front_button(content, "RETURN TO SHARED BACKPACK", Callable(self, "_inventory_unequip").bind(index), 48.0)
 		unequip.name = "InventoryUnequip"
 		if str(item.get("category", "")) == "consumable":
-			var use := _front_button(content, "EAT NOW  •  Restore HP (consumes one)", Callable(self, "_inventory_consume").bind(index), 48.0)
+			var use := _front_button(content, "USE NOW  •  Restore HP (consumes one)", Callable(self, "_inventory_consume").bind(index), 48.0)
 			use.name = "InventoryConsume"
 	else:
 		_front_label(content, "Choose an item from the shared backpack:", 17)

@@ -3,6 +3,7 @@ extends RefCounted
 ## Uses Godot's user:// directory, NOT the GitHub project directory.
 
 const SAVE_PATH = "user://paleverse_save_v1.json"
+const BACKUP_PATH = SAVE_PATH + ".bak"
 const SCHEMA_VERSION = 1
 const ContentStore = preload("res://scripts/core/content_store.gd")
 
@@ -17,15 +18,38 @@ static func new_save() -> Dictionary:
 	}
 
 
-static func load_save() -> Dictionary:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return new_save()
-	var loaded: Dictionary = ContentStore.read_dictionary(SAVE_PATH)
+static func _block_reason(loaded: Dictionary) -> String:
 	if loaded.is_empty():
-		push_warning("Paleverse save was unreadable; using fresh session data.")
+		return "The existing save could not be read."
+	var version: Variant = loaded.get("version")
+	if (not (version is int) and not (version is float)) or version != SCHEMA_VERSION:
+		return "This build does not support the existing save version."
+	return ""
+
+
+static func save_block_reason() -> String:
+	if DirAccess.dir_exists_absolute(SAVE_PATH):
+		return "The save location is blocked."
+	var existing := _existing_save_path()
+	return _block_reason(ContentStore.read_dictionary(existing)) if existing != "" else ""
+
+
+static func _existing_save_path() -> String:
+	if FileAccess.file_exists(SAVE_PATH):
+		return SAVE_PATH
+	# Some platforms remove the previous destination before renaming. If
+	# the app was interrupted in that gap, use the intact prior save.
+	return BACKUP_PATH if FileAccess.file_exists(BACKUP_PATH) else ""
+
+
+static func load_save() -> Dictionary:
+	var existing := _existing_save_path()
+	if existing == "":
 		return new_save()
-	if int(loaded.get("version", -1)) != SCHEMA_VERSION:
-		push_warning("Unrecognized Paleverse save version; leaving the existing file untouched.")
+	var loaded: Dictionary = ContentStore.read_dictionary(existing)
+	var reason := _block_reason(loaded)
+	if reason != "":
+		push_warning(reason + " The original file is protected from writes.")
 		return new_save()
 
 	# Merge missing top-level keys, but leave future/unknown fields intact.
@@ -43,15 +67,37 @@ static func load_save() -> Dictionary:
 
 
 static func write_save(data: Dictionary) -> bool:
-	# Save only the current schema, preserving unrelated keys.
+	# Recheck the destination at write time, including if an incompatible file
+	# appeared since launch. Never overwrite an unreadable or newer save.
+	var reason := save_block_reason()
+	if reason != "":
+		push_warning(reason + " Save not written.")
+		return false
 	var copy: Dictionary = data.duplicate(true)
 	copy["version"] = SCHEMA_VERSION
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var pending := SAVE_PATH + ".%d.%d.tmp" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var file := FileAccess.open(pending, FileAccess.WRITE)
 	if file == null:
-		push_error("Could not write Paleverse save: " + SAVE_PATH)
+		push_error("Could not open a temporary file for the Paleverse save.")
 		return false
-	file.store_string(JSON.stringify(copy, "\t") + "\n")
+	var stored := file.store_string(JSON.stringify(copy, "\t") + "\n")
+	file.flush()
+	var flushed := file.get_error() == OK
 	file.close()
+	# Write the full replacement beside the old file first; don't truncate
+	# the only copy of the player's save if a write is interrupted.
+	if not stored or not flushed:
+		DirAccess.remove_absolute(pending)
+		push_error("Could not finish writing the temporary Paleverse save.")
+		return false
+	if FileAccess.file_exists(SAVE_PATH) and DirAccess.copy_absolute(SAVE_PATH, BACKUP_PATH) != OK:
+		DirAccess.remove_absolute(pending)
+		push_error("Could not protect the previous Paleverse save.")
+		return false
+	if DirAccess.rename_absolute(pending, SAVE_PATH) != OK:
+		DirAccess.remove_absolute(pending)
+		push_error("Could not replace the Paleverse save.")
+		return false
 	return true
 
 

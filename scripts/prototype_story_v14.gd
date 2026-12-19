@@ -442,23 +442,33 @@ func _market_sell_menu() -> void:
 	_front_button(content, "BACK TO MARKET", _market_menu, 44.0)
 
 
+func _commit_market_change(previous: Dictionary) -> bool:
+	if _inventory_persist():
+		return true
+	save_data = previous
+	market_message = "Could not save the transaction. Your gold and items are unchanged."
+	return false
+
+
 func _market_buy(merchant_id: String, item_id: String) -> void:
 	_economy_load()
 	_inventory_load()
+	var previous := save_data.duplicate(true)
 	var result: Dictionary = economy_engine.buy(merchant_id, item_id, inventory_engine)
 	market_message = str(result.get("message", "Purchase unavailable."))
+	var saved := true
 	if bool(result.get("ok", false)):
 		economy_engine.write_to(save_data)
 		inventory_engine.write_to(save_data)
-		_inventory_persist()
+		saved = _commit_market_change(previous)
 	var merchant: Dictionary = economy_engine.merchant(merchant_id)
 	if merchant.has("background"):
-		# The smithy has a longer catalog; stay on the same shelf after buying.
+		# Keep the current shelf after a purchase, but show a failed save at the top.
 		var scroll := frontend_body.find_child("PartyPanelScroll", true, false) as ScrollContainer
 		var offset := scroll.scroll_vertical if scroll != null else 0
 		_market_buy_menu(merchant_id)
 		scroll = frontend_body.find_child("PartyPanelScroll", true, false) as ScrollContainer
-		if scroll != null:
+		if scroll != null and saved:
 			scroll.set_deferred("scroll_vertical", offset)
 	else:
 		_market_menu()
@@ -467,12 +477,13 @@ func _market_buy(merchant_id: String, item_id: String) -> void:
 func _market_sell(item_id: String) -> void:
 	_economy_load()
 	_inventory_load()
+	var previous := save_data.duplicate(true)
 	var result: Dictionary = economy_engine.sell(item_id, inventory_engine)
 	market_message = str(result.get("message", "Sale unavailable."))
 	if bool(result.get("ok", false)):
 		economy_engine.write_to(save_data)
 		inventory_engine.write_to(save_data)
-		_inventory_persist()
+		_commit_market_change(previous)
 	_market_menu()
 
 

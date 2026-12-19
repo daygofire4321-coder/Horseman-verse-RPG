@@ -21,3 +21,7 @@ Open **Cliffside Market → Alric’s Smithy** after Part Six, from the title or
 | Travel Rations | 15 | One use, heals up to 20 HP |
 
 Gear uses the same three item slots per fighter. Weapons give equipment stats in optional party fights; they don’t replace character moves, canonical weapons, or story outcomes. Healing supplies cannot revive a downed ally and do not fill the shared household pantry. Existing saves do not need migration.
+
+## Save protection
+
+Buying, selling, and stocking the pantry only complete once the save is written. If saving fails, the game keeps the previous gold and items and shows an error. The game does not replace saves it cannot read or whose version it does not support. A normal write keeps the previous valid save as a backup; if the primary file is absent after an interruption, the game can load that backup. None of this changes the save format.

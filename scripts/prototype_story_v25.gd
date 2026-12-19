@@ -148,10 +148,11 @@ func _buy_household_rations() -> void:
 	if not economy_engine.market_unlocked() or economy_engine.wallet() < HOUSEHOLD.MARKET_PRICE or (
 		int(ledger["food"]) + HOUSEHOLD.MARKET_FOOD > HOUSEHOLD.MAX_FOOD):
 		return
+	var previous := save_data.duplicate(true)
 	economy_engine.state["gold"] = economy_engine.wallet() - HOUSEHOLD.MARKET_PRICE
 	economy_engine.write_to(save_data)
 	HOUSEHOLD.add_food(ledger, HOUSEHOLD.MARKET_FOOD)
 	HOUSEHOLD.write(save_data, ledger)
-	_inventory_persist()
 	market_message = "Packed %d shared food for Asmodeus and Haniel." % HOUSEHOLD.MARKET_FOOD
+	_commit_market_change(previous)
 	_market_menu()
