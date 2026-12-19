@@ -17,6 +17,7 @@ var enemy_damage_scale := 1.0
 var level_scaling_enabled := false
 var track_participation := false
 var household_damage_bonus := 0
+var trained_tactics := false
 var participated: Dictionary = {}
 
 
@@ -34,6 +35,7 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 	track_participation = bool(difficulty.get("track_participation", false))
 	participated.clear()
 	household_damage_bonus = int(difficulty.get("household_damage_bonus", 0))
+	trained_tactics = bool(difficulty.get("trained_tactics", false))
 	last_log = "The party faces a pair of wild creatures."
 	for raw_id in active_ids:
 		var id := str(raw_id)
@@ -90,7 +92,8 @@ func _member_from_sheet(sheet: Dictionary) -> Dictionary:
 		"hp":clampi(int(sheet.get("hp", maximum)), 0, maximum), "max_hp":maximum,
 		"attack":int(sheet.get("attack", 20)), "defense":int(sheet.get("defense", 20)),
 		"speed":int(sheet.get("speed", 20)), "level":int(sheet.get("level", 1)),
-		"moves":sheet.get("moves", []).duplicate(true),
+		"moves":(sheet.get("battle_moves", sheet.get("moves", [])) if trained_tactics else sheet.get("moves", [])).duplicate(true),
+		"cooldowns": {}, "ward": 0,
 		"items":sheet.get("item_slot_details", [{}, {}, {}]).duplicate(true),
 		"damage_reduction":maxi(0, int(sheet.get("damage_reduction", 0))),
 		"guard":false, "ability":sheet.get("ability", {}).duplicate(true)
@@ -153,10 +156,21 @@ func _find_move(move_id: String) -> Dictionary:
 	return {}
 
 
+func move_cooldown_left(move_id: String) -> int:
+	if not trained_tactics:
+		return 0
+	var actor := current_actor()
+	return maxi(0, int(actor.get("cooldowns", {}).get(move_id, 0)) - round_number)
+
+
+func _move_effect(move: Dictionary, key: String, maximum: int) -> int:
+	return clampi(int(move.get(key, 0)), 0, maximum) if trained_tactics else 0
+
+
 func targets(move_id: String) -> Array[int]:
 	var move: Dictionary = _find_move(move_id)
 	var valid: Array[int] = []
-	if move.is_empty():
+	if move.is_empty() or move_cooldown_left(move_id) > 0:
 		return valid
 	var kind := str(move.get("kind", "damage"))
 	var pool: Array = allies if kind == "heal" else enemies
@@ -171,6 +185,8 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 	var move: Dictionary = _find_move(move_id)
 	if actor.is_empty() or move.is_empty():
 		return {"ok":false, "message":"That move is unavailable."}
+	if move_cooldown_left(move_id) > 0:
+		return {"ok":false, "message":"That technique is still recovering."}
 	var kind := str(move.get("kind", "damage"))
 	if not ["damage", "heal", "guard"].has(kind):
 		return {"ok":false, "message":"Unsupported move type."}
@@ -188,21 +204,53 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 		# Higher-level opponents withstand a little more damage, while
 		# grinding player levels and stronger learned moves remain useful.
 		var level_bonus := maxi(0, int(actor.get("level", 1)) - 1) if level_scaling_enabled else 0
-		var enemy_armor := maxi(0, int(foe.get("defense", 0)))
+		var enemy_armor := maxi(0, int(foe.get("defense", 0)) - _move_effect(move, "pierce", 20))
 		var food_bonus := household_damage_bonus if str(actor["id"]) in ["asmodeus", "haniel"] else 0
-		var damage := maxi(1, power + attack_bonus + level_bonus - enemy_armor + food_bonus)
-		foe["hp"] = maxi(0, int(foe["hp"]) - damage)
-		log_line = "%s used %s on %s: %d damage." % [actor["name"], move.get("name", move_id), foe["name"], damage]
+		var expose := int(foe.get("exposed", 0))
+		var damage := maxi(1, power + attack_bonus + level_bonus - enemy_armor + food_bonus + expose) if power > 0 else 0
+		var dealt := mini(damage, int(foe["hp"]))
+		if damage > 0:
+			foe["exposed"] = 0
+			foe["hp"] = maxi(0, int(foe["hp"]) - damage)
+		log_line = "%s used %s on %s%s." % [actor["name"], move.get("name", move_id), foe["name"],
+			(": %d damage" % dealt) if power > 0 else ""]
+		if int(foe["hp"]) > 0:
+			for effect in ["scorch", "expose", "weaken_percent"]:
+				var amount := _move_effect(move, effect, 60)
+				if amount > 0:
+					var field := "exposed" if effect == "expose" else str(effect)
+					foe[field] = maxi(int(foe.get(field, 0)), amount)
+					var labels := {"scorch": "scorched", "expose": "opened up", "weaken_percent": "off balance"}
+					log_line += " %s is %s." % [foe["name"], labels[effect]]
+		var splash := _move_effect(move, "splash", 20)
+		if splash > 0:
+			for i in range(enemies.size()):
+				var next: Dictionary = enemies[i]
+				if i != target_index and int(next["hp"]) > 0:
+					var grazed := mini(splash, int(next["hp"]))
+					next["hp"] = int(next["hp"]) - grazed
+					log_line += " %s takes %d splash damage." % [next["name"], grazed]
+					break
 	elif kind == "heal":
 		var friend: Dictionary = allies[target_index]
-		if str(actor.get("id", "")) == "haniel":
-			power += 3  # Angelic Grace: prototype healing passive
-		var restored: int = mini(power, int(friend["max_hp"]) - int(friend["hp"]))
-		friend["hp"] = int(friend["hp"]) + restored
-		log_line = "%s healed %s for %d HP." % [actor["name"], friend["name"], restored]
+		var ward := _move_effect(move, "ward_percent", 80)
+		if ward > 0:
+			friend["ward"] = maxi(int(friend.get("ward", 0)), ward)
+			log_line = "%s wards %s for the next enemy phase." % [actor["name"], friend["name"]]
+		else:
+			if str(actor.get("id", "")) == "haniel":
+				power += 3  # Angelic Grace: prototype healing passive
+			var restored: int = mini(power, int(friend["max_hp"]) - int(friend["hp"]))
+			friend["hp"] = int(friend["hp"]) + restored
+			log_line = "%s healed %s for %d HP." % [actor["name"], friend["name"], restored]
 	else:
 		actor["guard"] = true
+		var extra_ward := _move_effect(move, "ward_percent", 80)
+		actor["ward"] = maxi(int(actor.get("ward", 0)), extra_ward)
 		log_line = "%s takes a guarded stance." % actor["name"]
+	var recovers := _move_effect(move, "cooldown", 5)
+	if recovers > 0:
+		actor["cooldowns"][move_id] = round_number + recovers + 1
 	last_log = log_line
 	_advance_after_action()
 	return {"ok":true, "message":last_log, "finished":finished, "victory":victory}
@@ -306,6 +354,13 @@ func _enemy_phase() -> void:
 	for foe in enemies:
 		if int(foe.get("hp", 0)) <= 0:
 			continue
+		var scorch := mini(int(foe.get("scorch", 0)), int(foe["hp"]))
+		if scorch > 0:
+			foe["hp"] = int(foe["hp"]) - scorch
+			foe["scorch"] = 0
+			messages.append("%s takes %d ember damage." % [foe["name"], scorch])
+			if int(foe["hp"]) <= 0:
+				continue
 		var survivors: Array[int] = []
 		for i in range(allies.size()):
 			if int(allies[i].get("hp", 0)) > 0:
@@ -315,17 +370,25 @@ func _enemy_phase() -> void:
 		# Stable target rotation so tests remain deterministic.
 		var target_index: int = survivors[(round_number - 1 + enemies.find(foe)) % survivors.size()]
 		var victim: Dictionary = allies[target_index]
-		var raw := int(roundf(float(foe.get("ai_damage", 10)) * enemy_damage_scale))
+		var weaken := float(foe.get("weaken_percent", 0)) / 100.0
+		foe["weaken_percent"] = 0
+		var raw := int(roundf(float(foe.get("ai_damage", 10)) * enemy_damage_scale * (1.0 - weaken)))
 		var defense_reduction := maxi(0, int((int(victim.get("defense", 20)) - 20) / 6))
 		var ward_reduction := maxi(0, int(victim.get("damage_reduction", 0)))
 		var taken := maxi(1, raw - defense_reduction - ward_reduction)
-		if bool(victim.get("guard", false)):
-			taken = maxi(1, int(ceil(float(taken) / 2.0)))
+		var guard_percent := maxi(50 if bool(victim.get("guard", false)) else 0, int(victim.get("ward", 0)))
+		if guard_percent > 0:
+			taken = maxi(1, ceili(float(taken * (100 - guard_percent)) / 100.0))
 		victim["hp"] = maxi(0, int(victim["hp"]) - taken)
 		messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
-	for member in allies:
+	for member in allies + reserves:
 		member["guard"] = false
+		member["ward"] = 0
 	last_log = "\n".join(messages)
+	if _enemies_defeated():
+		finished = true
+		victory = true
+		return
 	var any_alive := false
 	for member in allies:
 		if int(member.get("hp", 0)) > 0:

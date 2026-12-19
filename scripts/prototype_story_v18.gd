@@ -251,6 +251,8 @@ func _battle_panel(title_text: String) -> VBoxContainer:
 func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: bool, x: float, y: float) -> void:
 	_read_pixel_data()
 	var image_path := str(pixel_data.get("sprites", {}).get(id, ""))
+	if id == "joren" and not enemy_side:
+		image_path = "joren_idle.png"
 	var path := AREA_ART_ROOT + image_path
 	var frame := PanelContainer.new()
 	frame.name = ("EnemyBattler_" if enemy_side else "AllyBattler_") + str(index)

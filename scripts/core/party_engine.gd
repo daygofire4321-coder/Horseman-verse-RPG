@@ -102,9 +102,9 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 	var inventory = InventoryEngine.new()
 	inventory.begin(save_data, ContentStore.read_dictionary(INVENTORY_CATALOG))
 	var bonuses: Dictionary = inventory.bonuses_for(character_id)
-	# Base moves stay equipped. Trained techniques occupy empty move slots;
-	# excess learned moves remain saved for a future move-loadout editor.
-	var moves: Array = original.get("moves", []).duplicate(true)
+	# Legacy prototypes still have four display slots. New optional
+	# battles can also opt into the full learned repertoire.
+	var moves: Array = definition.get("battle_base_moves", original.get("moves", [])).duplicate(true)
 	var training: Dictionary = lb.get("training", {}).get(character_id, {})
 	var known: Array = training.get("learned", [])
 	var train_config: Dictionary = ContentStore.read_dictionary("res://data/training/love_beyond.json")
@@ -134,6 +134,7 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 		"speed":int(base.get("speed", 10)) + (level - 1) + int(bonuses.get("speed", 0)),
 		"ability":definition.get("ability", {}),
 		"moves":move_slots,
+		"battle_moves":moves,
 		"learned_move_count":known.size(),
 		"item_slots":ITEM_SLOTS,
 		"item_slot_details":inventory.equipped_details(character_id),

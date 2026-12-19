@@ -7,7 +7,8 @@
   "character_order": [
     "asmodeus",
     "haniel",
-    "alric"
+    "alric",
+    "joren"
   ],
   "characters": {
     "asmodeus": {
@@ -51,7 +52,29 @@
         "description": "Planned: 20% off at Alric's smithy when he is in the active party. No combat bonus in the current test.",
         "implemented": false
       }
+    },
+    "joren": {
+      "role": "Sling / Disruption",
+      "unlock_after_part": 9,
+      "base_stats": {
+        "attack": 19,
+        "defense": 16,
+        "speed": 27
+      },
+      "battle_base_moves": [
+        {
+          "id": "sling_attack",
+          "name": "Sling Shot",
+          "kind": "damage",
+          "power": 15
+        }
+      ],
+      "ability": {
+        "name": "Farmhand’s Aim",
+        "description": "Joren fights at range with his sling in optional battles. He has no magic.",
+        "implemented": false
+      }
     }
   },
-  "notes": "Party preview stats now affect the optional party-battle test (ATK damage, DEF damage reduction, SPD turn order), not the canonical story fights. Asmodeus/Haniel practice passives are provisional; Alric discount awaits shops. Party and training saves remain compatible."
+  "notes": "Only optional party battles use these stats. Joren joins the available roster after Part Nine; the player chooses whether to add him to an active slot."
 }

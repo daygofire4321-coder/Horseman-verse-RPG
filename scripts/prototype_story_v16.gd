@@ -320,7 +320,7 @@ func _set_combat_tab(tab_id: String) -> void:
 func _primary_attack() -> Dictionary:
 	for move_raw in party_battle.current_moves():
 		var move: Dictionary = move_raw
-		if str(move.get("id", "")) == "attack" or str(move.get("id", "")) == "hammer":
+		if str(move.get("id", "")) in ["attack", "hammer", "sling_attack"]:
 			return move
 	for move_raw in party_battle.current_moves():
 		var move: Dictionary = move_raw
@@ -385,7 +385,7 @@ func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
 				var move: Dictionary = raw
 				if str(move.get("kind", "")) == "guard":
 					continue
-				if str(move.get("id", "")) in ["attack", "hammer"]:
+				if str(move.get("id", "")) in ["attack", "hammer", "sling_attack"]:
 					continue
 				_move_action(details, move, "Skill")
 				count += 1

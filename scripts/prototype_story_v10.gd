@@ -209,9 +209,10 @@ func _show_character_sheet(id: String) -> void:
 	_front_label(content, "UNIQUE ABILITY — " + str(ability.get("name", "Under Design")), 18, Color(0.91, 0.91, 1.0))
 	_front_label(content, str(ability.get("description", "")), 15, Color(0.81, 0.84, 0.92)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	_front_label(content, "MOVES — FOUR EQUIPPED SLOTS", 18)
-	for i in range(4):
-		var moves: Array = stats.get("moves", [])
+	var full_kit := _uses_full_training_kit()
+	_front_label(content, "MOVES — LEARNED REPERTOIRE" if full_kit else "MOVES — FOUR EQUIPPED SLOTS", 18)
+	var moves: Array = stats.get("battle_moves", []) if full_kit else stats.get("moves", [])
+	for i in range(moves.size() if full_kit else 4):
 		var move: Dictionary = moves[i] if i < moves.size() else {}
 		var summary := "SLOT %d  •  EMPTY" % (i + 1)
 		if not move.is_empty():
@@ -226,6 +227,10 @@ func _show_character_sheet(id: String) -> void:
 	_front_label(content, "[ Empty ]     [ Empty ]     [ Empty ]", 16, Color(0.82, 0.87, 0.96))
 	_front_label(content, "TRAINING / ITEMS COMING NEXT  •  No progress or items will be changed here.", 13, Color(0.73, 0.83, 0.91))
 	_front_button(content, "BACK TO PARTY", _render_party_overview, 43.0)
+
+
+func _uses_full_training_kit() -> bool:
+	return false
 
 
 func _close_party_menu() -> void:

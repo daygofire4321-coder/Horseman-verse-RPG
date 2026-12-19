@@ -2,7 +2,7 @@
   "schema_version": 1,
   "campaign": "love_beyond",
   "points_per_session": 10,
-  "notes": "Training earns points from one ordinary-day action, independently of battle EXP. Move names/powers are prototype candidates, not final canon. In the first forest interludes only Asmodeus trains, because Haniel is recovering.",
+  "notes": "Training teaches campaign techniques independently of combat EXP. The main build uses shared food. Cooldowns/effects apply in optional party battles; authored story fights retain their own move sets.",
   "paths": {
     "asmodeus": [
       {
@@ -12,7 +12,9 @@
         "power": 27,
         "points_required": 30,
         "unlock_after_part": 4,
-        "description": "A focused spear of black ice; prototype move."
+        "description": "Pierces up to 2 armor. Cannot be used on the next round.",
+        "pierce": 2,
+        "cooldown": 1
       },
       {
         "id": "ice_aegis",
@@ -21,7 +23,31 @@
         "power": 0,
         "points_required": 50,
         "unlock_after_part": 6,
-        "description": "A denser black-ice shield; prototype move."
+        "description": "Reduce incoming damage to Asmodeus by 70% this enemy phase. Rests for two rounds.",
+        "ward_percent": 70,
+        "cooldown": 2
+      },
+      {
+        "id": "hellfire_ember",
+        "name": "Hellfire Ember",
+        "kind": "damage",
+        "power": 23,
+        "points_required": 30,
+        "unlock_after_part": 9,
+        "description": "Hit one foe with hellfire. If it survives, the embers deal 6 damage before it attacks. Rests for two rounds.",
+        "scorch": 6,
+        "cooldown": 2
+      },
+      {
+        "id": "dread_grasp",
+        "name": "Dread Grasp",
+        "kind": "damage",
+        "power": 17,
+        "points_required": 20,
+        "unlock_after_part": 12,
+        "description": "A demonic feint takes the strength out of one foe’s next attack (−35%). Rests for one round.",
+        "weaken_percent": 35,
+        "cooldown": 1
       }
     ],
     "haniel": [
@@ -32,7 +58,30 @@
         "power": 27,
         "points_required": 30,
         "unlock_after_part": 6,
-        "description": "A carefully aimed celestial arrow; future routine."
+        "description": "A carefully aimed shot that ignores up to 3 armor. Rests for one round.",
+        "pierce": 3,
+        "cooldown": 1
+      },
+      {
+        "id": "angelic_ward",
+        "name": "Angelic Ward",
+        "kind": "heal",
+        "power": 0,
+        "points_required": 20,
+        "unlock_after_part": 9,
+        "description": "Ward one ally against 60% of incoming damage this enemy phase. Does not restore HP. Rests for two rounds.",
+        "ward_percent": 60,
+        "cooldown": 2
+      },
+      {
+        "id": "mercy_light",
+        "name": "Mercy’s Light",
+        "kind": "heal",
+        "power": 32,
+        "points_required": 30,
+        "unlock_after_part": 12,
+        "description": "A stronger single-ally heal than her usual magic. Rests for two rounds.",
+        "cooldown": 2
       }
     ],
     "alric": [
@@ -43,7 +92,64 @@
         "power": 0,
         "points_required": 30,
         "unlock_after_part": 6,
-        "description": "Alric braces himself and protects an ally; future routine."
+        "description": "Alric braces behind his hammer. Reduces damage to him by 65% this enemy phase. Rests for one round.",
+        "ward_percent": 65,
+        "cooldown": 1
+      },
+      {
+        "id": "heavy_swing",
+        "name": "Heavy Swing",
+        "kind": "damage",
+        "power": 24,
+        "points_required": 20,
+        "unlock_after_part": 9,
+        "description": "A committed hammer blow, stronger than his regular attack. Rests for one round.",
+        "cooldown": 1
+      },
+      {
+        "id": "brace_breaker",
+        "name": "Brace Breaker",
+        "kind": "damage",
+        "power": 15,
+        "points_required": 20,
+        "unlock_after_part": 12,
+        "description": "Knock an opponent off balance. The next direct hit against it gets +6 damage. Rests for one round.",
+        "expose": 6,
+        "cooldown": 1
+      }
+    ],
+    "joren": [
+      {
+        "id": "sling_quick_shot",
+        "name": "Quick Shot",
+        "kind": "damage",
+        "power": 20,
+        "points_required": 30,
+        "unlock_after_part": 9,
+        "description": "A practiced sling shot, stronger than his ordinary shot. Rests for one round.",
+        "cooldown": 1
+      },
+      {
+        "id": "pocket_sand",
+        "name": "Pocket Sand",
+        "kind": "damage",
+        "power": 0,
+        "points_required": 20,
+        "unlock_after_part": 9,
+        "description": "Throw grit to spoil the target’s next attack (−45% damage). Does no damage. Rests for two rounds.",
+        "weaken_percent": 45,
+        "cooldown": 2
+      },
+      {
+        "id": "ricochet",
+        "name": "Ricochet Shot",
+        "kind": "damage",
+        "power": 16,
+        "points_required": 30,
+        "unlock_after_part": 12,
+        "description": "Hit one foe with the sling and clip a second living foe for 7 damage. Rests for two rounds.",
+        "splash": 7,
+        "cooldown": 2
       }
     ]
   }
