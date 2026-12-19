@@ -25,3 +25,10 @@ jobs:
 
       - name: Run content and combat smoke tests
         run: timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd
+
+      - name: Run Arc One continuation tests (isolated save)
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/arc1_continuation_test.gd

@@ -1,5 +1,13 @@
 # Horseman-verse-RPG
 
+## F5: Prototype 023 — Love Beyond Arc One, Parts 10–17
+
+From a Part Nine save, open **Love Beyond → Continue Story • Part 10: A Weapon** to play through **Part 17: The Nature of Judgement**. Help at the homestead, return Toren to Alric and choose Haniel’s gift. The tower rescue and the Heaven duel keep their authored outcomes. The two silver coins never change the gold wallet.
+
+**Update:** Fetch and switch to the `arc1-parts-10-17` branch in GitHub Desktop, then open the project and press **F5**. The default scene is `scenes/prototype_story_v23.tscn`. Existing saves and optional homestead activities are supported.
+
+[Parts 10–17 playtest and implementation guide](docs/arc1_parts_10_17.md).
+
 ## F5: Prototype 022 — RPG Levels, Difficulty & Combat Balance
 
 **New:** Optional enemies have actual **visible levels** that scale from completed story progress, not the party's exact current level. Story is forgiving, Normal trails the expected level, Hard meets it, and Nightmare runs one above. Enemy HP, damage and armor rise appropriately, in addition to the existing difficulty HP/damage multipliers. Grinding and leveling remain genuinely useful.
