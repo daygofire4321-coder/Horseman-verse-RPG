@@ -1,9 +1,8 @@
 extends "res://scripts/prototype_story_v16.gd"
 ## Prototype 017 — curated chapter illustrations from the author's 1–6.zip.
 ##
-## Only Parts 1–5 use this optional art layer. Each authored story event
-## declares a "curated_image" path. Part Six deliberately retains its
-## original Cliffside images because the author supplied no replacements.
+## Story events may declare a "curated_image" path. Part Six story plates
+## stay separate from the two playable alley-wave backdrops.
 ## If the separate art ZIP hasn't been extracted, legacy story art works.
 
 const CURATED_STORY_ROOT := "res://assets/love_beyond/curated_chapters/"
@@ -24,9 +23,9 @@ func _curated_image_for(index: int) -> String:
 		var path := str(event.get("curated_image", ""))
 		if path != "":
 			return path
-		# Campaign chapter boundary: prevent Part Five's picture from
-		# bleeding into Part Six, which keeps the author's existing assets.
-		if str(event.get("kind", "")) == "title":
+		# Never carry an illustration across a title, playable alley wave,
+		# or authored cut back to an existing legacy scene.
+		if str(event.get("kind", "")) in ["title", "alley_wave"] or bool(event.get("curated_reset", false)):
 			return ""
 		i -= 1
 	return ""

@@ -1,0 +1,334 @@
+extends "res://scripts/prototype_story_v28.gd"
+## Arc One art pass. Decorative controls never alter input, saves, or combat.
+
+const POLISH_ICONS := "res://assets/love_beyond/ui_polish/"
+const POLISH_OUTINGS := "res://assets/love_beyond/field_outings/"
+const POLISH_CAST := "res://assets/love_beyond/pixel_battles/actions/"
+const CombatMotion := preload("res://scripts/core/battler_motion.gd")
+const POLISH_DATA := "res://data/exploration/visuals.json"
+
+var visual_catalog: Dictionary = {}
+var visual_catalog_loaded := false
+
+
+func _polish_texture(path: String) -> Texture2D:
+	if path == "" or not ResourceLoader.exists(path, "Texture2D"):
+		return null
+	return load(path) as Texture2D
+
+
+func _polish_icon(id: String) -> Texture2D:
+	return _polish_texture(POLISH_ICONS + id + ".svg")
+
+
+func _visuals() -> Dictionary:
+	if not visual_catalog_loaded:
+		visual_catalog = ContentStore.read_dictionary(POLISH_DATA)
+		visual_catalog_loaded = true
+	return visual_catalog
+
+
+func _outing_texture(id: String, wave: int = 0) -> Texture2D:
+	var catalog := _visuals()
+	var file := str(catalog.get("plates", {}).get(id, ""))
+	if wave > 0:
+		file = str(catalog.get("later_waves", {}).get(id, file))
+	if file.is_empty() or file.contains("/") or file.contains(".."):
+		return null
+	return _polish_texture(POLISH_OUTINGS + file)
+
+
+func _apply_outing_art(id: String, wave: int = 0) -> void:
+	var texture := _outing_texture(id, wave)
+	if texture != null:
+		scene_image.texture = texture
+		scene_image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+func _open_field_story(ticket: int, key: String) -> void:
+	var previous := field_visit
+	super._open_field_story(ticket, key)
+	if field_visit != previous:
+		_apply_outing_art(key)
+		_outing_insert(key)
+
+
+func _show_adventure_story(ticket: int, key: String) -> void:
+	var previous := field_visit
+	super._show_adventure_story(ticket, key)
+	if field_visit != previous:
+		_apply_outing_art(key)
+		_outing_insert(key)
+
+
+func _outing_insert(id: String) -> void:
+	var catalog := _visuals()
+	var pov := str(current_profile.get("pov", ""))
+	var file := str(catalog.get("inserts_by_pov", {}).get(id, {}).get(pov,
+		catalog.get("inserts", {}).get(id, "")))
+	if file.is_empty() or file.contains("/") or file.contains(".."):
+		return
+	var image := _polish_texture(POLISH_OUTINGS + file)
+	var button := frontend_body.find_child("AdventureBack", true, false) as Button
+	if button == null:
+		button = frontend_body.find_child("FieldBack", true, false) as Button
+	if image == null or button == null:
+		return
+	var panel := button.get_parent()
+	var view := _polish_badge(panel, "OutingArt", image, Vector2(112, 82))
+	panel.move_child(view, mini(2, panel.get_child_count() - 1))
+
+
+func _party_battle_draw() -> void:
+	super._party_battle_draw()
+	if adventure_battling and party_battle_active:
+		var trip: Dictionary = _adventure_read().get("outing", {})
+		_apply_outing_art(str(trip.get("entry", {}).get("id", "")), int(trip.get("wave", 0)))
+
+
+func _adventure_break(trip: Dictionary) -> void:
+	super._adventure_break(trip)
+	_apply_outing_art(str(trip.get("entry", {}).get("id", "")), int(trip.get("wave", 0)))
+
+
+func _portrait_state_at(index: int) -> Dictionary:
+	var state := super._portrait_state_at(index)
+	if index < 0 or index >= story_events.size():
+		return state
+	var beat: Dictionary = story_events[index]
+	if bool(beat.get("visual_clean_plate", false)):
+		return {"left": "", "right": "", "active": "", "expressions": {}}
+	if str(beat.get("arc_key", "")).begins_with("17/heaven_father_rises/"):
+		state["expressions"]["gabriel"] = "serious"
+	return state
+
+
+func _polish_badge(parent: Node, name_text: String, texture: Texture2D, bounds: Vector2) -> TextureRect:
+	var visual := TextureRect.new()
+	visual.name = name_text
+	visual.texture = texture
+	visual.custom_minimum_size = bounds
+	visual.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	visual.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(visual)
+	return visual
+
+
+func _field_target_markers(enemy_side: bool, indices: Array) -> void:
+	super._field_target_markers(enemy_side, indices)
+	for i in indices:
+		var frame_name := ("EnemyBattler_" if enemy_side else "AllyBattler_") + str(i)
+		var frame := frontend_body.find_child(frame_name, true, false) as Control
+		if frame == null:
+			continue
+		var effects := frame.get_node_or_null("BattlerEffects") as Control
+		if effects == null:
+			continue
+		var marker := _polish_badge(effects, "PolishTargetRing", _polish_icon("target"), Vector2(30, 30))
+		marker.position = Vector2(44, -16)
+		var inherited := effects.get_node_or_null("FieldTarget_" + str(i)) as Control
+		if inherited != null:
+			inherited.hide()
+
+
+func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: bool, x: float, y: float) -> void:
+	super._field_battler_sprite(parent, id, index, enemy_side, x, y)
+	var frame_name := ("EnemyBattler_" if enemy_side else "AllyBattler_") + str(index)
+	var frame := parent.get_node_or_null(frame_name) as Control
+	var pool: Array = party_battle.enemies if enemy_side else party_battle.allies
+	if frame == null or index >= pool.size():
+		return
+	var unit: Dictionary = pool[index]
+	if int(unit.get("hp", 0)) <= 0:
+		CombatMotion.knock_out(frame, enemy_side)
+		return
+	var effects := frame.get_node("BattlerEffects")
+	var badges := HBoxContainer.new()
+	badges.name = "CombatConditionBadges"
+	badges.position = Vector2(5, 78)
+	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badges.add_theme_constant_override("separation", 2)
+	effects.add_child(badges)
+	if bool(unit.get("guard", false)):
+		_set_action_pose(frame, id, "guard")
+		_polish_badge(badges, "Guard", _polish_icon("guard"), Vector2(19, 19))
+	if int(unit.get("ward", 0)) > 0:
+		_polish_badge(badges, "Ward", _polish_icon("ward"), Vector2(19, 19))
+	if int(unit.get("expose", 0)) > 0:
+		_polish_badge(badges, "ArmorExposed", _polish_icon("expose"), Vector2(19, 19))
+	if int(unit.get("weaken_percent", 0)) > 0:
+		_polish_badge(badges, "Weaken", _polish_icon("weaken"), Vector2(19, 19))
+	if int(unit.get("scorch", 0)) > 0:
+		_polish_badge(badges, "Burn", _polish_icon("burn"), Vector2(19, 19))
+
+
+func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> void:
+	super._combat_result_overlay(frame, delta, is_enemy)
+	if frame == null or delta == 0:
+		return
+	var effects := frame.get_node_or_null("BattlerEffects") as Control
+	if effects == null:
+		return
+	var number := effects.get_node_or_null("CombatFloatingValue") as Label
+	if number != null:
+		number.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.1, 0.95))
+		number.add_theme_constant_override("outline_size", 6)
+	var badge := _polish_badge(effects, "ResultSymbol", _polish_icon("heal" if delta > 0 else "hit"), Vector2(24, 24))
+	badge.position = Vector2(3, -12)
+	var tween := badge.create_tween().set_parallel()
+	tween.tween_property(badge, "position:y", -50.0, 0.65)
+	tween.tween_property(badge, "modulate:a", 0.0, 0.65)
+	tween.chain().tween_callback(badge.queue_free)
+	if delta < 0:
+		CombatMotion.recoil(frame, is_enemy)
+
+func _set_action_pose(frame: Control, id: String, pose: String, seconds: float = 0.0) -> void:
+	var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
+	var asset := _polish_texture(POLISH_CAST + id + "_" + pose + ".png")
+	if sprite == null or asset == null:
+		return
+	var previous := sprite.texture
+	sprite.texture = asset
+	if seconds > 0:
+		var tween := sprite.create_tween()
+		tween.tween_interval(seconds)
+		tween.tween_callback(func():
+			if sprite.texture == asset:
+				sprite.texture = previous)
+
+
+func _daily_add_action_card(grid: GridContainer, button: Button, id: String, number: int) -> void:
+	super._daily_add_action_card(grid, button, id, number)
+	var key := str({"hunt": "hunt", "train": "train", "gather": "supplies", "explore": "explore",
+		"explore_safely": "explore", "rest": "heal", "craft": "weapon"}.get(id, ""))
+	var icon := _polish_icon(key)
+	var shell := grid.find_child("DailyBubbleIcon_" + id, true, false) as Control
+	if icon == null or shell == null or shell.get_child_count() == 0:
+		return
+	var stamp := shell.get_child(0) as Control
+	if stamp == null or stamp.get_child_count() == 0:
+		return
+	stamp.get_child(0).hide()
+	_polish_badge(stamp, "ActivitySymbol", icon, Vector2(25, 25))
+
+
+func _draw_interlude() -> void:
+	super._draw_interlude()
+	var meal := frontend_body.find_child("HouseholdShareMeal", true, false) as Button
+	if meal != null:
+		_button_polish_icon(meal, "food")
+	var market := frontend_body.find_child("Daily_VisitMarket", true, false) as Button
+	if market != null:
+		_button_polish_icon(market, "market")
+
+
+func _button_polish_icon(button: Button, key: String) -> void:
+	var graphic := _polish_icon(key)
+	if graphic == null:
+		return
+	button.icon = graphic
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 22)
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
+func _market_menu() -> void:
+	super._market_menu()
+	var sell := frontend_body.find_child("MarketSell", true, false) as Button
+	if sell != null:
+		_button_polish_icon(sell, "gold")
+
+
+func _market_buy_menu(merchant_id: String) -> void:
+	super._market_buy_menu(merchant_id)
+	var merchant: Dictionary = economy_engine.merchant(merchant_id)
+	for offer in merchant.get("offers", []):
+		var id := str(offer.get("item_id", ""))
+		var button := frontend_body.find_child("MarketBuy_" + id, true, false) as Button
+		if button == null:
+			continue
+		var item: Dictionary = inventory_engine.definition(id)
+		var slot := str(item.get("slot_type", ""))
+		var key := "accessory"
+		match slot:
+			"focus": key = "focus"
+			"armor": key = "armor"
+			"tool_upgrade", "weapon": key = "weapon"
+			"food": key = "food"
+		if str(item.get("category", "")) == "consumable" and slot != "food":
+			key = "heal"
+		_button_polish_icon(button, key)
+
+
+
+var sculpture_preview: TextureRect
+
+
+func _show_event() -> void:
+	if is_instance_valid(sculpture_preview):
+		sculpture_preview.hide()
+	scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	super._show_event()
+	if not story_mode or event_index < 0 or event_index >= story_events.size():
+		return
+	var event: Dictionary = story_events[event_index]
+	if bool(event.get("visual_clean_plate", false)) and _uses_compact_ui():
+		scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+
+
+func _prepare_campaign_screen() -> void:
+	if is_instance_valid(sculpture_preview):
+		sculpture_preview.hide()
+	scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	super._prepare_campaign_screen()
+
+
+func _arc_interaction(beat: Dictionary, inspection: String = "") -> void:
+	super._arc_interaction(beat, inspection)
+	if str(beat.get("interaction", "")) != "buy_sculpture" or inspection.is_empty():
+		return
+	if not is_instance_valid(sculpture_preview):
+		var tex := _polish_texture(ARC_BASE + "curated_chapters/arc1_continuation/gift_prop.webp")
+		if tex == null:
+			return
+		sculpture_preview = _polish_badge(self, "SculptureInspectionProp", tex, Vector2.ZERO)
+		move_child(sculpture_preview, dialogue_portrait_layer.get_index())
+		sculpture_preview.anchor_left = 0.32
+		sculpture_preview.anchor_right = 0.68
+		sculpture_preview.anchor_top = 0.10
+		sculpture_preview.anchor_bottom = 0.42
+	sculpture_preview.show()
+
+
+func _party_battle_use(move_id: String, target_index: int) -> void:
+	var engine: RefCounted = party_battle
+	var move: Dictionary = {}
+	var actor_id := ""
+	var old: Array = []
+	if party_battle_active and engine != null and not engine.finished:
+		actor_id = str(engine.current_actor().get("id", ""))
+		old = [engine.round_number, engine.cursor]
+		for candidate in engine.current_moves():
+			if str(candidate.get("id", "")) == move_id:
+				move = candidate
+				break
+	super._party_battle_use(move_id, target_index)
+	if move.is_empty() or not party_battle_active or party_battle != engine:
+		return
+	# A duplicate/invalid action or a failed transactional save restores the
+	# previous round/cursor and should never play an attack animation.
+	if old == [engine.round_number, engine.cursor] and not engine.finished:
+		return
+	var actor_frame: Control
+	for i in range(engine.allies.size()):
+		if str(engine.allies[i].get("id", "")) == actor_id:
+			actor_frame = frontend_body.find_child("AllyBattler_" + str(i), true, false) as Control
+			break
+	if actor_frame == null:
+		return
+	var kind := str(move.get("kind", ""))
+	var recipient: Control = actor_frame
+	if target_index >= 0:
+		recipient = frontend_body.find_child(("EnemyBattler_" if kind == "damage" else "AllyBattler_") + str(target_index), true, false) as Control
+	preload("res://scripts/core/combat_pose_fx.gd").play(actor_frame, recipient, actor_id, move_id, kind, move)

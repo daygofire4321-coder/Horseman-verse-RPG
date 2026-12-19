@@ -27,7 +27,10 @@
         "mad": "haniel/mad.webp",
         "neutral": "haniel/neutral.webp",
         "sad": "haniel/sad.webp",
-        "smile": "haniel/smile.webp"
+        "smile": "haniel/smile.webp",
+        "sign_neutral": "haniel/sign_neutral.webp",
+        "sign_reassurance": "haniel/sign_reassurance.webp",
+        "sign_urgent": "haniel/sign_urgent.webp"
       }
     },
     "joren": {

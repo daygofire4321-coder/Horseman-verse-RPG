@@ -1,0 +1,70 @@
+{
+  "plates": {
+    "quiet_demon": "forest_root_verge.webp",
+    "washed_trail": "forest_trail_fork.webp",
+    "traveling_musician": "forest_trail_fork.webp",
+    "final_letter": "forest_trail_fork.webp",
+    "roadside_ambush": "forest_trail_fork.webp",
+    "cornered_beast": "forest_root_verge.webp",
+    "buried_shrine": "forest_shrine_clearing.webp",
+    "abandoned_supplies": "forest_trail_fork.webp",
+    "unexpected_rain": "forest_root_verge.webp",
+    "forgotten_guardian": "forest_trail_fork.webp",
+    "field_edge": "homestead_creek_bank.webp",
+    "creek_crossing": "homestead_creek_bank.webp",
+    "perfect_picnic": "homestead_hillside.webp",
+    "fishing_spot": "homestead_creek_bank.webp",
+    "empty_grave": "homestead_hillside.webp",
+    "strange_crystal": "homestead_hillside.webp",
+    "sealed_chest": "homestead_hillside.webp",
+    "boar_herder": "homestead_hillside.webp",
+    "bandit_encampment": "camp_lookout.webp",
+    "familiar_face": "homestead_hillside.webp",
+    "lost_child": "cliffside_bakers_row.webp",
+    "broken_cart": "cliffside_side_gate.webp",
+    "market_argument": "cliffside_bakers_row.webp",
+    "small_favor": "cliffside_bakers_row.webp",
+    "curious_child": "cliffside_bakers_row.webp",
+    "suspicious_stranger": "cliffside_side_gate.webp",
+    "false_toll": "cliffside_side_gate.webp",
+    "veteran_outlaw": "cliffside_side_gate.webp",
+    "follow_musician": "cliffside_bakers_row.webp",
+    "follow_letter": "cliffside_bakers_row.webp",
+    "follow_caravan": "forest_caravan_stop.webp",
+    "unwanted_admirer": "cliffside_bakers_row.webp",
+    "missing_caravan": "forest_caravan_stop.webp"
+  },
+  "later_waves": {
+    "bandit_encampment": "camp_inner.webp"
+  },
+  "inserts": {
+    "cornered_beast": "pinned_wolf.webp",
+    "quiet_demon": "npc_weakened_demon.webp",
+    "washed_trail": "prop_rain_mud.webp",
+    "traveling_musician": "npc_musician_searching.webp",
+    "final_letter": "npc_wounded_messenger.webp",
+    "abandoned_supplies": "prop_wagon_crate.webp",
+    "unexpected_rain": "prop_rain_mud.webp",
+    "forgotten_guardian": "npc_old_guardian.webp",
+    "lost_child": "npc_lost_child.webp",
+    "broken_cart": "prop_snapped_wheel.webp",
+    "market_argument": "npc_man_vendor.webp",
+    "small_favor": "npc_elderly_shopper.webp",
+    "curious_child": "npc_curious_child.webp",
+    "missing_caravan": "prop_wagon_crate.webp",
+    "empty_grave": "prop_grave_marker.webp",
+    "strange_crystal": "prop_cloudy_crystal.webp",
+    "sealed_chest": "prop_sealed_chest.webp",
+    "boar_herder": "npc_poacher.webp",
+    "bandit_encampment": "prop_bandit_tents.webp",
+    "follow_musician": "npc_musician.webp",
+    "follow_letter": "npc_letter_relative.webp",
+    "follow_caravan": "prop_wagon_crate.webp"
+  },
+  "inserts_by_pov": {
+    "familiar_face": {
+      "asmodeus": "npc_traveler_demon.webp",
+      "haniel": "npc_traveler_angel.webp"
+    }
+  }
+}

@@ -62,6 +62,8 @@
   "sprites": {
     "asmodeus": "asmodeus.png",
     "wild_boar": "wild_boar.png",
+    "gray_wolf": "gray_wolf.png",
+    "forest_lynx": "forest_lynx.png",
     "haniel": "haniel.png",
     "joren": "joren_boss.png",
     "alric": "alric.png",

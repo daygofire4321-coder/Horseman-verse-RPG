@@ -272,7 +272,9 @@
       "kind": "line",
       "speaker": "BLOND YOUTH",
       "text": "Hey, miss, could ya come and give my friend some help? He's hurt pretty bad.",
-      "portrait_expression": "villainsmirk"
+      "portrait_expression": "villainsmirk",
+      "curated_image": "part_06/00_cliffside_lure.webp",
+      "visual_clean_plate": true
     },
     {
       "kind": "line",
@@ -294,7 +296,8 @@
       "kind": "line",
       "speaker": "NARRATOR",
       "text": "Several people surrounded her in the alley, some carrying crude blades.",
-      "image": "cliffside_alley.jpg"
+      "image": "cliffside_alley.jpg",
+      "curated_reset": true
     },
     {
       "kind": "line",
@@ -362,7 +365,9 @@
     {
       "kind": "line",
       "speaker": "NARRATOR",
-      "text": "Two thugs stood watch over Haniel as the others surrounded Alric."
+      "text": "Two thugs stood watch over Haniel as the others surrounded Alric.",
+      "curated_image": "part_06/01_cliffside_alric_braces.webp",
+      "visual_clean_plate": true
     },
     {
       "kind": "alley_wave",
@@ -467,7 +472,9 @@
     {
       "kind": "line",
       "speaker": "NARRATOR",
-      "text": "Alric sat the youth against the alley wall, and Asmodeus returned to Haniel."
+      "text": "Alric sat the youth against the alley wall, and Asmodeus returned to Haniel.",
+      "curated_image": "part_06/02_cliffside_aftermath.webp",
+      "visual_clean_plate": true
     },
     {
       "kind": "line",

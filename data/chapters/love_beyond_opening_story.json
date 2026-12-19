@@ -14,12 +14,15 @@
     {
       "kind": "line",
       "speaker": "NARRATOR",
-      "text": "Asmodeus sat in the damp cave, his body still weak from his life-or-death battle with the angel before him. They had fought so evenly that he now felt no stronger than a mortal man."
+      "text": "Asmodeus sat in the damp cave, his body still weak from his life-or-death battle with the angel before him. They had fought so evenly that he now felt no stronger than a mortal man.",
+      "curated_image": "part_01/duel_impact.webp",
+      "visual_clean_plate": true
     },
     {
       "kind": "line",
       "speaker": "ASMODEUS",
       "text": "You aren't too bad, angel.",
+      "curated_image": "part_01/01_cave_truce.webp",
       "portrait_expression": "smile"
     },
     {

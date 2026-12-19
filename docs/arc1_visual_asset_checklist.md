@@ -1,5 +1,7 @@
 # Love Beyond Arc 1 · Visual polish checklist
 
+**Playtest implementation:** [Prototype 029 visual polish notes](arc1_visual_polish_029.md) summarize what is now wired into the game and what was deliberately reused.
+
 **Scope:** The current playable Parts 1–17, optional battles and all 30 exploration events. This is an art production list, not new lore or a request to remake every frame.
 
 ## Already bundled: keep and build on these
@@ -13,10 +15,10 @@
 
 ## P0 · Fix the obvious gaps first
 
-- [ ] **Gray wolf and forest lynx:** two full-alpha combat sprites in the existing battlefield style, facing the same default direction as the current bear and boar sources. Both have gameplay data but no matching sprite mapping. Wolf is also needed for **A Cornered Beast**. If making an injured/pinned wolf pose, keep it separate from the hunting sprite.
-- [ ] **Part 6 Cliffside sequence:** a readable approach/ambush plate, a close fight plate, and an aftermath or return-to-street plate. Preserve the daylight and geography from the current street/alley images; keep the two scripted waves distinct. Reuse Asmodeus, Alric, the existing Joren boss/wounded poses, and the outlaw sheets. Add an Alric protect/brace variant only if the current battle read needs it.
-- [ ] **Haniel signing:** 3 reusable transparent dialogue poses (neutral signing, reassurance, urgent warning), with hands clear of the bottom dialogue panel. Keep her existing expressions, markings, halo and wings. Do not turn signed lines into voiced dialogue.
-- [ ] **Readability FX pack:** target ring, damage/heal markers, guard/ward, armor exposed, weaken, and burn icons. Design for recognition without relying only on red/green. Preview one-, two-, and three-target battles in desktop and compact layouts.
+- [x] **Gray wolf and forest lynx:** two full-alpha combat sprites in the existing battlefield style, facing the same default direction as the current bear and boar sources. Both have gameplay data but no matching sprite mapping. Wolf is also needed for **A Cornered Beast**. If making an injured/pinned wolf pose, keep it separate from the hunting sprite.
+- [x] **Part 6 Cliffside sequence:** a readable approach/ambush plate, a close fight plate, and an aftermath or return-to-street plate. Preserve the daylight and geography from the current street/alley images; keep the two scripted waves distinct. Reuse Asmodeus, Alric, the existing Joren boss/wounded poses, and the outlaw sheets. Add an Alric protect/brace variant only if the current battle read needs it.
+- [x] **Haniel signing:** 3 reusable transparent dialogue poses (neutral signing, reassurance, urgent warning), with hands clear of the bottom dialogue panel. Keep her existing expressions, markings, halo and wings. Do not turn signed lines into voiced dialogue.
+- [x] **Readability FX pack:** target ring, damage/heal markers, guard/ward, armor exposed, weaken, and burn icons. Design for recognition without relying only on red/green. Preview one-, two-, and three-target battles in desktop and compact layouts.
 
 ## P1 · Finish the story beats that currently lean on shared plates
 
@@ -51,9 +53,9 @@ Start with **8 shared location plates**, with roomy edges for portrait/mobile cr
 
 ## P3 · Polish the gameplay presentation
 
-- [ ] **Six-fighter action poses:** add roughly 4 per fighter (attack/cast, guard, struck, low-HP or KO) onto a consistent baseline. Reuse existing idle sprites. Prioritize Haniel’s light arrow/ward, Asmodeus’s black ice/hellfire, Alric’s hammer, Joren’s sling, Azazel’s crimson fire/demonic cover, and Azrael’s gravity/scythe/angelic healing. Keep human techniques grounded and distinct from magic.
-- [ ] **Shared effects:** black-ice shard/shatter, hellfire ember, light arrow, angelic heal/ward, gravity distortion, scythe arc, demonic smoke, hammer impact and sling trail. Build recolorable effects where appropriate; preserve attack colors and silhouettes.
-- [ ] **Item/UI icons:** start with 12 silhouettes for shared food, healing supply, gold, supply bundle, training, hunt, market, explore, and four gear families (weapon, focus, armor, accessory). Add distinct Smithy stock icons only after this base set reads well. No text baked into images.
-- [ ] **Production specs:** export backgrounds as 16:9 WebP plus a labeled safe crop; keep interactive props away from the outer edges. Use transparent portraits and PNG sprites/effects, match facing and ground contact, and verify both dark and light backdrops. Preview at 1280×720 and mobile portrait/landscape before final import. Track each new file against its scene or data ID.
+- [x] **Six-fighter action poses:** add roughly 4 per fighter (attack/cast, guard, struck, low-HP or KO) onto a consistent baseline. Reuse existing idle sprites. Prioritize Haniel’s light arrow/ward, Asmodeus’s black ice/hellfire, Alric’s hammer, Joren’s sling, Azazel’s crimson fire/demonic cover, and Azrael’s gravity/scythe/angelic healing. Keep human techniques grounded and distinct from magic.
+- [x] **Shared effects:** black-ice shard/shatter, hellfire ember, light arrow, angelic heal/ward, gravity distortion, scythe arc, demonic smoke, hammer impact and sling trail. Build recolorable effects where appropriate; preserve attack colors and silhouettes.
+- [x] **Item/UI icons:** start with 12 silhouettes for shared food, healing supply, gold, supply bundle, training, hunt, market, explore, and four gear families (weapon, focus, armor, accessory). Add distinct Smithy stock icons only after this base set reads well. No text baked into images.
+- [x] **Production specs:** export backgrounds as 16:9 WebP plus a labeled safe crop; keep interactive props away from the outer edges. Use transparent portraits and PNG sprites/effects, match facing and ground contact, and verify both dark and light backdrops. Preview at 1280×720 and mobile portrait/landscape before final import. Track each new file against its scene or data ID.
 
 **Suggested first art batch:** Wolf and lynx, three Part 6 plates, Haniel’s three signing poses, and the peacock-otter prop. Those give visible improvements across story, optional fights and dialogue before making dozens of outing illustrations.

@@ -34,6 +34,14 @@ const ARC_PLACES := {
 	"father_chamber": "HEAVEN • FATHER’S RESTING CHAMBER",
 }
 
+const ARC_PORTRAIT_POSES := {
+	"azazel": ["dry_amusement", "concern", "focused"],
+	"azrael": ["stern", "tired", "gentle"],
+	"gabriel": ["grin", "serious"],
+	"father": ["resting", "awakened", "stern"],
+}
+
+
 var arc_entries: Dictionary = {}
 var arc_key_index: Dictionary = {}
 var arc_tints: Dictionary = {}
@@ -47,11 +55,14 @@ func _load_portrait_catalog() -> void:
 	if arc_portraits_loaded:
 		return
 	var characters: Dictionary = portrait_catalog.get("characters", {})
-	for id in ["azrael", "azazel", "gabriel", "father"]:
+	for id in ARC_PORTRAIT_POSES:
+		var expressions := {"neutral": id + "/neutral.webp"}
+		for pose in ARC_PORTRAIT_POSES[id]:
+			expressions[pose] = id + "/" + pose + ".webp"
 		characters[id] = {
 			"aliases": [id.to_upper()], "default": "neutral",
 			"default_side": "right" if id == "father" else "left",
-			"expressions": {"neutral": id + "/neutral.webp"},
+			"expressions": expressions,
 		}
 	portrait_catalog["characters"] = characters
 	arc_portraits_loaded = true
@@ -144,6 +155,8 @@ func _load_story_if_needed() -> void:
 				if line.size() > 5 and not str(line[5]).is_empty():
 					art_key = str(line[5])
 				beat["arc_art"] = art_key
+				if line.size() > 6:
+					beat["visual_clean_plate"] = bool(line[6])
 				_arc_add(beat, "%s/%d" % [prefix, i])
 		_arc_add({"kind": "arc_end", "arc_part": part, "background": scenes.back()["background"]}, "%d/end" % part)
 

@@ -1,5 +1,9 @@
 # Horseman-verse-RPG
 
+## F5: Prototype 029 — Arc One visual polish
+
+Fetch and pull `arc1-progression-balance`, then press **F5** in Godot. The art is bundled: new wildlife, Cliffside and Heaven story panels, Haniel signing, outing scenery, fighter poses and readable battle effects. [What changed and where to try it](docs/arc1_visual_polish_029.md).
+
 ## F5: Prototype 028 — Arc One adventure expansion
 
 The playtest branch now includes **30 optional exploration events**, with three linked follow-ups, real battles and a checkpointed three-wave encampment. Use **Explore** in a daily routine, **Observe the Town** as Haniel in Cliffside, or revisit the **Forest Road** from Adventure after Part Six. [Playtest and save rules](docs/adventure_expansion_028.md) · [Arc One visual polish checklist](docs/arc1_visual_asset_checklist.md).
