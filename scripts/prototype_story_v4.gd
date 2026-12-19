@@ -317,6 +317,10 @@ func _draw_hunt() -> void:
 		_button(str(move.get("name", "Attack")), Callable(self, "_hunt_turn").bind(str(move.get("id", ""))))
 
 
+func _hunt_victory_bonus(_animal_id: String) -> String:
+	return ""
+
+
 func _hunt_turn(id: String) -> void:
 	if not hunt_mode:
 		return
@@ -328,6 +332,9 @@ func _hunt_turn(id: String) -> void:
 		if bool(outcome.get("victory", false)):
 			var award: int = int(duel.enemy.get("exp_reward", 10))
 			last_activity_text = "Defeated %s. %s" % [hunt_enemy_name, interlude_engine.earn_hunt_exp(award)]
+			var bonus := _hunt_victory_bonus(str(duel.enemy.get("id", "")))
+			if not bonus.is_empty():
+				last_activity_text += "  •  " + bonus
 		else:
 			interlude_engine.state["hp"] = 1
 			last_activity_text = "%s overwhelmed Asmodeus. No EXP gained. He retreats to camp at 1 HP." % hunt_enemy_name

@@ -16,6 +16,7 @@ var last_log := "The party faces a pair of wild creatures."
 var enemy_damage_scale := 1.0
 var level_scaling_enabled := false
 var track_participation := false
+var household_damage_bonus := 0
 var participated: Dictionary = {}
 
 
@@ -32,6 +33,7 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 	level_scaling_enabled = difficulty.has("story_part")
 	track_participation = bool(difficulty.get("track_participation", false))
 	participated.clear()
+	household_damage_bonus = int(difficulty.get("household_damage_bonus", 0))
 	last_log = "The party faces a pair of wild creatures."
 	for raw_id in active_ids:
 		var id := str(raw_id)
@@ -187,7 +189,8 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 		# grinding player levels and stronger learned moves remain useful.
 		var level_bonus := maxi(0, int(actor.get("level", 1)) - 1) if level_scaling_enabled else 0
 		var enemy_armor := maxi(0, int(foe.get("defense", 0)))
-		var damage := maxi(1, power + attack_bonus + level_bonus - enemy_armor)
+		var food_bonus := household_damage_bonus if str(actor["id"]) in ["asmodeus", "haniel"] else 0
+		var damage := maxi(1, power + attack_bonus + level_bonus - enemy_armor + food_bonus)
 		foe["hp"] = maxi(0, int(foe["hp"]) - damage)
 		log_line = "%s used %s on %s: %d damage." % [actor["name"], move.get("name", move_id), foe["name"], damage]
 	elif kind == "heal":

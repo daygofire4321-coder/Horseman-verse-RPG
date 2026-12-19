@@ -49,17 +49,23 @@ func _daily_action_detail(id: String) -> Dictionary:
 	return detail
 
 
+func _training_roster_intro() -> String:
+	return "Pick any unlocked character. One session uses one action from this day’s routine."
+
+
+func _training_roster_footer() -> String:
+	return "%d actions remaining. Your party and current routine stay the same." % int(
+		interlude_engine.state.get("actions_left", 0))
+
+
 func _open_training_menu() -> void:
 	if not _training_available_here():
 		return
 	training_menu_version += 1
 	_party_load()
 	_training_load()
-	var remaining := int(interlude_engine.state.get("actions_left", 0))
-	var panel := _party_panel("TRAIN  •  LOVE BEYOND",
-		"Pick any unlocked character. One session uses one action from this day’s routine.")
-	var summary := _front_label(panel, "%d actions remaining. Your party and current routine stay the same." % remaining,
-		15, UI_TEXT)
+	var panel := _party_panel("TRAIN  •  LOVE BEYOND", _training_roster_intro())
+	var summary := _front_label(panel, _training_roster_footer(), 15, UI_TEXT)
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for id in party_engine.unlocked:
 		var character: Dictionary = ContentStore.load_character(id)

@@ -1,5 +1,11 @@
 # Horseman-verse-RPG
 
+## F5: Prototype 025 — Shared Hunger and Training Food
+
+Asmodeus and Haniel share one hunger meter and pantry across routines. Wildlife wins add food, and the Cliffside market stocks extra rations. **Share a Meal** lowers hunger; **Train** spends two food instead of a daily action and still works for any unlocked campaign character.
+
+Pull `arc1-progression-balance`, then press **F5**. [Shared hunger rules and playtest guide](docs/shared_hunger_025.md).
+
 ## F5: Prototype 024 — Arc One EXP and Nightmare balance
 
 Story progress sets a minimum party level without requiring grinding. Existing EXP and higher levels are preserved. Difficulty adjusts optional enemy strength, and a local ceiling keeps old encounters from growing through quiet story chapters. Both leads can now win the opening duel on Nightmare. **Train** opens the campaign roster: select any unlocked character, including reserves, using one action from the current routine.

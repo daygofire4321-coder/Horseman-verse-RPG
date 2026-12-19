@@ -53,6 +53,22 @@ func _training_available_here() -> bool:
 	return false
 
 
+func _training_overview() -> String:
+	return "Practice uses one ordinary-day activity, never battle EXP."
+
+
+func _training_confirm_label() -> String:
+	return "TRAIN NOW  •  Spend 1 daily action"
+
+
+func _can_pay_training() -> bool:
+	return interlude_engine.can_spend_action()
+
+
+func _pay_training() -> void:
+	interlude_engine.spend("train")
+
+
 func _open_training_for(trainee: String) -> void:
 	if not _training_available_here() or not _training_target_allowed(trainee):
 		return
@@ -60,7 +76,7 @@ func _open_training_for(trainee: String) -> void:
 	_training_load()
 	var move: Dictionary = training_engine.next_move(trainee, _completed_story_part())
 	_set_area_background("forest_camp")
-	var content := _party_panel("TRAIN — " + trainee.to_upper(), "Practice uses one ordinary-day activity, never battle EXP.")
+	var content := _party_panel("TRAIN — " + trainee.to_upper(), _training_overview())
 	var actions_left := int(interlude_engine.state.get("actions_left", 0))
 	_front_label(content, "DAY %d    •    %d / %d ACTIONS REMAINING" % [
 		int(interlude_engine.state.get("day", 1)),
@@ -88,10 +104,10 @@ func _open_training_for(trainee: String) -> void:
 			_front_label(content, "LOCKED — This technique is available after Part %d." % int(move.get("unlock_after_part", 0)), 16, Color(0.99, 0.78, 0.60))
 		else:
 			_front_label(content, "Training gives +%d points. Filling the bar learns the move." % int(training_config.get("points_per_session", 10)), 15)
-	var practice := _front_button(content, "TRAIN NOW  •  Spend 1 daily action",
+	var practice := _front_button(content, _training_confirm_label(),
 		Callable(self, "_train_character").bind(trainee, training_menu_version), 53.0)
 	practice.name = "TrainConfirm"
-	practice.disabled = not interlude_engine.can_spend_action() or not training_engine.can_train(trainee, _completed_story_part())
+	practice.disabled = not _can_pay_training() or not training_engine.can_train(trainee, _completed_story_part())
 	var back := _front_button(content, "BACK", _training_back, 46.0)
 	back.name = "TrainCancel"
 
@@ -107,20 +123,20 @@ func _train_character(trainee: String, menu_version: int = -1) -> void:
 		return
 	training_menu_version += 1
 	_training_load()
-	if not interlude_engine.can_spend_action() or not training_engine.can_train(trainee, _completed_story_part()):
+	if not _can_pay_training() or not training_engine.can_train(trainee, _completed_story_part()):
 		last_activity_text = "You cannot practice that technique right now."
 		_draw_interlude()
 		return
 	# Validate all gates before either state object is mutated, so blocked
 	# training never spends an action or earns points.
-	interlude_engine.spend("train")
 	var result: Dictionary = training_engine.session(trainee, _completed_story_part())
 	if not bool(result.get("ok", false)):
 		last_activity_text = str(result.get("message", "Training unavailable."))
 	else:
+		_pay_training()
 		last_activity_text = str(result.get("message", "Practice complete."))
 	training_engine.write_to(save_data)
-	# Saves both the training bar and daily-action count in one save operation.
+	# Saves both the training bar and its resource cost in one save operation.
 	_save_interlude()
 	_draw_interlude()
 

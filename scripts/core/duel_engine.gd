@@ -15,6 +15,7 @@ var player_level_bonus := 0
 var enemy_level := 1
 var optional_hunt_armor := 0
 var optional_hunt_defense := 0
+var household_damage_bonus := 0
 
 
 func setup(player_data: Dictionary, enemy_data: Dictionary, difficulty: Dictionary = {}) -> void:
@@ -28,6 +29,7 @@ func setup(player_data: Dictionary, enemy_data: Dictionary, difficulty: Dictiona
 	enemy_level = 1
 	optional_hunt_armor = 0
 	optional_hunt_defense = 0
+	household_damage_bonus = 0
 	if difficulty.has("story_part"):
 		var balanced: Dictionary = EncounterBalance.enemy_stats(enemy,
 			int(difficulty.get("story_part", 0)), difficulty)
@@ -39,6 +41,7 @@ func setup(player_data: Dictionary, enemy_data: Dictionary, difficulty: Dictiona
 		player_level_bonus = maxi(0, int(difficulty.get("player_level", 1)) - 1)
 		if bool(difficulty.get("balanced_hunt", false)):
 			optional_hunt_armor = int(balanced["defense"])
+			household_damage_bonus = int(difficulty.get("household_damage_bonus", 0))
 			optional_hunt_defense = floori(float(player_level_bonus) / 2.0)
 			player_level_bonus *= 2
 			enemy_ai["damage_vs_guard"] = ceili(float(enemy_ai["damage"]) * 0.45)
@@ -91,7 +94,7 @@ func take_turn(move_id: String) -> Dictionary:
 
 	match kind:
 		"damage":
-			var balanced_power := maxi(1, power + player_level_bonus - optional_hunt_armor)
+			var balanced_power := maxi(1, power + player_level_bonus - optional_hunt_armor + household_damage_bonus)
 			enemy_hp = max(0, enemy_hp - balanced_power)
 			log_text = "%s uses %s for %d damage." % [actor, str(move.get("name", "Attack")), balanced_power]
 		"heal":
