@@ -7,6 +7,7 @@ const TRAINING_PATH := "res://data/training/love_beyond.json"
 
 var training_config: Dictionary = {}
 var training_engine = null
+var training_menu_version := 0
 
 
 func _training_load() -> void:
@@ -31,13 +32,35 @@ func _take_interlude_action(id: String) -> void:
 
 
 func _open_training_menu() -> void:
+	_open_training_for(str(current_profile.get("pov", "asmodeus")))
+
+
+func _training_target_allowed(id: String) -> bool:
+	return id == str(current_profile.get("pov", "asmodeus"))
+
+
+func _training_back() -> void:
+	training_menu_version += 1
+	_draw_interlude()
+
+
+func _training_available_here() -> bool:
 	if not interlude_mode or interlude_engine == null:
+		return false
+	for action in interlude_engine.profile.get("actions", []):
+		if str(action.get("id", "")) == "train":
+			return true
+	return false
+
+
+func _open_training_for(trainee: String) -> void:
+	if not _training_available_here() or not _training_target_allowed(trainee):
 		return
+	training_menu_version += 1
 	_training_load()
-	var pov: String = str(current_profile.get("pov", "asmodeus"))
-	var move: Dictionary = training_engine.next_move(pov, _completed_story_part())
+	var move: Dictionary = training_engine.next_move(trainee, _completed_story_part())
 	_set_area_background("forest_camp")
-	var content := _party_panel("TRAIN — " + pov.to_upper(), "Practice uses one ordinary-day activity, never battle EXP.")
+	var content := _party_panel("TRAIN — " + trainee.to_upper(), "Practice uses one ordinary-day activity, never battle EXP.")
 	var actions_left := int(interlude_engine.state.get("actions_left", 0))
 	_front_label(content, "DAY %d    •    %d / %d ACTIONS REMAINING" % [
 		int(interlude_engine.state.get("day", 1)),
@@ -65,26 +88,33 @@ func _open_training_menu() -> void:
 			_front_label(content, "LOCKED — This technique is available after Part %d." % int(move.get("unlock_after_part", 0)), 16, Color(0.99, 0.78, 0.60))
 		else:
 			_front_label(content, "Training gives +%d points. Filling the bar learns the move." % int(training_config.get("points_per_session", 10)), 15)
-	var practice := _front_button(content, "TRAIN NOW  •  Spend 1 daily action", _train_current_character, 53.0)
+	var practice := _front_button(content, "TRAIN NOW  •  Spend 1 daily action",
+		Callable(self, "_train_character").bind(trainee, training_menu_version), 53.0)
 	practice.name = "TrainConfirm"
-	practice.disabled = not interlude_engine.can_spend_action() or not training_engine.can_train(pov, _completed_story_part())
-	var back := _front_button(content, "BACK TO DAILY ROUTINE", _draw_interlude, 46.0)
+	practice.disabled = not interlude_engine.can_spend_action() or not training_engine.can_train(trainee, _completed_story_part())
+	var back := _front_button(content, "BACK", _training_back, 46.0)
 	back.name = "TrainCancel"
 
 
 func _train_current_character() -> void:
-	if not interlude_mode or interlude_engine == null:
+	_train_character(str(current_profile.get("pov", "asmodeus")))
+
+
+func _train_character(trainee: String, menu_version: int = -1) -> void:
+	if menu_version >= 0 and menu_version != training_menu_version:
 		return
-	var pov: String = str(current_profile.get("pov", "asmodeus"))
+	if not _training_available_here() or not _training_target_allowed(trainee):
+		return
+	training_menu_version += 1
 	_training_load()
-	if not interlude_engine.can_spend_action() or not training_engine.can_train(pov, _completed_story_part()):
+	if not interlude_engine.can_spend_action() or not training_engine.can_train(trainee, _completed_story_part()):
 		last_activity_text = "You cannot practice that technique right now."
 		_draw_interlude()
 		return
 	# Validate all gates before either state object is mutated, so blocked
 	# training never spends an action or earns points.
 	interlude_engine.spend("train")
-	var result: Dictionary = training_engine.session(pov, _completed_story_part())
+	var result: Dictionary = training_engine.session(trainee, _completed_story_part())
 	if not bool(result.get("ok", false)):
 		last_activity_text = str(result.get("message", "Training unavailable."))
 	else:

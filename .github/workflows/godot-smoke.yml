@@ -42,3 +42,12 @@ jobs:
           set -o pipefail
           timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/arc1_balance_test.gd 2>&1 | tee "$RUNNER_TEMP/balance.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/balance.log"
+
+      - name: Run campaign roster training tests (isolated save)
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/campaign_training_test.gd 2>&1 | tee "$RUNNER_TEMP/training.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/training.log"

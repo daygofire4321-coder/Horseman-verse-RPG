@@ -42,6 +42,49 @@ func _start_outlaw_encounter(forced_id: String = "") -> void:
 			int(live_outlaw_scenario.get("exp", 15)))
 
 
+func _daily_action_detail(id: String) -> Dictionary:
+	var detail := super._daily_action_detail(id)
+	if id == "train":
+		detail["description"] = "Practice a technique with any unlocked character in this campaign."
+	return detail
+
+
+func _open_training_menu() -> void:
+	if not _training_available_here():
+		return
+	training_menu_version += 1
+	_party_load()
+	_training_load()
+	var remaining := int(interlude_engine.state.get("actions_left", 0))
+	var panel := _party_panel("TRAIN  •  LOVE BEYOND",
+		"Pick any unlocked character. One session uses one action from this day’s routine.")
+	var summary := _front_label(panel, "%d actions remaining. Your party and current routine stay the same." % remaining,
+		15, UI_TEXT)
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for id in party_engine.unlocked:
+		var character: Dictionary = ContentStore.load_character(id)
+		var label_name := str(character.get("name", id.capitalize()))
+		var next: Dictionary = training_engine.next_move(id, _completed_story_part())
+		var status := "No techniques remaining"
+		if not next.is_empty():
+			status = "%s (%d/%d)" % [str(next.get("name", "")), int(next.get("progress", 0)), int(next.get("points_required", 30))]
+			if bool(next.get("locked", false)):
+				status += " • Unlocks after Part %d" % int(next.get("unlock_after_part", 0))
+		var choice := _front_button(panel, label_name + "  •  " + status,
+			Callable(self, "_open_training_for").bind(id), 48.0)
+		choice.name = "TrainSelect_" + id
+	_front_button(panel, "BACK TO DAILY ROUTINE", _draw_interlude, 44.0)
+
+
+func _training_target_allowed(id: String) -> bool:
+	_party_load()
+	return party_engine.is_unlocked(id)
+
+
+func _training_back() -> void:
+	_open_training_menu()
+
+
 func _take_interlude_action(id: String) -> void:
 	if id == "rest" and _completed_story_part() >= 6 and interlude_mode and interlude_engine != null \
 			and interlude_engine.can_spend_action():

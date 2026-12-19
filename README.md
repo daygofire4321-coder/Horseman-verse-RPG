@@ -2,7 +2,7 @@
 
 ## F5: Prototype 024 — Arc One EXP and Nightmare balance
 
-Story progress sets a minimum party level without requiring grinding. Existing EXP and higher levels are preserved. Difficulty adjusts optional enemy strength, and a local ceiling keeps old encounters from growing through quiet story chapters. Both leads can now win the opening duel on Nightmare.
+Story progress sets a minimum party level without requiring grinding. Existing EXP and higher levels are preserved. Difficulty adjusts optional enemy strength, and a local ceiling keeps old encounters from growing through quiet story chapters. Both leads can now win the opening duel on Nightmare. **Train** opens the campaign roster: select any unlocked character, including reserves, using one action from the current routine.
 
 **Playtest:** Fetch and switch to `arc1-progression-balance` in GitHub Desktop, then press **F5**. Open **Love Beyond → Adventure → Challenge Settings**. This branch includes Parts 10–17.
 
