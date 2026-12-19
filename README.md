@@ -1,6 +1,10 @@
 # Horseman-verse-RPG
 
-## Latest playtest: field stories and compact controls
+## F5: Prototype 028 — Arc One adventure expansion
+
+The playtest branch now includes **30 optional exploration events**, with three linked follow-ups, real battles and a checkpointed three-wave encampment. Use **Explore** in a daily routine, **Observe the Town** as Haniel in Cliffside, or revisit the **Forest Road** from Adventure after Part Six. [Playtest and save rules](docs/adventure_expansion_028.md) · [Arc One visual polish checklist](docs/arc1_visual_asset_checklist.md).
+
+## Previous playtest: field stories and compact controls
 
 Explore the forest, Cliffside, and the Cave Homestead for six optional encounters. Choices cost one action, never advance the story, and save alongside any reward. The existing hunt and outlaw routes are still available. [Exploration rules and mobile playtest notes](docs/field_stories.md).
 

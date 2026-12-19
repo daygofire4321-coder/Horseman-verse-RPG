@@ -231,6 +231,74 @@
           "limited": true
         }
       ]
+    },
+    {
+      "id": "forest_trails_asmodeus",
+      "name": "The Forest Road",
+      "pov": "asmodeus",
+      "location": "Forest Road",
+      "day_actions": 3,
+      "scene": "forest_hunt.jpg",
+      "required_story_part": 6,
+      "hunting_pool": [
+        "wild_boar",
+        "gray_wolf",
+        "forest_lynx"
+      ],
+      "actions": [
+        {
+          "id": "rest",
+          "label": "Rest",
+          "description": "Recover 35 HP",
+          "limited": true
+        },
+        {
+          "id": "explore",
+          "label": "Explore the Forest Road",
+          "description": "Look for travelers and trails",
+          "limited": true
+        },
+        {
+          "id": "train",
+          "label": "Train",
+          "description": "Train any unlocked companion with shared food",
+          "limited": true
+        }
+      ]
+    },
+    {
+      "id": "forest_trails_haniel",
+      "name": "The Forest Road",
+      "pov": "haniel",
+      "location": "Forest Road",
+      "day_actions": 3,
+      "scene": "forest_hunt.jpg",
+      "required_story_part": 6,
+      "hunting_pool": [
+        "wild_boar",
+        "gray_wolf",
+        "forest_lynx"
+      ],
+      "actions": [
+        {
+          "id": "rest",
+          "label": "Rest",
+          "description": "Recover 35 HP",
+          "limited": true
+        },
+        {
+          "id": "explore",
+          "label": "Explore the Forest Road",
+          "description": "Look for travelers and trails",
+          "limited": true
+        },
+        {
+          "id": "train",
+          "label": "Train",
+          "description": "Train any unlocked companion with shared food",
+          "limited": true
+        }
+      ]
     }
   ],
   "future_pool_hooks": {

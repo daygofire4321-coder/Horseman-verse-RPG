@@ -5,8 +5,17 @@
       "name": "A Figure Under the Roots",
       "intro": "A weakened demon is huddled beneath the roots of a fallen tree. He turns his head when he hears your steps, but he doesn't have the strength to stand.",
       "choices": [
-        {"id":"water", "label":"Set down clean water and stay a while", "result":"He drinks a little. Neither of you says much. Before you go, he points out a dry bundle of kindling under the ledge.", "supplies":1},
-        {"id":"space", "label":"Give him space and leave him undisturbed", "result":"You leave the clearing as quietly as you entered it."}
+        {
+          "id": "water",
+          "label": "Set down clean water and stay a while",
+          "result": "He drinks a little. Neither of you says much. Before you go, he points out a dry bundle of kindling under the ledge.",
+          "supplies": 1
+        },
+        {
+          "id": "space",
+          "label": "Give him space and leave him undisturbed",
+          "result": "You leave the clearing as quietly as you entered it."
+        }
       ]
     },
     {
@@ -14,8 +23,306 @@
       "name": "The Washed-Out Trail",
       "intro": "Rain cut a fresh channel across the path. There are edible roots exposed along the bank, and a safer way around through the trees.",
       "choices": [
-        {"id":"roots", "label":"Gather the roots along the bank", "result":"You find enough good roots to add a little to the pantry.", "food":1},
-        {"id":"marks", "label":"Mark the safer path with stones", "result":"The next walker won't have to learn about the washout the hard way.", "supplies":1}
+        {
+          "id": "roots",
+          "label": "Gather the roots along the bank",
+          "result": "You find enough good roots to add a little to the pantry.",
+          "food": 1
+        },
+        {
+          "id": "marks",
+          "label": "Mark the safer path with stones",
+          "result": "The next walker won't have to learn about the washout the hard way.",
+          "supplies": 1
+        }
+      ]
+    },
+    {
+      "id": "traveling_musician",
+      "name": "The Traveling Musician",
+      "intro": "A traveler searches the trail for a small fiddle that slipped out of its case. The case is all he has left to go on.",
+      "category": "social",
+      "rarity": "common",
+      "choices": [
+        {
+          "id": "track",
+          "label": "Follow his tracks",
+          "result": "You find the fiddle caught under blackberry canes. The first tune he plays is a thank-you, and he shares two spare bundles from his pack.",
+          "supplies": 2,
+          "followup": "follow_musician",
+          "reaction": {
+            "haniel": "Haniel carries his pack while he tests the strings.",
+            "joren": "Joren hums the tune long after the trail has gone quiet."
+          }
+        },
+        {
+          "id": "repair",
+          "label": "Spend one supply to repair a spare instrument",
+          "result": "A salvaged instrument is sound enough to play again. He promises to try the new tune in Cliffside.",
+          "supplies": -1,
+          "followup": "follow_musician",
+          "reaction": {
+            "alric": "Alric checks the bridge twice before he hands it over."
+          }
+        },
+        {
+          "id": "alric_repair",
+          "label": "Let Alric reset the bridge",
+          "result": "Alric gets a cracked travel fiddle playing again with what he has on him. The musician promises to try the tune out in town.",
+          "present": "alric",
+          "followup": "follow_musician"
+        },
+        {
+          "id": "leave",
+          "label": "Wish him luck and leave",
+          "result": "You leave the musician to look where the trail bends."
+        }
+      ]
+    },
+    {
+      "id": "final_letter",
+      "name": "The Final Letter",
+      "intro": "A gravely wounded messenger holds out a sealed letter. He names the baker's lane in Cliffside, then asks you not to break the seal.",
+      "category": "emotional",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "accept",
+          "label": "Promise to carry the sealed letter",
+          "result": "He lets go of the envelope. You put it somewhere it will stay dry and leave the seal untouched.",
+          "followup": "follow_letter"
+        },
+        {
+          "id": "aid",
+          "label": "Try to help before taking the letter",
+          "result": "You keep him warm and wait with him until another traveler can fetch help. He still asks you to carry the letter; you make no promises about anything else.",
+          "followup": "follow_letter"
+        },
+        {
+          "id": "heal",
+          "label": "Let Haniel or Azrael offer angelic aid",
+          "result": "The healing eases his breathing, but no one claims he is out of danger. He asks again for the letter to go on without him.",
+          "present": [
+            "haniel",
+            "azrael"
+          ],
+          "followup": "follow_letter",
+          "reaction": {
+            "haniel": "Haniel signs a promise and closes his fingers gently around the blanket.",
+            "azrael": "Azrael stays until his breathing steadies."
+          }
+        },
+        {
+          "id": "refuse",
+          "label": "Decline the delivery",
+          "result": "You don't open the letter or take it. Before leaving, you direct a passing traveler to the messenger."
+        }
+      ]
+    },
+    {
+      "id": "roadside_ambush",
+      "name": "The Roadside Ambush",
+      "intro": "Past the bend, branches have been dragged across a narrow lane. A boot shifts in the brush where no one ought to be waiting.",
+      "category": "combat",
+      "rarity": "common",
+      "choices": [
+        {
+          "id": "fight",
+          "label": "Stand and face the bandits",
+          "result": "The bandits bar the trail, then scatter when their ambush fails.",
+          "battle": {
+            "waves": [
+              [
+                "bandit_dagger",
+                "bandit_club"
+              ]
+            ],
+            "xp": 19,
+            "gold": 6,
+            "guard_with": "azazel"
+          },
+          "reaction": {
+            "azazel": "Azazel points out the second ambusher before they can spring."
+          }
+        },
+        {
+          "id": "retreat",
+          "label": "Back out while the path is clear",
+          "result": "You turn around before they can close off the way behind you."
+        },
+        {
+          "id": "bypass",
+          "label": "Spot the trap and go around",
+          "result": "You follow the dragged branches back to the bare ground and take a longer trail around the ambush.",
+          "reaction": {
+            "azazel": "Azazel points to a too-neat pile of cut brush and motions uphill."
+          }
+        }
+      ]
+    },
+    {
+      "id": "cornered_beast",
+      "name": "A Cornered Beast",
+      "intro": "A wolf is pinned beneath a fallen branch. It snaps at the air whenever the wood shifts, more frightened than fierce.",
+      "category": "wildlife",
+      "rarity": "uncommon",
+      "choices": [
+        {
+          "id": "free",
+          "label": "Brace the branch and let the wolf crawl out",
+          "result": "The wolf limps into the brush. A serviceable bundle of cord someone dropped lies beneath the branch.",
+          "supplies": 1
+        },
+        {
+          "id": "heal",
+          "label": "Let Haniel or Azrael calm and tend it",
+          "result": "The wolf stops snapping long enough to be freed. It doesn't look back, and you don't follow it.",
+          "present": [
+            "haniel",
+            "azrael"
+          ]
+        },
+        {
+          "id": "fight",
+          "label": "Defend yourself if it lunges",
+          "result": "The wolf stops fighting once it can get away. Nothing is taken from it.",
+          "battle": {
+            "waves": [
+              [
+                "gray_wolf"
+              ]
+            ],
+            "xp": 18,
+            "gold": 0,
+            "prey": true
+          },
+          "reaction": {
+            "haniel": "Haniel leaves a clear path for the wolf to escape."
+          }
+        }
+      ]
+    },
+    {
+      "id": "buried_shrine",
+      "name": "The Buried Shrine",
+      "intro": "Rain has uncovered a low ring of stones. The carvings resemble a shelter from one angle and an open hand from another.",
+      "category": "mystery",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "examine",
+          "label": "Read the carvings",
+          "result": "The weather has worn away too much to name the hands that placed them. For now, the shelter and the hand are equally plausible.",
+          "reaction": {
+            "azazel": "Azazel says a guess should remain a guess, no matter how pretty the carving."
+          }
+        },
+        {
+          "id": "offer",
+          "label": "Leave one supply as an offering",
+          "result": "You leave a spare length of cord. A quiet pause helps you gather yourself; you're steadier at the start of your next fight.",
+          "supplies": -1,
+          "ward": 25
+        },
+        {
+          "id": "depart",
+          "label": "Leave the stones undisturbed",
+          "result": "The rain begins settling into the marks again."
+        }
+      ]
+    },
+    {
+      "id": "abandoned_supplies",
+      "name": "The Abandoned Supplies",
+      "intro": "Unattended crates sit at the edge of a deserted camp. The nearest lid is only cracked open.",
+      "category": "risk",
+      "rarity": "uncommon",
+      "choices": [
+        {
+          "id": "inspect",
+          "label": "Check the ground and lashings first",
+          "result": "You spot a snare's trip line and leave it alone. The far crate has a few sound pieces of camp gear.",
+          "supplies": 3,
+          "reaction": {
+            "joren": "Joren spots that the loose cord is the one line without mud on it."
+          }
+        },
+        {
+          "id": "rush",
+          "label": "Grab the nearest crate and go",
+          "result": "The trip line catches your ankle. You get away with two useful supplies and a fresh scrape.",
+          "supplies": 2,
+          "hp": -6
+        },
+        {
+          "id": "leave",
+          "label": "Leave the crates where they are",
+          "result": "You move on without touching a thing."
+        }
+      ]
+    },
+    {
+      "id": "unexpected_rain",
+      "name": "Unexpected Rain",
+      "intro": "A sudden downpour turns the trail into sticky mud. There's a dry overhang nearby, but the light won't last.",
+      "category": "survival",
+      "rarity": "common",
+      "choices": [
+        {
+          "id": "shelter",
+          "label": "Wait beneath the overhang",
+          "result": "You catch your breath and warm your hands until the rain lets up.",
+          "hp": 8
+        },
+        {
+          "id": "water",
+          "label": "Collect clean rainwater",
+          "result": "You catch a small supply of water before the clouds move on.",
+          "supplies": 1
+        },
+        {
+          "id": "press",
+          "label": "Keep going across the muddy trail",
+          "result": "You come away with a scrape and discover a dry little cache near the far bank.",
+          "hp": -4,
+          "supplies": 2
+        },
+        {
+          "id": "ice",
+          "label": "Have Asmodeus bridge the worst patch with black ice",
+          "result": "The bridge holds. The landing is an entirely different matter: you slide it out on the far side and end up sitting in a puddle.",
+          "present": "asmodeus",
+          "supplies": 1
+        }
+      ],
+      "repeatable": true
+    },
+    {
+      "id": "forgotten_guardian",
+      "name": "The Forgotten Guardian",
+      "intro": "An elderly warrior stands beside the stones of an old road. There's no gate left, but he still watches where it once stood.",
+      "category": "emotional",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "talk",
+          "label": "Ask him about the road",
+          "result": "He talks about ordinary travelers and the bells on their wagons. He misses the sound more than the old gate.",
+          "reaction": {
+            "azrael": "Azrael listens without urging him to go or to stay."
+          }
+        },
+        {
+          "id": "help",
+          "label": "Offer to straighten his shelter",
+          "result": "You help set a loose board. He digs out a spare piece of good rope by way of thanks.",
+          "supplies": 1
+        },
+        {
+          "id": "leave",
+          "label": "Let him keep his quiet watch",
+          "result": "You take the path he points out, leaving him to the afternoon."
+        }
       ]
     }
   ],
@@ -25,8 +332,17 @@
       "name": "The Wrong Corner",
       "intro": "A child by the market steps is trying very hard not to cry. They know their mother sells bread, but none of the stalls look right from here.",
       "choices": [
-        {"id":"walk", "label":"Walk with the child to the baker's stall", "result":"Their mother spots you first. The child runs the last few steps. She presses a spare roll into your hand.", "food":1},
-        {"id":"stallkeeper", "label":"Ask a nearby stallkeeper to help", "result":"The stallkeeper recognizes the child and calls their mother over. You watch until they're together."}
+        {
+          "id": "walk",
+          "label": "Walk with the child to the baker's stall",
+          "result": "Their mother spots you first. The child runs the last few steps. She presses a spare roll into your hand.",
+          "food": 1
+        },
+        {
+          "id": "stallkeeper",
+          "label": "Ask a nearby stallkeeper to help",
+          "result": "The stallkeeper recognizes the child and calls their mother over. You watch until they're together."
+        }
       ]
     },
     {
@@ -34,8 +350,265 @@
       "name": "A Cart in the Lane",
       "intro": "A cart with a split wheel is blocking the lane. Its owner keeps apologizing to everyone who tries to squeeze past.",
       "choices": [
-        {"id":"lift", "label":"Help lift the light end clear of the lane", "result":"The cart is out of the way. Its owner offers a spare bundle of cord in thanks.", "supplies":1},
-        {"id":"fetch", "label":"Fetch the wheelwright", "result":"The wheelwright arrives with a wedge and a promise to get the cart rolling again."}
+        {
+          "id": "lift",
+          "label": "Help lift the light end clear of the lane",
+          "result": "The cart is out of the way. Its owner offers a spare bundle of cord in thanks.",
+          "supplies": 1
+        },
+        {
+          "id": "fetch",
+          "label": "Fetch the wheelwright",
+          "result": "The wheelwright arrives with a wedge and a promise to get the cart rolling again."
+        }
+      ]
+    },
+    {
+      "id": "unwanted_admirer",
+      "name": "An Unwanted Admirer",
+      "intro": "A confident passerby insists Asmodeus must be a visiting noble. The mistaken introduction gets more elaborate with every sentence.",
+      "category": "comedy",
+      "rarity": "common",
+      "choices": [
+        {
+          "id": "play",
+          "label": "Play along with the mistake",
+          "result": "By the time the admirer asks to meet the other nobles, the story has grown to include an etiquette lesson and a deeply unlikely pony.",
+          "reaction": {
+            "haniel": "Haniel signs asking where the pony is, and refuses to rescue him from the question."
+          }
+        },
+        {
+          "id": "correct",
+          "label": "Gently correct the mistake",
+          "result": "The admirer considers this carefully and decides that's exactly what a visiting noble would say."
+        },
+        {
+          "id": "escape",
+          "label": "Take the next side street",
+          "result": "You slip around a corner while the admirer is still listing possible titles."
+        }
+      ],
+      "present": "asmodeus"
+    },
+    {
+      "id": "market_argument",
+      "name": "The Argument",
+      "intro": "Two vendors have extended their stalls until a delivery cart can't get through. Neither agrees about where the street is supposed to start.",
+      "category": "social",
+      "rarity": "common",
+      "choices": [
+        {
+          "id": "mediate",
+          "label": "Hear both vendors out",
+          "result": "Once they've each been heard, both move enough stock for the cart to pass."
+        },
+        {
+          "id": "side",
+          "label": "Tell one vendor to move first",
+          "result": "That stall moves, but both vendors are still arguing after the cart squeezes by."
+        },
+        {
+          "id": "reorganize",
+          "label": "Offer to rearrange both displays",
+          "result": "You make a clear path and find room for both displays, without anyone having to pack up.",
+          "reaction": {
+            "alric": "Alric spots two braces that can trade places and saves everyone a trip for tools."
+          }
+        }
+      ]
+    },
+    {
+      "id": "small_favor",
+      "name": "A Small Favor",
+      "intro": "An elderly woman with two heavy bags is looking up a steep street as if she's considering a personal feud with it.",
+      "category": "everyday",
+      "rarity": "common",
+      "choices": [
+        {
+          "id": "carry",
+          "label": "Carry her groceries up the hill",
+          "result": "She declares the walk half as bad with company and insists on sharing something for supper.",
+          "food": 1,
+          "reaction": {
+            "asmodeus": "Asmodeus is halfway through declining before he realizes she's already packed it for him."
+          }
+        },
+        {
+          "id": "porter",
+          "label": "Pay three gold to hire a porter",
+          "result": "The porter gets the groceries up the hill. The woman thanks both of you and tells you to mind the steps.",
+          "gold": -3
+        },
+        {
+          "id": "refuse",
+          "label": "Politely decline",
+          "result": "She waves you on and sits by the step to catch her breath."
+        }
+      ]
+    },
+    {
+      "id": "curious_child",
+      "name": "A Curious Child",
+      "intro": "A child catches sight of Haniel's wings and starts asking questions faster than anyone could answer them.",
+      "category": "character",
+      "rarity": "uncommon",
+      "choices": [
+        {
+          "id": "gesture",
+          "label": "Answer with gestures",
+          "result": "A little pantomime settles the question of whether wings get tangled in doors. The rest of the questions will have to wait.",
+          "reaction": {
+            "haniel": "Haniel adds a pinprick of angelic light, which briefly derails every further question."
+          }
+        },
+        {
+          "id": "explain",
+          "label": "Have a companion explain",
+          "result": "The child leaves with a rough idea of how wings work and a great many new things to ask about.",
+          "reaction": {
+            "asmodeus": "Asmodeus claims they double as umbrellas. Haniel's expression corrects him before the child can repeat it."
+          }
+        },
+        {
+          "id": "withdraw",
+          "label": "Wave goodbye and carry on",
+          "result": "The child waves back with both hands."
+        }
+      ],
+      "present": "haniel"
+    },
+    {
+      "id": "suspicious_stranger",
+      "name": "The Suspicious Stranger",
+      "intro": "A traveler recognizes one of the couple and steps back fast enough to bump the wall. Whatever they've heard was worse than the sight before them.",
+      "category": "mystery",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "approach",
+          "label": "Stay back and reassure them",
+          "result": "The traveler admits they'd heard that angels or demons could read every thought. A few ordinary words and gestures leave the matter a little less frightening."
+        },
+        {
+          "id": "question",
+          "label": "Ask plainly what they heard",
+          "result": "The traveler half-recites a tavern story, then admits they never met anyone who could vouch for it. You correct what you can."
+        },
+        {
+          "id": "let_go",
+          "label": "Give them space to leave",
+          "result": "You let the traveler go. No one follows."
+        }
+      ]
+    },
+    {
+      "id": "false_toll",
+      "name": "The False Toll",
+      "intro": "Three thugs claim you have to pay them to cross an ordinary public lane. The cobbler across the way very deliberately keeps working.",
+      "category": "combat",
+      "rarity": "uncommon",
+      "choices": [
+        {
+          "id": "pay",
+          "label": "Pay six gold and pass through",
+          "result": "They take the gold and let you pass. You don't endorse whatever they call their business.",
+          "gold": -6
+        },
+        {
+          "id": "negotiate",
+          "label": "Question the toll in front of witnesses",
+          "result": "The cobbler looks up. Once the alleged toll is named out loud to the entire street, the three lose their nerve and leave.",
+          "reaction": {
+            "azazel": "Azazel asks to see the authority for the toll, knowing perfectly well that there isn't any."
+          }
+        },
+        {
+          "id": "fight",
+          "label": "Challenge the gang",
+          "result": "The defeated gang abandons the lane for good.",
+          "battle": {
+            "waves": [
+              [
+                "bandit_thug",
+                "bandit_dagger",
+                "bandit_club"
+              ]
+            ],
+            "xp": 26,
+            "gold": 7,
+            "guard_with": "azazel"
+          }
+        }
+      ]
+    },
+    {
+      "id": "veteran_outlaw",
+      "name": "The Veteran Outlaw",
+      "intro": "A seasoned outlaw looks your group over and invites its strongest-looking fighter to step into an empty yard. He promises one challenger, no interference.",
+      "category": "combat",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "duel",
+          "label": "Accept a one-on-one duel",
+          "result": "The veteran yields and pays what he put up for the contest.",
+          "battle": {
+            "waves": [
+              [
+                "bandit_veteran"
+              ]
+            ],
+            "xp": 19,
+            "gold": 12,
+            "single": true
+          }
+        },
+        {
+          "id": "decline",
+          "label": "Decline the challenge",
+          "result": "He lets you go without drawing a weapon. There was never anything to prove."
+        },
+        {
+          "id": "companions",
+          "label": "Keep the party together if he breaks his word",
+          "result": "A second outlaw steps from behind the gate. The group makes sure neither can turn the challenge into a shakedown.",
+          "battle": {
+            "waves": [
+              [
+                "bandit_veteran",
+                "bandit_dagger"
+              ]
+            ],
+            "xp": 25,
+            "gold": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "missing_caravan",
+      "name": "The Missing Caravan",
+      "intro": "A merchant is waiting on a delivery that never reached town. The driver usually checks in before sundown.",
+      "category": "investigation",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "track",
+          "label": "Take the directions and track the caravan",
+          "result": "The merchant marks the stretch of forest where the trail divides. You can look for the wagons on a later visit.",
+          "followup": "follow_caravan"
+        },
+        {
+          "id": "report",
+          "label": "Report the missing delivery to the watch",
+          "result": "The watch takes down the route. You leave the search to them."
+        },
+        {
+          "id": "decline",
+          "label": "Decline the request",
+          "result": "The merchant thanks you for listening and asks the next traveler."
+        }
       ]
     }
   ],
@@ -45,8 +618,18 @@
       "name": "The Low Stone Wall",
       "intro": "Overnight rain has knocked stones into a muddy part of the path. A stand of wild onions is growing on the dry side.",
       "choices": [
-        {"id":"clear", "label":"Clear the path and set the stones back", "result":"The path is walkable again. You take home a length of sound cord that had snagged under a stone.", "supplies":1},
-        {"id":"gather", "label":"Gather a few of the wild onions", "result":"There is enough for supper without stripping the patch.", "food":1}
+        {
+          "id": "clear",
+          "label": "Clear the path and set the stones back",
+          "result": "The path is walkable again. You take home a length of sound cord that had snagged under a stone.",
+          "supplies": 1
+        },
+        {
+          "id": "gather",
+          "label": "Gather a few of the wild onions",
+          "result": "There is enough for supper without stripping the patch.",
+          "food": 1
+        }
       ]
     },
     {
@@ -54,8 +637,377 @@
       "name": "The Creek Crossing",
       "intro": "A shallow creek has carried away the branch people used as a handhold. The far bank is reachable, but slippery.",
       "choices": [
-        {"id":"handhold", "label":"Set a sturdier branch across the creek", "result":"The new branch holds. A small repair, but a good one."},
-        {"id":"driftwood", "label":"Gather loose wood on this side", "result":"You bring home some dry wood without disturbing the banks.", "supplies":1}
+        {
+          "id": "handhold",
+          "label": "Set a sturdier branch across the creek",
+          "result": "The new branch holds. A small repair, but a good one."
+        },
+        {
+          "id": "driftwood",
+          "label": "Gather loose wood on this side",
+          "result": "You bring home some dry wood without disturbing the banks.",
+          "supplies": 1
+        }
+      ]
+    },
+    {
+      "id": "perfect_picnic",
+      "name": "The Perfect Picnic",
+      "intro": "A low hill looks out over the woods. The wind drops just as you reach the top, and there is enough room to sit without getting mud on anyone's clothes.",
+      "category": "Character",
+      "rarity": "common",
+      "repeatable": true,
+      "choices": [
+        {
+          "id": "share_meal",
+          "label": "Spread out a blanket and share a meal",
+          "result": "The food tastes better with nowhere else to be.",
+          "meal": true,
+          "reaction": {
+            "asmodeus": "Asmodeus makes a show of inspecting the portions, then gives Haniel the bigger one.",
+            "haniel": "Haniel signs that this is the first meal in a while she hasn't had to eat in a hurry.",
+            "alric": "Alric finds the one flat rock on the hill and puts the food where it won't tip.",
+            "joren": "Joren insists nothing happened to the last roll. The crumbs disagree."
+          }
+        },
+        {
+          "id": "rest",
+          "label": "Sit awhile and catch your breath",
+          "result": "A little warmth and a few minutes off your feet ease the ache.",
+          "hp": 8,
+          "reaction": {
+            "haniel": "Haniel folds her wings around herself to keep the wind off.",
+            "azrael": "Azrael stands watch for a while, then admits he could use the rest too."
+          }
+        },
+        {
+          "id": "walk",
+          "label": "Enjoy the view and keep walking",
+          "result": "You linger just long enough to watch the shadow of a cloud pass over the trees."
+        }
+      ]
+    },
+    {
+      "id": "fishing_spot",
+      "name": "An Excellent Fishing Spot",
+      "intro": "Where the stream bends, fish rise under the shade of an alder. The bank is soft enough to sit on, and edible greens grow above the waterline.",
+      "category": "Gathering",
+      "rarity": "common",
+      "repeatable": true,
+      "choices": [
+        {
+          "id": "fish",
+          "label": "Set a line and fish patiently",
+          "result": "You wait until the ripples have settled and check the line.",
+          "fish": true,
+          "reaction": {
+            "joren": "Joren says that telling the fish to hurry has never worked for him, either.",
+            "asmodeus": "Asmodeus discovers that glaring at the stream does not count as a fishing technique."
+          }
+        },
+        {
+          "id": "greens",
+          "label": "Collect edible plants from the bank",
+          "result": "You bring home a handful of greens and leave enough to grow back.",
+          "food": 1
+        },
+        {
+          "id": "leave",
+          "label": "Leave the bank as you found it",
+          "result": "The fish go on rising after you turn away."
+        }
+      ]
+    },
+    {
+      "id": "empty_grave",
+      "name": "An Empty Grave",
+      "intro": "Field flowers surround a solitary grave. Weather has smoothed the letters until what might be a name looks like any other mark in the stone.",
+      "category": "Emotional",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "clean",
+          "label": "Brush the moss away from the marker",
+          "result": "There is not enough of the inscription left to read. Someone once kept its edges clean, though. You can do that much for them.",
+          "reaction": {
+            "azrael": "Azrael waits until you are finished before he turns back toward the path."
+          }
+        },
+        {
+          "id": "flowers",
+          "label": "Leave a few flowers",
+          "result": "You tuck fresh flowers into the space between the stone and the earth."
+        },
+        {
+          "id": "silence",
+          "label": "Stand in silence for a moment",
+          "result": "You stay until the quiet feels like a small kindness rather than an absence.",
+          "reaction": {
+            "haniel": "Haniel signs that it seems like a very short time to leave one's mark on the world.",
+            "asmodeus": "Asmodeus says softly that making someone miss you is a mark, even if no one carves it."
+          }
+        }
+      ]
+    },
+    {
+      "id": "strange_crystal",
+      "name": "A Strange Crystal",
+      "intro": "Recently turned soil has exposed a cloudy crystal. At first it seems to catch the daylight; under your shadow, a faint glow remains.",
+      "category": "Mystery",
+      "rarity": "uncommon",
+      "choices": [
+        {
+          "id": "examine",
+          "label": "Examine it without disturbing it",
+          "result": "There are shallow lines on the surface, but nothing proves they were put there deliberately.",
+          "reaction": {
+            "haniel": "Haniel holds her hand near the glow and signs that she doesn't recognize it.",
+            "azazel": "Azazel considers several explanations, then recommends believing none of them until there is better evidence."
+          }
+        },
+        {
+          "id": "collect",
+          "label": "Wrap it in a cloth and take it home",
+          "result": "The glow softens inside the bundle. You set it aside with the useful materials rather than trusting it as a lamp.",
+          "supplies": 2,
+          "reaction": {
+            "asmodeus": "Asmodeus checks twice that it hasn't frozen the cloth. It hasn't."
+          }
+        },
+        {
+          "id": "bury",
+          "label": "Cover it with loose soil again",
+          "result": "The little point of light disappears, and the ground looks ordinary again."
+        }
+      ]
+    },
+    {
+      "id": "sealed_chest",
+      "name": "The Sealed Chest",
+      "intro": "Tree roots have grown around an old wooden chest. The lid is swollen, and the latch sits at an odd angle.",
+      "category": "Discovery",
+      "rarity": "uncommon",
+      "choices": [
+        {
+          "id": "force",
+          "label": "Work the lid open by force",
+          "result": "The lid gives way. Several jars crack when it drops, but some bundled materials are still usable.",
+          "supplies": 3
+        },
+        {
+          "id": "examine",
+          "label": "Inspect the latch and ease it open",
+          "result": "Pressing on the hinge instead of the lid takes the strain off the latch. Most of what was packed inside has stayed dry.",
+          "supplies": 4
+        },
+        {
+          "id": "alric",
+          "label": "Let Alric free the bent latch",
+          "result": "Alric straightens the rough iron just enough to lift the catch. Even the fragile supplies come out intact.",
+          "present": "alric",
+          "supplies": 6
+        },
+        {
+          "id": "leave",
+          "label": "Leave the chest among the roots",
+          "result": "You leave it where it is rather than pull apart the roots."
+        }
+      ]
+    },
+    {
+      "id": "boar_herder",
+      "name": "The Boar Herder",
+      "intro": "An outlaw with a driving stick is pushing two agitated boars toward the homestead. The animals are looking for a way out, and the garden is directly in their path.",
+      "category": "Combat",
+      "rarity": "uncommon",
+      "choices": [
+        {
+          "id": "drive",
+          "label": "Open a way out and drive the boars toward the woods",
+          "result": "The boars follow the gap in the brush, and the outlaw loses his nerve once they are gone. You retrieve one untrampled bundle near the garden.",
+          "supplies": 1,
+          "reaction": {
+            "joren": "Joren points out where the boars already want to go and lets them do most of the work."
+          }
+        },
+        {
+          "id": "confront",
+          "label": "Confront the outlaw and tell him to stop",
+          "result": "The outlaw drops his stick and backs away. With nothing driving them forward, the boars veer into the brush."
+        },
+        {
+          "id": "fight",
+          "label": "Fight to keep them away from the homestead",
+          "result": "The outlaw bolts, and the homestead is out of danger. You salvage meat from the encounter for the pantry.",
+          "battle": {
+            "waves": [
+              [
+                "bandit_thug",
+                "wild_boar",
+                "wild_boar"
+              ]
+            ],
+            "xp": 34,
+            "gold": 0,
+            "food": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "bandit_encampment",
+      "name": "Bandit Encampment",
+      "intro": "Cook smoke rises from a temporary camp beside a path used by travelers. A lookout watches the first clearing; more voices carry from behind it.",
+      "category": "Multi-wave combat",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "observe",
+          "label": "Watch from cover and leave",
+          "result": "You learn which approach the lookout is watching and lead the party away before anyone has to draw a weapon."
+        },
+        {
+          "id": "negotiate",
+          "label": "Offer to let them pack up and leave",
+          "result": "They ask whether you mean it. When you stand aside, they take the offer and leave the travelers' path alone.",
+          "reaction": {
+            "azazel": "Azazel points out that agreeing to leave will cost them less than finding out what happens if they refuse."
+          }
+        },
+        {
+          "id": "attack",
+          "label": "Clear the camp one position at a time",
+          "result": "The final outlaws scatter. The party collects a small cache they left behind.",
+          "battle": {
+            "waves": [
+              [
+                "bandit_thug"
+              ],
+              [
+                "bandit_club",
+                "bandit_dagger"
+              ],
+              [
+                "bandit_shield",
+                "bandit_veteran"
+              ]
+            ],
+            "xp": [
+              12,
+              22,
+              32
+            ],
+            "gold": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "familiar_face",
+      "name": "A Familiar Face",
+      "intro": "A passing traveler takes a second look at you. Recognition crosses their face, but they wait to see whether you'd rather keep walking.",
+      "category": "Character",
+      "rarity": "rare",
+      "choices": [
+        {
+          "id": "greet",
+          "label": "Stop and greet the traveler",
+          "result": "You exchange an unhurried greeting. They ask only how the road has treated you, and you are grateful that they leave it there.",
+          "reaction": {
+            "asmodeus": "Asmodeus recognizes the old greeting before he places the traveler.",
+            "haniel": "Haniel opens her hands and returns the greeting.",
+            "azazel": "Azazel waits until they have passed to ask whether you actually knew their name."
+          }
+        },
+        {
+          "id": "travels",
+          "label": "Ask how the roads have been",
+          "result": "They share a little road news, point out a washout, and offer a spare length of cord in case you need to take the long route.",
+          "supplies": 1,
+          "reaction": {
+            "haniel": "Haniel asks about the trail in signs. The traveler takes a moment, then traces the safer turn in the dirt.",
+            "azrael": "Azrael takes the warning about the washout seriously. Even familiar roads can change."
+          }
+        },
+        {
+          "id": "avoid",
+          "label": "Keep walking and give each other privacy",
+          "result": "The traveler takes the hint and doesn't call after you."
+        }
+      ],
+      "intro_by_pov": {
+        "asmodeus": "A passing demon recognizes Asmodeus and slows down. They make no move to challenge him, waiting to see whether he would rather keep walking.",
+        "haniel": "A passing angel recognizes Haniel and stops a few steps away, hands visible, waiting for her to decide whether to greet them."
+      },
+      "chapter_reactions": [
+        {
+          "part": 16,
+          "text": "They seem to understand that there is a difference between asking how someone is and asking when they will go back."
+        }
+      ]
+    }
+  ],
+  "followups": [
+    {
+      "id": "follow_musician",
+      "area": "cliffside",
+      "name": "A Tune in the Square",
+      "intro": "You recognize the musician and the fiddle by the sound before you spot him at the edge of the market.",
+      "choices": [
+        {
+          "id": "listen",
+          "label": "Stop and listen",
+          "result": "He catches your eye and starts with the tune from the woods."
+        }
+      ]
+    },
+    {
+      "id": "follow_letter",
+      "area": "cliffside",
+      "name": "The Sealed Letter",
+      "intro": "At the address in the baker's lane, someone recognizes the handwriting on the outside. The letter is still sealed.",
+      "choices": [
+        {
+          "id": "deliver",
+          "label": "Put the letter in their hands",
+          "result": "They take it carefully and thank you for bringing it unopened. You leave them in privacy."
+        },
+        {
+          "id": "news",
+          "label": "Hand it over and tell them what you know",
+          "result": "You tell them where you met the messenger, and only what you know. They hold the sealed letter close."
+        }
+      ]
+    },
+    {
+      "id": "follow_caravan",
+      "area": "forest",
+      "name": "The Caravan's Tracks",
+      "intro": "Two damaged wagons sit where the track divides. The driver's note says they went ahead on foot. Part of the load is still here.",
+      "choices": [
+        {
+          "id": "recover",
+          "label": "Recover what you can without confronting anyone",
+          "result": "You take the marked bundles by the quiet track back to Cliffside. The merchant pays eight gold and sets aside two supplies for your trouble.",
+          "gold": 8,
+          "supplies": 2
+        },
+        {
+          "id": "fight",
+          "label": "Drive off the bandits and recover the goods",
+          "result": "The bandits scatter. When the marked bundles are returned, the merchant pays eight gold and two supplies.",
+          "battle": {
+            "waves": [
+              [
+                "bandit_dagger",
+                "bandit_shield"
+              ]
+            ],
+            "xp": 28,
+            "gold": 8,
+            "supplies": 2
+          }
+        }
       ]
     }
   ]

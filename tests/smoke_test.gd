@@ -1497,8 +1497,10 @@ func _run_tests() -> void:
 	_expect(portrait_characters.get("toren", {}).get("expressions", {}).size() == 2,
 		"Toren has his two supplied talking portraits")
 	var interlude_data: Dictionary = ContentStore.read_dictionary("res://data/interludes/love_beyond.json")
-	_expect(interlude_data.get("stages", []).size() == 6,
-		"New homestead profiles supplement the original four daily routines")
+	var daily_ids: Array = interlude_data.get("stages", []).map(func(stage): return str(stage["id"]))
+	for id in ["after_part_four", "after_part_five", "cliffside_asmodeus", "cliffside_haniel",
+			"homestead_asmodeus", "homestead_haniel", "forest_trails_asmodeus", "forest_trails_haniel"]:
+		_expect(daily_ids.has(id), "Original and new daily profiles remain available: " + id)
 	var scene19: Resource = load("res://scenes/prototype_story_v19.tscn")
 	_expect(scene19 is PackedScene, "Parts 7–9 main scene imports and script parses")
 	if scene19 is PackedScene:

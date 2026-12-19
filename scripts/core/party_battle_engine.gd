@@ -351,7 +351,8 @@ func _enemies_defeated() -> bool:
 
 func _enemy_phase() -> void:
 	var messages: Array[String] = [last_log]
-	for foe in enemies:
+	for foe_index in range(enemies.size()):
+		var foe: Dictionary = enemies[foe_index]
 		if int(foe.get("hp", 0)) <= 0:
 			continue
 		var scorch := mini(int(foe.get("scorch", 0)), int(foe["hp"]))
@@ -368,7 +369,7 @@ func _enemy_phase() -> void:
 		if survivors.is_empty():
 			break
 		# Stable target rotation so tests remain deterministic.
-		var target_index: int = survivors[(round_number - 1 + enemies.find(foe)) % survivors.size()]
+		var target_index: int = survivors[(round_number - 1 + foe_index) % survivors.size()]
 		var victim: Dictionary = allies[target_index]
 		var weaken := float(foe.get("weaken_percent", 0)) / 100.0
 		foe["weaken_percent"] = 0
