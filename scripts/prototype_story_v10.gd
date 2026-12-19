@@ -64,6 +64,10 @@ func _show_party_menu(from_daily: bool = false) -> void:
 	_render_party_overview()
 
 
+func _uses_compact_ui() -> bool:
+	return get_viewport_rect().size.x < 900.0
+
+
 func _party_panel(title_text: String, subtitle: String) -> VBoxContainer:
 	_ensure_layers()
 	_hide_pixel_stage()
@@ -76,7 +80,14 @@ func _party_panel(title_text: String, subtitle: String) -> VBoxContainer:
 	var panel: PanelContainer = content.get_parent() as PanelContainer
 	var scroll := ScrollContainer.new()
 	scroll.name = "PartyPanelScroll"
-	scroll.custom_minimum_size = Vector2(815, minf(614.0, get_viewport_rect().size.y * 0.86))
+	var viewport_size := get_viewport_rect().size
+	if _uses_compact_ui():
+		var width := viewport_size.x - 26.0
+		frontend_body.custom_minimum_size.x = width
+		panel.custom_minimum_size.x = width - 14.0
+		scroll.custom_minimum_size = Vector2(width, minf(720.0, viewport_size.y * 0.86))
+	else:
+		scroll.custom_minimum_size = Vector2(815, minf(614.0, viewport_size.y * 0.86))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	frontend_body.add_child(scroll)
@@ -95,12 +106,12 @@ func _render_party_overview() -> void:
 	if party_notice != "":
 		var notice := _front_label(content, party_notice, 16, Color(0.99, 0.83, 0.65))
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var slots := HBoxContainer.new()
+	var slots: BoxContainer = VBoxContainer.new() if _uses_compact_ui() else HBoxContainer.new()
 	slots.add_theme_constant_override("separation", 9)
 	content.add_child(slots)
 	for i in range(3):
 		var column := VBoxContainer.new()
-		column.custom_minimum_size.x = 228
+		column.custom_minimum_size.x = 0 if _uses_compact_ui() else 228
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slots.add_child(column)
 		var id := str(party_engine.active[i])

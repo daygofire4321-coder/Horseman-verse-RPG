@@ -1,6 +1,12 @@
 # Horseman-verse-RPG
 
-## New on the playtest branch: Alric’s Smithy
+## Latest playtest: field stories and compact controls
+
+Explore the forest, Cliffside, and the Cave Homestead for six optional encounters. Choices cost one action, never advance the story, and save alongside any reward. The existing hunt and outlaw routes are still available. [Exploration rules and mobile playtest notes](docs/field_stories.md).
+
+On mobile and narrow web windows, compact controls use larger touch targets, wrapped text, stacked commands, and two rows of battlers. The desktop battlefield is unchanged. Pull `arc1-progression-balance` and press **F5** to try the latest build.
+
+## Alric’s Smithy
 
 After Part Six, open **Cliffside Market → Alric’s Smithy**. Buy weapons, armor, or field supplies without spending a daily action. Alric’s active-party **Friends and Family** discount takes 20% off only at his own shop. Joren’s sling upgrade appears after Part Nine. [Stock and prices](docs/alric_smithy.md).
 

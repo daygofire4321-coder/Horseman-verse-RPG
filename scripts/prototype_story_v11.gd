@@ -175,7 +175,7 @@ func _show_character_sheet(id: String) -> void:
 		training_bar.max_value = amount
 		training_bar.value = clampi(int(target.get("progress", 0)), 0, amount)
 		training_bar.show_percentage = false
-		training_bar.custom_minimum_size = Vector2(640, 22)
+		training_bar.custom_minimum_size = Vector2(0 if _uses_compact_ui() else 640, 22)
 		content.add_child(training_bar)
 		if bool(target.get("locked", false)):
 			_front_label(content, "Training unlocks after Part %d." % int(target.get("unlock_after_part", 0)), 14, Color(0.97, 0.80, 0.61))

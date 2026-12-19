@@ -317,7 +317,39 @@ func _field_hp_card(parent: Node, member: Dictionary, index: int, enemy_side: bo
 	_front_label(info, status, 11, UI_TEXT)
 
 
+func _compact_battlefield(content: VBoxContainer) -> void:
+	var stage := Control.new()
+	stage.name = "BattlefieldStage"
+	stage.custom_minimum_size.y = 266.0
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(stage)
+	var battlers := Control.new()
+	battlers.name = "FacingBattlers"
+	battlers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	battlers.size = Vector2(minf(620.0, get_viewport_rect().size.x - 82.0), 266.0)
+	stage.add_child(battlers)
+	for group in ["enemies", "allies"]:
+		var enemy: bool = group == "enemies"
+		var members: Array = party_battle.enemies if enemy else party_battle.allies
+		var lane := battlers.size.x / maxf(1.0, float(members.size()))
+		var top := 6.0 if enemy else 136.0
+		for i in range(members.size()):
+			var member: Dictionary = members[i]
+			var left := lane * i + (lane - 88.2) / 2.0
+			_field_battler_sprite(battlers, str(member["id"]), i, enemy, left, top)
+			var frame := battlers.get_child(battlers.get_child_count() - 1) as PanelContainer
+			frame.scale = Vector2(0.70, 0.70)
+			var caption := _front_label(battlers, "%s\n%d / %d HP" % [
+				str(member["name"]), int(member["hp"]), int(member["max_hp"])], 11, HUD_RED if enemy else UI_ICE)
+			caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			caption.position = Vector2(lane * i + 2.0, top + 88.0)
+			caption.size = Vector2(lane - 4.0, 40.0)
+
+
 func _battle_roster_row(content: VBoxContainer) -> void:
+	if _uses_compact_ui():
+		_compact_battlefield(content)
+		return
 	# A genuine opposing battlefield instead of tiny sprites embedded
 	# inside info cards. Enemies LEFT / allies RIGHT, with side HUDs.
 	var stage := Control.new()

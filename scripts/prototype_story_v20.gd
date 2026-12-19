@@ -84,7 +84,7 @@ func _daily_action_detail(id: String) -> Dictionary:
 
 
 func _daily_style_button(button: Button, accent: Color, is_primary: bool = false) -> void:
-	button.custom_minimum_size.y = 41 if not is_primary else 47
+	button.custom_minimum_size.y = 48 if _uses_compact_ui() else (41 if not is_primary else 47)
 	button.add_theme_font_size_override("font_size", 13 if not is_primary else 15)
 	button.add_theme_color_override("font_color", DAILY_TEXT)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)

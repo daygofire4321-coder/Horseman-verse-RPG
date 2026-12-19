@@ -7,6 +7,22 @@ var field_action := ""
 var field_visit := 0
 
 
+func _ready() -> void:
+	if get_viewport() is Window:
+		_fit_small_window()
+		if OS.has_feature("web") or OS.has_feature("mobile"):
+			get_window().size_changed.connect(_fit_small_window)
+	super._ready()
+
+
+func _fit_small_window() -> void:
+	var window := get_window()
+	var narrow := OS.has_feature("mobile") or (OS.has_feature("web") and window.size.x < 920)
+	var base := Vector2i(420, 380) if narrow else Vector2i(1280, 720)
+	if window.content_scale_size != base:
+		window.content_scale_size = base
+
+
 func _daily_action_detail(id: String) -> Dictionary:
 	var detail := super._daily_action_detail(id)
 	if id == "explore" or id == "explore_safely":

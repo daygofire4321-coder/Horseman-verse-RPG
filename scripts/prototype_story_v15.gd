@@ -92,9 +92,19 @@ func _front_panel() -> VBoxContainer:
 	return content
 
 
+func _front_label(parent: Node, value: String, size: int, color: Color = Color.WHITE) -> Label:
+	var label := super._front_label(parent, value, size, color)
+	if _uses_compact_ui():
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
+
 func _front_button(parent: Node, value: String, action: Callable, height: float = 54.0) -> Button:
 	var button: Button = super._front_button(parent, value, action, height)
 	_polish_button(button)
+	if _uses_compact_ui():
+		button.custom_minimum_size.y = maxf(48.0, height)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return button
 
 

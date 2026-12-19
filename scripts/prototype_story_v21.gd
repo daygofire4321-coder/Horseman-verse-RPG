@@ -238,7 +238,7 @@ func _combat_actor_lunge(id: String) -> void:
 		return
 	var start: float = frame.position.x
 	var motion := create_tween()
-	motion.tween_property(frame, "position:x", start - 28.0, 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	motion.tween_property(frame, "position:x", start - (10.0 if _uses_compact_ui() else 28.0), 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(frame, "position:x", start, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 

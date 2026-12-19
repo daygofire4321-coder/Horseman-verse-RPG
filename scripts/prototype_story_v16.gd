@@ -164,7 +164,7 @@ func _ally_lane(parent: Node) -> void:
 
 
 func _party_status_strip(parent: Node) -> void:
-	var row := HBoxContainer.new()
+	var row: BoxContainer = VBoxContainer.new() if _uses_compact_ui() else HBoxContainer.new()
 	row.name = "BattlePartyStatus"
 	row.add_theme_constant_override("separation", 9)
 	parent.add_child(row)
@@ -334,13 +334,13 @@ func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
 	dock.name = "CombatCommandDock"
 	dock.add_theme_stylebox_override("panel", _new_hud_box(0.965, Color(0.82, 0.67, 0.42, 0.80)))
 	content.add_child(dock)
-	var row := HBoxContainer.new()
+	var row: BoxContainer = VBoxContainer.new() if _uses_compact_ui() else HBoxContainer.new()
 	row.add_theme_constant_override("separation", 15)
 	dock.add_child(row)
 
 	var categories := VBoxContainer.new()
 	categories.name = "CombatCategories"
-	categories.custom_minimum_size.x = 420
+	categories.custom_minimum_size.x = 0 if _uses_compact_ui() else 420
 	categories.add_theme_constant_override("separation", 7)
 	row.add_child(categories)
 	var section := _front_label(categories, "COMMAND  /  " + str(actor.get("name", "")).to_upper(), 14, HUD_GOLD)
@@ -442,13 +442,14 @@ func _target_card(parent: Node, name_text: String, hp: int, max_hp: int, foe: bo
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _new_hud_box(0.94,
 		HUD_RED if foe else HUD_AQUA))
-	card.custom_minimum_size.x = 240
+	card.custom_minimum_size.x = 0 if _uses_compact_ui() else 240
 	parent.add_child(card)
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 6)
 	card.add_child(layout)
 	var reticle := _front_label(layout, "◇", 38, HUD_GOLD)
 	reticle.name = "TargetReticle_" + str(index)
+	reticle.visible = not _uses_compact_ui()
 	var button := _front_button(layout, name_text, action, 50.0)
 	button.name = ("PartyTarget_Enemy_" if foe else "PartyTarget_Ally_") + str(index)
 	_compact_hp(layout, hp, max_hp, foe, 160.0)
@@ -469,7 +470,7 @@ func _party_battle_pick_target(move_id: String) -> void:
 	var heal: bool = str(move.get("kind", "damage")) == "heal"
 	var content := _battle_panel("SELECT " + ("ALLY" if heal else "ENEMY") + " TARGET")
 	_front_label(content, str(move.get("name", move_id)) + "  •  Select a living target.", 17, UI_ICE)
-	var targets_row := HBoxContainer.new()
+	var targets_row: BoxContainer = VBoxContainer.new() if _uses_compact_ui() else HBoxContainer.new()
 	targets_row.name = "CombatTargetChoices"
 	targets_row.add_theme_constant_override("separation", 12)
 	content.add_child(targets_row)
@@ -487,7 +488,7 @@ func _party_battle_food_targets(slot_index: int) -> void:
 		return
 	var content := _battle_panel("CHOOSE WHO NEEDS HEALING")
 	_front_label(content, "Using a healing supply costs this fighter's turn.", 16, UI_ICE)
-	var row := HBoxContainer.new()
+	var row: BoxContainer = VBoxContainer.new() if _uses_compact_ui() else HBoxContainer.new()
 	row.name = "CombatTargetChoices"
 	row.add_theme_constant_override("separation", 12)
 	content.add_child(row)
