@@ -269,7 +269,7 @@ func _start_hunt() -> void:
 	var moves: Array = hero.get("moves", [])
 	for index in range(moves.size()):
 		var move: Dictionary = moves[index]
-		if str(move.get("kind", "")) == "damage":
+		if str(move.get("kind", "")) == "damage" and not bool(selected_profile.get("balanced_hunt", false)):
 			move["power"] = int(move.get("power", 0)) + 3 * (int(state.get("level", 1)) - 1)
 			moves[index] = move
 	hero["moves"] = moves

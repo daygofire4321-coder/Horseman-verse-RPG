@@ -1,6 +1,8 @@
 extends RefCounted
 ## Persistent free-time state. "Ordinary day" never advances narrative events.
 
+const Leveling = preload("res://scripts/core/character_leveling.gd")
+
 var profile: Dictionary = {}
 var state: Dictionary = {}
 
@@ -20,6 +22,16 @@ func begin(config: Dictionary, saved_state: Dictionary = {}, character_progress:
 		"complete": false
 	}
 	state.merge(saved_state, true)
+	# Day/action counters belong to this location; stats belong to the
+	# character. A previously saved routine must not undo companion EXP.
+	for key in ["level", "xp", "hp", "max_hp", "supplies"]:
+		if character_progress.has(key):
+			state[key] = int(character_progress[key])
+	state["max_hp"] = maxi(1, int(state["max_hp"]))
+	state["hp"] = clampi(int(state["hp"]), 0, int(state["max_hp"]))
+	state["level"] = maxi(1, int(state["level"]))
+	state["xp"] = maxi(0, int(state["xp"]))
+	state["supplies"] = maxi(0, int(state["supplies"]))
 	# The saved state can belong to a previously finished interlude (e.g.
 	# when replaying Part Four after choosing an exciting day). Entering a
 	# playable free-time scene is always a NEW active session: keep the day,
@@ -73,15 +85,9 @@ func hunt_pool() -> Array:
 func earn_hunt_exp(amount: int) -> String:
 	state["hunts"] = int(state["hunts"]) + 1
 	var xp_gained: int = maxi(0, amount)
-	state["xp"] = int(state["xp"]) + xp_gained
-	var levels := 0
-	while int(state["xp"]) >= 30 * int(state["level"]):
-		state["xp"] = int(state["xp"]) - 30 * int(state["level"])
-		state["level"] = int(state["level"]) + 1
-		state["max_hp"] = int(state["max_hp"]) + 8
-		state["hp"] = mini(int(state["max_hp"]), int(state["hp"]) + 8)
-		levels += 1
-	return "+%d EXP%s" % [xp_gained, ", level up!" if levels > 0 else ""]
+	var gained := Leveling.grant_xp(state, xp_gained)
+	state = gained["progress"]
+	return "+%d EXP%s" % [xp_gained, ", level up!" if int(gained["levels"]) > 0 else ""]
 
 
 func ordinary_day() -> void:

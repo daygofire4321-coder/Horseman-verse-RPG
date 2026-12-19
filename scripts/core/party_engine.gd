@@ -3,6 +3,7 @@ extends RefCounted
 ## Stat sheets include trained moves and equipped item bonuses.
 
 const ContentStore = preload("res://scripts/core/content_store.gd")
+const LevelCurve = preload("res://scripts/core/character_leveling.gd")
 const InventoryEngine = preload("res://scripts/core/inventory_engine.gd")
 const INVENTORY_CATALOG := "res://data/items/love_beyond.json"
 const MAX_ACTIVE := 3
@@ -125,7 +126,7 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 		"role":str(definition.get("role", "")),
 		"level":level,
 		"xp":maxi(0, int(progress.get("xp", 0))),
-		"xp_target":30 * level,
+		"xp_target":LevelCurve.xp_to_next(level),
 		"hp":current_hp,
 		"max_hp":max_hp,
 		"attack":int(base.get("attack", 10)) + (level - 1) * 2 + int(bonuses.get("attack", 0)),

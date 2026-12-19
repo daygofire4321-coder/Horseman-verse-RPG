@@ -48,10 +48,13 @@ func _finish_outlaw_encounter(retreated: bool) -> void:
 	if was_victory:
 		# Give every active fighter the encounter's EXP, even if they were
 		# knocked out during the fight. Reserve characters never gain EXP.
-		for unit in party_battle.allies:
+		var recipients: Array = party_battle.allies
+		if party_battle.track_participation:
+			recipients = party_battle.allies + party_battle.reserves
+		for unit in recipients:
 			var member: Dictionary = unit
 			var id := str(member.get("id", ""))
-			if id != "" and id != live_outlaw_pov:
+			if id != "" and id != live_outlaw_pov and (not party_battle.track_participation or party_battle.participated.has(id)):
 				participating.append({
 					"id":id, "max_hp":int(member.get("max_hp", 100)),
 					"level":int(member.get("level", 1))

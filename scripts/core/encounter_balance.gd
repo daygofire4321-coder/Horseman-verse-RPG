@@ -23,10 +23,10 @@ static func enemy_stats(creature: Dictionary, completed_part: int, profile: Dict
 	var base_damage := maxi(0, int(creature.get("ai", {}).get("damage", 10)))
 	# Levels supplement the established difficulty HP/damage multipliers,
 	# not replace them. A gentle per-level curve avoids instant one-shots.
-	var hp := maxi(1, int(roundf(float(base_hp + steps * 9) *
+	var hp := maxi(1, int(roundf(float(base_hp + steps * int(profile.get("hp_per_level", 9))) *
 		maxf(0.1, float(profile.get("enemy_hp_multiplier", 1.0))))))
-	var damage := maxi(0, base_damage + steps * 2)
+	var damage := maxi(0, base_damage + steps * int(profile.get("damage_per_level", 2)))
 	return {
 		"level":level, "hp":hp, "max_hp":hp, "ai_damage":damage,
-		"defense":steps, "expected_level":expected_level(completed_part)
+		"defense":floori(float(steps) / maxf(1.0, float(profile.get("armor_divisor", 1)))), "expected_level":expected_level(completed_part)
 	}

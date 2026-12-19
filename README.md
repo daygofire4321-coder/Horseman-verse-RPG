@@ -1,5 +1,13 @@
 # Horseman-verse-RPG
 
+## F5: Prototype 024 — Arc One EXP and Nightmare balance
+
+Story progress sets a minimum party level without requiring grinding. Existing EXP and higher levels are preserved. Difficulty adjusts optional enemy strength, and a local ceiling keeps old encounters from growing through quiet story chapters. Both leads can now win the opening duel on Nightmare.
+
+**Playtest:** Fetch and switch to `arc1-progression-balance` in GitHub Desktop, then press **F5**. Open **Love Beyond → Adventure → Challenge Settings**. This branch includes Parts 10–17.
+
+[Balance math, measured Nightmare clears, and test instructions](docs/arc1_balance_024.md).
+
 ## F5: Prototype 023 — Love Beyond Arc One, Parts 10–17
 
 From a Part Nine save, open **Love Beyond → Continue Story • Part 10: A Weapon** to play through **Part 17: The Nature of Judgement**. Help at the homestead, return Toren to Alric and choose Haniel’s gift. The tower rescue and the Heaven duel keep their authored outcomes. The two silver coins never change the gold wallet.

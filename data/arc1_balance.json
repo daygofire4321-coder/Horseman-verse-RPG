@@ -1,0 +1,26 @@
+{
+  "minimum_levels": {"0": 1, "3": 2, "6": 3, "9": 4},
+  "regions": {"cliffside": 9, "practice": 9, "forest": 5, "homestead": 6},
+  "modes": {
+    "story": {"level_offset": -2, "hp": 0.80, "damage": 0.72, "hunt_hp": 0.80, "hunt_damage": 0.75},
+    "normal": {"level_offset": -1, "hp": 1.00, "damage": 1.00, "hunt_hp": 1.00, "hunt_damage": 1.00},
+    "hard": {"level_offset": 0, "hp": 1.23, "damage": 1.22, "hunt_hp": 1.14, "hunt_damage": 1.12},
+    "nightmare": {"level_offset": 1, "hp": 1.55, "damage": 1.45, "hunt_hp": 1.30, "hunt_damage": 1.25}
+  },
+  "duel_modes": {
+    "story": {"hp": 0.78, "damage": 0.65},
+    "normal": {"hp": 0.90, "damage": 0.84},
+    "hard": {"hp": 1.04, "damage": 1.03},
+    "nightmare": {"hp": 1.18, "damage": 1.12}
+  },
+  "injured_alric_wave": {"hp": 1.40, "damage": 1.35},
+  "cliffside_party_budgets": {
+    "1": {"hp": 0.52, "damage": 0.38},
+    "2": {"hp": 0.82, "damage": 0.78},
+    "3": {"hp": 1.00, "damage": 1.00}
+  },
+  "patrol_exp": {
+    "shake_down": 18, "roadside_crooks": 22, "merchant_wagon": 28, "blockade": 42,
+    "quiet_intervention": 12, "stall_extortion": 18, "missing_courier": 28, "night_watch": 42
+  }
+}

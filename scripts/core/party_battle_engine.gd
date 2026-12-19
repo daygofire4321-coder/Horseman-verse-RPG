@@ -15,6 +15,8 @@ var victory := false
 var last_log := "The party faces a pair of wild creatures."
 var enemy_damage_scale := 1.0
 var level_scaling_enabled := false
+var track_participation := false
+var participated: Dictionary = {}
 
 
 func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids: Array, difficulty: Dictionary = {}) -> void:
@@ -28,6 +30,8 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 	victory = false
 	enemy_damage_scale = maxf(0.0, float(difficulty.get("enemy_damage_multiplier", 1.0)))
 	level_scaling_enabled = difficulty.has("story_part")
+	track_participation = bool(difficulty.get("track_participation", false))
+	participated.clear()
 	last_log = "The party faces a pair of wild creatures."
 	for raw_id in active_ids:
 		var id := str(raw_id)
@@ -43,6 +47,13 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 		var sheet: Dictionary = sheets.get(id, {})
 		if not sheet.is_empty():
 			reserves.append(_member_from_sheet(sheet))
+	var budget_spec: Dictionary = difficulty.get("party_budgets", {})
+	var living_at_start := 0
+	for member in allies:
+		if int(member["hp"]) > 0:
+			living_at_start += 1
+	var budget: Dictionary = budget_spec.get(str(clampi(living_at_start, 1, 3)), {})
+	enemy_damage_scale *= float(budget.get("damage", 1.0))
 	var hp_scale := maxf(0.1, float(difficulty.get("enemy_hp_multiplier", 1.0)))
 	for raw_id in enemy_ids:
 		var creature: Dictionary = ContentStore.load_character(str(raw_id))
@@ -59,6 +70,9 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 		if difficulty.has("story_part"):
 			foe.merge(EncounterBalance.enemy_stats(creature,
 				maxi(0, int(difficulty.get("story_part", 0))), difficulty), true)
+		if not budget.is_empty():
+			foe["max_hp"] = maxi(1, roundi(float(foe["max_hp"]) * float(budget.get("hp", 1.0))))
+			foe["hp"] = foe["max_hp"]
 		enemies.append(foe)
 	if allies.is_empty() or enemies.is_empty():
 		finished = true
@@ -260,6 +274,9 @@ func switch_with_reserve(reserve_id: String) -> Dictionary:
 
 
 func _advance_after_action() -> void:
+	if track_participation and cursor >= 0 and cursor < order.size():
+		# The round order still holds the acting ID even after a reserve switch.
+		participated[order[cursor]] = true
 	if _enemies_defeated():
 		finished = true
 		victory = true
