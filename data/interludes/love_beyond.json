@@ -223,6 +223,12 @@
           "label": "Reflect on Family",
           "description": "A quiet moment to think about kindness and understanding (one action)",
           "limited": true
+        },
+        {
+          "id": "explore",
+          "label": "Explore the Homestead",
+          "description": "Look for quiet opportunities to help near home",
+          "limited": true
         }
       ]
     }

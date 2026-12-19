@@ -1,0 +1,62 @@
+{
+  "forest": [
+    {
+      "id": "quiet_demon",
+      "name": "A Figure Under the Roots",
+      "intro": "A weakened demon is huddled beneath the roots of a fallen tree. He turns his head when he hears your steps, but he doesn't have the strength to stand.",
+      "choices": [
+        {"id":"water", "label":"Set down clean water and stay a while", "result":"He drinks a little. Neither of you says much. Before you go, he points out a dry bundle of kindling under the ledge.", "supplies":1},
+        {"id":"space", "label":"Give him space and leave him undisturbed", "result":"You leave the clearing as quietly as you entered it."}
+      ]
+    },
+    {
+      "id": "washed_trail",
+      "name": "The Washed-Out Trail",
+      "intro": "Rain cut a fresh channel across the path. There are edible roots exposed along the bank, and a safer way around through the trees.",
+      "choices": [
+        {"id":"roots", "label":"Gather the roots along the bank", "result":"You find enough good roots to add a little to the pantry.", "food":1},
+        {"id":"marks", "label":"Mark the safer path with stones", "result":"The next walker won't have to learn about the washout the hard way.", "supplies":1}
+      ]
+    }
+  ],
+  "cliffside": [
+    {
+      "id": "lost_child",
+      "name": "The Wrong Corner",
+      "intro": "A child by the market steps is trying very hard not to cry. They know their mother sells bread, but none of the stalls look right from here.",
+      "choices": [
+        {"id":"walk", "label":"Walk with the child to the baker's stall", "result":"Their mother spots you first. The child runs the last few steps. She presses a spare roll into your hand.", "food":1},
+        {"id":"stallkeeper", "label":"Ask a nearby stallkeeper to help", "result":"The stallkeeper recognizes the child and calls their mother over. You watch until they're together."}
+      ]
+    },
+    {
+      "id": "broken_cart",
+      "name": "A Cart in the Lane",
+      "intro": "A cart with a split wheel is blocking the lane. Its owner keeps apologizing to everyone who tries to squeeze past.",
+      "choices": [
+        {"id":"lift", "label":"Help lift the light end clear of the lane", "result":"The cart is out of the way. Its owner offers a spare bundle of cord in thanks.", "supplies":1},
+        {"id":"fetch", "label":"Fetch the wheelwright", "result":"The wheelwright arrives with a wedge and a promise to get the cart rolling again."}
+      ]
+    }
+  ],
+  "homestead": [
+    {
+      "id": "field_edge",
+      "name": "The Low Stone Wall",
+      "intro": "Overnight rain has knocked stones into a muddy part of the path. A stand of wild onions is growing on the dry side.",
+      "choices": [
+        {"id":"clear", "label":"Clear the path and set the stones back", "result":"The path is walkable again. You take home a length of sound cord that had snagged under a stone.", "supplies":1},
+        {"id":"gather", "label":"Gather a few of the wild onions", "result":"There is enough for supper without stripping the patch.", "food":1}
+      ]
+    },
+    {
+      "id": "creek_crossing",
+      "name": "The Creek Crossing",
+      "intro": "A shallow creek has carried away the branch people used as a handhold. The far bank is reachable, but slippery.",
+      "choices": [
+        {"id":"handhold", "label":"Set a sturdier branch across the creek", "result":"The new branch holds. A small repair, but a good one."},
+        {"id":"driftwood", "label":"Gather loose wood on this side", "result":"You bring home some dry wood without disturbing the banks.", "supplies":1}
+      ]
+    }
+  ]
+}

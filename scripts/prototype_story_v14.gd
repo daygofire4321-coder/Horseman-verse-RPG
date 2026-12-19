@@ -80,10 +80,9 @@ func _enter_cliffside_day(character_id: String) -> void:
 	_enter_interlude("cliffside_" + character_id)
 
 
-func _save_interlude() -> void:
+func _save_interlude() -> bool:
 	if not _is_cliffside_day():
-		super._save_interlude()
-		return
+		return super._save_interlude()
 	# Optional free time after the current story finale must NEVER write
 	# a story-cursor checkpoint; the existing authored finale remains intact.
 	var campaigns: Dictionary = save_data.get("campaigns", {})
@@ -99,7 +98,7 @@ func _save_interlude() -> void:
 	lb["progression"] = progression
 	campaigns["love_beyond"] = lb
 	save_data["campaigns"] = campaigns
-	_inventory_persist()
+	return _inventory_persist()
 
 
 func _draw_interlude() -> void:
