@@ -512,8 +512,8 @@ func _run_tests() -> void:
 	_expect(reopened_party.assign(2, "alric"), "Three-character party can include unlocked Alric")
 	_expect(reopened_party.member_count() <= 3 and reopened_party.active.count("alric") == 1, "Party may not exceed three members or duplicate allies")
 	var alric_sheet: Dictionary = reopened_party.sheet("alric", sample_save)
-	_expect(str(alric_sheet.get("ability", {}).get("name", "")) == "Friends and Family", "Alric has reserved Smithy discount passive")
-	_expect(not bool(alric_sheet.get("ability", {}).get("implemented", true)), "Planned shop discount is not falsely active")
+	_expect(str(alric_sheet.get("ability", {}).get("name", "")) == "Friends and Family", "Alric has his Smithy discount passive")
+	_expect(bool(alric_sheet.get("ability", {}).get("implemented", false)), "Friends and Family is active at the smithy")
 
 	var v10_resource: Resource = load("res://scenes/prototype_story_v10.tscn")
 	_expect(v10_resource is PackedScene, "Party management scene must load")

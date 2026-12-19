@@ -319,8 +319,8 @@ func _party_battle_food_menu() -> void:
 		return
 	for child in scroll.find_children("*", "Label", true, false):
 		var lbl: Label = child
-		if lbl.text.begins_with("Food heals a living"):
-			lbl.text = "Real daily encounter: food is consumed permanently and using it costs a fighter's turn."
+		if lbl.text.begins_with("Supplies heal a living"):
+			lbl.text = "Real daily encounter: supplies are consumed permanently and using one costs a fighter's turn."
 
 
 func _party_battle_use_food(slot_index: int, target_index: int) -> void:
@@ -382,18 +382,46 @@ func _market_buy_menu(merchant_id: String) -> void:
 	if merchant.is_empty():
 		_market_menu()
 		return
-	_set_area_background("market_street")
-	var content := _party_panel(str(merchant.get("name", "Market Merchant")).to_upper(), "Wallet: %d gold  •  Select an item to purchase" % economy_engine.wallet())
+	_set_area_background(str(merchant.get("background", "market_street")))
+	var subtitle := "Wallet: %d gold  •  Select an item to purchase" % economy_engine.wallet()
+	if merchant.has("active_party_discount"):
+		var discount := int(merchant["active_party_discount"]["percent"])
+		var suffix := "Friends and Family: %d%% off" if economy_engine.merchant_discount(merchant) > 0 else "Bring Alric in your active party for %d%% off"
+		subtitle += "  •  " + (suffix % discount)
+	var content := _party_panel(str(merchant.get("name", "Market Merchant")).to_upper(), subtitle)
+	if merchant.has("background") and market_message != "":
+		_front_label(content, market_message, 15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var last_group := ""
 	for offered in merchant.get("offers", []):
 		var data: Dictionary = offered
 		var id := str(data.get("item_id", ""))
 		var item: Dictionary = inventory_engine.definition(id)
 		var price: int = economy_engine.offer_price(merchant_id, id)
-		var button := _front_button(content, "%s  •  %d GOLD" % [str(item.get("name", id)), price],
+		if price <= 0 or item.is_empty():
+			continue
+		var group := str(data.get("group", ""))
+		if group != "" and group != last_group:
+			_front_label(content, group, 17, Color(0.94, 0.86, 0.61))
+			last_group = group
+		var label := "%s  •  %d GOLD" % [str(item.get("name", id)), price]
+		if merchant.has("background") and inventory_engine.backpack_count(id) > 0:
+			label += "  •  In bag: %d" % inventory_engine.backpack_count(id)
+		var button := _front_button(content, label,
 			Callable(self, "_market_buy").bind(merchant_id, id), 46.0)
 		button.name = "MarketBuy_" + id
 		button.disabled = price <= 0 or economy_engine.wallet() < price
-		_front_label(content, str(item.get("description", "")), 13, Color(0.78, 0.86, 0.95)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var description := str(item.get("description", ""))
+		if merchant.has("background"):
+			var details: Array[String] = []
+			for stat in ["attack", "defense", "speed"]:
+				var bonus := int(item.get("bonuses", {}).get(stat, 0))
+				if bonus != 0:
+					details.append("%+d %s" % [bonus, stat])
+			for compatible in item.get("compatible", []):
+				details.append(str(compatible).capitalize() + " only")
+			if not details.is_empty():
+				description += "  •  " + " / ".join(details)
+		_front_label(content, description, 13, Color(0.78, 0.86, 0.95)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_front_button(content, "BACK TO MARKET", _market_menu, 44.0)
 
 
@@ -423,7 +451,17 @@ func _market_buy(merchant_id: String, item_id: String) -> void:
 		economy_engine.write_to(save_data)
 		inventory_engine.write_to(save_data)
 		_inventory_persist()
-	_market_menu()
+	var merchant: Dictionary = economy_engine.merchant(merchant_id)
+	if merchant.has("background"):
+		# The smithy has a longer catalog; stay on the same shelf after buying.
+		var scroll := frontend_body.find_child("PartyPanelScroll", true, false) as ScrollContainer
+		var offset := scroll.scroll_vertical if scroll != null else 0
+		_market_buy_menu(merchant_id)
+		scroll = frontend_body.find_child("PartyPanelScroll", true, false) as ScrollContainer
+		if scroll != null:
+			scroll.set_deferred("scroll_vertical", offset)
+	else:
+		_market_menu()
 
 
 func _market_sell(item_id: String) -> void:

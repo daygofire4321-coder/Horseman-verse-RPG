@@ -5,6 +5,7 @@ var config: Dictionary = {}
 var item_catalog: Dictionary = {}
 var state: Dictionary = {}
 var completed_part := 0
+var active_party: Array = []
 var error_text := ""
 
 
@@ -15,6 +16,8 @@ func begin(save_data: Dictionary, market_config: Dictionary, items: Dictionary) 
 	var lb: Dictionary = campaigns.get("love_beyond", {})
 	state = lb.get("economy", {}).duplicate(true)
 	completed_part = int(lb.get("opening_parts_completed", 0))
+	var saved_party: Array = lb.get("party", {}).get("active", [])
+	active_party = saved_party.slice(0, 3)
 	if not state.has("gold"):
 		state["gold"] = 0
 	if not state.has("outlaw_victories"):
@@ -43,12 +46,25 @@ func merchant(merchant_id: String) -> Dictionary:
 	return {}
 
 
+func merchant_discount(shop: Dictionary) -> int:
+	var rule: Dictionary = shop.get("active_party_discount", {})
+	var character := str(rule.get("character_id", ""))
+	if market_unlocked() and character != "" and active_party.has(character):
+		return clampi(int(rule.get("percent", 0)), 0, 100)
+	return 0
+
+
 func offer_price(merchant_id: String, item_id: String) -> int:
 	var shop: Dictionary = merchant(merchant_id)
 	for offer in shop.get("offers", []):
 		var entry: Dictionary = offer
 		if str(entry.get("item_id", "")) == item_id:
-			return maxi(0, int(entry.get("price", 0)))
+			if completed_part < int(entry.get("required_story_part", 0)):
+				return -1
+			var base := int(entry.get("price", 0))
+			if base <= 0:
+				return -1
+			return maxi(1, ceili(float(base) * (100 - merchant_discount(shop)) / 100.0))
 	return -1
 
 

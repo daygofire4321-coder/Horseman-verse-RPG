@@ -149,7 +149,7 @@ func _inventory_show() -> void:
 	_front_label(content, "CURRENT GEAR: ATK %+d  •  DEF %+d  •  SPD %+d  •  WARD %d" % [
 		int(bonuses.get("attack", 0)), int(bonuses.get("defense", 0)),
 		int(bonuses.get("speed", 0)), int(bonuses.get("damage_reduction", 0))], 15)
-	_front_label(content, "Food occupies a slot until used. Once eaten, it disappears. No food can revive a KO'd ally.", 14, Color(0.80, 0.87, 0.94)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_front_label(content, "A healing supply occupies a slot until used. It cannot revive a KO'd ally.", 14, Color(0.80, 0.87, 0.94)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_front_button(content, "BACK", _inventory_close, 44.0)
 
 
@@ -280,7 +280,7 @@ func _party_battle_draw() -> void:
 	var content: VBoxContainer = scroll.get_child(0).get_child(0) as VBoxContainer
 	if party_battle.usable_food_slots().is_empty():
 		return
-	var button := _front_button(content, "USE FOOD  •  Spends this fighter's turn", _party_battle_food_menu, 43.0)
+	var button := _front_button(content, "USE A SUPPLY  •  Spends this fighter's turn", _party_battle_food_menu, 43.0)
 	button.name = "PartyUseFood"
 	var has_target := false
 	for index in party_battle.usable_food_slots():
@@ -292,8 +292,8 @@ func _party_battle_draw() -> void:
 func _party_battle_food_menu() -> void:
 	if party_battle == null or party_battle.finished:
 		return
-	var content := _battle_panel("CHOOSE EQUIPPED FOOD")
-	_front_label(content, "Food heals a living, wounded ally. It disappears in this practice fight only.", 15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var content := _battle_panel("CHOOSE AN EQUIPPED SUPPLY")
+	_front_label(content, "Supplies heal a living, wounded ally. Practice does not consume them from your inventory.", 15).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var actor: Dictionary = party_battle.current_actor()
 	var items: Array = actor.get("items", [])
 	for slot_index in party_battle.usable_food_slots():
@@ -309,14 +309,14 @@ func _party_battle_food_menu() -> void:
 func _party_battle_food_targets(slot_index: int) -> void:
 	if party_battle == null or party_battle.finished:
 		return
-	var content := _battle_panel("WHO SHOULD EAT?")
+	var content := _battle_panel("WHO NEEDS HEALING?")
 	for index in party_battle.food_targets(slot_index):
 		var member: Dictionary = party_battle.allies[index]
 		var button := _front_button(content, "%s  •  %d / %d HP" % [
 			str(member.get("name", "")), int(member.get("hp", 0)), int(member.get("max_hp", 0))],
 			Callable(self, "_party_battle_use_food").bind(slot_index, index), 44.0)
 		button.name = "BattleFoodTarget_" + str(index)
-	_front_button(content, "BACK TO FOOD", _party_battle_food_menu, 43.0)
+	_front_button(content, "BACK TO SUPPLIES", _party_battle_food_menu, 43.0)
 
 
 func _party_battle_use_food(slot_index: int, target_index: int) -> void:

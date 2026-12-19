@@ -49,7 +49,7 @@
         "attack": 3,
         "defense": 1
       },
-      "description": "An improved handle for Alric's trusted hammer. Reserved for his smithy later.",
+      "description": "An improved handle for Alric's trusted hammer.",
       "value": 80
     },
     "leather_bracers": {
@@ -90,6 +90,153 @@
       "heal": 15,
       "description": "A mild restorative meal. One use heals up to 15 HP.",
       "value": 12
+    },
+    "iron_shortsword": {
+      "name": "Iron Shortsword",
+      "category": "equipment",
+      "slot_type": "weapon",
+      "bonuses": {
+        "attack": 5
+      },
+      "description": "A plain, well-balanced blade for open fights.",
+      "value": 48
+    },
+    "ashwood_spear": {
+      "name": "Ashwood Spear",
+      "category": "equipment",
+      "slot_type": "weapon",
+      "bonuses": {
+        "attack": 4,
+        "speed": 3
+      },
+      "description": "Light on the draw, with a narrow iron point.",
+      "value": 60
+    },
+    "notched_cleaver": {
+      "name": "Notched Cleaver",
+      "category": "equipment",
+      "slot_type": "weapon",
+      "bonuses": {
+        "attack": 9,
+        "speed": -3
+      },
+      "description": "A broad blade that hits hard but is slow to bring back around.",
+      "value": 65
+    },
+    "frostbound_brace": {
+      "name": "Frostbound Brace",
+      "category": "equipment",
+      "slot_type": "focus",
+      "bonuses": {
+        "attack": 5,
+        "defense": 3
+      },
+      "description": "A jointed guard for Asmodeus's casting hand. He supplies the ice.",
+      "value": 74,
+      "compatible": [
+        "asmodeus"
+      ]
+    },
+    "fletchers_brace": {
+      "name": "Fletcher’s Brace",
+      "category": "equipment",
+      "slot_type": "bow_accessory",
+      "bonuses": {
+        "attack": 4,
+        "speed": 4
+      },
+      "description": "A low-profile guard that gives Haniel a cleaner draw.",
+      "value": 68,
+      "compatible": [
+        "haniel"
+      ]
+    },
+    "slingstone_pouch": {
+      "name": "Smoothstone Sling Pouch",
+      "category": "equipment",
+      "slot_type": "weapon",
+      "bonuses": {
+        "attack": 6,
+        "speed": 2
+      },
+      "description": "Matched slingstones for Joren, sorted by weight.",
+      "value": 48,
+      "compatible": [
+        "joren"
+      ]
+    },
+    "counterweight_cap": {
+      "name": "Hammer Counterweight",
+      "category": "equipment",
+      "slot_type": "tool_upgrade",
+      "bonuses": {
+        "attack": 9,
+        "speed": -2
+      },
+      "description": "A heavier striking face for Alric's hammer.",
+      "value": 90,
+      "compatible": [
+        "alric"
+      ]
+    },
+    "iron_buckler": {
+      "name": "Iron Buckler",
+      "category": "equipment",
+      "slot_type": "armor",
+      "bonuses": {
+        "defense": 5,
+        "speed": 1
+      },
+      "description": "A small shield that keeps the off hand quick.",
+      "value": 44
+    },
+    "riveted_vest": {
+      "name": "Riveted Vest",
+      "category": "equipment",
+      "slot_type": "armor",
+      "bonuses": {
+        "defense": 10,
+        "speed": -3
+      },
+      "description": "Layered leather with iron plates; sturdy, but stiff.",
+      "value": 76
+    },
+    "trail_boots": {
+      "name": "Trail Boots",
+      "category": "equipment",
+      "slot_type": "armor",
+      "bonuses": {
+        "speed": 4,
+        "defense": 1
+      },
+      "description": "Soft soles for keeping your footing on the trail.",
+      "value": 40
+    },
+    "quilted_coat": {
+      "name": "Quilted Coat",
+      "category": "equipment",
+      "slot_type": "armor",
+      "bonuses": {
+        "defense": 6
+      },
+      "description": "Padded workwear for a cold road or a rough scuffle.",
+      "value": 36
+    },
+    "field_dressing": {
+      "name": "Field Dressing",
+      "category": "consumable",
+      "slot_type": "medicine",
+      "heal": 12,
+      "description": "A clean roll of linen. Restores up to 12 HP to a living ally.",
+      "value": 8
+    },
+    "herbal_poultice": {
+      "name": "Herbal Poultice",
+      "category": "consumable",
+      "slot_type": "medicine",
+      "heal": 28,
+      "description": "A stronger dressing for a rough patrol. Restores up to 28 HP to a living ally.",
+      "value": 26
     }
   },
   "notes": "The starter supplies are granted once per save on first opening the inventory. No gold, shops, loot tables or permanent battle rewards exist in Prototype 013. Equipped items occupy one of exactly three slots; food is consumed once. Equipment bonuses affect party practice combat and character sheets, not canonical scripted fights."

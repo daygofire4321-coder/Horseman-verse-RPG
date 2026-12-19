@@ -282,7 +282,7 @@ func food_targets(slot_index: int) -> Array[int]:
 func use_food(slot_index: int, target_index: int) -> Dictionary:
 	var actor: Dictionary = current_actor()
 	if actor.is_empty() or not usable_food_slots().has(slot_index):
-		return {"ok":false, "message":"No food is equipped in that slot."}
+		return {"ok":false, "message":"No healing supply is equipped in that slot."}
 	if not food_targets(slot_index).has(target_index):
 		return {"ok":false, "message":"Choose a living, wounded ally."}
 	var items: Array = actor.get("items", [])
@@ -292,7 +292,7 @@ func use_food(slot_index: int, target_index: int) -> Dictionary:
 	friend["hp"] = int(friend["hp"]) + amount
 	items[slot_index] = {}
 	actor["items"] = items
-	last_log = "%s shared %s with %s, restoring %d HP. The food is gone for this practice fight." % [
+	last_log = "%s used %s on %s, restoring %d HP." % [
 		actor.get("name", ""), food.get("name", "food"), friend.get("name", ""), amount]
 	_advance_after_action()
 	return {"ok":true, "message":last_log, "finished":finished, "victory":victory}

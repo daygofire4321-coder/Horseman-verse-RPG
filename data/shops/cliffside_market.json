@@ -3,7 +3,7 @@
   "required_story_part": 6,
   "currency": "gold",
   "sell_rate": 0.5,
-  "notes": "Cliffside market is independent of Alric's future smithy; Friends and Family discount is NOT applied to these vendors. No story purchases in Part Six. Buying and selling do not consume daily activities.",
+  "notes": "Alric’s smithy is the only Cliffside merchant with the Friends and Family discount. Buying and selling do not consume daily activities.",
   "merchants": [
     {
       "id": "grocer",
@@ -40,6 +40,94 @@
         {
           "item_id": "black_ice_focus",
           "price": 90
+        }
+      ]
+    },
+    {
+      "id": "alric_smithy",
+      "name": "Alric’s Smithy",
+      "tagline": "Weapons, armor and field supplies.",
+      "background": "alric_smithy",
+      "active_party_discount": {
+        "character_id": "alric",
+        "percent": 20
+      },
+      "offers": [
+        {
+          "item_id": "iron_shortsword",
+          "price": 48,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "ashwood_spear",
+          "price": 60,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "notched_cleaver",
+          "price": 65,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "frostbound_brace",
+          "price": 74,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "fletchers_brace",
+          "price": 68,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "hammer_grip",
+          "price": 80,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "counterweight_cap",
+          "price": 90,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "slingstone_pouch",
+          "price": 48,
+          "required_story_part": 9,
+          "group": "Weapons & Upgrades"
+        },
+        {
+          "item_id": "iron_buckler",
+          "price": 44,
+          "group": "Armor"
+        },
+        {
+          "item_id": "riveted_vest",
+          "price": 76,
+          "group": "Armor"
+        },
+        {
+          "item_id": "trail_boots",
+          "price": 40,
+          "group": "Armor"
+        },
+        {
+          "item_id": "quilted_coat",
+          "price": 36,
+          "group": "Armor"
+        },
+        {
+          "item_id": "field_dressing",
+          "price": 8,
+          "group": "Field Supplies"
+        },
+        {
+          "item_id": "herbal_poultice",
+          "price": 26,
+          "group": "Field Supplies"
+        },
+        {
+          "item_id": "travel_rations",
+          "price": 15,
+          "group": "Field Supplies"
         }
       ]
     }

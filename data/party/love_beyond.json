@@ -51,8 +51,8 @@
       },
       "ability": {
         "name": "Friends and Family",
-        "description": "Planned: 20% off at Alric's smithy when he is in the active party. No combat bonus in the current test.",
-        "implemented": false
+        "description": "20% off at Alric's smithy while he is in the active party. No combat bonus.",
+        "implemented": true
       }
     },
     "joren": {

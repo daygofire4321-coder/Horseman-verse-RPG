@@ -1,5 +1,9 @@
 # Horseman-verse-RPG
 
+## New on the playtest branch: Alric’s Smithy
+
+After Part Six, open **Cliffside Market → Alric’s Smithy**. Buy weapons, armor, or field supplies without spending a daily action. Alric’s active-party **Friends and Family** discount takes 20% off only at his own shop. Joren’s sling upgrade appears after Part Nine. [Stock and prices](docs/alric_smithy.md).
+
 ## F5: Prototype 026 — Training Paths and the Part 16 Roster
 
 Train Asmodeus in black ice, hellfire, and demonic techniques; Haniel in archery and angelic magic; Alric in hammerwork; and Joren in sling attacks and tricks. Joren unlocks after Part Nine. In Part Sixteen, Azazel unlocks when he answers Haniel’s call for help, then Azrael unlocks after their reconciliation, before he returns to Heaven. These are optional party unlocks, not changes to the story. Learned moves appear in Skills or Guard in optional party battles, with recovery rounds for stronger techniques.

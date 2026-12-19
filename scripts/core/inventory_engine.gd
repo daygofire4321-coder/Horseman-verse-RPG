@@ -144,13 +144,13 @@ func consume(character_id: String, slot_index: int, hp: int, max_hp: int, unlock
 	var id := str(slots[slot_index])
 	var item: Dictionary = definition(id)
 	if str(item.get("category", "")) != "consumable":
-		error_text = "Only food can be consumed."
+		error_text = "Only consumable supplies can be used."
 		return {"ok":false, "message":error_text}
 	if hp <= 0:
-		error_text = "Food cannot revive an unconscious ally."
+		error_text = "Supplies cannot revive an unconscious ally."
 		return {"ok":false, "message":error_text}
 	if hp >= max_hp:
-		error_text = "Already at full HP; the food has not been consumed."
+		error_text = "Already at full HP; the supply has not been used."
 		return {"ok":false, "message":error_text}
 	var healed: int = mini(maxi(0, int(item.get("heal", 0))), maxi(0, max_hp - hp))
 	if healed <= 0:
@@ -161,7 +161,7 @@ func consume(character_id: String, slot_index: int, hp: int, max_hp: int, unlock
 	# Item is permanently consumed, not returned to the shared backpack.
 	return {
 		"ok":true, "hp":hp + healed, "healed":healed,
-		"item_id":id, "message":"%s ate %s and restored %d HP." % [
+		"item_id":id, "message":"%s used %s and restored %d HP." % [
 			character_id.capitalize(), name_of(id), healed]
 	}
 
