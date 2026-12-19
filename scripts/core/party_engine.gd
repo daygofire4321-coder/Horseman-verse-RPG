@@ -26,7 +26,7 @@ func begin(save_data: Dictionary, config: Dictionary) -> void:
 	for raw in data.get("character_order", []):
 		var id := str(raw)
 		var entry: Dictionary = definitions.get(id, {})
-		if not entry.is_empty() and int(entry.get("unlock_after_part", 0)) <= completed_part:
+		if entry_unlocked(entry, completed_part, lb.get("arc1_story_flags", {})):
 			unlocked.append(id)
 
 	var old_party: Dictionary = lb.get("party", {})
@@ -41,6 +41,15 @@ func begin(save_data: Dictionary, config: Dictionary) -> void:
 	if member_count() == 0 and not unlocked.is_empty():
 		active[0] = unlocked[0]
 	error_text = ""
+
+
+static func entry_unlocked(entry: Dictionary, completed_part: int, story_flags: Dictionary) -> bool:
+	if entry.is_empty():
+		return false
+	var flag := str(entry.get("unlock_story_flag", ""))
+	# Completed-chapter fallback keeps old saves (including ones that skipped
+	# these lines before an unlock existed) from needing to replay the chapter.
+	return completed_part >= int(entry.get("unlock_after_part", 0)) or (flag != "" and bool(story_flags.get(flag, false)))
 
 
 func is_unlocked(id: String) -> bool:

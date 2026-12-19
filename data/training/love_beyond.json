@@ -151,6 +151,76 @@
         "splash": 7,
         "cooldown": 2
       }
+    ],
+    "azazel": [
+      {
+        "id": "crimson_seal",
+        "name": "Crimson Seal",
+        "kind": "damage",
+        "power": 21,
+        "points_required": 20,
+        "unlock_after_part": 15,
+        "cooldown": 2,
+        "scorch": 5,
+        "description": "A restrained burst of crimson fire. Surviving targets take 5 ember damage before attacking. Rests for two rounds."
+      },
+      {
+        "id": "open_the_line",
+        "name": "Open the Line",
+        "kind": "damage",
+        "power": 15,
+        "points_required": 20,
+        "unlock_after_part": 16,
+        "cooldown": 1,
+        "expose": 6,
+        "description": "Azazel creates an opening. The next direct hit on that enemy gains 6 damage. Rests for one round."
+      },
+      {
+        "id": "scapegoats_cover",
+        "name": "Scapegoat’s Cover",
+        "kind": "heal",
+        "power": 0,
+        "points_required": 30,
+        "unlock_after_part": 16,
+        "cooldown": 2,
+        "ward_percent": 55,
+        "description": "Cover one ally, cutting incoming damage by 55% this enemy phase. Does not heal. Rests for two rounds."
+      }
+    ],
+    "azrael": [
+      {
+        "id": "gravity_well",
+        "name": "Gravity Well",
+        "kind": "damage",
+        "power": 18,
+        "points_required": 20,
+        "unlock_after_part": 15,
+        "cooldown": 1,
+        "weaken_percent": 40,
+        "description": "Gravity weighs down one foe and cuts its next blow by 40%. Rests for one round."
+      },
+      {
+        "id": "judgment_arc",
+        "name": "Judgment Arc",
+        "kind": "damage",
+        "power": 22,
+        "points_required": 20,
+        "unlock_after_part": 16,
+        "cooldown": 2,
+        "splash": 8,
+        "description": "One scythe sweep strikes its target and clips a second living foe for 8 damage. Rests for two rounds."
+      },
+      {
+        "id": "merciful_restraint",
+        "name": "Merciful Restraint",
+        "kind": "damage",
+        "power": 27,
+        "points_required": 30,
+        "unlock_after_part": 16,
+        "cooldown": 1,
+        "pierce": 3,
+        "description": "A measured finisher that ignores up to 3 armor. Rests for one round."
+      }
     ]
   }
 }

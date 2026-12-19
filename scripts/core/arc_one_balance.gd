@@ -2,6 +2,7 @@ extends RefCounted
 ## Arc One optional tuning; never apply this profile to scripted battles.
 const DATA = preload("res://scripts/core/content_store.gd")
 const CURVE = preload("res://scripts/core/character_leveling.gd")
+const ROSTER = preload("res://scripts/core/party_engine.gd")
 const BALANCE_PATH := "res://data/arc1_balance.json"
 const ROSTER_PATH := "res://data/party/love_beyond.json"
 
@@ -75,7 +76,7 @@ static func apply_floor(save: Dictionary, part: int) -> void:
 	var progress: Dictionary = love.get("progression", {})
 	var roster: Dictionary = DATA.read_dictionary(ROSTER_PATH).get("characters", {})
 	for id in roster:
-		if part < int(roster[id].get("unlock_after_part", 0)):
+		if not ROSTER.entry_unlocked(roster[id], part, love.get("arc1_story_flags", {})):
 			continue
 		var previous: Dictionary = progress.get(id, {})
 		if previous.is_empty():

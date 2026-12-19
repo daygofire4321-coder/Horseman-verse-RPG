@@ -188,7 +188,7 @@ func _run() -> void:
 		return
 	paths = Store.read_dictionary("res://data/training/love_beyond.json")["paths"]
 	config = Store.read_dictionary("res://data/party/love_beyond.json")
-	_check(paths.size() == 4, "Every requested fighter has an authored path.")
+	_check(paths.size() == 6 and paths.has("azazel") and paths.has("azrael"), "The two Part 16 additions have training paths as well.")
 	_check(paths["asmodeus"].size() + paths["haniel"].size() + paths["alric"].size() + paths["joren"].size() == 13,
 		"All thirteen techniques are bound to training.")
 	_check_training_ui()

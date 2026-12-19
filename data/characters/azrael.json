@@ -1,0 +1,21 @@
+{
+  "id": "azrael",
+  "name": "Azrael",
+  "series": "love_beyond",
+  "variant": "heavens_judgment",
+  "max_hp": 105,
+  "moves": [
+    {
+      "id": "attack",
+      "name": "Scythe Strike",
+      "kind": "damage",
+      "power": 17
+    },
+    {
+      "id": "measured_cut",
+      "name": "Measured Cut",
+      "kind": "damage",
+      "power": 22
+    }
+  ]
+}

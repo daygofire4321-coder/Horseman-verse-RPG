@@ -54,3 +54,35 @@ func _open_training_for(trainee: String) -> void:
 		var row := _front_label(content, "%s  •  %s" % [str(move.get("name", id)), status], 14, UI_ICE)
 		row.tooltip_text = str(move.get("description", ""))
 		content.move_child(row, back.get_index())
+
+
+func _party_load() -> void:
+	_recover_part_sixteen_roster()
+	super._party_load()
+
+
+func _recover_part_sixteen_roster() -> void:
+	if _completed_story_part() != 15 or not _arc_checkpoint().begins_with("16/"):
+		return
+	# Older builds may have saved after the line that now unlocks an ally.
+	# Recover only the story events actually passed by that bookmark.
+	_load_story_if_needed()
+	var at := int(arc_key_index.get(_arc_checkpoint(), -1))
+	if at < 0:
+		return
+	var love := _arc_save_root()
+	for i in range(int(arc_entries.get(16, at)), at + 1):
+		var flag := str(story_events[i].get("arc_flag", ""))
+		if flag in ["azazel_roster_unlocked", "azrael_roster_unlocked"]:
+			_arc_apply_flag(love, flag)
+
+
+func _show_event() -> void:
+	super._show_event()
+	if not story_mode or event_index < 0 or event_index >= story_events.size():
+		return
+	var flag := str(story_events[event_index].get("arc_flag", ""))
+	if flag == "azazel_roster_unlocked":
+		subheading.text += "  •  AZAZEL UNLOCKED"
+	elif flag == "azrael_roster_unlocked":
+		subheading.text += "  •  AZRAEL UNLOCKED"

@@ -1,0 +1,21 @@
+{
+  "id": "azazel",
+  "name": "Azazel",
+  "series": "love_beyond",
+  "variant": "infernal_strategist",
+  "max_hp": 98,
+  "moves": [
+    {
+      "id": "attack",
+      "name": "Strike",
+      "kind": "damage",
+      "power": 15
+    },
+    {
+      "id": "crimson_flame",
+      "name": "Crimson Flame",
+      "kind": "damage",
+      "power": 20
+    }
+  ]
+}

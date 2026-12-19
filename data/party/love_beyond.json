@@ -8,7 +8,9 @@
     "asmodeus",
     "haniel",
     "alric",
-    "joren"
+    "joren",
+    "azazel",
+    "azrael"
   ],
   "characters": {
     "asmodeus": {
@@ -74,7 +76,37 @@
         "description": "Joren fights at range with his sling in optional battles. He has no magic.",
         "implemented": false
       }
+    },
+    "azazel": {
+      "role": "Crimson Fire / Support",
+      "unlock_after_part": 16,
+      "unlock_story_flag": "azazel_roster_unlocked",
+      "base_stats": {
+        "attack": 20,
+        "defense": 21,
+        "speed": 23
+      },
+      "ability": {
+        "name": "Hell’s Strategist",
+        "description": "Uses controlled crimson flame and creates openings for his allies.",
+        "implemented": false
+      }
+    },
+    "azrael": {
+      "role": "Scythe / Gravity Control",
+      "unlock_after_part": 16,
+      "unlock_story_flag": "azrael_roster_unlocked",
+      "base_stats": {
+        "attack": 23,
+        "defense": 23,
+        "speed": 20
+      },
+      "ability": {
+        "name": "Judgment",
+        "description": "Wields his scythe and uses gravity to control fights.",
+        "implemented": false
+      }
     }
   },
-  "notes": "Only optional party battles use these stats. Joren joins the available roster after Part Nine; the player chooses whether to add him to an active slot."
+  "notes": "Only optional party battles use these stats. Joren becomes available after Part Nine. Azazel unlocks when he answers Haniel’s call in Part Sixteen; Azrael unlocks after their reconciliation. Players select their own active party."
 }
