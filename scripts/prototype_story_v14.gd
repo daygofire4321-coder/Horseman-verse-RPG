@@ -262,6 +262,10 @@ func _retreat_outlaw() -> void:
 		_finish_outlaw_encounter(true)
 
 
+func _award_outlaw_companion_xp(_amount: int) -> String:
+	return ""
+
+
 func _finish_outlaw_encounter(retreated: bool) -> void:
 	if not live_outlaw_active or live_outlaw_resolved or party_battle == null:
 		return
@@ -297,6 +301,7 @@ func _finish_outlaw_encounter(retreated: bool) -> void:
 		var xp_message: String = interlude_engine.earn_hunt_exp(xp_amount)
 		line = "%s — The outlaws flee. You earned %d gold and %s." % [
 			str(live_outlaw_scenario.get("title", "Cliffside Encounter")), gold, xp_message]
+		line += _award_outlaw_companion_xp(xp_amount)
 	elif retreated:
 		line = "Retreated from %s. Your wounds and used food remain; no gold or EXP was awarded." % str(live_outlaw_scenario.get("title", "the encounter"))
 	else:

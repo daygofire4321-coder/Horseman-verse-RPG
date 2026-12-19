@@ -105,3 +105,12 @@ jobs:
           set -o pipefail
           timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/combat_pointer_test.gd 2>&1 | tee "$RUNNER_TEMP/combat-pointer.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/combat-pointer.log"
+
+      - name: Run December balance and save stress tests
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/december_stress_test.gd 2>&1 | tee "$RUNNER_TEMP/december-stress.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/december-stress.log"
