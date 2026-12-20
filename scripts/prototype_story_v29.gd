@@ -266,6 +266,44 @@ func _outing_insert(id: String) -> void:
 	panel.move_child(view, mini(2, panel.get_child_count() - 1))
 
 
+func _battle_roster_row(content: VBoxContainer) -> void:
+	var stage := preload("res://scripts/core/party_field_layout.gd").new()
+	stage.build(self, content, party_battle.allies, party_battle.enemies,
+		str(party_battle.current_actor().get("id", "")))
+	var panel := content.get_parent() as PanelContainer
+	stage.bind_view(panel.get_parent() as ScrollContainer, panel, frontend_body)
+	content.add_theme_constant_override("separation", 5)
+
+
+func _battle_panel(title_text: String) -> VBoxContainer:
+	var content := super._battle_panel(title_text)
+	var duplicate := content.get_node_or_null("BattlePartyStatus") as Control
+	if duplicate != null:
+		duplicate.hide()
+	return content
+
+
+func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
+	super._draw_command_dock(content, actor)
+	var dock := content.get_node_or_null("CombatCommandDock") as PanelContainer
+	var log_box := content.get_node_or_null("CombatLogPanel") as Control
+	if dock == null or log_box == null:
+		return
+	# Put commands above the long battle log so the important taps are found
+	# without scrolling through narration, especially in landscape.
+	if _uses_compact_ui() or get_viewport_rect().size.y <= 510.0:
+		content.move_child(dock, log_box.get_index())
+		for panel in [dock, dock.find_child("CombatDetailPanel", true, false)]:
+			var style := panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+			if style != null:
+				style.set_content_margin_all(6.0)
+				panel.add_theme_stylebox_override("panel", style)
+		(dock.get_child(0) as BoxContainer).add_theme_constant_override("separation", 6)
+	var stage := content.get_node_or_null("BattlefieldStage")
+	if stage != null:
+		stage.bind_dock(dock)
+
+
 func _party_battle_draw() -> void:
 	super._party_battle_draw()
 	if adventure_battling and party_battle_active:
@@ -313,7 +351,7 @@ func _field_target_markers(enemy_side: bool, indices: Array) -> void:
 		if effects == null:
 			continue
 		var marker := _polish_badge(effects, "PolishTargetRing", _polish_icon("target"), Vector2(30, 30))
-		marker.position = Vector2(44, -16)
+		marker.position = Vector2(44, 74)
 		var inherited := effects.get_node_or_null("FieldTarget_" + str(i)) as Control
 		if inherited != null:
 			inherited.hide()
@@ -328,12 +366,12 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 		return
 	var unit: Dictionary = pool[index]
 	if int(unit.get("hp", 0)) <= 0:
-		CombatMotion.knock_out(frame, enemy_side)
+		CombatMotion.knock_out(frame, not enemy_side)
 		return
 	var effects := frame.get_node("BattlerEffects")
 	var badges := HBoxContainer.new()
 	badges.name = "CombatConditionBadges"
-	badges.position = Vector2(5, 78)
+	badges.position = Vector2(5, 89)
 	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badges.add_theme_constant_override("separation", 2)
 	effects.add_child(badges)
@@ -378,13 +416,13 @@ func _show_combat_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> 
 		number.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.1, 0.95))
 		number.add_theme_constant_override("outline_size", 6)
 	var badge := _polish_badge(effects, "ResultSymbol", _polish_icon("heal" if delta > 0 else "hit"), Vector2(24, 24))
-	badge.position = Vector2(3, -12)
+	badge.position = Vector2(3, 45)
 	var tween := badge.create_tween().set_parallel()
-	tween.tween_property(badge, "position:y", -50.0, 0.65)
+	tween.tween_property(badge, "position:y", 9.0, 0.65)
 	tween.tween_property(badge, "modulate:a", 0.0, 0.65)
 	tween.chain().tween_callback(badge.queue_free)
 	if delta < 0:
-		CombatMotion.recoil(frame, is_enemy)
+		CombatMotion.recoil(frame, not is_enemy)
 
 func _set_action_pose(frame: Control, id: String, pose: String, seconds: float = 0.0) -> void:
 	var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
@@ -700,6 +738,9 @@ func _show_intro_duel(actor_id: String, target_id: String) -> void:
 	portraits.hide()
 	pixel_layer.hide()
 	stage_spacer.hide()
+	if _shallow_story_layout:
+		subheading.text = "%s vs %s  ·  %s" % [actor_id.capitalize(), target_id.capitalize(),
+			str(selected_profile.get("name", "Normal")).capitalize()]
 	if _intro_duel == null or _intro_duel.player_id != actor_id:
 		_clear_intro_duel()
 		var stack := portraits.get_parent() as VBoxContainer

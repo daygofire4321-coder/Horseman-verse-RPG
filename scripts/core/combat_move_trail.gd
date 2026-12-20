@@ -30,6 +30,12 @@ func _draw() -> void:
 		"quick_sling": streak = 31.0
 		"ember", "grit", "smoke", "crimson": streak = 14.0
 		"heal", "mercy", "grace", "ward": streak = 11.0
+	if style == "duel_dash":
+		for i in range(-1, 2):
+			var offset := across * float(i) * 6.0
+			var run := minf(29.0 - absf(float(i)) * 8.0, delta.length() * progress)
+			draw_line(center + offset - along * run, center + offset, Color(tint, 0.60), 2.0)
+		return
 	if style in ["ember", "grit", "smoke", "crimson", "heal", "mercy", "grace", "ward"]:
 		for i in range(7):
 			var fade := 1.0 - float(i) / 8.0
@@ -51,7 +57,7 @@ func _draw() -> void:
 
 static func duration(style: String) -> float:
 	match style:
-		"quick_sling", "piercing_arrow": return 0.085
+		"duel_dash", "quick_sling", "piercing_arrow": return 0.085
 		"arrow", "sling", "ricochet", "ember", "ice_lance", "grit", "crimson": return 0.145
 		"heal", "mercy", "grace", "ward", "smoke": return 0.18
 	return 0.0

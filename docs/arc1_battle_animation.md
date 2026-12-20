@@ -61,3 +61,15 @@ arrow travels across the stage; Asmodeus's black ice erupts on impact.
 Heals, guard and opponent responses use brief visual and sound cues.
 The story still continues to the cave with either outcome. Difficulty,
 damage, healing, and the move list come from the original duel engine.
+
+### Compact battlefield update
+
+The First Duel places the player on the left and the opponent on the right,
+with small name and HP gauges immediately overhead. Basic attacks show a
+wind-up, dash and recoil; Divine Arrow and Black Ice switch to the casting
+pose after a short anticipation beat. Counterattacks also animate on the
+right before the UI returns control. The duel engine and story are unchanged.
+Party practice, patrols, and adventure battles use the same left/right
+convention and overhead HP. On short screens, commands come before the log;
+on narrow screens, a three-fighter group uses two rows without crossing over
+to the other side. The sprite buttons keep their own hitboxes.

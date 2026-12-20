@@ -128,6 +128,9 @@ class MoveGlyph:
 			"charge":
 				draw_arc(Vector2(0, 6), 12.0 + 29.0 * motion, 0.0, TAU, 12, dark, 4.0)
 				sparks(34.0, 10)
+			"duel_dash":
+				swipe(29.0, -2.6, 3.22, 7.0)
+				sparks(32.0, 7)
 			"hammer", "heavy":
 				swipe(31.0, -2.7, 2.8, 9.0 if glyph == "heavy" else 6.0)
 				sparks(42.0 if glyph == "heavy" else 28.0, 9)

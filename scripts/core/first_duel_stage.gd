@@ -64,37 +64,37 @@ func _build_side(id: String, left: bool) -> void:
 	edge.border_color = Color(color, 0.69)
 	edge.set_border_width_all(1)
 	edge.set_corner_radius_all(8)
-	edge.content_margin_left = 8.0
-	edge.content_margin_right = 8.0
-	edge.content_margin_top = 4.0
-	edge.content_margin_bottom = 4.0
+	edge.content_margin_left = 5.0
+	edge.content_margin_right = 5.0
+	edge.content_margin_top = 2.0
+	edge.content_margin_bottom = 2.0
 	card.add_theme_stylebox_override("panel", edge)
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 1)
 	card.add_child(col)
 	var title_row := HBoxContainer.new()
 	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_row.add_theme_constant_override("separation", 3)
 	col.add_child(title_row)
 	var title := Label.new()
-	title.text = id.capitalize() + ("  ·  YOU" if left else "")
+	title.text = id.capitalize()
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.add_theme_font_size_override("font_size", 12)
+	title.add_theme_font_size_override("font_size", 11)
 	title.add_theme_color_override("font_color", color)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(title)
 	var number := Label.new()
 	number.name = "IntroDuelHPText_" + id
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	number.add_theme_font_size_override("font_size", 12)
+	number.add_theme_font_size_override("font_size", 10)
 	number.add_theme_color_override("font_color", Color("#f5efe3"))
 	title_row.add_child(number)
 	var bar := ProgressBar.new()
 	bar.name = "IntroDuelHP_" + id
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.show_percentage = false
-	bar.custom_minimum_size.y = 5.0
+	bar.custom_minimum_size.y = 4.0
 	var trough := StyleBoxFlat.new()
 	trough.bg_color = Color("#17243b")
 	trough.set_corner_radius_all(3)
@@ -108,11 +108,10 @@ func _build_side(id: String, left: bool) -> void:
 
 
 func _arrange() -> void:
-	var gap := 8.0
-	var card_width := clampf(size.x * 0.30, 130.0, 245.0)
-	var stage_height := maxf(48.0, size.y - 29.0)
+	var stage_height := maxf(48.0, size.y - 24.0)
 	var side_length := minf(295.0, minf(stage_height, size.x * 0.46))
-	var center_offset := clampf(size.x * 0.24, 72.0, 300.0)
+	var center_offset := size.x * 0.24
+	var card_width := clampf(side_length * 0.55, 96.0, 138.0)
 	var i := 0
 	for id in [player_id, opponent_id]:
 		if not frames.has(id):
@@ -123,11 +122,13 @@ func _arrange() -> void:
 		var card: PanelContainer = side["card"]
 		var sprite: TextureRect = side["sprite"]
 		frame.size = Vector2.ONE * side_length
-		frame.position = Vector2(center_x - side_length * 0.5, maxf(28.0, (size.y - side_length - 3.0))).round()
+		frame.position = Vector2(center_x - side_length * 0.5, maxf(20.0, size.y - side_length - 3.0)).round()
 		sprite.size = frame.size
 		sprite.pivot_offset = frame.size * Vector2(0.5, 0.92)
 		card.size.x = card_width
-		card.position = Vector2(gap if i == 0 else size.x - card_width - gap, 2.0)
+		# The HP label follows the original stance, not the attack dash.
+		var hud_height := maxf(card.size.y, 21.0)
+		card.position = Vector2(center_x - card.size.x * 0.5, maxf(0.0, frame.position.y - hud_height - 3.0)).round()
 		i += 1
 	queue_redraw()
 
@@ -188,25 +189,31 @@ func _active_sprite(id: String) -> TextureRect:
 	return frames[id]["sprite"] if frames.has(id) else null
 
 
-func _pose(id: String, cast: bool, step: float) -> void:
+func _pose(id: String, style: String) -> void:
 	var sprite := _active_sprite(id)
 	if sprite == null:
 		return
 	if sprite.has_meta(&"intro_motion"):
 		(sprite.get_meta(&"intro_motion") as Tween).kill()
 	var side: Dictionary = frames[id]
-	sprite.position = Vector2.ZERO
-	sprite.modulate = Color.WHITE
-	sprite.texture = side["cast"] if cast and side["cast"] != null else side["idle"]
+	var idle: Texture2D = side["idle"]
+	var cast: Texture2D = side["cast"]
+	var rushing := style == "duel_dash"
+	var casting := style in ["arrow", "ice"]
 	var dir := -1.0 if sprite.flip_h else 1.0
+	var lunge := clampf(sprite.size.x * 0.23, 15.0, 47.0) if rushing else (5.0 if casting else 0.0)
+	sprite.position = Vector2.ZERO
+	sprite.texture = idle
 	var pose_tween := sprite.create_tween()
 	sprite.set_meta(&"intro_motion", pose_tween)
-	pose_tween.tween_property(sprite, "position", Vector2(-dir * 3.0, -2.0), 0.085)
-	pose_tween.tween_property(sprite, "position", Vector2(dir * step, -3.0), 0.08).set_ease(Tween.EASE_OUT)
-	pose_tween.tween_interval(0.085)
-	pose_tween.tween_property(sprite, "position", Vector2.ZERO, 0.10)
+	pose_tween.tween_property(sprite, "position", Vector2(-dir * (7.0 if rushing else 4.0), 3.0), 0.070)
+	if casting and cast != null:
+		pose_tween.tween_callback(func(): sprite.texture = cast)
+	pose_tween.tween_property(sprite, "position", Vector2(dir * lunge, -4.0), 0.077).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	pose_tween.tween_interval(0.100)
+	pose_tween.tween_property(sprite, "position", Vector2.ZERO, 0.125).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	pose_tween.tween_callback(func():
-		sprite.texture = side["idle"]
+		sprite.texture = idle
 		sprite.remove_meta(&"intro_motion"))
 
 
@@ -218,6 +225,9 @@ func _receive(id: String, delta: int) -> void:
 	sprite.modulate = Color("#e19aad") if delta < 0 else Color("#b4f9e1")
 	var tween := sprite.create_tween().set_parallel()
 	tween.tween_property(sprite, "modulate", previous, 0.22)
+	if delta < 0:
+		sprite.rotation = (-0.10 if sprite.flip_h else 0.10)
+		tween.tween_property(sprite, "rotation", 0.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var side: Dictionary = frames[id]
 	var frame: Control = side["frame"]
 	var layer := frame.get_node("BattlerEffects")
@@ -250,7 +260,7 @@ func present_turn(move_id: String, kind: String, primary_delta: int, response: S
 	var attacker: Control = frames[player_id]["frame"]
 	var receiver: Control = frames[opponent_id]["frame"] if kind == "damage" else attacker
 	var tint: Color = frames[player_id]["color"]
-	var style := "impact"
+	var style := "duel_dash"
 	match move_id:
 		"divine_arrow": style = "arrow"
 		"black_ice": style = "ice"
@@ -258,7 +268,7 @@ func present_turn(move_id: String, kind: String, primary_delta: int, response: S
 		"ice_guard": style = "ice_ward"
 	if kind == "heal":
 		tint = Color("#93ffcf")
-	_pose(player_id, move_id in ["divine_arrow", "black_ice"], 10.0 if move_id == "attack" else 3.0)
+	_pose(player_id, style)
 	var opening_hand := Vector2(0.87, 0.44) if style == "arrow" else Vector2(-1, -1)
 	var land := FX.first_duel_effect(attacker, receiver, style, tint, 0.105, size.y < 165.0, opening_hand)
 	_at(land, _receive.bind(opponent_id if kind == "damage" else player_id, primary_delta))
@@ -268,8 +278,10 @@ func present_turn(move_id: String, kind: String, primary_delta: int, response: S
 	var reply_id := opponent_id if response == "heal" else player_id
 	var foe: Control = frames[opponent_id]["frame"]
 	var reply: Control = frames[reply_id]["frame"]
-	_at(react_at, _pose.bind(opponent_id, false, 0.0 if response == "heal" else 9.0))
+	var reply_style := "heal" if response == "heal" else ("arrow" if opponent_id == "haniel" else "ice")
+	_at(react_at, _pose.bind(opponent_id, reply_style))
 	var reply_color: Color = Color("#93ffcf") if response == "heal" else frames[opponent_id]["color"]
-	var reply_hit := FX.first_duel_effect(foe, reply, "heal" if response == "heal" else "impact", reply_color, react_at + 0.10, size.y < 165.0)
+	var reply_hand := Vector2(0.13, 0.44) if reply_style == "arrow" else Vector2(-1, -1)
+	var reply_hit := FX.first_duel_effect(foe, reply, reply_style, reply_color, react_at + 0.105, size.y < 165.0, reply_hand)
 	_at(reply_hit, _receive.bind(reply_id, response_delta))
 	return reply_hit + 0.06

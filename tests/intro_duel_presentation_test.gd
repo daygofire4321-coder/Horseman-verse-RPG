@@ -79,6 +79,13 @@ func _exercise(size: Vector2i, hero: String) -> void:
 	var bounds := Rect2(Vector2.ZERO, Vector2(size)).grow(1.0)
 	for node in [left, right, hero_bar, enemy_bar]:
 		_expect(bounds.encloses(node.get_global_rect()), "%s is entirely on screen: %s." % [node.name, node.get_global_rect()])
+	for i in [0, 1]:
+		var sprite: TextureRect = [left, right][i]
+		var hp: ProgressBar = [hero_bar, enemy_bar][i]
+		_expect(absf(sprite.get_global_rect().get_center().x - hp.get_global_rect().get_center().x) < 3.0,
+			"The small HP gauge is centered above its own fighter.")
+		_expect(hp.get_global_rect().end.y <= sprite.get_global_rect().position.y + 4.0
+			and hp.size.x < 145.0 and hp.size.y <= 5.0, "HP sits directly overhead without stealing the combat area.")
 	var row: HBoxContainer = game.get("action_row")
 	for child in row.get_children():
 		_expect(bounds.encloses(child.get_global_rect()), "Command is clickable at %s." % size)
@@ -89,15 +96,36 @@ func _exercise(size: Vector2i, hero: String) -> void:
 	_click(view, row.get_child(1))
 	_expect(int(model.enemy_hp) == int(expected["enemy_hp"]) and int(model.player_hp) == int(expected["player_hp"]),
 		"Running the visual battle still resolves exactly the old duel rules.")
+	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_idle.png"),
+		"The wind-up starts in idle before the cast frame.")
+	var wait_pose := Time.get_ticks_msec() + 500
+	while left.texture != null and not left.texture.resource_path.ends_with(hero_id + "_cast.png") and Time.get_ticks_msec() < wait_pose:
+		await process_frame
 	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_cast.png"),
 		"The selected signature move uses its new cast pose from the live scene.")
 	_expect(stage.find_child("IntroDuelImpact", true, false) != null, "The impact is staged during the windup.")
+	var reply_seen := false
+	var reply_deadline := Time.get_ticks_msec() + 1400
+	while game.get("busy_animating") and Time.get_ticks_msec() < reply_deadline:
+		reply_seen = reply_seen or (right.texture != null and right.texture.resource_path.ends_with(enemy_id + "_cast.png"))
+		await process_frame
+	_expect(reply_seen, "The opponent's real response switches to its own attack frame.")
 	await _until_idle(game)
 	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_idle.png"),
 		"The fighter returns to their opening idle frame.")
 	_expect(roundi(enemy_bar.value) == model.enemy_hp and roundi(hero_bar.value) == model.player_hp,
 		"The compact health display reflects the real turn results.")
 	if size.x > 1000:
+		_click(view, row.get_child(0))
+		var dash := stage.find_child("CombatMoveTrail", true, false)
+		_expect(dash != null and str(dash.get("style")) == "duel_dash", "A basic Attack has a separate dash trail.")
+		var furthest := 0.0
+		var deadline := Time.get_ticks_msec() + 460
+		while Time.get_ticks_msec() < deadline and game.get("busy_animating"):
+			furthest = maxf(furthest, left.position.x)
+			await process_frame
+		_expect(furthest >= 14.0, "The normal attack moves the fighter forward, independently of the action buttons.")
+		await _until_idle(game)
 		model.enemy_hp = 1
 		game.call("_update_hp")
 		_click(view, row.get_child(1))
