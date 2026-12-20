@@ -1,0 +1,147 @@
+extends SceneTree
+const Game := preload("res://scenes/prototype_story_v29.tscn")
+const Save := preload("res://scripts/core/save_store.gd")
+const Adventure := preload("res://scripts/core/field_adventure.gd")
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _expect(ok: bool, description: String) -> void:
+	if not ok:
+		failures += 1
+		push_error(description)
+
+
+func _sprite(game: Node, side: String, index: int, id: String) -> TextureRect:
+	var body: Control = game.get("frontend_body")
+	var frame := body.find_child(side + "Battler_" + str(index), true, false)
+	return frame.get_node_or_null("BattlerSprite_" + id) as TextureRect if frame != null else null
+
+
+func _visible_attack(sprite: TextureRect) -> bool:
+	return is_instance_valid(sprite) and sprite.has_meta(&"enemy_motion_tween")
+
+
+func _mouse_click(view: SubViewport, position: Vector2) -> void:
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = position
+		click.global_position = position
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		click.pressed = pressed
+		view.push_input(click, true)
+
+
+func _test_party(game: Node, view: SubViewport) -> void:
+	game.call("_party_battle_start", "cliffside_alley")
+	var battle: RefCounted = game.get("party_battle")
+	var body: Control = game.get("frontend_body")
+	var first := _sprite(game, "Enemy", 0, "bandit_thug")
+	var second := _sprite(game, "Enemy", 1, "bandit_thug")
+	if first == null or second == null or first.material == null or second.material == null:
+		_expect(false, "Both opponents have independent animated art.")
+		return
+	var first_mat := first.material as ShaderMaterial
+	var second_mat := second.material as ShaderMaterial
+	_expect(first_mat != second_mat and first_mat.get_shader_parameter("phase") != second_mat.get_shader_parameter("phase"),
+		"Identical thugs should not breathe in sync.")
+	for foe in battle.enemies:
+		foe["hp"] = 250
+		foe["max_hp"] = 250
+	var initial: Dictionary = Adventure.capture(battle)
+	_expect(not initial.has("last_enemy_strikes"), "The combat cues should not be saved.")
+	var move_id := str(battle.current_moves()[0]["id"])
+	game.call("_party_battle_use", move_id, 0)
+	_expect(battle.last_enemy_strikes.is_empty(), "Enemies should wait for the end of the round.")
+	_expect(not _visible_attack(_sprite(game, "Enemy", 0, "bandit_thug")), "Enemy anticipated its turn.")
+	while battle.cursor < battle.order.size() - 1:
+		game.call("_party_battle_use", str(battle.current_moves()[0]["id"]), 0)
+	move_id = str(battle.current_moves()[0]["id"])
+	game.call("_party_battle_pick_target", move_id)
+	await process_frame
+	await process_frame
+	var target := body.find_child("CombatSpriteTarget_Enemy_1", true, false) as Control
+	if target == null:
+		_expect(false, "Tap target is missing at %s." % view.size)
+		return
+	var original_x := int(battle.enemies[0]["hp"])
+	var original_y := int(battle.enemies[1]["hp"])
+	_mouse_click(view, target.get_global_rect().get_center())
+	_expect(int(battle.enemies[0]["hp"]) == original_x and int(battle.enemies[1]["hp"]) < original_y,
+		"Click on the second opponent should hit only that opponent.")
+	_expect(battle.last_enemy_strikes == [0, 1] and battle.round_number == 2,
+		"Both identical foes should have distinct strikes in one synchronous enemy phase.")
+	first = _sprite(game, "Enemy", 0, "bandit_thug")
+	second = _sprite(game, "Enemy", 1, "bandit_thug")
+	_expect(_visible_attack(first) and _visible_attack(second), "Both enemy counter animations should be scheduled.")
+	if first == null or second == null:
+		return
+	await process_frame
+	var pinned_rect := first.get_global_rect()
+	var mat := first.material as ShaderMaterial
+	var saw_motion := false
+	var until := Time.get_ticks_msec() + 800
+	while _visible_attack(first) and Time.get_ticks_msec() < until:
+		saw_motion = saw_motion or absf(float(mat.get_shader_parameter("travel"))) > 1.0
+		_expect(first.get_global_rect().is_equal_approx(pinned_rect), "Enemy motion moved a combat rectangle.")
+		await process_frame
+	_expect(saw_motion and not _visible_attack(first) and is_zero_approx(float(mat.get_shader_parameter("travel"))),
+		"An actual counter should wind up, shift the rendering, and settle back to idle.")
+	var current: Dictionary = Adventure.capture(battle)
+	game.call("_party_battle_use", str(battle.current_moves()[0]["id"]), -99)
+	_expect(current["allies"] == battle.allies and int(current["cursor"]) == battle.cursor,
+		"Rejected input should not change combat.")
+	_expect(not _visible_attack(_sprite(game, "Enemy", 0, "bandit_thug")), "Rejected move replayed a previous counter.")
+	battle.enemies[0]["scorch"] = 1
+	battle.enemies[0]["hp"] = 1
+	battle.cursor = battle.order.size() - 1
+	game.call("_party_battle_use", str(battle.current_moves()[0]["id"]), 1)
+	_expect(battle.last_enemy_strikes == [1], "A foe knocked out by scorch did not strike.")
+	_expect(not _visible_attack(_sprite(game, "Enemy", 0, "bandit_thug"))
+		and _visible_attack(_sprite(game, "Enemy", 1, "bandit_thug")), "A KO foe must not animate a counter.")
+	Adventure.restore(battle, current)
+	_expect(battle.last_enemy_strikes.is_empty(), "Restoring combat should never replay a transient cue.")
+
+
+func _run() -> void:
+	for size in [Vector2i(1280, 720), Vector2i(420, 780)]:
+		var view := SubViewport.new()
+		view.size = size
+		root.add_child(view)
+		var game := Game.instantiate()
+		view.add_child(game)
+		var fixture := Save.new_save()
+		fixture["campaigns"]["love_beyond"] = {"opening_parts_completed": 16,
+			"party": {"active": ["haniel", "asmodeus", "alric"]}}
+		game.set("save_data", fixture)
+		game.set("party_disable_disk_writes", true)
+		game.call("_enter_homestead", "haniel")
+		await _test_party(game, view)
+		game.call("_start_battle_preview")
+		var enemy: TextureRect = game.get("enemy_sprite")
+		_expect(enemy != null and enemy.has_meta(&"enemy_motion_style"), "Legacy boar stages get motion, too.")
+		game.call("_preview_turn", "black_ice")
+		_expect(_visible_attack(enemy), "The legacy boar preview showed no counter.")
+		game.call("_exit_preview")
+		_expect(not _visible_attack(enemy) and enemy.material == null, "Leaving the old stage must cancel the cue.")
+		game.call("_start_alley_wave", 2, "cliffside_alley.jpg")
+		var joren: TextureRect = game.get("joren_boss_sprite")
+		var other: TextureRect = game.get("extra_thug_sprite")
+		var wave: RefCounted = game.get("wave_engine")
+		_expect(joren.get_meta(&"enemy_motion_style", "") == "ranged", "Boss Joren should have a short ranged windup.")
+		wave.enemies[0]["hp"] = 1
+		game.call("_alley_turn", "black_ice", 0)
+		_expect(int(wave.enemies[0]["hp"]) == 0 and enemy.material == null and not _visible_attack(enemy),
+			"A thug put out of the alley fight should stop moving.")
+		_expect(_visible_attack(other) and _visible_attack(joren), "The other thug and Joren should counter.")
+		game.call("_hide_pixel_stage")
+		_expect(other.material == null and joren.material == null, "Alley animation leaked into a story scene.")
+		view.free()
+		await process_frame
+	if failures == 0:
+		print("Enemy motion: PASS (duplicate foes, counters, KO, invalid input, desktop and compact targeting, old stage cleanup).")
+	quit(0 if failures == 0 else 1)

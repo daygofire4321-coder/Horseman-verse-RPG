@@ -11,6 +11,7 @@ var player_max_hp: int = 100
 var enemy_max_hp: int = 100
 var enemy_damage_multiplier: float = 1.0
 var enemy_used_heal: bool = false
+var last_enemy_action := ""  # Transient presentation cue, not combat state.
 var player_level_bonus := 0
 var enemy_level := 1
 var optional_hunt_armor := 0
@@ -49,6 +50,7 @@ func setup(player_data: Dictionary, enemy_data: Dictionary, difficulty: Dictiona
 	player_hp = player_max_hp
 	enemy_hp = enemy_max_hp
 	enemy_used_heal = false
+	last_enemy_action = ""
 
 
 func player_moves() -> Array:
@@ -82,6 +84,7 @@ func _outcome(description: String, finished: bool = false, victory: bool = false
 
 
 func take_turn(move_id: String) -> Dictionary:
+	last_enemy_action = ""
 	var move := _find_move(move_id)
 	if move.is_empty():
 		return _outcome("Unknown move: " + move_id)
@@ -115,10 +118,12 @@ func take_turn(move_id: String) -> Dictionary:
 	var heal_trigger_hp := int(round(float(enemy_max_hp) * heal_threshold_percent / 100.0))
 	if not enemy_used_heal and _enemy_can_heal() and enemy_hp <= heal_trigger_hp:
 		enemy_used_heal = true
+		last_enemy_action = "heal"
 		var old_enemy_hp := enemy_hp
 		enemy_hp = min(enemy_max_hp, enemy_hp + max(0, int(enemy_ai.get("heal_amount", 14))))
 		log_text += "\n%s restores %d HP." % [str(enemy.get("name", "Opponent")), enemy_hp - old_enemy_hp]
 	else:
+		last_enemy_action = "strike"
 		var base_damage := int(enemy_ai.get("damage", 17))
 		if guard_active:
 			base_damage = int(enemy_ai.get("damage_vs_guard", 6))

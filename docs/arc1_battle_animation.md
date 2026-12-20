@@ -5,3 +5,21 @@ The six party fighters (Asmodeus, Haniel, Alric, Joren, Azazel and Azrael) now h
 - **Where to see it:** Fetch the playtest branch, press **F5**, and start a party practice battle, an outlaw patrol, or a combat outing. Wait a moment to see the idle changes, then pick a target and watch the attack. The six characters use the same unlocks as before.
 - **What's unchanged:** Turn processing, targeting, HP, rewards, and saves. Animations are visual only and never lock the controls. The authored opening duel, bear and alley sequences are untouched.
 - **Art:** Each new transparent PNG stays on the original fighter model, faces the same way as the strike source, and lines up to the same battle floor. Original PNGs used by earlier builds stay in place.
+
+## Opposing sprites
+
+Enemies animate using their existing pixel art. Idle timing varies by species
+and slot, so even two copies of the same enemy move on different beats. On a
+real counter, animals coil into a charge or pounce, melee foes lean into a
+strike, and ranged opponents use a shorter motion. Battle-engine cues are
+transient and not saved. A shader changes rendered vertices only: combat
+controls, HP, turn timing, and saved data are untouched.
+
+You'll see this in party practice, patrols, adventure fights, solo hunts,
+the duel, bear encounter, and Cliffside waves. Knocked-out party opponents
+don't play an idle or attack. The older story fights keep their existing
+outcomes and FX; their animations also stop when the scene changes.
+
+To check: choose Party Battle Practice → Cliffside Drill. End a round against
+both thugs and watch them strike in sequence. Try retargeting after a few turns
+and check that the same button still selects the same enemy.

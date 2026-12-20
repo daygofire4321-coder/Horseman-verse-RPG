@@ -5,6 +5,7 @@ const POLISH_ICONS := "res://assets/love_beyond/ui_polish/"
 const POLISH_OUTINGS := "res://assets/love_beyond/field_outings/"
 const POLISH_CAST := "res://assets/love_beyond/pixel_battles/actions/"
 const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
+const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
 
@@ -154,7 +155,10 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 	if bool(unit.get("guard", false)):
 		_set_action_pose(frame, id, "guard")
 		_polish_badge(badges, "Guard", _polish_icon("guard"), Vector2(19, 19))
-	elif not enemy_side:
+	elif enemy_side:
+		var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
+		EnemyMotion.configure(sprite, id, index, 1.0)
+	else:
 		CombatPoseFX.start_idle(frame, id)
 	if int(unit.get("ward", 0)) > 0:
 		_polish_badge(badges, "Ward", _polish_icon("ward"), Vector2(19, 19))
@@ -323,6 +327,7 @@ func _party_battle_use(move_id: String, target_index: int) -> void:
 				move = candidate
 				break
 	super._party_battle_use(move_id, target_index)
+	_play_party_enemy_replies(engine, old)
 	if move.is_empty() or not party_battle_active or party_battle != engine:
 		return
 	# A duplicate/invalid action or a failed transactional save restores the
@@ -341,3 +346,112 @@ func _party_battle_use(move_id: String, target_index: int) -> void:
 	if target_index >= 0:
 		recipient = frontend_body.find_child(("EnemyBattler_" if kind == "damage" else "AllyBattler_") + str(target_index), true, false) as Control
 	CombatPoseFX.play(actor_frame, recipient, actor_id, move_id, kind, move)
+
+
+func _party_enemy_checkpoint() -> Array:
+	return [party_battle.round_number, party_battle.cursor] if party_battle_active and party_battle != null and not party_battle.finished else []
+
+
+func _play_party_enemy_replies(engine: RefCounted, old: Array) -> void:
+	if old.is_empty() or not party_battle_active or party_battle != engine:
+		return
+	if not engine.finished and old == [engine.round_number, engine.cursor]:
+		return
+	var delay := 0.18
+	for index in engine.last_enemy_strikes:
+		var frame := frontend_body.find_child("EnemyBattler_" + str(index), true, false) as Control
+		if frame == null:
+			continue
+		var foe: Dictionary = engine.enemies[index]
+		var sprite := frame.get_node_or_null("BattlerSprite_" + str(foe["id"])) as TextureRect
+		EnemyMotion.reply(sprite, delay)
+		delay += 0.105
+
+
+func _party_battle_use_food(slot_index: int, target_index: int) -> void:
+	var engine: RefCounted = party_battle
+	var old := _party_enemy_checkpoint()
+	super._party_battle_use_food(slot_index, target_index)
+	_play_party_enemy_replies(engine, old)
+
+
+func _party_battle_switch(reserve_id: String) -> void:
+	var engine: RefCounted = party_battle
+	var old := _party_enemy_checkpoint()
+	super._party_battle_switch(reserve_id)
+	_play_party_enemy_replies(engine, old)
+
+
+func _show_pixel_stage(area_id: String, actor_id: String, target_id: String, player_name: String, enemy_name: String) -> void:
+	super._show_pixel_stage(area_id, actor_id, target_id, player_name, enemy_name)
+	EnemyMotion.configure(enemy_sprite, target_id)
+
+
+func _hide_pixel_stage() -> void:
+	for sprite in [enemy_sprite, extra_thug_sprite, joren_boss_sprite]:
+		EnemyMotion.stop(sprite)
+	super._hide_pixel_stage()
+
+
+func _play_duel_enemy_reply(delay: float) -> void:
+	if duel == null or not is_instance_valid(pixel_layer) or not pixel_layer.visible:
+		return
+	if duel.last_enemy_action != "":
+		EnemyMotion.reply(enemy_sprite, delay, duel.last_enemy_action == "heal")
+	elif duel.enemy_hp <= 0:
+		EnemyMotion.stop(enemy_sprite)
+
+
+func _turn(move_id: String) -> void:
+	var was_busy := busy_animating
+	super._turn(move_id)
+	if not was_busy and busy_animating:
+		_play_duel_enemy_reply(0.16)
+
+
+func _bear_visual_effect(move_id: String) -> void:
+	super._bear_visual_effect(move_id)
+	_play_duel_enemy_reply(0.18)
+
+
+func _hunt_turn(move_id: String) -> void:
+	var started := hunt_mode
+	super._hunt_turn(move_id)
+	if started and hunt_mode:
+		_play_duel_enemy_reply(0.14)
+
+
+func _preview_turn(move_id: String) -> void:
+	super._preview_turn(move_id)
+	if battle_demo:
+		_play_duel_enemy_reply(0.14)
+
+
+func _alley_enemy_motion() -> void:
+	var sprites := [enemy_sprite, extra_thug_sprite, joren_boss_sprite]
+	var ids := ["bandit_thug", "bandit_club", "joren"]
+	for index in range(sprites.size()):
+		if index < wave_engine.enemies.size() and int(wave_engine.enemies[index]["hp"]) > 0:
+			EnemyMotion.configure(sprites[index], ids[index], index)
+		else:
+			EnemyMotion.stop(sprites[index])
+
+
+func _draw_alley() -> void:
+	super._draw_alley()
+	if alley_mode and wave_engine != null:
+		_alley_enemy_motion()
+
+
+func _alley_turn(move_id: String, target_index: int = -1) -> void:
+	var old_round := int(wave_engine.round_number) if alley_mode and wave_engine != null else -1
+	super._alley_turn(move_id, target_index)
+	if not alley_mode or wave_engine == null or old_round == int(wave_engine.round_number):
+		return
+	_alley_enemy_motion()
+	var sprites := [enemy_sprite, extra_thug_sprite, joren_boss_sprite]
+	var delay := 0.16
+	for index in range(wave_engine.enemies.size()):
+		if int(wave_engine.enemies[index]["hp"]) > 0:
+			EnemyMotion.reply(sprites[index], delay)
+			delay += 0.10

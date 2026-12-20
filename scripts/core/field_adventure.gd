@@ -39,6 +39,7 @@ static func capture(battle: RefCounted) -> Dictionary:
 
 
 static func restore(battle: RefCounted, state: Dictionary) -> void:
+	battle.last_enemy_strikes.clear()
 	battle.allies = state["allies"].duplicate(true)
 	battle.enemies = state["enemies"].duplicate(true)
 	battle.reserves = state["reserves"].duplicate(true)

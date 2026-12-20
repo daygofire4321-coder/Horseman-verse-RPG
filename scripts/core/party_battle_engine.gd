@@ -13,6 +13,8 @@ var round_number := 1
 var finished := false
 var victory := false
 var last_log := "The party faces a pair of wild creatures."
+# Presentation-only indices from the last resolved turn, never persisted.
+var last_enemy_strikes: Array[int] = []
 var enemy_damage_scale := 1.0
 var level_scaling_enabled := false
 var track_participation := false
@@ -24,6 +26,7 @@ var participated: Dictionary = {}
 func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids: Array, difficulty: Dictionary = {}) -> void:
 	allies.clear()
 	enemies.clear()
+	last_enemy_strikes.clear()
 	reserves.clear()
 	order.clear()
 	cursor = 0
@@ -325,6 +328,7 @@ func switch_with_reserve(reserve_id: String) -> Dictionary:
 
 
 func _advance_after_action() -> void:
+	last_enemy_strikes.clear()
 	if track_participation and cursor >= 0 and cursor < order.size():
 		# The round order still holds the acting ID even after a reserve switch.
 		participated[order[cursor]] = true
@@ -381,6 +385,7 @@ func _enemy_phase() -> void:
 		if guard_percent > 0:
 			taken = maxi(1, ceili(float(taken * (100 - guard_percent)) / 100.0))
 		victim["hp"] = maxi(0, int(victim["hp"]) - taken)
+		last_enemy_strikes.append(foe_index)
 		messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
 	for member in allies + reserves:
 		member["guard"] = false
