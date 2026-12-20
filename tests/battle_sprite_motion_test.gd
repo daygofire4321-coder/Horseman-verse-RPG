@@ -108,8 +108,13 @@ func _exercise(size: Vector2i, exit_mid_move: bool) -> void:
 	_expect(glow != null and is_zero_approx(glow.modulate.a), "Impact cue is mounted but not yet visible during windup.")
 	if not exit_mid_move:
 		_expect(await _wait_pose(haniel, "haniel_attack.png", 700), "Windup leads to the existing strike.")
-		await process_frame
-		_expect(is_instance_valid(glow) and glow.modulate.a > 0.0, "Technique cue appears at strike.")
+		var trail := body.find_child("CombatMoveTrail", true, false) as Node2D
+		_expect(trail != null and trail.visible, "Projectile is released with the strike.")
+		_expect(is_instance_valid(glow) and glow.modulate.a == 0.0, "The hit waits for the projectile.")
+		var limit := Time.get_ticks_msec() + 370
+		while is_instance_valid(glow) and glow.modulate.a == 0.0 and Time.get_ticks_msec() < limit:
+			await process_frame
+		_expect(is_instance_valid(glow) and glow.modulate.a > 0.0, "The hit appears on arrival.")
 		_expect(await _wait_pose(haniel, original, 700), "Strike goes back to recovery pose.")
 		_expect(await _wait_pose(haniel, "haniel_idle_alt.png", 2600), "Idle resumes after recovery.")
 		_expect(haniel.material == null, "Presentation offset has been cleared.")

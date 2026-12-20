@@ -11,6 +11,8 @@ const POLISH_DATA := "res://data/exploration/visuals.json"
 
 var visual_catalog: Dictionary = {}
 var visual_catalog_loaded := false
+var _collect_move_overlays := false
+var _move_overlays: Array = []
 
 
 func _polish_texture(path: String) -> Texture2D:
@@ -171,6 +173,17 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 
 
 func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> void:
+	if frame == null or delta == 0:
+		return
+	if _collect_move_overlays:
+		_move_overlays.append([frame, delta, is_enemy])
+		return
+	_show_combat_overlay(frame, delta, is_enemy)
+
+
+func _show_combat_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> void:
+	if not is_instance_valid(frame) or not frame.is_inside_tree():
+		return
 	super._combat_result_overlay(frame, delta, is_enemy)
 	if frame == null or delta == 0:
 		return
@@ -318,20 +331,30 @@ func _party_battle_use(move_id: String, target_index: int) -> void:
 	var engine: RefCounted = party_battle
 	var move: Dictionary = {}
 	var actor_id := ""
-	var old: Array = []
-	if party_battle_active and engine != null and not engine.finished:
+	var old := _party_enemy_checkpoint()
+	var spill_index := -1
+	if not old.is_empty():
 		actor_id = str(engine.current_actor().get("id", ""))
-		old = [engine.round_number, engine.cursor]
 		for candidate in engine.current_moves():
 			if str(candidate.get("id", "")) == move_id:
 				move = candidate
 				break
+		if int(move.get("splash", 0)) > 0:
+			# First other living enemy before the action, just like the engine.
+			# Post-turn HP may already include a KO or enemy-phase scorch.
+			for index in range(engine.enemies.size()):
+				if index != target_index and int(engine.enemies[index]["hp"]) > 0:
+					spill_index = index
+					break
+	_move_overlays.clear()
+	_collect_move_overlays = true
 	super._party_battle_use(move_id, target_index)
-	_play_party_enemy_replies(engine, old)
+	_collect_move_overlays = false
+	var overlays := _move_overlays.duplicate()
+	_move_overlays.clear()
 	if move.is_empty() or not party_battle_active or party_battle != engine:
 		return
-	# A duplicate/invalid action or a failed transactional save restores the
-	# previous round/cursor and should never play an attack animation.
+	# Invalid/repeated actions and failed transactional saves do not play FX.
 	if old == [engine.round_number, engine.cursor] and not engine.finished:
 		return
 	var actor_frame: Control
@@ -339,32 +362,56 @@ func _party_battle_use(move_id: String, target_index: int) -> void:
 		if str(engine.allies[i].get("id", "")) == actor_id:
 			actor_frame = frontend_body.find_child("AllyBattler_" + str(i), true, false) as Control
 			break
-	if actor_frame == null:
-		return
 	var kind := str(move.get("kind", ""))
 	var recipient: Control = actor_frame
 	if target_index >= 0:
 		recipient = frontend_body.find_child(("EnemyBattler_" if kind == "damage" else "AllyBattler_") + str(target_index), true, false) as Control
-	CombatPoseFX.play(actor_frame, recipient, actor_id, move_id, kind, move)
+	var spill := frontend_body.find_child("EnemyBattler_" + str(spill_index), true, false) as Control if spill_index >= 0 else null
+	var impact_times := CombatPoseFX.play(actor_frame, recipient, actor_id, move_id, kind, move, spill)
+	var reply_start := maxf(0.18, impact_times.y + 0.06)
+	var reply_times: Dictionary = {}
+	for strike: Vector2i in engine.last_enemy_strikes:
+		var key := "AllyBattler_" + str(strike.y)
+		if not reply_times.has(key):
+			reply_times[key] = reply_start + 0.15
+		reply_start += 0.105
+	_play_party_enemy_replies(engine, old, maxf(0.18, impact_times.y + 0.06))
+	for entry in overlays:
+		var frame := entry[0] as PanelContainer
+		if not is_instance_valid(frame) or not frame.is_inside_tree():
+			continue
+		var hit := impact_times.x
+		if frame == spill:
+			hit = impact_times.y
+		elif not bool(entry[2]) and int(entry[1]) < 0:
+			hit = float(reply_times.get(str(frame.name), hit))
+		if hit <= 0.0:
+			_show_combat_overlay(frame, entry[1], entry[2])
+		else:
+			var timing := frame.create_tween()
+			timing.tween_interval(hit)
+			timing.tween_callback(_show_combat_overlay.bind(frame, entry[1], entry[2]))
 
 
 func _party_enemy_checkpoint() -> Array:
 	return [party_battle.round_number, party_battle.cursor] if party_battle_active and party_battle != null and not party_battle.finished else []
 
 
-func _play_party_enemy_replies(engine: RefCounted, old: Array) -> void:
+func _play_party_enemy_replies(engine: RefCounted, old: Array, delay: float = 0.18) -> void:
 	if old.is_empty() or not party_battle_active or party_battle != engine:
 		return
 	if not engine.finished and old == [engine.round_number, engine.cursor]:
 		return
-	var delay := 0.18
-	for index in engine.last_enemy_strikes:
+	for strike: Vector2i in engine.last_enemy_strikes:
+		var index := strike.x
 		var frame := frontend_body.find_child("EnemyBattler_" + str(index), true, false) as Control
 		if frame == null:
 			continue
 		var foe: Dictionary = engine.enemies[index]
 		var sprite := frame.get_node_or_null("BattlerSprite_" + str(foe["id"])) as TextureRect
 		EnemyMotion.reply(sprite, delay)
+		var victim := frontend_body.find_child("AllyBattler_" + str(strike.y), true, false) as Control
+		CombatPoseFX.enemy_impact(victim, str(foe["id"]), delay)
 		delay += 0.105
 
 

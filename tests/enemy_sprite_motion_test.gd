@@ -73,11 +73,15 @@ func _test_party(game: Node, view: SubViewport) -> void:
 	_mouse_click(view, target.get_global_rect().get_center())
 	_expect(int(battle.enemies[0]["hp"]) == original_x and int(battle.enemies[1]["hp"]) < original_y,
 		"Click on the second opponent should hit only that opponent.")
-	_expect(battle.last_enemy_strikes == [0, 1] and battle.round_number == 2,
+	_expect(battle.last_enemy_strikes == [Vector2i(0, 0), Vector2i(1, 1)] and battle.round_number == 2,
 		"Both identical foes should have distinct strikes in one synchronous enemy phase.")
 	first = _sprite(game, "Enemy", 0, "bandit_thug")
 	second = _sprite(game, "Enemy", 1, "bandit_thug")
 	_expect(_visible_attack(first) and _visible_attack(second), "Both enemy counter animations should be scheduled.")
+	for index in [0, 1]:
+		var victim := body.find_child("AllyBattler_" + str(index), true, false)
+		var hit := victim.find_child("EnemyMoveImpact", true, false) if victim != null else null
+		_expect(hit != null and hit.get("glyph") == "knife", "Only the actual targets get the thugs’ knife impacts.")
 	if first == null or second == null:
 		return
 	await process_frame
@@ -100,7 +104,7 @@ func _test_party(game: Node, view: SubViewport) -> void:
 	battle.enemies[0]["hp"] = 1
 	battle.cursor = battle.order.size() - 1
 	game.call("_party_battle_use", str(battle.current_moves()[0]["id"]), 1)
-	_expect(battle.last_enemy_strikes == [1], "A foe knocked out by scorch did not strike.")
+	_expect(battle.last_enemy_strikes.size() == 1 and battle.last_enemy_strikes[0].x == 1, "A foe knocked out by scorch did not strike.")
 	_expect(not _visible_attack(_sprite(game, "Enemy", 0, "bandit_thug"))
 		and _visible_attack(_sprite(game, "Enemy", 1, "bandit_thug")), "A KO foe must not animate a counter.")
 	Adventure.restore(battle, current)

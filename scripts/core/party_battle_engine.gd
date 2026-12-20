@@ -13,8 +13,8 @@ var round_number := 1
 var finished := false
 var victory := false
 var last_log := "The party faces a pair of wild creatures."
-# Presentation-only indices from the last resolved turn, never persisted.
-var last_enemy_strikes: Array[int] = []
+# Presentation-only attacker/target slot pairs, never persisted.
+var last_enemy_strikes: Array[Vector2i] = []
 var enemy_damage_scale := 1.0
 var level_scaling_enabled := false
 var track_participation := false
@@ -385,7 +385,7 @@ func _enemy_phase() -> void:
 		if guard_percent > 0:
 			taken = maxi(1, ceili(float(taken * (100 - guard_percent)) / 100.0))
 		victim["hp"] = maxi(0, int(victim["hp"]) - taken)
-		last_enemy_strikes.append(foe_index)
+		last_enemy_strikes.append(Vector2i(foe_index, target_index))
 		messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
 	for member in allies + reserves:
 		member["guard"] = false

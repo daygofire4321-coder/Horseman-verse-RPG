@@ -23,3 +23,19 @@ outcomes and FX; their animations also stop when the scene changes.
 To check: choose Party Battle Practice → Cliffside Drill. End a round against
 both thugs and watch them strike in sequence. Try retargeting after a few turns
 and check that the same button still selects the same enemy.
+
+## Technique animation
+
+The six playable fighters now have move-specific effects for their starting
+kits and all 20 trained techniques in optional party combat. Godot draws brief
+trails, sweeps, and impacts rather than swapping in additional character art.
+Black ice rises in shards, hellfire throws embers, and a focused arrow visibly
+flies across the field. Gravity rings contract; heals rise while wards open
+outward. Ricochet's stone bounces to its actual second target, and Judgment
+Arc leaves a second sweep if it grazes a foe. The enemy phase also shows
+claw, charge, blade, and heavy impact cues on the allies actually hit.
+
+Only presentation is paced: HP, turn progression and saves still resolve
+immediately. Effects never gate input or delay a victory/story transition,
+and disappearing panels automatically clear their pending effects. The
+scripted solo/duel story fights keep their existing effects and presentation.
