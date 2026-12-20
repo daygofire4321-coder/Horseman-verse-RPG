@@ -73,3 +73,9 @@ Party practice, patrols, and adventure battles use the same left/right
 convention and overhead HP. On short screens, commands come before the log;
 on narrow screens, a three-fighter group uses two rows without crossing over
 to the other side. The sprite buttons keep their own hitboxes.
+
+### Turn cues and the First Duel ending
+
+- Party fighters get a gold corner outline when they can act. The command header names the active fighter and previews the next living ally in the current round, or the enemy phase.
+- Hammer and Black Ice use a roughly four-frame impact hold. Only their local effects pause; damage, turn order, hitboxes, and other moves keep their timing.
+- The First Duel drops any installed battle music at the last blow and holds briefly on rain and thunder before the regular story result. The storm uses the normal Combat SFX volume setting.

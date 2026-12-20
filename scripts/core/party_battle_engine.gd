@@ -143,6 +143,18 @@ func current_actor() -> Dictionary:
 	return {}
 
 
+func next_ally_name() -> String:
+	# Only advertise a guaranteed ally from the current round. When none
+	# remain, enemies act before the next round's order is recomputed.
+	if current_actor().is_empty():
+		return ""
+	for slot in range(cursor + 1, order.size()):
+		for member in allies:
+			if str(member.get("id", "")) == order[slot] and int(member.get("hp", 0)) > 0:
+				return str(member.get("name", ""))
+	return ""
+
+
 func current_moves() -> Array:
 	var actor: Dictionary = current_actor()
 	var available: Array = []

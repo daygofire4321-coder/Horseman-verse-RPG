@@ -128,7 +128,23 @@ func _exercise(size: Vector2i, hero: String) -> void:
 		await _until_idle(game)
 		model.enemy_hp = 1
 		game.call("_update_hp")
+		var music := game.get_node_or_null("BattleMusic") as AudioStreamPlayer
+		var uses_probe := music == null
+		if uses_probe:
+			music = AudioStreamPlayer.new()
+			music.set_script(load("res://tests/fixtures/duel_music_probe.gd"))
+			music.name = "BattleMusic"
+			game.add_child(music)
 		_click(view, row.get_child(1))
+		var coda_deadline := Time.get_ticks_msec() + 1200
+		while is_instance_valid(stage) and stage.get_node_or_null("DuelStormFade") == null and Time.get_ticks_msec() < coda_deadline:
+			await process_frame
+		_expect(is_instance_valid(stage) and stage.get_node_or_null("DuelStormFade") != null and game.get("busy_animating"),
+			"Final hit leaves a distinct storm beat before the cave.")
+		await process_frame
+		var quiet := bool(music.get("stopped")) if uses_probe else not music.playing
+		_expect(quiet and is_instance_valid(stage) and stage.get_node_or_null("CombatSfx_duel_storm") != null,
+			"Clash ends the optional music and starts the original storm effect.")
 		await _until_idle(game)
 		_expect(game.find_child("FirstDuelStage", true, false) == null, "Finishing the duel removes all its visual layers.")
 		_expect((game.get("message") as Label).text.contains("damp cave"), "Story continuation is still the canonical cave ending.")

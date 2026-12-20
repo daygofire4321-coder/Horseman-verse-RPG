@@ -85,6 +85,21 @@ func _test_support(game: Node, training: Dictionary) -> void:
 	_check(heal != null and heal.get("glyph") == "mercy", "Mercy draws rising heal sparks, distinct from a shield.")
 
 
+
+func _test_impact_hold(game: Node, training: Dictionary) -> void:
+	var fight := _start(game, ["asmodeus", "haniel", "alric"], training)
+	var frame := _node(game, "EnemyBattler_0") as Control
+	var hp := int(fight.enemies[0]["hp"])
+	var speed := Engine.time_scale
+	for style in ["hammer", "ice", "arrow"]:
+		Motion._impact(frame, style, Color.WHITE, 0.0, false, "Timing_" + style)
+		var fx := frame.find_child("Timing_" + style, true, false)
+		var hold := float(fx.get_meta(&"impact_hold", -1.0)) if fx != null else -1.0
+		_check(hold == (0.0 if style == "arrow" else Motion.HEAVY_HOLD), "%s uses the intended visual-only timing." % style)
+	_check(Engine.time_scale == speed and int(fight.enemies[0]["hp"]) == hp,
+		"Visual-only hit-stop cannot touch the game clock or the battle model.")
+
+
 func _run() -> void:
 	var training: Dictionary = {}
 	var paths: Dictionary = Store.read_dictionary("res://data/training/love_beyond.json")["paths"]
@@ -108,6 +123,7 @@ func _run() -> void:
 		viewport.add_child(game)
 		await _test_ricochet(game, training)
 		_test_support(game, training)
+		_test_impact_hold(game, training)
 		viewport.free()
 		await process_frame
 	if failed == 0:

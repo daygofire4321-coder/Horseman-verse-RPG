@@ -54,6 +54,8 @@ static func save_percent(percent: int) -> Error:
 
 
 static func cue_file(style: String, bounce: bool = false) -> String:
+	if style == "duel_storm":
+		return style
 	return "bounce" if bounce and style == "ricochet" else str(FILES.get(style, "impact"))
 
 

@@ -16,6 +16,7 @@ const IDLE_HOLD := [0.82, 1.10, 1.32, 0.91, 1.19, 1.36]
 const WINDUP_SECONDS := 0.105
 const STRIKE_SECONDS := 0.15
 const RECOVERY_SECONDS := 0.13
+const HEAVY_HOLD := 0.068
 const IDLE_LOOP_META := &"party_idle_loop"
 const IDLE_BASE_META := &"party_idle_base"
 static var _offset_shader: Shader
@@ -332,6 +333,10 @@ static func _travel(from: Control, target: Control, style: String, tint: Color, 
 	return flight
 
 
+static func impact_hold(style: String) -> float:
+	return HEAVY_HOLD if style in ["ice", "ice_lance", "hammer", "heavy"] else 0.0
+
+
 static func _impact(target: Control, style: String, tint: Color, after: float, secondary: bool = false, node_name: String = "", presentation_scale: float = 1.0) -> void:
 	if target == null:
 		return
@@ -356,10 +361,22 @@ static func _impact(target: Control, style: String, tint: Color, after: float, s
 		var sound := fx.create_tween()
 		sound.tween_interval(after)
 		sound.tween_callback(CombatAudio.play.bind(layer, style, secondary, pitch))
-	var time := fx.create_tween().set_parallel()
-	time.tween_property(fx, "scale", Vector2.ONE * extent, 0.22).set_delay(after).set_ease(Tween.EASE_OUT)
-	time.tween_property(fx, "motion", 1.0, 0.37).set_delay(after)
-	time.tween_property(fx, "modulate:a", 0.0, 0.37).from(0.94).set_delay(after).set_ease(Tween.EASE_IN)
+	var hold := impact_hold(style) if not secondary else 0.0
+	fx.set_meta(&"impact_hold", hold)
+	var time := fx.create_tween()
+	if after > 0.0:
+		time.tween_interval(after)
+	time.tween_callback(func(): fx.modulate.a = 0.94)
+	if hold > 0.0:
+		# Freeze a readable impact pose, not the scene, inputs, or game clock.
+		time.tween_callback(func():
+			fx.scale = Vector2.ONE * extent * 0.91
+			fx.motion = 0.28)
+		time.tween_interval(hold)
+	time.set_parallel(true)
+	time.chain().tween_property(fx, "scale", Vector2.ONE * extent, 0.22).set_ease(Tween.EASE_OUT)
+	time.parallel().tween_property(fx, "motion", 1.0, 0.32)
+	time.parallel().tween_property(fx, "modulate:a", 0.0, 0.32).set_ease(Tween.EASE_IN)
 	time.chain().tween_callback(fx.queue_free)
 
 

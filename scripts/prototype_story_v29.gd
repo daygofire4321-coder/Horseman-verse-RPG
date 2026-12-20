@@ -289,6 +289,13 @@ func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
 	var log_box := content.get_node_or_null("CombatLogPanel") as Control
 	if dock == null or log_box == null:
 		return
+	var commands := dock.find_child("CombatCategories", true, false) as VBoxContainer
+	if commands != null:
+		var status := commands.get_child(0) as Label
+		status.name = "CombatTurnCue"
+		var next: String = party_battle.next_ally_name()
+		status.text = "%s's turn  ·  Next: %s" % [str(actor.get("name", "")), next if not next.is_empty() else "Enemies"]
+		status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	# Put commands above the long battle log so the important taps are found
 	# without scrolling through narration, especially in landscape.
 	if _uses_compact_ui() or get_viewport_rect().size.y <= 510.0:
@@ -769,10 +776,18 @@ func _refresh_intro_hp(_value: float = 0.0) -> void:
 
 func _play_intro_move(kind: String, outcome: Dictionary) -> void:
 	var duration := _intro_duel.present_turn(_intro_move_id, kind, int(duel.last_player_delta),
-		str(duel.last_enemy_action), int(duel.last_enemy_delta))
+		str(duel.last_enemy_action), int(duel.last_enemy_delta), bool(outcome.get("finished", false)),
+		_stop_duel_music)
 	var timing := _intro_duel.create_tween()
 	timing.tween_interval(duration)
 	timing.tween_callback(_finish_animated_turn.bind(outcome))
+
+
+func _stop_duel_music() -> void:
+	# Also works in the build that doesn't ship the optional soundtrack.
+	var player := get_node_or_null("BattleMusic")
+	if player != null and player.has_method("request"):
+		player.call("request", "")
 
 
 func _play_projectile(tint: Color, destination: String, outcome: Dictionary) -> void:
@@ -811,7 +826,7 @@ func _finish_animated_turn(outcome: Dictionary) -> void:
 	# binding this tween to the stage cancels any pending redraw on scene exit.
 	var transition := _intro_duel.create_tween()
 	if bool(outcome.get("finished", false)):
-		transition.tween_interval(0.43)
+		transition.tween_interval(IntroDuelStage.STORM_BEAT)
 		transition.tween_callback(_finish_battle.bind(bool(outcome.get("victory", false))))
 	else:
 		transition.tween_interval(0.36)

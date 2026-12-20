@@ -16,6 +16,28 @@ var _body: Control
 var _dock: PanelContainer
 
 
+class TurnOutline:
+	extends Control
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		resized.connect(queue_redraw)
+
+	func _draw() -> void:
+		var left := 3.0
+		var top := 4.0
+		var right := size.x - 3.0
+		var bottom := size.y - 7.0
+		for x in [left, right]:
+			for y in [top, bottom]:
+				var point := Vector2(x, y)
+				var h := Vector2(14.0 if x == left else -14.0, 0.0)
+				var v := Vector2(0.0, 12.0 if y == top else -12.0)
+				var points := PackedVector2Array([point + h, point, point + v])
+				draw_polyline(points, Color("#2a201b"), 5.0, true)
+				draw_polyline(points, Color("#edd298"), 2.3, true)
+
+
 func build(host: Control, field: Control, allies: Array, enemies: Array, current_id: String) -> void:
 	name = "BattlefieldStage"
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -36,6 +58,12 @@ func build(host: Control, field: Control, allies: Array, enemies: Array, current
 			frame.set_meta(&"overhead_party_hp", true)
 			var active: bool = not side and id == current_id
 			var hp_card := _overhead(member, side, active, index)
+			if active:
+				var outline := TurnOutline.new()
+				outline.name = "ActiveFighterOutline"
+				outline.z_index = 1
+				add_child(outline)
+				outline.set_meta(&"slot_index", units.size())
 			var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
 			if sprite == null:
 				sprite = frame.find_child("BattlerSprite_" + id, true, false) as TextureRect
@@ -204,3 +232,8 @@ func _arrange() -> void:
 		var bar_width := clampf(body_size.x * 0.77, 55.0, 78.0)
 		hud.position = Vector2(center_x - bar_width * 0.5, top).round()
 		hud.size.x = bar_width
+	var outline := get_node_or_null("ActiveFighterOutline") as Control
+	if outline != null:
+		var frame: PanelContainer = units[int(outline.get_meta(&"slot_index"))]["frame"]
+		outline.position = frame.position
+		outline.size = frame.size * frame.scale

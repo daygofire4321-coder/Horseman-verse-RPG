@@ -119,8 +119,21 @@ def render(name):
     s.write(name, peak)
 
 
+def render_duel_storm():
+    storm = Effect(0.97, 2235)
+    # Fine rain over a rounded, staggered thunder tail. Leave no hard
+    # cutoff when the cue gives way to the quiet cave.
+    storm.noise(0.00, 780, 5800, 0.26, 0.23, 0.041)
+    storm.noise(0.05, 60, 880, 0.19, 0.76, 0.018)
+    storm.noise(0.145, 70, 560, 0.22, 0.42, 0.040)
+    storm.noise(0.250, 156, 1400, 0.13, 0.21, 0.010)
+    storm.tone(0.095, 96, 0.17, 0.12, -12)
+    storm.write("duel_storm", 0.27)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for cue in ("ice", "hammer", "stone", "bounce", "fire", "arrow", "heal", "ward",
                 "gravity", "blade", "claw", "charge", "grit", "smoke", "impact"):
         render(cue)
+    render_duel_storm()

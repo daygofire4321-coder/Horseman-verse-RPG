@@ -45,6 +45,13 @@ func _assert_layout(view: SubViewport, game: Node) -> void:
 	var view_rect := Rect2(Vector2.ZERO, Vector2(view.size))
 	var hitboxes: Array[Rect2] = []
 	var engine: Variant = game.get("party_battle")
+	var outline := _find(game, "ActiveFighterOutline")
+	_check(outline != null and outline.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Active fighter gets a non-blocking outline.")
+	var cue := _find(game, "CombatTurnCue") as Label
+	if cue != null:
+		var expected: String = engine.next_ally_name()
+		_check(cue.text.contains(str(engine.current_actor()["name"])) and cue.text.ends_with(expected if not expected.is_empty() else "Enemies"),
+			"The command cue follows the actual engine order.")
 	for side: String in ["Ally", "Enemy"]:
 		var members: Array = engine.allies if side == "Ally" else engine.enemies
 		for i in range(members.size()):
@@ -54,6 +61,8 @@ func _assert_layout(view: SubViewport, game: Node) -> void:
 			if fighter == null or hud == null:
 				continue
 			var hit := fighter.get_global_rect()
+			if outline != null and side == "Ally" and str(members[i]["id"]) == str(engine.current_actor().get("id", "")):
+				_check(outline.get_global_rect().get_center().distance_to(hit.get_center()) < 3.0, "The outline follows the actual actor after rotation and moves.")
 			var label := hud.get_global_rect()
 			_check(view_rect.encloses(hit) and view_rect.encloses(label), "The sprite and HP fit at " + str(view.size))
 			_check((hit.end.x <= center if side == "Ally" else hit.position.x >= center), side + " battler is on the correct side.")

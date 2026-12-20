@@ -4,6 +4,8 @@ extends Control
 const ArtRoot := "res://assets/love_beyond/pixel_battles/first_duel/"
 const Fallback := "res://assets/love_beyond/pixel_battles/actions/"
 const FX := preload("res://scripts/core/combat_pose_fx.gd")
+const Audio := preload("res://scripts/core/combat_audio.gd")
+const STORM_BEAT := 0.90
 const BLUE := Color("#9cdefa")
 const VIOLET := Color("#c397fb")
 
@@ -185,6 +187,21 @@ func _draw() -> void:
 	draw_dashed_line(Vector2(12, size.y - 4.0), Vector2(size.x - 12.0, size.y - 4.0), Color(0.53, 0.72, 0.93, 0.24), 1.0, 8.0)
 
 
+func _storm_coda(stop_music: Callable) -> void:
+	if stop_music.is_valid():
+		stop_music.call()
+	var shade := ColorRect.new()
+	shade.name = "DuelStormFade"
+	shade.color = Color(0.015, 0.022, 0.04, 0.0)
+	shade.z_index = 10
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fade := shade.create_tween()
+	fade.tween_property(shade, "color:a", 0.84, STORM_BEAT).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	Audio.play(self, "duel_storm")
+
+
 func _active_sprite(id: String) -> TextureRect:
 	return frames[id]["sprite"] if frames.has(id) else null
 
@@ -256,7 +273,7 @@ func _at(wait: float, action: Callable) -> void:
 	timing.tween_callback(action)
 
 
-func present_turn(move_id: String, kind: String, primary_delta: int, response: String, response_delta: int) -> float:
+func present_turn(move_id: String, kind: String, primary_delta: int, response: String, response_delta: int, closing: bool = false, stop_music: Callable = Callable()) -> float:
 	var attacker: Control = frames[player_id]["frame"]
 	var receiver: Control = frames[opponent_id]["frame"] if kind == "damage" else attacker
 	var tint: Color = frames[player_id]["color"]
@@ -273,8 +290,10 @@ func present_turn(move_id: String, kind: String, primary_delta: int, response: S
 	var land := FX.first_duel_effect(attacker, receiver, style, tint, 0.105, size.y < 165.0, opening_hand)
 	_at(land, _receive.bind(opponent_id if kind == "damage" else player_id, primary_delta))
 	if response == "":
+		if closing:
+			_at(land + 0.055, _storm_coda.bind(stop_music))
 		return land + 0.15
-	var react_at := land + 0.13
+	var react_at := land + 0.13 + FX.impact_hold(style)
 	var reply_id := opponent_id if response == "heal" else player_id
 	var foe: Control = frames[opponent_id]["frame"]
 	var reply: Control = frames[reply_id]["frame"]
@@ -284,4 +303,6 @@ func present_turn(move_id: String, kind: String, primary_delta: int, response: S
 	var reply_hand := Vector2(0.13, 0.44) if reply_style == "arrow" else Vector2(-1, -1)
 	var reply_hit := FX.first_duel_effect(foe, reply, reply_style, reply_color, react_at + 0.105, size.y < 165.0, reply_hand)
 	_at(reply_hit, _receive.bind(reply_id, response_delta))
+	if closing:
+		_at(reply_hit + 0.055, _storm_coda.bind(stop_music))
 	return reply_hit + 0.06
