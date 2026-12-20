@@ -87,13 +87,14 @@ func _test_party(game: Node, view: SubViewport) -> void:
 	await process_frame
 	var pinned_rect := first.get_global_rect()
 	var mat := first.material as ShaderMaterial
-	var saw_motion := false
+	var maximum_travel := 0.0
 	var until := Time.get_ticks_msec() + 800
 	while _visible_attack(first) and Time.get_ticks_msec() < until:
-		saw_motion = saw_motion or absf(float(mat.get_shader_parameter("travel"))) > 1.0
+		var travel: Variant = mat.get_shader_parameter("travel")
+		maximum_travel = maxf(maximum_travel, float(travel) if travel != null else 0.0)
 		_expect(first.get_global_rect().is_equal_approx(pinned_rect), "Enemy motion moved a combat rectangle.")
 		await process_frame
-	_expect(saw_motion and not _visible_attack(first) and is_zero_approx(float(mat.get_shader_parameter("travel"))),
+	_expect(maximum_travel > 18.0 and not _visible_attack(first) and is_zero_approx(float(mat.get_shader_parameter("travel"))),
 		"An actual counter should wind up, shift the rendering, and settle back to idle.")
 	var current: Dictionary = Adventure.capture(battle)
 	game.call("_party_battle_use", str(battle.current_moves()[0]["id"]), -99)
@@ -109,6 +110,24 @@ func _test_party(game: Node, view: SubViewport) -> void:
 		and _visible_attack(_sprite(game, "Enemy", 1, "bandit_thug")), "A KO foe must not animate a counter.")
 	Adventure.restore(battle, current)
 	_expect(battle.last_enemy_strikes.is_empty(), "Restoring combat should never replay a transient cue.")
+
+
+func _test_story_travel(sprite: TextureRect, minimum_step: float) -> void:
+	await process_frame
+	var original := sprite.get_global_rect()
+	var material := sprite.material as ShaderMaterial
+	_expect(material != null and _visible_attack(sprite), "Legacy animation was not queued.")
+	if material == null:
+		return
+	var furthest := 0.0
+	var deadline := Time.get_ticks_msec() + 750
+	while _visible_attack(sprite) and Time.get_ticks_msec() < deadline:
+		furthest = maxf(furthest, absf(float(material.get_shader_parameter("travel"))))
+		_expect(original.is_equal_approx(sprite.get_global_rect()), "Legacy movement altered the stage layout.")
+		await process_frame
+	_expect(furthest >= minimum_step and not _visible_attack(sprite)
+		and is_zero_approx(float(material.get_shader_parameter("travel"))),
+		"Legacy move travels visibly and returns to its unchanged slot.")
 
 
 func _run() -> void:
@@ -129,9 +148,31 @@ func _run() -> void:
 		var enemy: TextureRect = game.get("enemy_sprite")
 		_expect(enemy != null and enemy.has_meta(&"enemy_motion_style"), "Legacy boar stages get motion, too.")
 		game.call("_preview_turn", "black_ice")
-		_expect(_visible_attack(enemy), "The legacy boar preview showed no counter.")
+		var actor: TextureRect = game.get("actor_sprite")
+		_expect(_visible_attack(enemy) and _visible_attack(actor) and enemy.has_meta(&"story_stagger_tween"),
+			"The preview should show a cast, stagger, and boar counter.")
+		await _test_story_travel(enemy, 12.0)
+		game.call("_preview_turn", "attack")
 		game.call("_exit_preview")
 		_expect(not _visible_attack(enemy) and enemy.material == null, "Leaving the old stage must cancel the cue.")
+		game.call("_enter_homestead", "asmodeus")
+		game.call("_start_hunt")
+		var hunt: RefCounted = game.get("duel")
+		_expect(game.get("hunt_mode") and hunt != null, "The daily hunt uses the real campaign entry path.")
+		if game.get("hunt_mode") and hunt != null:
+			var prior_hunt_hp := int(hunt.enemy_hp)
+			game.call("_hunt_turn", "attack")
+			_expect(int(hunt.enemy_hp) < prior_hunt_hp and _visible_attack(actor) and _visible_attack(enemy),
+				"Hunt damage resolves immediately while both visible sprites animate.")
+			game.call("_retreat_balanced_hunt")
+			_expect(not _visible_attack(actor) and actor.material == null and enemy.material == null,
+				"Retreat cancels motion on both sides.")
+		game.call("_start_bear_battle", {})
+		_expect(enemy.get_meta(&"enemy_motion_style", "") == "bear", "The grizzly has its own lower, heavier charge.")
+		game.call("_bear_turn", "ice_guard")
+		_expect(_visible_attack(actor) and not enemy.has_meta(&"story_stagger_tween"), "Guard crouches the actor but does not damage the bear.")
+		await _test_story_travel(enemy, 10.0)
+		game.set("bear_mode", false)
 		game.call("_start_alley_wave", 2, "cliffside_alley.jpg")
 		var joren: TextureRect = game.get("joren_boss_sprite")
 		var other: TextureRect = game.get("extra_thug_sprite")
@@ -142,8 +183,13 @@ func _run() -> void:
 		_expect(int(wave.enemies[0]["hp"]) == 0 and enemy.material == null and not _visible_attack(enemy),
 			"A thug put out of the alley fight should stop moving.")
 		_expect(_visible_attack(other) and _visible_attack(joren), "The other thug and Joren should counter.")
+		var ally: TextureRect = game.get("ally_sprite")
+		_expect(_visible_attack(ally) and other.has_meta(&"story_stagger_tween"), "Alric steps in to strike the actual surviving target.")
+		_expect(not joren.has_meta(&"story_stagger_tween"), "A distant, undamaged Joren should not flinch.")
+		await process_frame
 		game.call("_hide_pixel_stage")
-		_expect(other.material == null and joren.material == null, "Alley animation leaked into a story scene.")
+		_expect(other.material == null and joren.material == null and ally.material == null,
+			"Alley animation leaked into a story scene.")
 		view.free()
 		await process_frame
 	# Let the mixer retire playback canceled by the immediate scene transitions.

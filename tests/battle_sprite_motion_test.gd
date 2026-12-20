@@ -117,7 +117,56 @@ func _exercise(size: Vector2i, exit_mid_move: bool) -> void:
 		_expect(is_instance_valid(glow) and glow.modulate.a > 0.0, "The hit appears on arrival.")
 		_expect(await _wait_pose(haniel, original, 700), "Strike goes back to recovery pose.")
 		_expect(await _wait_pose(haniel, "haniel_idle_alt.png", 2600), "Idle resumes after recovery.")
-		_expect(haniel.material == null, "Presentation offset has been cleared.")
+		var stance := haniel.material as ShaderMaterial
+		_expect(stance != null and stance.get_shader_parameter("party_pixels") == Vector2.ZERO,
+			"The action offset clears without losing the idle stance.")
+	viewport.free()
+	await _layout()
+
+
+
+func _hammer_footwork() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(818, 380)
+	root.add_child(viewport)
+	var game := Game.instantiate()
+	viewport.add_child(game)
+	var fixture := Save.new_save()
+	fixture["campaigns"]["love_beyond"] = {"opening_parts_completed": 16,
+		"party": {"active": ["haniel", "asmodeus", "alric"]}}
+	game.set("save_data", fixture)
+	game.set("party_disable_disk_writes", true)
+	game.call("_enter_homestead", "haniel")
+	game.call("_party_battle_start", "cliffside_alley")
+	var fight: RefCounted = game.get("party_battle")
+	fight.cursor = fight.order.find("alric")
+	game.call("_party_battle_draw")
+	await _layout()
+	var hp := int(fight.enemies[0]["hp"])
+	game.call("_party_battle_use", "hammer", 0)
+	var body: Control = game.get("frontend_body")
+	var alric := body.find_child("BattlerSprite_alric", true, false) as TextureRect
+	_expect(alric != null and int(fight.enemies[0]["hp"]) < hp, "Hammer damage resolves before the presentation.")
+	if alric != null:
+		# The accepted turn rebuilds the dock; wait for containers to place
+		# the new art, then compare the pinned rectangle through the motion.
+		await _layout()
+		await _layout()
+		var origin := alric.get_global_rect()
+		var reach := 0.0
+		var pinned := true
+		var deadline := Time.get_ticks_msec() + 550
+		while Time.get_ticks_msec() < deadline:
+			var material := alric.material as ShaderMaterial
+			var travel: Variant = material.get_shader_parameter("party_pixels") if material != null else null
+			if travel is Vector2:
+				reach = maxf(reach, travel.x)
+			pinned = pinned and alric.get_global_rect().is_equal_approx(origin)
+			await process_frame
+		_expect(pinned, "Hammer animation leaves its control in place.")
+		_expect(reach > 48.0, "Alric crosses a visible part of the field to swing the hammer.")
+		_expect((alric.material as ShaderMaterial).get_shader_parameter("party_pixels") == Vector2.ZERO,
+			"Alric returns to his formation slot.")
 	viewport.free()
 	await _layout()
 
@@ -134,5 +183,6 @@ func _run() -> void:
 				"Invalid 204×204 motion art for %s (%s)." % [actor, pose])
 	await _exercise(Vector2i(420, 780), false)
 	await _exercise(Vector2i(1280, 720), true)
+	await _hammer_footwork()
 	print("Party motion: %s (idle cadence, windup/strike/recovery, untouched turns and targets, mid-move exit)." % ("PASS" if failures == 0 else "FAIL"))
 	quit(0 if failures == 0 else 1)

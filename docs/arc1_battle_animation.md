@@ -79,3 +79,9 @@ to the other side. The sprite buttons keep their own hitboxes.
 - Party fighters get a gold corner outline when they can act. The command header names the active fighter and previews the next living ally in the current round, or the enemy phase.
 - Hammer and Black Ice use a roughly four-frame impact hold. Only their local effects pause; damage, turn order, hitboxes, and other moves keep their timing.
 - The First Duel drops any installed battle music at the last blow and holds briefly on rain and thunder before the regular story result. The storm uses the normal Combat SFX volume setting.
+
+### Combat movement pass
+
+- In the First Duel, Haniel braces into shots and recoils on release; Asmodeus lowers his stance into Black Ice. Basic attacks travel toward the opposing fighter and back. Feather and cloak motion use the existing sprite art. Receiving a hit pushes the sprite away without shifting its HP bar.
+- In party fights, melee advances toward the selected target while ranged and support moves stay near the home slot. Enemies respond with their own charge, pounce, or ranged stance; the actual hit recipient recoils. The field, party command order, health, and target rectangles do not move with the art.
+- In hunts and scripted encounters, the grizzly lowers into a heavy rush, the boar drives straight in, and the wolf and lynx pounce at different heights. Cliffside gives Alric a hammer follow-through and Joren a ranged release, with hit reactions on the damaged fighters rather than on the first sprite.

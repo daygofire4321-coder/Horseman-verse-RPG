@@ -8,6 +8,7 @@ const Audio := preload("res://scripts/core/combat_audio.gd")
 const STORM_BEAT := 0.90
 const BLUE := Color("#9cdefa")
 const VIOLET := Color("#c397fb")
+const CLOTH_MOTION := preload("res://scripts/core/first_duel_cloth.gdshader")
 
 var player_id := ""
 var opponent_id := ""
@@ -50,6 +51,10 @@ func _build_side(id: String, left: bool) -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.texture = _texture(id, "idle")
 	sprite.flip_h = not left
+	var cloth := ShaderMaterial.new()
+	cloth.shader = CLOTH_MOTION
+	cloth.set_shader_parameter("is_wing", id == "haniel")
+	sprite.material = cloth
 	frame.add_child(sprite)
 	var effects := Control.new()
 	effects.name = "BattlerEffects"
@@ -106,7 +111,8 @@ func _build_side(id: String, left: bool) -> void:
 	fill.set_corner_radius_all(3)
 	bar.add_theme_stylebox_override("fill", fill)
 	col.add_child(bar)
-	frames[id] = {"frame": frame, "sprite": sprite, "card": card, "bar": bar, "number": number, "color": color, "idle": sprite.texture, "cast": _texture(id, "cast")}
+	frames[id] = {"frame": frame, "sprite": sprite, "card": card, "bar": bar, "number": number, "color": color, "idle": sprite.texture, "cast": _texture(id, "cast"),
+		"pose": Vector2.ZERO, "recoil": Vector2.ZERO, "lean": 0.0, "flinch": 0.0, "stretch": Vector2.ONE}
 
 
 func _arrange() -> void:
@@ -148,17 +154,24 @@ func update_health(id: String, hp: float, max_hp: float) -> void:
 
 func _process(delta: float) -> void:
 	phase = fmod(phase + delta, 1024.0)
-	var i := 0
 	for id in [player_id, opponent_id]:
 		if not frames.has(id):
 			continue
 		var side: Dictionary = frames[id]
 		var sprite: TextureRect = side["sprite"]
-		if not sprite.has_meta(&"intro_motion"):
-			# Slight, independent hovering. The art and effects move; no
-			# overlay or input region is tied to the hover.
-			sprite.position.y = roundf(sin(phase * 2.3 + float(i) * 2.2) * 2.0)
-		i += 1
+		var dir := -1.0 if sprite.flip_h else 1.0
+		var haniel: bool = id == "haniel"
+		var underway := sprite.has_meta(&"intro_motion")
+		var breath := sin(phase * (2.7 if haniel else 2.1) + (0.0 if haniel else 1.6))
+		var rest := Vector2.ZERO if underway else Vector2(dir * breath * (1.0 if haniel else 3.0), -2.5 * breath if haniel else -absf(breath) * 1.4)
+		var offset: Vector2 = (side["pose"] as Vector2) + (side["recoil"] as Vector2) + rest
+		var frame: Control = side["frame"]
+		offset.x = clampf(offset.x, 6.0 - frame.position.x, size.x - frame.position.x - frame.size.x - 6.0)
+		sprite.position = offset
+		sprite.rotation = float(side["lean"]) + float(side["flinch"]) + (0.0 if underway else dir * breath * (0.014 if haniel else 0.027))
+		sprite.scale = side["stretch"]
+		var cloth := sprite.material as ShaderMaterial
+		cloth.set_shader_parameter("sway", breath * (0.35 if underway else 1.0))
 	queue_redraw()
 
 
@@ -206,6 +219,20 @@ func _active_sprite(id: String) -> TextureRect:
 	return frames[id]["sprite"] if frames.has(id) else null
 
 
+func _stance(id: String, position: Vector2, lean: float, stretch: Vector2) -> void:
+	var side: Dictionary = frames[id]
+	side["pose"] = position
+	side["lean"] = lean
+	side["stretch"] = stretch
+
+
+func _step(tween: Tween, id: String, source: Array, target: Array, seconds: float) -> void:
+	tween.tween_method(func(weight: float):
+		_stance(id, (source[0] as Vector2).lerp(target[0], weight),
+			lerpf(source[1], target[1], weight), (source[2] as Vector2).lerp(target[2], weight)),
+		0.0, 1.0, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
 func _pose(id: String, style: String) -> void:
 	var sprite := _active_sprite(id)
 	if sprite == null:
@@ -215,21 +242,48 @@ func _pose(id: String, style: String) -> void:
 	var side: Dictionary = frames[id]
 	var idle: Texture2D = side["idle"]
 	var cast: Texture2D = side["cast"]
-	var rushing := style == "duel_dash"
-	var casting := style in ["arrow", "ice"]
 	var dir := -1.0 if sprite.flip_h else 1.0
-	var lunge := clampf(sprite.size.x * 0.23, 15.0, 47.0) if rushing else (5.0 if casting else 0.0)
-	sprite.position = Vector2.ZERO
+	var body := clampf(sprite.size.x * 0.11, 6.0, 23.0)
+	var base: Array = [side["pose"], side["lean"], side["stretch"]]
+	var rest := [Vector2.ZERO, 0.0, Vector2.ONE]
+	var start: Array
+	var release: Array
+	var settle: Array
+	var wait := 0.08
+	if style == "duel_dash":
+		var gap := size.x * 0.48
+		var reach := maxf(14.0, gap - sprite.size.x * (0.42 if id == "asmodeus" else 0.64))
+		start = [Vector2(-dir * body, body * 0.37), -dir * 0.10, Vector2(1.04, 0.94)]
+		release = [Vector2(dir * reach, -body * (0.44 if id == "haniel" else 0.75)), dir * 0.19, Vector2(1.06, 0.98)]
+		settle = [Vector2(dir * body * 0.7, 2.0), -dir * 0.055, Vector2(1.02, 0.98)]
+	elif style == "arrow":
+		# Draw back, release forward, then let the stance catch the kick.
+		start = [Vector2(-dir * body * 0.68, 1.0), -dir * 0.089, Vector2(1.01, 0.96)]
+		release = [Vector2(dir * body * 0.26, -body * 0.20), dir * 0.080, Vector2(1.0, 1.045)]
+		settle = [Vector2(-dir * body * 0.82, 1.5), -dir * 0.083, Vector2(1.0, 0.99)]
+		wait = 0.055
+	elif style == "ice":
+		# Asmodeus gathers low and throws his weight forward instead of
+		# using the archer's snap-back.
+		start = [Vector2(-dir * body * 0.28, body * 0.55), -dir * 0.10, Vector2(1.08, 0.90)]
+		release = [Vector2(dir * body * 1.46, -body * 0.29), dir * 0.14, Vector2(0.98, 1.07)]
+		settle = [Vector2(dir * body * 0.33, 2.0), dir * 0.05, Vector2(1.02, 0.98)]
+	else:
+		var guard := style == "ice_ward"
+		start = [Vector2(-dir * body * 0.5, body * (0.38 if guard else 0.15)), -dir * 0.07, Vector2(1.04, 0.94)]
+		release = [Vector2(0.0, body * 0.34 if guard else -body * 0.51), 0.0, Vector2(1.03, 0.96) if guard else Vector2(0.97, 1.06)]
+		settle = [Vector2(0.0, 0.0), 0.0, Vector2.ONE]
 	sprite.texture = idle
-	var pose_tween := sprite.create_tween()
-	sprite.set_meta(&"intro_motion", pose_tween)
-	pose_tween.tween_property(sprite, "position", Vector2(-dir * (7.0 if rushing else 4.0), 3.0), 0.070)
-	if casting and cast != null:
-		pose_tween.tween_callback(func(): sprite.texture = cast)
-	pose_tween.tween_property(sprite, "position", Vector2(dir * lunge, -4.0), 0.077).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	pose_tween.tween_interval(0.100)
-	pose_tween.tween_property(sprite, "position", Vector2.ZERO, 0.125).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	pose_tween.tween_callback(func():
+	var movement := sprite.create_tween()
+	sprite.set_meta(&"intro_motion", movement)
+	_step(movement, id, base, start, 0.073)
+	if style in ["arrow", "ice"] and cast != null:
+		movement.tween_callback(func(): sprite.texture = cast)
+	_step(movement, id, start, release, 0.080)
+	movement.tween_interval(wait)
+	_step(movement, id, release, settle, 0.155 if style == "duel_dash" else 0.095)
+	_step(movement, id, settle, rest, 0.098)
+	movement.tween_callback(func():
 		sprite.texture = idle
 		sprite.remove_meta(&"intro_motion"))
 
@@ -238,14 +292,30 @@ func _receive(id: String, delta: int) -> void:
 	var sprite := _active_sprite(id)
 	if sprite == null or delta == 0:
 		return
-	var previous := Color.WHITE
-	sprite.modulate = Color("#e19aad") if delta < 0 else Color("#b4f9e1")
-	var tween := sprite.create_tween().set_parallel()
-	tween.tween_property(sprite, "modulate", previous, 0.22)
-	if delta < 0:
-		sprite.rotation = (-0.10 if sprite.flip_h else 0.10)
-		tween.tween_property(sprite, "rotation", 0.0, 0.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	var side: Dictionary = frames[id]
+	if sprite.has_meta(&"intro_recoil"):
+		(sprite.get_meta(&"intro_recoil") as Tween).kill()
+	sprite.modulate = Color("#e19aad") if delta < 0 else Color("#b4f9e1")
+	var reaction := sprite.create_tween()
+	sprite.set_meta(&"intro_recoil", reaction)
+	if delta < 0:
+		var away := 1.0 if sprite.flip_h else -1.0
+		var skid := clampf(sprite.size.x * 0.16, 9.0, 34.0)
+		var initial: Vector2 = side["recoil"]
+		var lean := float(side["flinch"])
+		reaction.tween_method(func(t: float):
+			side["recoil"] = initial.lerp(Vector2(away * skid, -skid * 0.23), t)
+			side["flinch"] = lerpf(lean, away * 0.15, t), 0.0, 1.0, 0.059)
+		reaction.tween_method(func(t: float):
+			side["recoil"] = Vector2(away * skid, -skid * 0.23).lerp(Vector2.ZERO, t)
+			side["flinch"] = lerpf(away * 0.15, 0.0, t), 0.0, 1.0, 0.204).set_ease(Tween.EASE_OUT)
+		reaction.parallel().tween_property(sprite, "modulate", Color.WHITE, 0.19)
+	else:
+		reaction.tween_property(sprite, "modulate", Color.WHITE, 0.22)
+	reaction.tween_callback(func():
+		side["recoil"] = Vector2.ZERO
+		side["flinch"] = 0.0
+		sprite.remove_meta(&"intro_recoil"))
 	var frame: Control = side["frame"]
 	var layer := frame.get_node("BattlerEffects")
 	var number := Label.new()

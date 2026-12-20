@@ -428,8 +428,6 @@ func _show_combat_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> 
 	tween.tween_property(badge, "position:y", 9.0, 0.65)
 	tween.tween_property(badge, "modulate:a", 0.0, 0.65)
 	tween.chain().tween_callback(badge.queue_free)
-	if delta < 0:
-		CombatMotion.recoil(frame, not is_enemy)
 
 func _set_action_pose(frame: Control, id: String, pose: String, seconds: float = 0.0) -> void:
 	var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
@@ -636,10 +634,8 @@ func _play_party_enemy_replies(engine: RefCounted, old: Array, delay: float = 0.
 		if frame == null:
 			continue
 		var foe: Dictionary = engine.enemies[index]
-		var sprite := frame.get_node_or_null("BattlerSprite_" + str(foe["id"])) as TextureRect
-		EnemyMotion.reply(sprite, delay)
 		var victim := frontend_body.find_child("AllyBattler_" + str(strike.y), true, false) as Control
-		CombatPoseFX.enemy_impact(victim, str(foe["id"]), delay)
+		CombatPoseFX.party_enemy_reply(frame, victim, str(foe["id"]), delay)
 		delay += 0.105
 
 
@@ -663,23 +659,42 @@ func _show_pixel_stage(area_id: String, actor_id: String, target_id: String, pla
 		_show_intro_duel(actor_id, target_id)
 	else:
 		_clear_intro_duel()
-		EnemyMotion.configure(enemy_sprite, target_id)
+		EnemyMotion.configure(actor_sprite, actor_id, 0, 1.0, true)
+		EnemyMotion.configure(enemy_sprite, target_id, 0, -1.0, true)
 
 
 func _hide_pixel_stage() -> void:
 	_clear_intro_duel()
-	for sprite in [enemy_sprite, extra_thug_sprite, joren_boss_sprite]:
+	for sprite in [actor_sprite, ally_sprite, enemy_sprite, extra_thug_sprite, joren_boss_sprite]:
 		EnemyMotion.stop(sprite)
 	super._hide_pixel_stage()
 
 
-func _play_duel_enemy_reply(delay: float) -> void:
+func _legacy_action_style(move_id: String) -> String:
+	match move_id:
+		"divine_arrow": return "ranged"
+		"ice_guard": return "guard"
+		"black_ice", "heal": return "cast"
+		_: return "strike"
+
+
+func _has_legacy_move(moves: Array, id: String) -> bool:
+	for move in moves:
+		if str(move.get("id", "")) == id:
+			return true
+	return false
+
+
+func _play_duel_enemy_reply(move_id: String, delay: float) -> void:
 	if duel == null or not is_instance_valid(pixel_layer) or not pixel_layer.visible:
 		return
+	EnemyMotion.reply(actor_sprite, 0.0, move_id == "heal", _legacy_action_style(move_id))
+	if duel.last_player_delta < 0:
+		EnemyMotion.stagger(enemy_sprite, 0.12, move_id == "black_ice")
 	if duel.last_enemy_action != "":
 		EnemyMotion.reply(enemy_sprite, delay, duel.last_enemy_action == "heal")
-	elif duel.enemy_hp <= 0:
-		EnemyMotion.stop(enemy_sprite)
+		if duel.last_enemy_delta < 0:
+			EnemyMotion.stagger(actor_sprite, delay + 0.13)
 
 
 func _turn(move_id: String) -> void:
@@ -690,33 +705,36 @@ func _turn(move_id: String) -> void:
 		_intro_move_id = move_id
 	super._turn(move_id)
 	if not was_busy and busy_animating and _intro_duel == null:
-		_play_duel_enemy_reply(0.16)
+		_play_duel_enemy_reply(move_id, 0.16)
 
 
 func _bear_visual_effect(move_id: String) -> void:
 	super._bear_visual_effect(move_id)
-	_play_duel_enemy_reply(0.18)
+	_play_duel_enemy_reply(move_id, 0.18)
 
 
 func _hunt_turn(move_id: String) -> void:
-	var started := hunt_mode
+	var started: bool = hunt_mode and duel != null and _has_legacy_move(duel.player_moves(), move_id)
 	super._hunt_turn(move_id)
 	if started and hunt_mode:
-		_play_duel_enemy_reply(0.14)
+		_play_duel_enemy_reply(move_id, 0.14)
 
 
 func _preview_turn(move_id: String) -> void:
+	var started: bool = battle_demo and duel != null and _has_legacy_move(duel.player_moves(), move_id)
 	super._preview_turn(move_id)
-	if battle_demo:
-		_play_duel_enemy_reply(0.14)
+	if started and battle_demo:
+		_play_duel_enemy_reply(move_id, 0.14)
 
 
 func _alley_enemy_motion() -> void:
 	var sprites := [enemy_sprite, extra_thug_sprite, joren_boss_sprite]
 	var ids := ["bandit_thug", "bandit_club", "joren"]
+	EnemyMotion.configure(actor_sprite, "haniel" if int(wave_engine.wave) == 1 else "asmodeus", 0, 1.0, true)
+	EnemyMotion.configure(ally_sprite, "alric", 1, 1.0, true)
 	for index in range(sprites.size()):
 		if index < wave_engine.enemies.size() and int(wave_engine.enemies[index]["hp"]) > 0:
-			EnemyMotion.configure(sprites[index], ids[index], index)
+			EnemyMotion.configure(sprites[index], ids[index], index, -1.0, true)
 		else:
 			EnemyMotion.stop(sprites[index])
 
@@ -727,18 +745,61 @@ func _draw_alley() -> void:
 		_alley_enemy_motion()
 
 
+func _hit_feedback(target: TextureRect) -> void:
+	# The inherited alley feedback always flashes the first thug. Let actual
+	# HP deltas pick the recipients instead.
+	if not alley_mode:
+		super._hit_feedback(target)
+
+
 func _alley_turn(move_id: String, target_index: int = -1) -> void:
 	var old_round := int(wave_engine.round_number) if alley_mode and wave_engine != null else -1
+	var enemy_hp_before: Array[int] = []
+	var player_before := 0
+	var alric_before := 0
+	var attack_power := 0
+	var alric_target := -1
+	var hero_target := target_index
+	if old_round >= 0:
+		player_before = int(wave_engine.player_hp)
+		alric_before = int(wave_engine.alric_hp)
+		for move in wave_engine.player_moves():
+			if str(move.get("id", "")) == move_id and str(move.get("kind", "")) == "damage":
+				attack_power = int(move.get("power", 0))
+		for foe in wave_engine.enemies:
+			enemy_hp_before.append(int(foe["hp"]))
+		if attack_power > 0 and hero_target < 0:
+			for index in range(enemy_hp_before.size()):
+				if enemy_hp_before[index] > 0:
+					hero_target = index
+					break
+		# Alric assists the first foe left alive after the lead's move.
+		if alric_before > 0:
+			for index in range(enemy_hp_before.size()):
+				if enemy_hp_before[index] > (attack_power if index == hero_target else 0):
+					alric_target = index
+					break
 	super._alley_turn(move_id, target_index)
 	if not alley_mode or wave_engine == null or old_round == int(wave_engine.round_number):
 		return
 	_alley_enemy_motion()
+	EnemyMotion.reply(actor_sprite, 0.0, move_id == "heal", _legacy_action_style(move_id))
+	if alric_target >= 0:
+		EnemyMotion.reply(ally_sprite, 0.09, false, "hammer")
 	var sprites := [enemy_sprite, extra_thug_sprite, joren_boss_sprite]
-	var delay := 0.16
+	var delay := 0.22
 	for index in range(wave_engine.enemies.size()):
-		if int(wave_engine.enemies[index]["hp"]) > 0:
+		var hp_now := int(wave_engine.enemies[index]["hp"])
+		if hp_now < enemy_hp_before[index] and hp_now > 0:
+			var by_hammer := index == alric_target
+			EnemyMotion.stagger(sprites[index], 0.20 if by_hammer else 0.12, by_hammer or move_id == "black_ice")
+		if hp_now > 0:
 			EnemyMotion.reply(sprites[index], delay)
-			delay += 0.10
+			delay += 0.083
+	if int(wave_engine.player_hp) < player_before:
+		EnemyMotion.stagger(actor_sprite, 0.36, true)
+	if int(wave_engine.alric_hp) < alric_before:
+		EnemyMotion.stagger(ally_sprite, 0.36, true)
 
 
 func _show_intro_duel(actor_id: String, target_id: String) -> void:

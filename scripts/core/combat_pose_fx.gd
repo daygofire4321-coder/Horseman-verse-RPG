@@ -204,7 +204,10 @@ static func start_idle(frame: Control, actor: String) -> void:
 	var alternate := _texture(actor, "idle_alt")
 	if alternate == null:
 		return
-	_start_idle(sprite, base, alternate, FIGHTERS.find(actor))
+	var phase := FIGHTERS.find(actor)
+	sprite.set_meta(&"party_idle_phase", phase)
+	_put_motion(sprite, &"party_travel", Vector2.ZERO)
+	_start_idle(sprite, base, alternate, phase)
 
 
 static func _start_idle(sprite: TextureRect, base: Texture2D, alternate: Texture2D, phase: int) -> void:
@@ -271,30 +274,161 @@ static func show_pose(frame: Control, actor: String, move_id: String, kind: Stri
 	return WINDUP_SECONDS if windup != null else 0.0
 
 
-static func _nudge_art(frame: Control, actor: String, windup: float) -> void:
-	if frame == null:
+# Party travel/recoil moves pixels only; the normal click regions stay fixed.
+const CLOSE_RANGE := ["impact", "hammer", "heavy", "expose", "knife", "scythe", "judgment", "restraint"]
+
+
+static func _party_sprite(frame: Control) -> TextureRect:
+	if not is_instance_valid(frame):
+		return null
+	for node in frame.get_children():
+		if node is TextureRect and str(node.name).begins_with("BattlerSprite_"):
+			return node
+	return null
+
+
+static func _put_motion(sprite: TextureRect, channel: StringName, amount: Vector2) -> void:
+	if amount == Vector2.ZERO:
+		if sprite.has_meta(channel):
+			sprite.remove_meta(channel)
+	else:
+		sprite.set_meta(channel, amount)
+	var attack: Vector2 = sprite.get_meta(&"party_travel", Vector2.ZERO)
+	var recoil: Vector2 = sprite.get_meta(&"party_recoil", Vector2.ZERO)
+	var offset := attack + recoil
+	var material := sprite.material as ShaderMaterial
+	if material != null and sprite.has_meta(&"enemy_motion_style"):
+		var dir := -1.0 if sprite.flip_h else 1.0
+		material.set_shader_parameter("travel", offset.x * dir)
+		material.set_shader_parameter("compression", offset.y)
+		material.set_shader_parameter("lean", attack.y * -0.28)
 		return
-	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
-	if sprite == null or sprite.texture == null or sprite.material != null:
+	var phase := int(sprite.get_meta(&"party_idle_phase", -1))
+	if offset == Vector2.ZERO and phase < 0:
+		if material != null and material.shader == _offset_shader:
+			sprite.material = null
 		return
-	# Shift rendered art only. The texture control (and any transparent
-	# combat button sitting over its parent) never changes its rectangle.
 	if _offset_shader == null:
 		_offset_shader = Shader.new()
-		_offset_shader.code = "shader_type canvas_item; uniform float offset_x = 0.0; void vertex() { VERTEX.x += offset_x; }"
-	var material := ShaderMaterial.new()
-	material.shader = _offset_shader
-	sprite.material = material
-	var direction := -1.0 if sprite.flip_h else 1.0
-	var shift := func(px: float): material.set_shader_parameter("offset_x", px)
+		_offset_shader.code = """
+shader_type canvas_item;
+uniform vec2 party_pixels;
+uniform float stance_phase = 0.0;
+uniform float stance_weight = 0.0;
+uniform float stance_lift = 0.0;
+void vertex() {
+	float wave = sin(TIME * 2.8 + stance_phase);
+	float top = clamp(1.0 - UV.y, 0.0, 1.0);
+	VERTEX += round(party_pixels + vec2(stance_weight * wave * top, -stance_lift * (0.5 + wave * 0.5) * top));
+}
+"""
+	if material == null or material.shader != _offset_shader:
+		material = ShaderMaterial.new()
+		material.shader = _offset_shader
+		sprite.material = material
+		material.set_shader_parameter("stance_phase", float(phase + 1) * 1.81)
+		material.set_shader_parameter("stance_weight", [4.0, 1.8, 4.6, 3.4, 2.0, 1.5][phase] if phase >= 0 else 0.0)
+		material.set_shader_parameter("stance_lift", [2.3, 4.8, 2.0, 2.4, 3.5, 4.2][phase] if phase >= 0 else 0.0)
+	material.set_shader_parameter("party_pixels", offset)
+
+
+static func _approach(from: Control, to: Control, maximum: float, ratio: float) -> Vector2:
+	if not is_instance_valid(to) or from == to:
+		return Vector2.ZERO
+	var local_target := from.get_global_transform().affine_inverse() * _center(to)
+	var delta := local_target - from.size * Vector2(0.5, 0.46)
+	return (delta * ratio).limit_length(maximum)
+
+
+static func _party_advance(sprite: TextureRect, prep: Vector2, contact: Vector2, hit: float,
+		wait: float = 0.0, settle: float = 0.16, counter: bool = false) -> void:
+	if sprite == null or sprite.texture == null:
+		return
 	var motion := sprite.create_tween()
-	if windup > 0.0:
-		motion.tween_method(shift, 0.0, -direction * 2.0, windup)
-	motion.tween_method(shift, -direction * 2.0 if windup > 0.0 else 0.0, direction * 5.0, 0.067).set_ease(Tween.EASE_OUT)
-	motion.tween_method(shift, direction * 5.0, 0.0, 0.16).set_ease(Tween.EASE_OUT)
-	motion.tween_callback(func():
-		if sprite.material == material:
-			sprite.material = null)
+	if counter:
+		if sprite.has_meta(&"enemy_motion_tween"):
+			(sprite.get_meta(&"enemy_motion_tween") as Tween).kill()
+		sprite.set_meta(&"enemy_motion_tween", motion)
+	if wait > 0.0:
+		motion.tween_interval(wait)
+	# Another counter can begin before the previous one finishes. Start
+	# from the live offset at dispatch, rather than teleporting to zero.
+	var last_travel := [Vector2.ZERO]
+	motion.tween_callback(func(): last_travel[0] = sprite.get_meta(&"party_travel", Vector2.ZERO))
+	motion.tween_method(func(t: float): _put_motion(sprite, &"party_travel", (last_travel[0] as Vector2).lerp(prep, t)),
+		0.0, 1.0, hit * 0.48).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	var pose := func(value: Vector2): _put_motion(sprite, &"party_travel", value)
+	motion.tween_method(pose, prep, contact, hit * 0.52).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	motion.tween_interval(0.032)
+	motion.tween_method(pose, contact, Vector2.ZERO, settle).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
+	if counter:
+		motion.tween_callback(func(): sprite.remove_meta(&"enemy_motion_tween"))
+
+
+static func _party_attack_motion(frame: Control, target: Control, style: String, actor: String, hit: float) -> void:
+	var sprite := _party_sprite(frame)
+	if sprite == null:
+		return
+	var dir := -1.0 if sprite.flip_h else 1.0
+	var prep := Vector2(-dir * 6.0, 1.0)
+	var contact := Vector2(-dir * 9.0, 0.0)
+	var settle := 0.15
+	if CLOSE_RANGE.has(style):
+		contact = _approach(frame, target, 156.0, 0.58)
+		contact.y += -11.0 if actor in ["asmodeus", "azrael"] else (-6.0 if actor == "joren" else 2.0)
+		prep = Vector2(-dir * (10.0 if actor == "alric" else 6.0), 5.0)
+		settle = 0.20 if actor == "alric" else 0.15
+	elif style in ["ice", "ice_lance", "gravity", "dread"]:
+		prep.y = 4.0
+		contact = Vector2(dir * 13.0, -7.0 if actor == "azrael" else 1.0)
+	elif style in ["heal", "mercy", "grace", "ward", "ice_ward", "brace", "smoke", "feint"]:
+		prep = Vector2(0.0, 4.0)
+		contact = Vector2(0.0, -7.0)
+	_party_advance(sprite, prep, contact, maxf(hit, 0.09), 0.0, settle)
+
+
+static func _party_start_recoil(sprite: TextureRect, weight: float) -> void:
+	if sprite.has_meta(&"party_recoil_tween"):
+		(sprite.get_meta(&"party_recoil_tween") as Tween).kill()
+	var motion := sprite.create_tween()
+	sprite.set_meta(&"party_recoil_tween", motion)
+	var away := 1.0 if sprite.flip_h else -1.0
+	var recoil := Vector2(away * 17.0 * weight, -5.0 * weight)
+	var pose := func(value: Vector2): _put_motion(sprite, &"party_recoil", value)
+	var current: Vector2 = sprite.get_meta(&"party_recoil", Vector2.ZERO)
+	motion.tween_method(pose, current, recoil, 0.042).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	motion.tween_method(pose, recoil, Vector2.ZERO, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	motion.tween_callback(func(): sprite.remove_meta(&"party_recoil_tween"))
+
+
+static func _party_hit_recoil(target: Control, after: float, weight: float = 1.0) -> void:
+	var sprite := _party_sprite(target)
+	if sprite == null or sprite.texture == null:
+		return
+	var delay := sprite.create_tween()
+	if after > 0.0:
+		delay.tween_interval(after)
+	delay.tween_callback(_party_start_recoil.bind(sprite, weight))
+
+
+static func party_enemy_reply(frame: Control, target: Control, id: String, delay: float) -> void:
+	var sprite := _party_sprite(frame)
+	if sprite != null and sprite.has_meta(&"enemy_motion_style"):
+		var style := str(sprite.get_meta(&"enemy_motion_style"))
+		var dir := -1.0 if sprite.flip_h else 1.0
+		var prep := Vector2(-dir * 9.0, 6.0)
+		var contact := _approach(frame, target, 148.0, 0.53)
+		if style == "pounce":
+			prep.y = 13.0
+			contact = _approach(frame, target, 165.0, 0.62) + Vector2(0.0, -18.0)
+		elif style == "charge":
+			prep.y = 9.0
+			contact = _approach(frame, target, 161.0, 0.59)
+		elif style == "ranged":
+			contact = Vector2(-dir * 10.0, -3.0)
+		_party_advance(sprite, prep, contact, 0.15, delay, 0.19, true)
+	enemy_impact(target, id, delay)
+	_party_hit_recoil(target, delay + 0.15, 0.92)
 
 
 static func _center(frame: Control) -> Vector2:
@@ -382,19 +516,23 @@ static func _impact(target: Control, style: String, tint: Color, after: float, s
 
 static func play(actor_frame: Control, recipient_frame: Control, actor: String, move_id: String, kind: String, move: Dictionary, spill: Control = null) -> Vector2:
 	var delay := show_pose(actor_frame, actor, move_id, kind, move)
-	if kind == "damage":
-		_nudge_art(actor_frame, actor, delay)
 	var target := recipient_frame if recipient_frame != null else actor_frame
 	var art := cue(actor, move_id, kind, move)
 	var style := str(art[0])
 	var tint: Color = art[1]
 	var hit_time := delay + _travel(actor_frame, target, style, tint, delay)
+	if CLOSE_RANGE.has(style) or style in ["ice", "gravity", "dread"]:
+		hit_time = maxf(0.15, hit_time)
+	_party_attack_motion(actor_frame, target, style, actor, hit_time)
 	_impact(target, style, tint, hit_time)
+	if kind == "damage":
+		_party_hit_recoil(target, hit_time, 1.25 if CLOSE_RANGE.has(style) else 0.82)
 	if spill != null and target != null and spill != target:
 		var spill_delay := hit_time + 0.065
 		if style == "ricochet":
 			spill_delay += _travel(target, spill, style, tint, spill_delay)
 		_impact(spill, style, tint, spill_delay, true)
+		_party_hit_recoil(spill, spill_delay, 0.64)
 		return Vector2(hit_time, spill_delay)
 	return Vector2(hit_time, hit_time)
 
