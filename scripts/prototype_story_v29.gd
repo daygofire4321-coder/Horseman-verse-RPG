@@ -1,15 +1,19 @@
 extends "res://scripts/prototype_story_v28.gd"
 ## Arc One art pass. Decorative controls never alter input, saves, or combat.
 
+const RoutineScreens := preload("res://scripts/core/routine_screens.gd")
 const POLISH_ICONS := "res://assets/love_beyond/ui_polish/"
 const POLISH_OUTINGS := "res://assets/love_beyond/field_outings/"
 const POLISH_CAST := "res://assets/love_beyond/pixel_battles/actions/"
 const IntroDuelStage := preload("res://scripts/core/first_duel_stage.gd")
+const IntroDuelLog := preload("res://scripts/core/first_duel_log.gd")
 const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
 const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
+const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
+const CampaignMenuDeck := preload("res://scripts/core/campaign_menu_deck.gd")
 
 var visual_catalog: Dictionary = {}
 var visual_catalog_loaded := false
@@ -23,6 +27,7 @@ var _original_story_box: StyleBoxFlat
 var _small_story_box: StyleBoxFlat
 var _intro_duel: IntroDuelStage
 var _intro_move_id := ""
+var _reader: StoryReaderUI
 
 
 func _ready() -> void:
@@ -35,6 +40,12 @@ func _ready() -> void:
 	haniel_hp.value_changed.connect(_refresh_intro_hp)
 	asmodeus_hp.value_changed.connect(_refresh_intro_hp)
 	_fit_story_controls()
+
+
+func _touch_layout() -> bool:
+	var viewport := get_viewport_rect().size
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios") \
+		or viewport.x <= 820.0 or viewport.y <= 440.0
 
 
 func _fit_story_controls() -> void:
@@ -99,6 +110,8 @@ func _fit_story_controls() -> void:
 			_fit_story_button(control)
 	# Refresh full-rect margins after a child minimum size was reduced.
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if _reader != null and _reader.active:
+		_reader.fit()
 
 
 func _fit_story_button(button: Button) -> void:
@@ -112,9 +125,24 @@ func _button(label_text: String, callback: Callable) -> void:
 
 
 func _clear_buttons() -> void:
+	if _reader != null and _reader.active:
+		_reader.close()
+		_fit_story_controls()
 	super._clear_buttons()
 	if is_instance_valid(_story_log_scroll):
 		_story_log_scroll.scroll_vertical = 0
+
+
+func _open_story_reader(block_advance := true) -> void:
+	if _reader == null:
+		_reader = StoryReaderUI.new()
+		_reader.setup(self)
+	_reader.open(block_advance)
+
+
+func _show_dialogue() -> void:
+	super._show_dialogue()
+	_open_story_reader()
 
 
 func _choose_fighter() -> void:
@@ -144,6 +172,13 @@ func _show_difficulty_picker(chosen: String, enemy_name: String) -> void:
 			Callable(self, "_begin_with_difficulty").bind(chosen, enemy_name, difficulty_id), 46.0)
 		button.name = "IntroDifficulty_" + difficulty_id
 	_front_button(content, "BACK TO FIGHTERS", _choose_fighter, 44.0)
+
+
+func _title_panel(header: String, subtitle: String) -> VBoxContainer:
+	var content := super._title_panel(header, subtitle)
+	var deck := CampaignMenuDeck.new()
+	deck.install(self, content)
+	return content
 
 
 func _show_campaign_select() -> void:
@@ -238,6 +273,7 @@ func _open_field_story(ticket: int, key: String) -> void:
 	if field_visit != previous:
 		_apply_outing_art(key)
 		_outing_insert(key)
+		_routine_paged_screen("FieldBack")
 
 
 func _show_adventure_story(ticket: int, key: String) -> void:
@@ -246,6 +282,7 @@ func _show_adventure_story(ticket: int, key: String) -> void:
 	if field_visit != previous:
 		_apply_outing_art(key)
 		_outing_insert(key)
+		_routine_paged_screen("AdventureBack")
 
 
 func _outing_insert(id: String) -> void:
@@ -264,6 +301,40 @@ func _outing_insert(id: String) -> void:
 	var panel := button.get_parent()
 	var view := _polish_badge(panel, "OutingArt", image, Vector2(112, 82))
 	panel.move_child(view, mini(2, panel.get_child_count() - 1))
+
+
+func _party_panel(title_text: String, subtitle: String) -> VBoxContainer:
+	var content := super._party_panel(title_text, subtitle)
+	if title_text in ["SHARED BACKPACK", "YOUR PARTY", "THE FOREST ROAD", "CLIFFSIDE — ORDINARY DAYS"] \
+		or title_text.begins_with("ITEM SLOT ") or title_text.begins_with("EDIT ACTIVE SLOT ") \
+		or "  •  LEVEL " in subtitle:
+		var deck := CampaignMenuDeck.new()
+		deck.install(self, content, true)
+	return content
+
+
+func _render_party_overview() -> void:
+	super._render_party_overview()
+	var first_slot := frontend_body.find_child("PartySlot_0", true, false) as Button
+	if first_slot == null or not first_slot.get_parent().get_parent() is BoxContainer:
+		return
+	# Keep the three active slots in one readable row, not one long block in
+	# a single page. Preserve the original controls, tooltip and callbacks.
+	var old := first_slot.get_parent().get_parent() as BoxContainer
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	old.get_parent().add_child(row)
+	old.get_parent().move_child(row, old.get_index())
+	for card in old.get_children():
+		card.reparent(row, false)
+		card.custom_minimum_size.x = 0.0
+		for button in card.get_children():
+			var action := button as Button
+			action.custom_minimum_size.y = 44
+			action.add_theme_font_size_override("font_size", 13)
+			action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	old.get_parent().remove_child(old)
+	old.queue_free()
 
 
 func _battle_roster_row(content: VBoxContainer) -> void:
@@ -296,19 +367,60 @@ func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
 		var next: String = party_battle.next_ally_name()
 		status.text = "%s's turn  ·  Next: %s" % [str(actor.get("name", "")), next if not next.is_empty() else "Enemies"]
 		status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	# Put commands above the long battle log so the important taps are found
-	# without scrolling through narration, especially in landscape.
-	if _uses_compact_ui() or get_viewport_rect().size.y <= 510.0:
-		content.move_child(dock, log_box.get_index())
-		for panel in [dock, dock.find_child("CombatDetailPanel", true, false)]:
-			var style := panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-			if style != null:
-				style.set_content_margin_all(6.0)
-				panel.add_theme_stylebox_override("panel", style)
-		(dock.get_child(0) as BoxContainer).add_theme_constant_override("separation", 6)
+	# Commands stay above the log in both modes. The field absorbs free
+	# space and the log can be read in-place without moving the command deck.
+	content.move_child(dock, log_box.get_index())
+	for panel in [dock, dock.find_child("CombatDetailPanel", true, false)]:
+		var style := panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+		if style != null:
+			style.set_content_margin_all(5.0)
+			style.border_color = Color("#8a7049")
+			panel.add_theme_stylebox_override("panel", style)
+	(dock.get_child(0) as BoxContainer).add_theme_constant_override("separation", 6)
 	var stage := content.get_node_or_null("BattlefieldStage")
 	if stage != null:
-		stage.bind_dock(dock)
+		stage.bind_dock(dock, log_box)
+
+
+func _party_battle_pick_target(move_id: String) -> void:
+	super._party_battle_pick_target(move_id)
+	_pin_combat_targets()
+
+
+func _party_battle_food_targets(slot_index: int) -> void:
+	super._party_battle_food_targets(slot_index)
+	_pin_combat_targets()
+
+
+func _pin_combat_targets() -> void:
+	var legacy := frontend_body.find_child("CombatTargetChoices", true, false) as Control
+	if legacy == null:
+		return
+	# Preserve the same callbacks on keyboard-accessible name buttons. The
+	# full roster and live sprite targeting remain available above them.
+	var content := legacy.get_parent() as VBoxContainer
+	var strip := HBoxContainer.new()
+	strip.name = "CompactTargetStrip"
+	strip.add_theme_constant_override("separation", 5)
+	content.add_child(strip)
+	for button in legacy.find_children("PartyTarget_*", "Button", true, false):
+		button.reparent(strip, false)
+	for child in content.get_children():
+		if child is Button:
+			if child.text.begins_with("BACK TO"):
+				child.text = "Back"
+				child.tooltip_text = "Back to battle commands"
+				child.reparent(strip, false)
+				break
+	legacy.hide()
+	var log_panel := content.get_node("CombatLogPanel") as Control
+	log_panel.hide()
+	for button in strip.get_children():
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.autowrap_mode = TextServer.AUTOWRAP_OFF
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.custom_minimum_size = Vector2(0, 42)
+		button.add_theme_font_size_override("font_size", 13)
 
 
 func _party_battle_draw() -> void:
@@ -467,6 +579,69 @@ func _draw_interlude() -> void:
 	var market := frontend_body.find_child("Daily_VisitMarket", true, false) as Button
 	if market != null:
 		_button_polish_icon(market, "market")
+	var scroller := frontend_body.find_child("DailyActivitiesScroll", true, false) as ScrollContainer
+	if interlude_engine == null or scroller == null:
+		return
+	var lead := str(current_profile.get("pov", "asmodeus"))
+	var descriptions := {"Daily_Hunt": _daily_action_detail("hunt")}
+	for action in current_profile.get("actions", []):
+		var action_id := str(action.get("id", ""))
+		descriptions["Daily_action_" + action_id] = _daily_action_detail(action_id)
+	var active_roster = PartyEngine.new()
+	active_roster.begin(save_data, ContentStore.read_dictionary(PARTY_CONFIG_PATH))
+	var party: Array = []
+	for member_id in active_roster.active:
+		if member_id.is_empty():
+			continue
+		var sheet: Dictionary = active_roster.sheet(member_id, save_data)
+		if member_id == lead:
+			sheet.merge(interlude_engine.state, true)
+		party.append({"name": sheet.get("name", member_id.capitalize()), "level": sheet.get("level", 1),
+			"hp": sheet.get("hp", 0), "max_hp": sheet.get("max_hp", 100)})
+	var gold := int(save_data.get("campaigns", {}).get("love_beyond", {}).get("economy", {}).get("gold", 0))
+	RoutineScreens.daily(self, scroller, interlude_engine.state, lead.capitalize(),
+		str(current_profile.get("location", "Forest Camp")), int(current_profile.get("day_actions", 3)),
+		gold, HOUSEHOLD.read(save_data), descriptions, party)
+
+
+func _routine_paged_screen(back_id: String, extra: Array = []) -> void:
+	RoutineScreens.paged(self, frontend_body.find_child(back_id, true, false) as Button, extra)
+
+
+func _open_field_routes(id: String) -> void:
+	var visit := field_visit
+	super._open_field_routes(id)
+	if field_visit != visit:
+		_routine_paged_screen("FieldCancel")
+
+
+func _bedtime_question() -> void:
+	super._bedtime_question()
+	if frontend_body.get_child_count() == 0:
+		return
+	var screen := frontend_body.get_child(0)
+	var panel := screen.get_child(0) if screen is ScrollContainer else screen
+	var content := panel.get_child(0) as VBoxContainer
+	if content != null and content.get_child_count() > 0:
+		RoutineScreens.paged(self, content.get_child(content.get_child_count() - 1) as Button)
+
+
+func _open_training_menu() -> void:
+	var version := training_menu_version
+	super._open_training_menu()
+	if training_menu_version == version:
+		return
+	var choice := frontend_body.find_child("TrainSelect_asmodeus", true, false) as Button
+	if choice != null:
+		var panel := choice.get_parent()
+		RoutineScreens.paged(self, panel.get_child(panel.get_child_count() - 1) as Button)
+
+
+func _open_training_for(trainee: String) -> void:
+	var version := training_menu_version
+	super._open_training_for(trainee)
+	if training_menu_version != version:
+		_routine_paged_screen("TrainCancel", ["TrainConfirm"])
 
 
 func _button_polish_icon(button: Button, key: String) -> void:
@@ -479,33 +654,123 @@ func _button_polish_icon(button: Button, key: String) -> void:
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
+const MarketCatalog := preload("res://scripts/core/market_catalog_view.gd")
+var _market_view_state: Dictionary = {}
+var _market_view_key := ""
+
+
 func _market_menu() -> void:
-	super._market_menu()
-	var sell := frontend_body.find_child("MarketSell", true, false) as Button
-	if sell != null:
-		_button_polish_icon(sell, "gold")
+	_economy_load()
+	_inventory_load()
+	var destinations: Array[Dictionary] = []
+	for entry: Dictionary in economy_engine.merchants():
+		var merchant_id := str(entry.get("id", ""))
+		destinations.append({"label": str(entry.get("name", "Merchant")),
+			"id": "MarketMerchant_" + merchant_id, "hint": str(entry.get("tagline", "")),
+			"action": _market_buy_menu.bind(merchant_id)})
+	if economy_engine.market_unlocked():
+		var ledger := HOUSEHOLD.read(save_data)
+		destinations.append({"label": "Pantry  ·  %d food / %d G" % [HOUSEHOLD.MARKET_FOOD, HOUSEHOLD.MARKET_PRICE],
+			"id": "HouseholdBuyRations", "hint": "Stocks the couple's pantry, not battle healing items.",
+			"disabled": economy_engine.wallet() < HOUSEHOLD.MARKET_PRICE or
+				int(ledger["food"]) + HOUSEHOLD.MARKET_FOOD > HOUSEHOLD.MAX_FOOD,
+			"action": _buy_household_rations})
+	destinations.append({"label": "Sell from Backpack", "id": "MarketSell", "action": _market_sell_menu})
+	_render_market_view("market", "market_street", {"mode": "market", "title": "Cliffside Market",
+		"notice": market_message, "wallet": economy_engine.wallet(), "destinations": destinations,
+		"subtitle": "Trades cost no daily actions.", "back": _market_close})
 
 
 func _market_buy_menu(merchant_id: String) -> void:
-	super._market_buy_menu(merchant_id)
+	_economy_load()
+	_inventory_load()
 	var merchant: Dictionary = economy_engine.merchant(merchant_id)
-	for offer in merchant.get("offers", []):
+	if merchant.is_empty():
+		_market_menu()
+		return
+	var subtitle := str(merchant.get("tagline", "Select an item to purchase."))
+	if merchant.has("active_party_discount"):
+		var percent := int(merchant["active_party_discount"]["percent"])
+		subtitle = ("Friends and Family: %d%% off" if economy_engine.merchant_discount(merchant) > 0
+			else "Bring Alric in your active party for %d%% off") % percent
+	var items: Array[Dictionary] = []
+	for offer: Dictionary in merchant.get("offers", []):
 		var id := str(offer.get("item_id", ""))
-		var button := frontend_body.find_child("MarketBuy_" + id, true, false) as Button
-		if button == null:
+		var definition: Dictionary = inventory_engine.definition(id)
+		var price: int = economy_engine.offer_price(merchant_id, id)
+		if definition.is_empty() or price <= 0:
 			continue
-		var item: Dictionary = inventory_engine.definition(id)
-		var slot := str(item.get("slot_type", ""))
-		var key := "accessory"
-		match slot:
-			"focus": key = "focus"
-			"armor": key = "armor"
-			"tool_upgrade", "weapon": key = "weapon"
-			"food": key = "food"
-		if str(item.get("category", "")) == "consumable" and slot != "food":
-			key = "heal"
-		_button_polish_icon(button, key)
+		items.append(_market_item(id, definition, price, str(offer.get("group", "")), economy_engine.wallet() < price))
+	var art: Texture2D
+	if merchant_id == "alric_smithy":
+		var path := "res://assets/love_beyond/dialogue_portraits/alric/neutral.webp"
+		if ResourceLoader.exists(path, "Texture2D"):
+			art = load(path) as Texture2D
+	_render_market_view(merchant_id, str(merchant.get("background", "market_street")), {
+		"mode": "buy", "title": str(merchant.get("name", "Merchant")), "subtitle": subtitle,
+		"tagline": str(merchant.get("tagline", "")), "notice": market_message, "wallet": economy_engine.wallet(),
+		"items": items, "portrait": art, "back": _market_menu, "commit": _market_purchase_from_view.bind(merchant_id)})
 
+
+func _market_sell_menu() -> void:
+	_economy_load()
+	_inventory_load()
+	var items: Array[Dictionary] = []
+	for id: String in inventory_engine.all_backpack_items():
+		var price: int = economy_engine.resale_value(id)
+		items.append(_market_item(id, inventory_engine.definition(id), price, "", price <= 0))
+	_render_market_view("sell", "market_street", {"mode": "sell", "title": "Sell from Backpack",
+		"subtitle": "Unequip an item before selling it.", "notice": market_message,
+		"wallet": economy_engine.wallet(), "items": items, "empty": "The backpack is empty.",
+		"back": _market_menu, "commit": _market_sell})
+
+
+func _market_purchase_from_view(item_id: String, merchant_id: String) -> void:
+	_market_buy(merchant_id, item_id)
+
+
+func _market_item(id: String, definition: Dictionary, price: int, group: String, unavailable: bool) -> Dictionary:
+	var slot := str(definition.get("slot_type", ""))
+	var icon := "accessory"
+	match slot:
+		"focus": icon = "focus"
+		"armor": icon = "armor"
+		"tool_upgrade", "weapon": icon = "weapon"
+		"food": icon = "food"
+	if str(definition.get("category", "")) == "consumable" and slot != "food":
+		icon = "heal"
+	var stats: Array[String] = []
+	for stat in ["attack", "defense", "speed"]:
+		var bonus := int(definition.get("bonuses", {}).get(stat, 0))
+		if bonus != 0:
+			stats.append("%+d %s" % [bonus, stat])
+	for compatible in definition.get("compatible", []):
+		stats.append(str(compatible).capitalize() + " only")
+	return {"id": id, "name": str(definition.get("name", id)), "group": group, "price": price,
+		"owned": inventory_engine.backpack_count(id), "description": str(definition.get("description", "")),
+		"effects": " · ".join(stats), "disabled": unavailable, "icon": _polish_icon(icon)}
+
+
+func _render_market_view(key: String, background: String, data: Dictionary) -> void:
+	var focus_id := ""
+	var focused := get_viewport().gui_get_focus_owner()
+	if is_instance_valid(focused):
+		focus_id = str(focused.name)
+	_prepare_campaign_screen()
+	_set_area_background(background)
+	if key != _market_view_key:
+		_market_view_state.clear()
+		_market_view_key = key
+	var view := MarketCatalog.new()
+	view.name = "MarketCatalogView"
+	view.host_body = frontend_body
+	view.old_min = frontend_body.custom_minimum_size
+	view.state = _market_view_state
+	view.model = data
+	frontend_body.add_child(view)
+	var keeper := view.find_child(focus_id, true, false) as Button if focus_id != "" else null
+	if is_instance_valid(keeper) and not keeper.disabled:
+		keeper.grab_focus.call_deferred()
 
 
 var sculpture_preview: TextureRect
@@ -521,9 +786,14 @@ func _show_event() -> void:
 	var event: Dictionary = story_events[event_index]
 	if bool(event.get("visual_clean_plate", false)) and _uses_compact_ui():
 		scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if not frontend.visible and not bear_mode and not hunt_mode and not alley_mode and str(event.get("kind", "")) in ["line", "title", "arc_end"]:
+		_open_story_reader()
 
 
 func _prepare_campaign_screen() -> void:
+	if _reader != null and _reader.active:
+		_reader.close()
+		_fit_story_controls()
 	if is_instance_valid(sculpture_preview):
 		sculpture_preview.hide()
 	scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -532,6 +802,7 @@ func _prepare_campaign_screen() -> void:
 
 func _arc_interaction(beat: Dictionary, inspection: String = "") -> void:
 	super._arc_interaction(beat, inspection)
+	_open_story_reader(false)
 	if str(beat.get("interaction", "")) != "buy_sculpture" or inspection.is_empty():
 		return
 	if not is_instance_valid(sculpture_preview):
@@ -817,12 +1088,22 @@ func _show_intro_duel(actor_id: String, target_id: String) -> void:
 		_intro_duel.custom_minimum_size.y = 86.0 if get_viewport_rect().size.y < 430.0 else (115.0 if _shallow_story_layout else 195.0)
 		stack.add_child(_intro_duel)
 		stack.move_child(_intro_duel, portraits.get_index() + 1)
+		var combat_log := IntroDuelLog.new()
+		combat_log.attach(message, action_row)
+		_intro_duel.set_meta(&"duel_log", combat_log)
+	else:
+		(_intro_duel.get_meta(&"duel_log") as IntroDuelLog).fit_commands()
 	_refresh_intro_hp()
 
 
 func _clear_intro_duel() -> void:
 	if _intro_duel == null:
 		return
+	var combat_log := _intro_duel.get_meta(&"duel_log", null) as IntroDuelLog
+	if is_instance_valid(combat_log):
+		combat_log.restore_source()
+		combat_log.get_parent().remove_child(combat_log)
+		combat_log.queue_free()
 	_intro_duel.get_parent().remove_child(_intro_duel)
 	_intro_duel.queue_free()
 	_intro_duel = null

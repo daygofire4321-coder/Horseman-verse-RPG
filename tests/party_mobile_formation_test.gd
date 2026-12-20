@@ -79,6 +79,21 @@ func _assert_layout(view: SubViewport, game: Node) -> void:
 			hitboxes.append(hit)
 
 
+func _check_dock(view: SubViewport, game: Node) -> void:
+	var screen := Rect2(Vector2.ZERO, Vector2(view.size)).grow(1)
+	var scroll := _find(game, "PartyPanelScroll") as ScrollContainer
+	_check(scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED and scroll.scroll_vertical == 0,
+		"The party fight doesn't rely on scroll or focus-autoscroll.")
+	for id in ["CombatTab_attack", "CombatTab_guard", "CombatTab_skills", "CombatTab_items",
+			"CombatTab_switch", "CombatExit", "CombatOpenLog"]:
+		var button := _find(game, id)
+		_check(button != null and screen.encloses(button.get_global_rect()),
+			"%s stays inside %s (%s)." % [id, view.size, button.get_global_rect() if button != null else "missing"])
+	var grid := _find(game, "CombatActionGrid") as GridContainer
+	_check(grid != null and grid.columns == (2 if view.size.x <= 820 or view.size.y <= 440 else 3),
+		"Mobile and PC use differently sized action grids.")
+
+
 func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1":
 		push_error("Use disposable user data for mobile formation testing.")
@@ -98,16 +113,20 @@ func _run() -> void:
 		"inventory": {"starter_granted": true, "backpack": {}, "slots": {"haniel": ["herbal_poultice", "", ""]}}
 	}}
 	game.set("save_data", save)
+	save["campaigns"]["love_beyond"]["training"] = {"haniel": {
+		"points": 0, "learned": ["focused_arrow", "angelic_ward", "mercy_light"]}}
 	game.call("_party_battle_start", "forest_clearing")
 	await _layout()
 	_assert_layout(view, game)
+	_check_dock(view, game)
 	var dock := _find(game, "CombatCommandDock")
 	var log_box := _find(game, "CombatLogPanel")
 	_check(dock != null and log_box != null and dock.position.y < log_box.position.y, "Mobile commands are presented before the log.")
-	for dimensions in [Vector2i(740, 420), Vector2i(818, 320), Vector2i(1280, 720), Vector2i(420, 380)]:
+	for dimensions in [Vector2i(360, 640), Vector2i(360, 420), Vector2i(360, 360), Vector2i(740, 420), Vector2i(818, 320), Vector2i(1280, 720), Vector2i(420, 380)]:
 		view.size = dimensions
 		await _layout()
 		_assert_layout(view, game)
+		_check_dock(view, game)
 		var live_dock := _find(game, "CombatCommandDock")
 		_check(live_dock != null and (live_dock.get_child(0) is VBoxContainer) == (view.size.x < 625),
 			"The command layout reflows on a live orientation change.")
@@ -116,6 +135,27 @@ func _run() -> void:
 			var window := Rect2(Vector2.ZERO, Vector2(view.size)).grow(0.5)
 			_check(action != null and window.encloses(action.get_global_rect()),
 				"First attack skill is visible without scrolling at %s: %s." % [str(view.size), str(action.get_global_rect()) if action != null else "missing"])
+	var next_actions := _find(game, "CombatNextActions") as Button
+	var previous_actions := _find(game, "CombatPreviousActions") as Button
+	_check(next_actions != null and next_actions.is_visible_in_tree(),
+		"Trained moves on a compact layout are available through visible pages.")
+	if next_actions != null and next_actions.is_visible_in_tree():
+		_click(view, next_actions.get_global_rect().get_center())
+		await _layout()
+		_check(not previous_actions.disabled and (_find(game, "CombatActionPages") as Control).is_visible_in_tree(),
+			"Pointer navigation opens a subsequent page.")
+		_click(view, previous_actions.get_global_rect().get_center())
+		await _layout()
+		_check(previous_actions.disabled, "Previous actions returns to the first page.")
+	var log_toggle := _find(game, "CombatOpenLog") as Button
+	_click(view, log_toggle.get_global_rect().get_center())
+	await _layout()
+	var log_close := _find(game, "CombatLogClose") as Button
+	_check(log_close != null and log_close.is_visible_in_tree(), "The compact log opens without moving commands.")
+	if log_close != null:
+		_click(view, log_close.get_global_rect().get_center())
+		await _layout()
+		_check(_find(game, "CombatLogDetail") == null, "Closing the log returns to the current action page.")
 	# Select the second enemy by its live sprite hitbox, rather than that card's signal.
 	game.call("_party_battle_pick_target", "divine_arrow")
 	await _layout()

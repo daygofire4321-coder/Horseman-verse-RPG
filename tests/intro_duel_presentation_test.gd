@@ -197,6 +197,53 @@ func _compact_entry() -> void:
 	await process_frame
 
 
+func _exercise_log() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(390, 380)
+	root.add_child(view)
+	var game := Game.instantiate()
+	view.add_child(game)
+	game.set("save_data", Save.new_save())
+	game.set("party_disable_disk_writes", true)
+	game.set("story_mode", true)
+	(game.get("frontend") as Control).hide()
+	game.call("_start_battle", "Haniel", "Asmodeus")
+	await _layout()
+	var source := game.get("message") as Label
+	var commands := game.get("action_row") as HBoxContainer
+	source.text = "Opening shot. " + "Haniel draws her bow. ".repeat(10) + "\nThe test transcript ends here."
+	await _layout()
+	var open_log := game.find_child("FirstDuelLog", true, false) as Control
+	var page := open_log.get_node("FirstDuelLogText") as Label
+	var next := game.find_child("FirstDuelLogNext", true, false) as Button
+	var original := page.text
+	_expect(not source.is_visible_in_tree() and next.is_visible_in_tree(),
+		"The long combat transcript exposes page controls instead of a scrollbar.")
+	var bounds := Rect2(Vector2.ZERO, Vector2(view.size)).grow(1.0)
+	_expect(bounds.encloses(next.get_global_rect()) and bounds.encloses(commands.get_global_rect()),
+		"Paging and all combat buttons fit the narrow view at once.")
+	_click(view, next)
+	await _layout()
+	_expect(page.text != original, "The real Next tap opens the subsequent log page.")
+	for i in range(16):
+		if next.disabled:
+			break
+		_click(view, next)
+		await process_frame
+	_expect(next.disabled and page.text.ends_with("ends here."),
+		"All the transcript text is available through discrete pages.")
+	view.size = Vector2i(1280, 720)
+	await _layout()
+	_expect(not source.is_visible_in_tree() and commands.get_global_rect().end.y <= 720.5,
+		"Rotating to PC width does not reveal a second log or hide the attack row.")
+	game.call("_clear_intro_duel")
+	await _layout()
+	_expect(game.find_child("FirstDuelLog", true, false) == null and source.visible,
+		"Leaving the duel restores the canonical story label for the next scene.")
+	view.free()
+	await process_frame
+
+
 func _run() -> void:
 	for id in ["asmodeus", "haniel"]:
 		for pose in ["idle", "cast"]:
@@ -204,6 +251,7 @@ func _run() -> void:
 			var texture := load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
 			_expect(texture != null and texture.get_size() == Vector2(256, 256), "Missing or mis-sized intro sprite: " + path)
 	await _compact_entry()
+	await _exercise_log()
 	await _exercise(Vector2i(1280, 720), "Haniel")
 	await _exercise(Vector2i(858, 380), "Asmodeus")
 	await _exercise(Vector2i(420, 380), "Haniel")

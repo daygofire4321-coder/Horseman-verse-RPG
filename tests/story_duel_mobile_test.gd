@@ -71,13 +71,14 @@ func _exercise(size: Vector2i, hero: String) -> void:
 	_check(Rect2(Vector2.ZERO, Vector2(view.size)).grow(1.0).encloses(rival_hp.get_global_rect()),
 		"Both the existing duel controls and opposing HP must stay on screen.")
 	var log_area := game.find_child("CompactStoryLog", true, false) as ScrollContainer
-	_check(log_area != null and log_area.visible, "The compact combat log has its own scroll space.")
+	_check(log_area == null or not log_area.visible, "The duel never activates the legacy combat scrollbar.")
+	_check(game.find_child("FirstDuelLogText", true, false) != null, "The duel shows a dedicated fixed combat log.")
 	(game.get("message") as Label).text = ("A long line of combat feedback. " + "It still leaves the controls on screen. ").repeat(18)
 	await _layout()
-	_fit_buttons(view, game, "Duel with a very long scrollable log")
-	if log_area != null:
-		var scrollbar := log_area.get_v_scroll_bar()
-		_check(scrollbar.max_value > scrollbar.page, "Long combat text scrolls instead of clipping the buttons.")
+	_fit_buttons(view, game, "Duel with a very long paged log")
+	var next := game.find_child("FirstDuelLogNext", true, false) as Button
+	_check(next != null and next.is_visible_in_tree() and not next.disabled,
+		"Long combat text exposes another page instead of clipping the buttons.")
 	(game.get("message") as Label).text = str(game.get("last_message"))
 	view.size = Vector2i(1280, 720)
 	await _layout()
