@@ -1047,8 +1047,9 @@ func _party_bond_use(id: String, target_index: int) -> void:
 		if str(option.get("id", "")) == id:
 			definition = option
 			break
-	var visuals := {"lead": _bond_sprite(str(engine.current_actor().get("id", ""))),
-		"partner": _bond_sprite(str(definition.get("partner_id", ""))), "foes": []}
+	var roles: Array = definition.get("partners", [])
+	var visuals := {"lead": _bond_sprite(str(roles[0])) if roles.size() >= 2 else null,
+		"partner": _bond_sprite(str(roles[1])) if roles.size() >= 2 else null, "foes": []}
 	var effect_labels := {"enemy_labels": [], "ally_labels": []}
 	for i in range(engine.enemies.size()):
 		var enemy: Dictionary = engine.enemies[i]

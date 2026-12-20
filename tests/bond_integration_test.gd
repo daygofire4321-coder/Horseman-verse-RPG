@@ -4,6 +4,7 @@ const Game := preload("res://scenes/prototype_story_v29.tscn")
 const EngineScript := preload("res://scripts/core/party_battle_engine.gd")
 const Field := preload("res://scripts/core/field_adventure.gd")
 const Save := preload("res://scripts/core/save_store.gd")
+const Cutin := preload("res://scripts/core/bond_cinematic.gd")
 const Arc := preload("res://scripts/prototype_story_v28.gd")
 const ID := "eclipse_heaven_hell"
 var failures := 0
@@ -155,9 +156,28 @@ func _run() -> void:
 		await _frames()
 		_check(game.get_node_or_null("BondCinematic") == null, "Real pointer dismisses cut-in")
 		_check(old_hp == int(fight.enemies[0]["hp"]) and old_cursor == fight.cursor, "Skip neither cancels nor repeats the effect")
+	var distinct_timings := {}
 	for definition in low["bond_definitions"]:
-		_check(ResourceLoader.exists("res://assets/love_beyond/bond_cutins/%s.webp" % definition["animation"], "Texture2D"),
-			"Imported art exists for " + str(definition["name"]))
+		var scene := Cutin.new()
+		view.add_child(scene)
+		scene.show_bond(definition, {}, {})
+		_check(scene.artwork != null, "Imported key art remains for " + str(definition["name"]))
+		distinct_timings[JSON.stringify(scene.timing)] = true
+		for slot in range(2):
+			var release := float(scene.timing[slot + 2])
+			var prepare := float(scene.timing[slot])
+			var actor: String = definition["partners"][slot]
+			for sample in [[0.0, "idle_base"], [(release + prepare) * 0.5, "windup"],
+					[release + 0.05, "attack"], [2.75, "idle_alt"], [3.1, "idle_base"]]:
+				var texture := scene.pose_texture_at(slot, sample[0])
+				_check(texture != null and texture.resource_path.ends_with("/%s_%s.png" % [actor, sample[1]]),
+					"%s uses its actual %s sprite frame" % [actor, sample[1]])
+			_check(scene._actor_shift(slot, 64).length() < 0.1, "Sprite begins in its original formation")
+			scene.elapsed = 3.1
+			_check(scene._actor_shift(slot, 64).length() < 0.1, "Sprite returns to its original formation")
+			scene.elapsed = 0.0
+		scene._finish()
+	_check(distinct_timings.size() == 4, "All four pairs have distinct animation timings")
 	view.free()
 	await _saved_optional()
 	if failures == 0:
