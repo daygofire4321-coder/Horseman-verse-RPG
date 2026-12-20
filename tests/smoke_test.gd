@@ -1280,16 +1280,22 @@ func _run_tests() -> void:
 	var portrait_catalog: Dictionary = ContentStore.read_dictionary("res://data/portraits/love_beyond.json")
 	var portrait_characters: Dictionary = portrait_catalog.get("characters", {})
 	_expect(portrait_characters.size() == 7, "Portrait registry covers four original plus Michael, Uriel and Toren")
-	for portrait_id in ["asmodeus", "haniel", "alric", "joren"]:
-		var definition: Dictionary = portrait_characters.get(portrait_id, {})
-		var expressions: Dictionary = definition.get("expressions", {})
-		_expect(expressions.size() == (7 if portrait_id == "haniel" else 4),
-			"Original portrait counts are intact with three additional signing variants for Haniel: " + portrait_id)
-		if portrait_id == "haniel":
-			for expression in ["neutral", "mad", "sad", "smile", "sign_neutral", "sign_reassurance", "sign_urgent"]:
-				_expect(expressions.has(expression), "Haniel keeps portrait key " + expression)
-	_expect(portrait_characters.get("joren", {}).get("expressions", {}).has("villainsmirk"), "Joren's distinctive expression name remains untouched")
-	_expect(portrait_characters.get("joren", {}).get("default", "") == "sheepish", "Joren uses his supplied sheepish image when a neutral portrait isn't present")
+	var must_keep := {
+		"asmodeus": ["neutral", "mad", "sad", "smile"],
+		"haniel": ["neutral", "mad", "sad", "smile", "sign_neutral", "sign_reassurance", "sign_urgent"],
+		"alric": ["neutral", "angry", "sad", "smile"],
+		"joren": ["sheepish", "mad", "smile", "villainsmirk"],
+		"michael": ["neutral", "annoyed", "angry", "contemplative"],
+		"uriel": ["neutral", "concerned", "skeptical", "annoyed"],
+		"toren": ["neutral", "cheerful"]
+	}
+	var portrait_total := 0
+	for portrait_id in must_keep:
+		var expressions: Dictionary = portrait_characters.get(portrait_id, {}).get("expressions", {})
+		for pose in must_keep[portrait_id]:
+			_expect(expressions.has(pose), "%s keeps its original portrait key %s" % [portrait_id, pose])
+		portrait_total += expressions.size()
+	_expect(portrait_characters.get("joren", {}).get("default", "") == "sheepish", "Joren keeps his original dialogue default")
 	_expect(portrait_characters.get("haniel", {}).get("aliases", []).has("HANIEL [SIGNING]"), "Signing is recognized as Haniel")
 	var story_with_portraits: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_opening_story.json")
 	var story_with_portraits_later: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_parts_4_6.json")
@@ -1448,8 +1454,8 @@ func _run_tests() -> void:
 		var art_stats: Dictionary = repaired_view.call("_art_counts")
 		_expect(int(art_stats.get("chapters_total", 0)) == 26,
 			"Art Check knows all 26 curated backgrounds for Parts 1–6")
-		_expect(int(art_stats.get("portraits_total", 0)) == 29,
-			"Art Check knows the 26 original portraits and three signing poses")
+		_expect(int(art_stats.get("portraits_total", 0)) == portrait_total,
+			"Art Check counts every registered base portrait")
 		_expect(int(art_stats.get("chapters_found", 0)) >= 1 and
 			int(art_stats.get("portraits_found", 0)) >= 1,
 			"Art Check counts actual WebP assets discovered in the extracted folder")
@@ -1501,12 +1507,6 @@ func _run_tests() -> void:
 		"Alric's final response is present in full")
 	_expect(str(new_events[-1].get("id", "")) == "homestead_haniel",
 		"Part Nine concludes at an existing Haniel homestead profile rather than a missing scene")
-	_expect(portrait_characters.get("michael", {}).get("expressions", {}).size() == 4,
-		"Michael gets his four supplied portraits")
-	_expect(portrait_characters.get("uriel", {}).get("expressions", {}).size() == 4,
-		"Uriel gets all four supplied expressions")
-	_expect(portrait_characters.get("toren", {}).get("expressions", {}).size() == 2,
-		"Toren has his two supplied talking portraits")
 	var interlude_data: Dictionary = ContentStore.read_dictionary("res://data/interludes/love_beyond.json")
 	var daily_ids: Array = interlude_data.get("stages", []).map(func(stage): return str(stage["id"]))
 	for id in ["after_part_four", "after_part_five", "cliffside_asmodeus", "cliffside_haniel",
@@ -1580,8 +1580,8 @@ func _run_tests() -> void:
 		var new_stats: Dictionary = story_view.call("_art_counts")
 		_expect(int(new_stats.get("chapters_total", 0)) == 40,
 			"Art Check counts 26 Parts 1–6 images plus 14 Parts 7–9 illustrations")
-		_expect(int(new_stats.get("portraits_total", 0)) == 29,
-			"Art Check counts 29 portraits for the Parts 1–9 build")
+		_expect(int(new_stats.get("portraits_total", 0)) == portrait_total,
+			"Art Check counts each registered portrait for the Parts 1–9 build")
 		story_view.set("save_data", {"campaigns":{"love_beyond":{
 			"opening_parts_completed":9,
 			"progression":{"asmodeus":{"hp":90,"max_hp":100,"level":2,"xp":15},

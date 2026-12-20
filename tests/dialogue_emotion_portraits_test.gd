@@ -24,15 +24,15 @@ func _visit(game: Control, dim: Vector2i, index: int, speaker_id: String, expres
 			found = view
 			break
 	_check(found != null, "%s/%s is visible on its authored line at %s" % [speaker_id, expression, dim])
-	if found != null and expression == "sign_sad":
-		_check(bool(found.get_meta("signing_fit", false)), "Quiet signing retains the hand-clearance layout")
+	if found != null and expression in ["sign_sad", "sign_relieved"]:
+		_check(bool(found.get_meta("signing_fit", false)), "Expressive signing retains the hand-clearance layout")
 		var rect := found.get_global_rect()
 		var texture_size := found.texture.get_size()
 		var scaled_h := texture_size.y * minf(rect.size.x / texture_size.x, rect.size.y / texture_size.y)
 		# Both hands remain above 80% from the top in the approved cutout.
 		var hands_end := rect.get_center().y + 0.30 * scaled_h
 		var panel: Control = (game.get("message") as Control).get_parent().get_parent()
-		_check(hands_end + 8.0 <= panel.get_global_rect().position.y, "Sad signing hands clear dialogue at %s" % dim)
+		_check(hands_end + 8.0 <= panel.get_global_rect().position.y, "Signing hands clear dialogue at %s" % dim)
 
 func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1" or OS.get_environment("XDG_DATA_HOME").is_empty():
@@ -41,7 +41,10 @@ func _run() -> void:
 	var poses := {
 		"Oi, Asmodeus": ["joren", "neutral"],
 		"Please don’t tell Alric": ["joren", "vulnerable"],
-		"I hope he feels better": ["toren", "concerned"]
+		"I hope he feels better": ["toren", "concerned"],
+		"Happy now?": ["asmodeus", "pained"],
+		"Let’s go home.": ["haniel", "sign_relieved"],
+		"Yes… Father.": ["michael", "stunned"]
 	}
 	for dim in [Vector2i(360, 640), Vector2i(740, 420), Vector2i(1280, 720)]:
 		var view := SubViewport.new()
@@ -62,9 +65,9 @@ func _run() -> void:
 				if str(beat.get("text", "")).begins_with(opening) and not seen.has(opening):
 					await _visit(game, dim, i, poses[opening][0], poses[opening][1])
 					seen[opening] = true
-		_check(seen.size() == 4, "All four authored portrait fixtures found")
+		_check(seen.size() == poses.size() + 1, "All authored emotion fixtures found")
 		_check(str(game.call("_portrait_default", "joren")) == "sheepish", "Existing sheepish default is preserved")
 		view.free()
 	if failures == 0:
-		print("DIALOGUE EMOTIONS PASS: four authored portraits, signing clearance, and retained original defaults.")
+		print("DIALOGUE EMOTIONS PASS: both portrait batches, signing clearance, and retained original defaults.")
 	quit(int(failures > 0))

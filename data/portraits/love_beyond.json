@@ -12,6 +12,7 @@
         "mad": "asmodeus/mad.webp",
         "neutral": "asmodeus/neutral.webp",
         "sad": "asmodeus/sad.webp",
+        "pained": "asmodeus/pained.webp",
         "smile": "asmodeus/smile.webp"
       }
     },
@@ -31,6 +32,7 @@
         "sign_neutral": "haniel/sign_neutral.webp",
         "sign_reassurance": "haniel/sign_reassurance.webp",
         "sign_sad": "haniel/sign_sad.webp",
+        "sign_relieved": "haniel/sign_relieved.webp",
         "sign_urgent": "haniel/sign_urgent.webp"
       }
     },
@@ -73,7 +75,8 @@
         "neutral": "michael/neutral.webp",
         "annoyed": "michael/annoyed.webp",
         "angry": "michael/angry.webp",
-        "contemplative": "michael/contemplative.webp"
+        "contemplative": "michael/contemplative.webp",
+        "stunned": "michael/stunned.webp"
       }
     },
     "uriel": {

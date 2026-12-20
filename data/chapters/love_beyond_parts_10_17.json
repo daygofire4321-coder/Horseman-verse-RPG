@@ -111,7 +111,7 @@
           ["Haniel (signing)", "We’ll take care of Toren.", "smile", "toren_care_promised"],
           ["Asmodeus", "Sure, whatever."],
           ["Narrator", "Joren left to tell Alric. Haniel smiled; then the brand on Asmodeus’s shoulder began to heat up.", "", "", "crimson"],
-          ["Asmodeus", "Happy now?"],
+          ["Asmodeus", "Happy now?", "pained"],
           ["Asmodeus", "I’ll be back, gotta go catch us some food."],
           ["Narrator", "He headed into the forest, knowing his guest was about to arrive."]
         ],
@@ -452,7 +452,7 @@
           ["Narrator", "Black feathers swept through the tower. Azrael was gone. Asmodeus put a hand on Haniel’s shoulder.", "", "", "feathers", "ruined_tower_interior"],
           ["Asmodeus", "You’ll see him again. Hopefully he doesn’t have to act like a prick next time."],
           ["Narrator", "Haniel laughed silently through her tears."],
-          ["Haniel (signing)", "Let’s go home.", "smile"]
+          ["Haniel (signing)", "Let’s go home.", "sign_relieved"]
         ]
       }
     ]
@@ -574,7 +574,7 @@
           ["Narrator", "Every angel fell silent. Father put his hands on the arms of his chair."],
           ["Father", "Everyone but Azrael… return to your rooms. I would like to speak with him personally."],
           ["Narrator", "Father stood. He hadn’t stood in millennia. Not since Lucifer’s banishment.", "", "", "", "father_rises", true],
-          ["Michael", "Yes… Father.", "", "", "", "father_chamber"],
+          ["Michael", "Yes… Father.", "stunned", "", "", "father_chamber"],
           ["Narrator", "Michael left through the broken doorway. Azrael looked back at his father."]
         ]
       }

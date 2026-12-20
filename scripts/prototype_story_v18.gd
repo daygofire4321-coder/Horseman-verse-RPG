@@ -236,6 +236,8 @@ func _show_event() -> void:
 		var pose := "sign_neutral"
 		if named in ["sad", "sign_sad"]:
 			pose = "sign_sad"
+		elif named == "sign_relieved":
+			pose = "sign_relieved"
 		elif named in ["smile", "sign_reassurance"]:
 			pose = "sign_reassurance"
 		elif named in ["mad", "sign_urgent"]:
