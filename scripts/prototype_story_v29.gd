@@ -11,6 +11,7 @@ const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
 const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
+const BondCinematic := preload("res://scripts/core/bond_cinematic.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
 const WYVERN_ART := "res://assets/love_beyond/pixel_battles/bosses/"
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
@@ -28,6 +29,7 @@ var _original_story_box: StyleBoxFlat
 var _small_story_box: StyleBoxFlat
 var _intro_duel: IntroDuelStage
 var _intro_move_id := ""
+var _bond_cinematic: BondCinematic
 var _reader: StoryReaderUI
 
 
@@ -355,7 +357,32 @@ func _battle_panel(title_text: String) -> VBoxContainer:
 	return content
 
 
+func _set_combat_tab(tab_id: String) -> void:
+	if tab_id != "bond":
+		super._set_combat_tab(tab_id)
+		return
+	if party_battle == null or party_battle.finished or _bond_menu_options().is_empty():
+		return
+	combat_tab = "bond"
+	_party_battle_draw()
+
+
+func _bond_menu_options() -> Array:
+	if party_battle != null and party_battle.has_method("bond_options"):
+		return party_battle.bond_options()
+	return []
+
+
+func _bond_guard_targets() -> Array:
+	if party_battle != null and party_battle.has_method("guard_ally_targets"):
+		return party_battle.guard_ally_targets()
+	return []
+
+
 func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
+	var bonds := _bond_menu_options()
+	if combat_tab == "bond" and bonds.is_empty():
+		combat_tab = "skills"
 	super._draw_command_dock(content, actor)
 	var dock := content.get_node_or_null("CombatCommandDock") as PanelContainer
 	var log_box := content.get_node_or_null("CombatLogPanel") as Control
@@ -368,6 +395,32 @@ func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
 		var next: String = party_battle.next_ally_name()
 		status.text = "%s's turn  ·  Next: %s" % [str(actor.get("name", "")), next if not next.is_empty() else "Enemies"]
 		status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if not bonds.is_empty():
+			var tabs := commands.get_child(1) as GridContainer
+			var ready := bonds.any(func(entry: Dictionary) -> bool: return bool(entry.get("ready", false)))
+			var bond_tab := _tab_button(tabs, "bond", "BOND +" if ready else "BOND")
+			bond_tab.tooltip_text = "Bond Ultimate ready" if ready else "View Bond Ultimates and their shared gauges"
+			if ready:
+				bond_tab.add_theme_color_override("font_color", HUD_GOLD)
+			var exit_button := tabs.get_node_or_null("CombatExit")
+			if exit_button != null:
+				tabs.move_child(bond_tab, exit_button.get_index())
+	var details := dock.find_child("CombatActionList", true, false) as VBoxContainer
+	if details != null:
+		if combat_tab == "bond":
+			details.set_meta("bond_list", true)
+			for bond: Dictionary in bonds:
+				_draw_bond_card(details, bond, actor)
+		elif combat_tab == "guard" and not _bond_guard_targets().is_empty():
+			# Keep self-Guard and protective moves as-is; add the explicit team action.
+			for child in details.get_children().slice(1):
+				if child is Label and child.text == "No guard technique equipped.":
+					details.remove_child(child)
+					child.queue_free()
+			var guard := _front_button(details, "Guard Ally", _pick_guard_ally_target, 41.0)
+			guard.name = "CombatAction_GuardAlly"
+			guard.tooltip_text = "Spend this turn to block part of the next hit on a teammate. A successful block for your bond partner earns 10 Bond."
+			details.move_child(guard, 1)
 	# Commands stay above the log in both modes. The field absorbs free
 	# space and the log can be read in-place without moving the command deck.
 	content.move_child(dock, log_box.get_index())
@@ -381,6 +434,132 @@ func _draw_command_dock(content: VBoxContainer, actor: Dictionary) -> void:
 	var stage := content.get_node_or_null("BattlefieldStage")
 	if stage != null:
 		stage.bind_dock(dock, log_box)
+
+
+func _draw_bond_card(parent: Control, bond: Dictionary, actor: Dictionary) -> void:
+	var id := str(bond.get("id", ""))
+	var card := VBoxContainer.new()
+	card.name = "CombatBond_" + id
+	card.add_theme_constant_override("separation", 2)
+	parent.add_child(card)
+	var partner := str(bond.get("partner_id", "")).capitalize()
+	var caption := str(bond.get("name", id))
+	var pair_meter := "%s · %d%%" % [partner, int(bond.get("gauge", 0))]
+	var ready := bool(bond.get("ready", false))
+	var details := _bond_effect_preview(bond)
+	var reason := str(bond.get("reason", "Unavailable"))
+	var title_row := HBoxContainer.new()
+	title_row.name = "CombatBondTitleRow"
+	title_row.add_theme_constant_override("separation", 4)
+	card.add_child(title_row)
+	var name_label := _front_label(title_row, caption, 14, HUD_GOLD if ready else UI_TEXT)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.name = "CombatBondName"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.tooltip_text = caption
+	var meter := _front_label(title_row, pair_meter, 13, HUD_GOLD if ready else HUD_AQUA)
+	meter.name = "CombatBondGauge"
+	meter.autowrap_mode = TextServer.AUTOWRAP_OFF
+	meter.tooltip_text = "Bond gauge shared with " + partner
+	var info := _front_label(card, details, 12, UI_ICE)
+	info.name = "CombatBondEffects"
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.autowrap_mode = TextServer.AUTOWRAP_OFF
+	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	info.tooltip_text = "%s\n%s" % [details, str(bond.get("preview", bond.get("description", "")))]
+	var select := _front_button(card, "Use · spends both turns" if ready else reason,
+		_pick_bond_target.bind(id, str(actor.get("id", "")), int(party_battle.round_number)), 39.0)
+	select.name = "CombatAction_Bond_" + id
+	select.disabled = not ready
+	select.tooltip_text = "Both fighters must have an unused action this round." if ready else reason
+
+
+func _bond_effect_preview(bond: Dictionary) -> String:
+	var words := PackedStringArray()
+	var power := int(bond.get("power", 0))
+	if power > 0:
+		words.append("%d power %s" % [power, "to all" if str(bond.get("target", "")) == "all" else "to one"])
+	for label in ["ward", "heal", "weaken_percent", "pierce", "expose"]:
+		var amount := int(bond.get(label, 0))
+		if amount <= 0:
+			continue
+		match label:
+			"ward": words.append("Ward %d%%" % amount)
+			"heal": words.append("Heal %d" % amount)
+			"weaken_percent": words.append("Weaken %d%%" % amount)
+			"pierce": words.append("Pierce %d" % amount)
+			"expose": words.append("Expose %d" % amount)
+	return " · ".join(words) if not words.is_empty() else str(bond.get("preview", bond.get("description", "")))
+
+
+func _bond_ui_turn_matches(actor: String, round_number: int) -> bool:
+	return party_battle_active and party_battle != null and not party_battle.finished \
+		and int(party_battle.round_number) == round_number and str(party_battle.current_actor().get("id", "")) == actor
+
+
+func _pick_bond_target(bond_id: String, actor: String, round_number: int) -> void:
+	if not _bond_ui_turn_matches(actor, round_number):
+		return
+	for bond: Dictionary in _bond_menu_options():
+		if str(bond.get("id", "")) != bond_id or not bool(bond.get("ready", false)):
+			continue
+		var perform := func(target: int) -> void: call("_party_bond_use", bond_id, target)
+		if str(bond.get("target", "")) == "all":
+			_bond_ui_commit(-1, actor, round_number, perform)
+		else:
+			var targets: Array = party_battle.bond_targets(bond_id)
+			_show_bond_target_picker(true, targets, str(bond.get("name", "")), "Spends both fighters’ turns",
+				actor, round_number, perform)
+		return
+
+
+func _pick_guard_ally_target() -> void:
+	var targets := _bond_guard_targets()
+	if targets.is_empty():
+		return
+	var actor := str(party_battle.current_actor().get("id", ""))
+	var round_number := int(party_battle.round_number)
+	var perform := func(target: int) -> void: call("_party_guard_ally", target)
+	_show_bond_target_picker(false, targets, "GUARD ALLY", "Softens one hit · +10 Bond on partner block",
+		actor, round_number, perform)
+
+
+func _bond_ui_commit(target: int, actor: String, round_number: int, perform: Callable) -> void:
+	if _bond_ui_turn_matches(actor, round_number):
+		perform.call(target)
+
+
+func _show_bond_target_picker(enemy_side: bool, indices: Array, heading: String, help: String,
+		actor: String, round_number: int, perform: Callable) -> void:
+	if indices.is_empty():
+		return
+	var content := _battle_panel(heading)
+	var hint := _front_label(content, help, 13, UI_ICE)
+	hint.name = "CombatBondTargetHint"
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hint.tooltip_text = help
+	var choices := HBoxContainer.new()
+	choices.name = "CombatTargetChoices"
+	content.add_child(choices)
+	var pool: Array = party_battle.enemies if enemy_side else party_battle.allies
+	for target in indices:
+		var unit: Dictionary = pool[target]
+		_target_card(choices, str(unit.get("name", "")), int(unit.get("hp", 0)), int(unit.get("max_hp", 1)),
+			enemy_side, _bond_ui_commit.bind(int(target), actor, round_number, perform), int(target))
+	_front_button(content, "BACK TO COMMANDS", _party_battle_draw, 44.0)
+	_field_target_markers(enemy_side, indices)
+	for target in indices:
+		var click_name := ("CombatSpriteTarget_Enemy_" if enemy_side else "CombatSpriteTarget_Ally_") + str(target)
+		var hit := frontend_body.find_child(click_name, true, false) as Button
+		if hit == null:
+			continue
+		for connection in hit.pressed.get_connections():
+			hit.pressed.disconnect(connection["callable"])
+		hit.pressed.connect(_bond_ui_commit.bind(int(target), actor, round_number, perform))
+	_pin_combat_targets()
 
 
 func _party_battle_pick_target(move_id: String) -> void:
@@ -854,7 +1033,69 @@ func _combat_actor_lunge(_id: String) -> void:
 	pass
 
 
+func _bond_sprite(sprite_id: String) -> Texture2D:
+	var view := frontend_body.find_child("BattlerSprite_" + sprite_id, true, false) as TextureRect
+	return view.texture if view != null else null
+
+
+func _party_bond_use(id: String, target_index: int) -> void:
+	if is_instance_valid(_bond_cinematic) or not party_battle_active or party_battle == null or party_battle.finished:
+		return
+	var engine: RefCounted = party_battle
+	var definition: Dictionary = {}
+	for option in engine.bond_options():
+		if str(option.get("id", "")) == id:
+			definition = option
+			break
+	var visuals := {"lead": _bond_sprite(str(engine.current_actor().get("id", ""))),
+		"partner": _bond_sprite(str(definition.get("partner_id", ""))), "foes": []}
+	var effect_labels := {"enemy_labels": [], "ally_labels": []}
+	for i in range(engine.enemies.size()):
+		var enemy: Dictionary = engine.enemies[i]
+		effect_labels["enemy_labels"].append(str(enemy.get("name", "")))
+		if int(enemy.get("hp", 0)) > 0 and (target_index < 0 or target_index == i):
+			visuals["foes"].append(_bond_sprite(str(enemy.get("id", ""))))
+	for ally in engine.allies:
+		effect_labels["ally_labels"].append(str(ally.get("name", "")))
+	var committed: bool
+	if adventure_battling:
+		committed = _do_adventure_turn("bond", id, target_index)
+	else:
+		var result: Dictionary = engine.use_bond(id, target_index)
+		committed = bool(result.get("ok", false))
+		if not committed:
+			engine.last_log = str(result.get("message", "That Bond Ultimate is unavailable."))
+		_party_battle_draw()
+	if not committed or definition.is_empty():
+		return
+	var presentation: Dictionary = engine.last_bond_resolution.duplicate(true)
+	presentation.merge(effect_labels, true)
+	_bond_cinematic = BondCinematic.new()
+	add_child(_bond_cinematic)
+	_bond_cinematic.closed.connect(func() -> void: _bond_cinematic = null)
+	_bond_cinematic.show_bond(definition, visuals, presentation)
+
+
+func _party_guard_ally(target_index: int) -> void:
+	if is_instance_valid(_bond_cinematic) or not party_battle_active or party_battle == null or party_battle.finished:
+		return
+	var engine: RefCounted = party_battle
+	var old := _party_enemy_checkpoint()
+	if adventure_battling:
+		_do_adventure_turn("guard_ally", "", target_index)
+	else:
+		var before := _combat_hp_snapshot()
+		var result: Dictionary = engine.guard_ally(target_index)
+		if not bool(result.get("ok", false)):
+			engine.last_log = str(result.get("message", "That ally cannot be guarded."))
+		_party_battle_draw()
+		_combat_animate_changes(before)
+	_play_party_enemy_replies(engine, old)
+
+
 func _party_battle_use(move_id: String, target_index: int) -> void:
+	if is_instance_valid(_bond_cinematic):
+		return
 	var engine: RefCounted = party_battle
 	var move: Dictionary = {}
 	var actor_id := ""
@@ -953,6 +1194,8 @@ func _play_party_enemy_replies(engine: RefCounted, old: Array, delay: float = 0.
 
 
 func _party_battle_use_food(slot_index: int, target_index: int) -> void:
+	if is_instance_valid(_bond_cinematic):
+		return
 	var engine: RefCounted = party_battle
 	var old := _party_enemy_checkpoint()
 	super._party_battle_use_food(slot_index, target_index)
@@ -960,6 +1203,8 @@ func _party_battle_use_food(slot_index: int, target_index: int) -> void:
 
 
 func _party_battle_switch(reserve_id: String) -> void:
+	if is_instance_valid(_bond_cinematic):
+		return
 	var engine: RefCounted = party_battle
 	var old := _party_enemy_checkpoint()
 	super._party_battle_switch(reserve_id)

@@ -147,7 +147,7 @@ jobs:
           PALEVERSE_ISOLATED_TEST: "1"
         run: |
           set -o pipefail
-          for suite in arc1_visual_polish cliffside_art haniel_signing wildlife_art battle_sprite_motion enemy_sprite_motion technique_vfx combat_audio adventure_reward_cards story_duel_mobile intro_duel_presentation party_mobile_formation no_scroll_story_ui market_catalog_view routine_no_scroll custom_boss_rules boss_encounter boss_presentation dialogue_emotion_portraits; do
+          for suite in arc1_visual_polish cliffside_art haniel_signing wildlife_art battle_sprite_motion enemy_sprite_motion technique_vfx combat_audio adventure_reward_cards story_duel_mobile intro_duel_presentation party_mobile_formation no_scroll_story_ui market_catalog_view routine_no_scroll custom_boss_rules boss_encounter boss_presentation dialogue_emotion_portraits bond_engine bond_ui bond_integration; do
             export XDG_DATA_HOME="$(mktemp -d)"
             timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script "res://tests/${suite}_test.gd" 2>&1 | tee "$RUNNER_TEMP/${suite}.log"
             if grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/${suite}.log"; then exit 1; fi

@@ -34,7 +34,11 @@ static func capture(battle: RefCounted) -> Dictionary:
 		"victory": battle.victory, "last_log": battle.last_log,
 		"enemy_damage_scale": battle.enemy_damage_scale, "level_scaling_enabled": battle.level_scaling_enabled,
 		"track_participation": battle.track_participation, "household_damage_bonus": battle.household_damage_bonus,
-		"trained_tactics": battle.trained_tactics, "participated": battle.participated.duplicate(true)
+		"trained_tactics": battle.trained_tactics, "participated": battle.participated.duplicate(true),
+		"bond_enabled": battle.bond_enabled, "bond_definitions": battle.bond_definitions.duplicate(true),
+		"bond_gain_percent": battle.bond_gain_percent,
+		"bond_gauges": battle.bond_gauges.duplicate(true), "bond_used": battle.bond_used.duplicate(true),
+		"bond_spent": battle.bond_spent.duplicate(true), "ally_guards": battle.ally_guards.duplicate(true)
 	}
 
 
@@ -51,3 +55,14 @@ static func restore(battle: RefCounted, state: Dictionary) -> void:
 	battle.last_log = str(state["last_log"])
 	battle.enemy_damage_scale = float(state["enemy_damage_scale"])
 	battle.participated = state["participated"].duplicate(true)
+
+	# Saves made before this feature safely resume their current fight with
+	# no bond state. New battles derive unlocks from the existing chapter.
+	battle.bond_enabled = bool(state.get("bond_enabled", false))
+	battle.bond_definitions.assign(state.get("bond_definitions", []).duplicate(true))
+	battle.bond_gain_percent = int(state.get("bond_gain_percent", 100))
+	battle.bond_gauges = state.get("bond_gauges", {}).duplicate(true)
+	battle.bond_used = state.get("bond_used", {}).duplicate(true)
+	battle.bond_spent = state.get("bond_spent", {}).duplicate(true)
+	battle.ally_guards = state.get("ally_guards", {}).duplicate(true)
+	battle.last_bond_resolution.clear()

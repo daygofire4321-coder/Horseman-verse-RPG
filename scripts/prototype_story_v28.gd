@@ -2,6 +2,7 @@ extends "res://scripts/prototype_story_v27.gd"
 ## Optional encounters. The original six field stories and story saves remain compatible.
 const Adventure = preload("res://scripts/core/field_adventure.gd")
 const ADVENTURE_DATA := "res://data/exploration/love_beyond.json"
+const BOND_CATALOG := "res://data/bonds/love_beyond.json"
 const CLIFFSIDE_BOSS_DATA := "res://data/encounters/cliffside_wyvern.json"
 const CLIFFSIDE_BOSS_ID := "cliffside_wyvern"
 const CLIFFSIDE_BOSS_CHANCE := 5
@@ -13,6 +14,29 @@ var adventure_battling := false
 var adventure_feedback := ""
 # The just-committed result is presentation only, never a saved reward.
 var _adventure_receipt: Dictionary = {}
+
+
+func _bond_profile(difficulty: Dictionary, practice := false, major := false) -> Dictionary:
+	var profile := difficulty.duplicate(true)
+	var eligible: Array = []
+	var part := _completed_story_part()
+	for definition in ContentStore.read_dictionary(BOND_CATALOG).get("definitions", []):
+		if int(definition.get("unlock_after_part", 99)) <= part:
+			eligible.append(definition)
+	profile["bond_enabled"] = not eligible.is_empty()
+	profile["bond_definitions"] = eligible
+	profile["bond_practice"] = practice
+	# The gauge starts empty in real outings. Acceleration in boss and
+	# multi-wave fights applies to proactive actions, never the +10 block.
+	profile["bond_gain_percent"] = 225 if major and not practice else 100
+	return profile
+
+
+func _battle_difficulty_with_progress(player_level: int = 1) -> Dictionary:
+	var profile := super._battle_difficulty_with_progress(player_level)
+	if balance_region in ["practice", "cliffside"]:
+		return _bond_profile(profile, balance_region == "practice")
+	return profile
 
 
 func _load_adventures() -> void:
@@ -495,7 +519,8 @@ func _new_adventure_wave(trip: Dictionary, active: Array, reserves: Array, carry
 		sheets[id] = sheet
 	var fight := PartyBattleEngine.new()
 	var wave: Array = trip["choice"]["battle"]["waves"][int(trip["wave"])]
-	fight.setup(active, reserves, sheets, wave, trip["profile"])
+	var major: bool = trip["entry"]["id"] == CLIFFSIDE_BOSS_ID or trip["choice"]["battle"]["waves"].size() >= 3
+	fight.setup(active, reserves, sheets, wave, _bond_profile(trip["profile"], false, major))
 	return fight
 
 
@@ -565,6 +590,10 @@ func _next_adventure_wave(ticket: int) -> void:
 	trip["wave"] = int(trip["wave"]) + 1
 	trip["phase"] = "battle"
 	var fight := _new_adventure_wave(trip, active, reserves, hp)
+	# A multi-wave encounter is one outing: reserve the gauge and the
+	# once-per-pair limit, not transient turn spending or ally protection.
+	fight.bond_gauges.merge(trip["combat"].get("bond_gauges", {}), true)
+	fight.bond_used.merge(trip["combat"].get("bond_used", {}), true)
 	fight.last_log = "The next wave arrives. The party keeps its current HP and supplies."
 	trip["combat"] = Adventure.capture(fight)
 	if not _save_interlude():
@@ -675,7 +704,7 @@ func _close_adventure_battle() -> void:
 	party_battle = null
 
 
-func _persist_adventure_turn(previous: Dictionary, before: Dictionary, old_fight: Dictionary, retreated: bool = false) -> void:
+func _persist_adventure_turn(previous: Dictionary, before: Dictionary, old_fight: Dictionary, retreated: bool = false) -> bool:
 	var trip: Dictionary = _adventure_read()["outing"]
 	var won: bool = party_battle.finished and party_battle.victory and not retreated
 	var done: bool = party_battle.finished or retreated
@@ -697,7 +726,7 @@ func _persist_adventure_turn(previous: Dictionary, before: Dictionary, old_fight
 		Adventure.restore(party_battle, old_fight)
 		party_battle.last_log = "Could not save the turn. Nothing was spent. Try again when saving is available."
 		_party_battle_draw()
-		return
+		return false
 	if done:
 		_close_adventure_battle()
 		if between:
@@ -707,11 +736,12 @@ func _persist_adventure_turn(previous: Dictionary, before: Dictionary, old_fight
 			_draw_interlude()
 	else:
 		_party_battle_draw()
+	return true
 
 
-func _do_adventure_turn(kind: String, action: Variant, target: int) -> void:
+func _do_adventure_turn(kind: String, action: Variant, target: int) -> bool:
 	if not adventure_battling or party_battle == null or party_battle.finished:
-		return
+		return false
 	var previous := save_data.duplicate(true)
 	var before: Dictionary = interlude_engine.snapshot()
 	var old_fight := Adventure.capture(party_battle)
@@ -719,6 +749,10 @@ func _do_adventure_turn(kind: String, action: Variant, target: int) -> void:
 	match kind:
 		"move":
 			result = party_battle.use_move(str(action), target)
+		"bond":
+			result = party_battle.use_bond(str(action), target)
+		"guard_ally":
+			result = party_battle.guard_ally(target)
 		"switch":
 			result = party_battle.switch_with_reserve(str(action))
 		"item":
@@ -737,12 +771,14 @@ func _do_adventure_turn(kind: String, action: Variant, target: int) -> void:
 	if not bool(result.get("ok", false)):
 		party_battle.last_log = str(result.get("message", "That action is unavailable."))
 		_party_battle_draw()
-		return
+		return false
 	var visual := _combat_hp_snapshot()
 	for group in ["allies", "enemies"]:
 		visual[group] = old_fight[group]
-	_persist_adventure_turn(previous, before, old_fight)
-	_combat_animate_changes(visual)
+	var committed := _persist_adventure_turn(previous, before, old_fight)
+	if committed and kind != "bond":
+		_combat_animate_changes(visual)
+	return committed
 
 
 func _party_battle_use(move_id: String, target_index: int) -> void:
@@ -831,7 +867,7 @@ func _start_azrael_boss_trial() -> void:
 	var profile := ARC_BALANCE.profile_for(selected_profile, 9, "practice")
 	profile["trained_tactics"] = true
 	party_battle = PartyBattleEngine.new()
-	party_battle.setup(active, reserves, sheets, ["azrael_trial"], profile)
+	party_battle.setup(active, reserves, sheets, ["azrael_trial"], _bond_profile(profile, true))
 	party_battle_area = "thundercloud"
 	party_battle_active = true
 	party_battle.last_log = "A non-canon sparring bout. Azrael gathers gravity before striking."

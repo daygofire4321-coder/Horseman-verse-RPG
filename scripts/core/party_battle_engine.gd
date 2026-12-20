@@ -27,6 +27,18 @@ var household_damage_bonus := 0
 var trained_tactics := false
 var participated: Dictionary = {}
 
+# Opt-in to the data-driven rules at battle setup. These fields, except the
+# presentation receipt, form part of the optional encounter's snapshot.
+var bond_enabled := false
+var bond_definitions: Array = []
+var bond_gauges: Dictionary = {}
+var bond_used: Dictionary = {}
+var bond_spent: Dictionary = {}
+var ally_guards: Dictionary = {}
+var bond_gain_percent := 100
+var last_bond_resolution: Dictionary = {}
+
+
 
 func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids: Array, difficulty: Dictionary = {}) -> void:
 	allies.clear()
@@ -44,6 +56,25 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 	participated.clear()
 	household_damage_bonus = int(difficulty.get("household_damage_bonus", 0))
 	trained_tactics = bool(difficulty.get("trained_tactics", false))
+	bond_enabled = bool(difficulty.get("bond_enabled", false))
+	bond_definitions = []
+	bond_gauges.clear()
+	bond_used.clear()
+	bond_spent.clear()
+	ally_guards.clear()
+	last_bond_resolution.clear()
+	bond_gain_percent = clampi(int(difficulty.get("bond_gain_percent", 100)), 0, 300)
+	if bond_enabled:
+		var initial := clampi(int(difficulty.get("bond_starting_gauge", 100 if difficulty.get("bond_practice", false) else 0)), 0, 100)
+		for raw in difficulty.get("bond_definitions", []):
+			if not raw is Dictionary:
+				continue
+			var id := str(raw.get("id", ""))
+			var pair: Array = raw.get("partners", [])
+			if id.is_empty() or pair.size() != 2 or pair[0] == pair[1] or bond_gauges.has(id):
+				continue
+			bond_definitions.append(raw.duplicate(true))
+			bond_gauges[id] = initial
 	last_log = "The party faces a pair of wild creatures."
 	for raw_id in active_ids:
 		var id := str(raw_id)
@@ -134,6 +165,7 @@ func _speed_sort(a: Dictionary, b: Dictionary) -> bool:
 func _begin_round() -> void:
 	if finished:
 		return
+	bond_spent.clear()
 	var ready: Array = []
 	for member in allies:
 		if int(member.get("hp", 0)) > 0:
@@ -156,9 +188,11 @@ func effective_speed(member: Dictionary) -> int:
 
 
 func current_actor() -> Dictionary:
-	if finished or cursor >= order.size():
+	if finished or cursor < 0 or cursor >= order.size():
 		return {}
 	var id: String = order[cursor]
+	if bond_spent.has(id):
+		return {}
 	for member in allies:
 		if str(member.get("id", "")) == id and int(member.get("hp", 0)) > 0:
 			return member
@@ -171,6 +205,8 @@ func next_ally_name() -> String:
 	if current_actor().is_empty():
 		return ""
 	for slot in range(cursor + 1, order.size()):
+		if bond_spent.has(order[slot]):
+			continue
 		for member in allies:
 			if str(member.get("id", "")) == order[slot] and int(member.get("hp", 0)) > 0:
 				return str(member.get("name", ""))
@@ -263,6 +299,8 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 			foe["hp"] = maxi(0, int(foe["hp"]) - damage)
 		log_line = "%s used %s on %s%s." % [actor["name"], move.get("name", move_id), foe["name"],
 			(": %d damage" % dealt) if power > 0 else ""]
+		if dealt > 0 and bond_enabled:
+			_charge_bond_attack(str(actor["id"]), foe)
 		if int(foe["hp"]) > 0:
 			for effect in ["scorch", "expose", "weaken_percent"]:
 				var amount := _move_effect(move, effect, 60)
@@ -292,6 +330,8 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 			var restored: int = mini(power, int(friend["max_hp"]) - int(friend["hp"]))
 			friend["hp"] = int(friend["hp"]) + restored
 			log_line = "%s healed %s for %d HP." % [actor["name"], friend["name"], restored]
+			if restored > 0:
+				_charge_bond_pair(str(actor["id"]), str(friend["id"]), _scaled_bond_gain(12))
 	else:
 		actor["guard"] = true
 		var extra_ward := _move_effect(move, "ward_percent", 80)
@@ -304,6 +344,225 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 	_advance_after_action()
 	return {"ok":true, "message":last_log, "finished":finished, "victory":victory}
 
+
+
+func _living_member(id: String) -> Dictionary:
+	if not id.is_empty():
+		for member in allies:
+			if str(member.get("id", "")) == id and int(member.get("hp", 0)) > 0:
+				return member
+	return {}
+
+
+func _bond_partner(definition: Dictionary, actor_id: String) -> String:
+	var pair: Array = definition.get("partners", [])
+	if pair.size() != 2 or not pair.has(actor_id):
+		return ""
+	return str(pair[1] if pair[0] == actor_id else pair[0])
+
+
+func _scaled_bond_gain(base: int) -> int:
+	return roundi(float(base * bond_gain_percent) / 100.0)
+
+
+func _charge_bond_pair(actor_id: String, partner_id: String, amount: int) -> int:
+	if not bond_enabled or actor_id == partner_id or amount <= 0:
+		return 0
+	var awarded := 0
+	for definition in bond_definitions:
+		if _bond_partner(definition, actor_id) == partner_id:
+			awarded += _add_bond_gauge(str(definition["id"]), amount)
+	return awarded
+
+
+func _add_bond_gauge(id: String, amount: int) -> int:
+	if bond_used.has(id) or amount <= 0:
+		return 0
+	var before := clampi(int(bond_gauges.get(id, 0)), 0, 100)
+	var after := mini(100, before + amount)
+	bond_gauges[id] = after
+	return after - before
+
+
+func _charge_bond_attack(actor_id: String, foe: Dictionary) -> void:
+	# A direct hit is one action. If it finishes a foe the partner personally
+	# hit earlier in this fight, use the shared-defeat award instead (+10).
+	# Splash and end-of-phase damage do not enter this path.
+	var hit_by: Dictionary = foe.get("bond_hit_by", {})
+	var chosen := ""
+	var chosen_defeat := false
+	var chosen_gauge := -1
+	for definition in bond_definitions:
+		var id := str(definition["id"])
+		var gauge := int(bond_gauges.get(id, 0))
+		var partner_id := _bond_partner(definition, actor_id)
+		if _living_member(partner_id).is_empty() or bond_used.has(id) or gauge >= 100:
+			continue
+		var shared_defeat := int(foe["hp"]) == 0 and hit_by.has(partner_id)
+		# One gauge award per action even when the acting fighter has two
+		# bonds. Prefer the pair who earned a shared defeat, then the pair
+		# closest to ready; configuration order breaks ties.
+		if chosen.is_empty() or (shared_defeat and not chosen_defeat) or (shared_defeat == chosen_defeat and gauge > chosen_gauge):
+			chosen = id
+			chosen_defeat = shared_defeat
+			chosen_gauge = gauge
+	if not chosen.is_empty():
+		var amount := _scaled_bond_gain(8)
+		_add_bond_gauge(chosen, maxi(amount, 10) if chosen_defeat else amount)
+	hit_by[actor_id] = true
+	foe["bond_hit_by"] = hit_by
+
+
+func bond_options() -> Array[Dictionary]:
+	var options: Array[Dictionary] = []
+	var actor := current_actor()
+	if not bond_enabled or actor.is_empty():
+		return options
+	var actor_id := str(actor["id"])
+	for definition in bond_definitions:
+		var partner_id := _bond_partner(definition, actor_id)
+		if partner_id.is_empty():
+			continue
+		var id := str(definition["id"])
+		var gauge := clampi(int(bond_gauges.get(id, 0)), 0, 100)
+		var reason := ""
+		var remaining := order.find(partner_id) > cursor and not bond_spent.has(partner_id)
+		var partner := _living_member(partner_id)
+		if partner.is_empty():
+			var active := _has_id(allies, partner_id)
+			reason = "Partner is down." if active else "Partner is not in the active party."
+		elif bond_used.has(id):
+			reason = "Already used this battle."
+		elif not remaining:
+			reason = "Both turns must be unused this round."
+		elif gauge < 100:
+			reason = "Bond Gauge is not full."
+		var option: Dictionary = definition.duplicate(true)
+		option.merge({"partner_id": partner_id, "gauge": gauge, "ready": reason.is_empty(),
+			"reason": reason, "turns_ready": not partner.is_empty() and remaining}, true)
+		options.append(option)
+	return options
+
+
+func _bond_option(id: String) -> Dictionary:
+	for option in bond_options():
+		if str(option.get("id", "")) == id:
+			return option
+	return {}
+
+
+func bond_targets(id: String) -> Array[int]:
+	var valid: Array[int] = []
+	var option := _bond_option(id)
+	if not bool(option.get("ready", false)):
+		return valid
+	for i in range(enemies.size()):
+		if int(enemies[i].get("hp", 0)) > 0:
+			valid.append(i)
+	return valid
+
+
+func _bond_damage(option: Dictionary, actor: Dictionary, partner: Dictionary, foe: Dictionary) -> int:
+	var power := clampi(int(option.get("power", 0)), 0, 150)
+	if power == 0:
+		return 0
+	var bonus := 0
+	for member in [actor, partner]:
+		bonus += maxi(0, int((int(member.get("attack", 20)) - 20) / 5))
+		if level_scaling_enabled:
+			bonus += maxi(0, int(member.get("level", 1)) - 1)
+		if str(member.get("id", "")) in ["asmodeus", "haniel"]:
+			bonus += household_damage_bonus
+	var armor := maxi(0, int(foe.get("defense", 0)) - clampi(int(option.get("pierce", 0)), 0, 20))
+	var damage := maxi(1, power + bonus - armor + int(foe.get("exposed", 0)))
+	if foe.get("boss_rule") == "wyvern_dive" and foe.get("boss_phase") == "grounded":
+		damage += maxi(1, floori(float(damage) * 0.35))
+	return damage
+
+
+func use_bond(id: String, target_index: int = -1) -> Dictionary:
+	var option := _bond_option(id)
+	if not bool(option.get("ready", false)):
+		return {"ok": false, "message": str(option.get("reason", "That Bond Ultimate is unavailable."))}
+	var targets_now := bond_targets(id)
+	var targeting := str(option.get("target", "single"))
+	if targeting == "single":
+		if not targets_now.has(target_index):
+			return {"ok": false, "message": "Choose a living enemy first."}
+		targets_now.assign([target_index])
+	elif targeting != "all" or targets_now.is_empty():
+		return {"ok": false, "message": "No valid targets remain."}
+
+	var actor := current_actor()
+	var actor_id := str(actor["id"])
+	var partner_id := str(option["partner_id"])
+	var partner := _living_member(partner_id)
+	# All validation precedes mutation. _advance_after_action skips the
+	# partner in place, preserving all intervening turns and cooldowns.
+	bond_gauges[id] = 0
+	bond_used[id] = true
+	bond_spent[actor_id] = true
+	bond_spent[partner_id] = true
+	if track_participation:
+		participated[partner_id] = true
+	var messages: Array[String] = ["%s and %s used %s." % [actor["name"], partner["name"], option.get("name", id)]]
+	var enemy_deltas := {}
+	var ally_deltas := {}
+	for index in targets_now:
+		var foe: Dictionary = enemies[index]
+		var hp := int(foe["hp"])
+		var damage := mini(hp, _bond_damage(option, actor, partner, foe))
+		if damage > 0:
+			foe["exposed"] = 0
+			foe["hp"] = hp - damage
+			enemy_deltas[index] = -damage
+			messages.append("%s takes %d damage." % [foe["name"], damage])
+		if int(foe["hp"]) > 0:
+			var expose := clampi(int(option.get("expose", 0)), 0, 60)
+			var weaken := clampi(int(option.get("weaken_percent", 0)), 0, 60)
+			if expose > 0:
+				foe["exposed"] = maxi(int(foe.get("exposed", 0)), expose)
+			if weaken > 0:
+				foe["weaken_percent"] = maxi(int(foe.get("weaken_percent", 0)), weaken)
+	var ward := clampi(int(option.get("ward", 0)), 0, 80)
+	var heal := clampi(int(option.get("heal", 0)), 0, 100)
+	for index in _living_ally_slots():
+		var member: Dictionary = allies[index]
+		var healed := mini(heal, maxi(0, int(member["max_hp"]) - int(member["hp"])))
+		if healed > 0:
+			member["hp"] = int(member["hp"]) + healed
+			ally_deltas[index] = healed
+			messages.append("%s recovers %d HP." % [member["name"], healed])
+		if ward > 0:
+			member["ward"] = maxi(int(member.get("ward", 0)), ward)
+	last_bond_resolution = {"id": id, "actor_id": actor_id, "partner_id": partner_id,
+		"target_index": target_index, "enemy_deltas": enemy_deltas, "ally_deltas": ally_deltas}
+	last_log = " ".join(messages)
+	_advance_after_action()
+	return {"ok": true, "message": last_log, "finished": finished, "victory": victory}
+
+
+func guard_ally_targets() -> Array[int]:
+	var valid: Array[int] = []
+	var actor := current_actor()
+	if not bond_enabled or actor.is_empty():
+		return valid
+	for i in _living_ally_slots():
+		var target_id := str(allies[i]["id"])
+		if target_id != str(actor["id"]) and not ally_guards.has(target_id):
+			valid.append(i)
+	return valid
+
+
+func guard_ally(target_index: int) -> Dictionary:
+	if not guard_ally_targets().has(target_index):
+		return {"ok": false, "message": "Choose another living ally who isn't already covered."}
+	var actor := current_actor()
+	var target: Dictionary = allies[target_index]
+	ally_guards[str(target["id"])] = str(actor["id"])
+	last_log = "%s guards %s against the next hit this round." % [actor["name"], target["name"]]
+	_advance_after_action()
+	return {"ok": true, "message": last_log, "finished": finished, "victory": victory}
 
 
 func usable_food_slots() -> Array[int]:
@@ -341,6 +600,8 @@ func use_food(slot_index: int, target_index: int) -> Dictionary:
 	friend["hp"] = int(friend["hp"]) + amount
 	items[slot_index] = {}
 	actor["items"] = items
+	if amount > 0:
+		_charge_bond_pair(str(actor["id"]), str(friend["id"]), _scaled_bond_gain(12))
 	last_log = "%s used %s on %s, restoring %d HP." % [
 		actor.get("name", ""), food.get("name", "food"), friend.get("name", ""), amount]
 	_advance_after_action()
@@ -365,6 +626,9 @@ func switch_with_reserve(reserve_id: String) -> Dictionary:
 			break
 	if position < 0:
 		return {"ok":false, "message":"Active party member missing."}
+	# Leaving the field cancels any coverage given to this character.
+	# A substitute does not inherit it, even if occupying the same slot.
+	ally_guards.erase(str(actor["id"]))
 	var substitute: Dictionary = reserves[reserve_index]
 	allies[position] = substitute
 	reserves[reserve_index] = actor
@@ -433,7 +697,12 @@ func _enemy_phase() -> void:
 				messages.append("%s's attack hits the empty mark." % foe["name"])
 				continue
 		var victim: Dictionary = allies[target_index]
-		var is_guarding := bool(victim.get("guard", false))
+		var victim_id := str(victim["id"])
+		var protector_id := str(ally_guards.get(victim_id, ""))
+		var protector: Dictionary = _living_member(protector_id)
+		var self_guard := bool(victim.get("guard", false))
+		var covered := not protector.is_empty()
+		var is_guarding := self_guard or covered
 		var weaken := float(foe.get("weaken_percent", 0)) / 100.0
 		foe["weaken_percent"] = 0
 		var force := 1.45 if rule == "wyvern_dive" else (1.16 if rule == "azrael_gravity" else 1.0)
@@ -442,9 +711,17 @@ func _enemy_phase() -> void:
 		var ward_reduction := maxi(0, int(victim.get("damage_reduction", 0)))
 		var taken := maxi(1, raw - defense_reduction - ward_reduction)
 		var guard_power := 72 if rule == "wyvern_dive" else 50
+		var prior_percent := maxi(guard_power if self_guard else 0, int(victim.get("ward", 0)))
+		var unprotected := maxi(1, ceili(float(taken * (100 - prior_percent)) / 100.0))
 		var guard_percent := maxi(guard_power if is_guarding else 0, int(victim.get("ward", 0)))
 		if guard_percent > 0:
 			taken = maxi(1, ceili(float(taken * (100 - guard_percent)) / 100.0))
+		if not protector_id.is_empty():
+			ally_guards.erase(victim_id)
+		if covered and (taken < unprotected or (rule == "azrael_gravity" and not self_guard)):
+			var earned := _charge_bond_pair(protector_id, victim_id, 10)
+			messages.append("%s blocks for %s%s." % [protector["name"], victim["name"],
+				" (+%d Bond)" % earned if earned > 0 else ""])
 		victim["hp"] = maxi(0, int(victim["hp"]) - taken)
 		last_enemy_strikes.append(Vector2i(foe_index, target_index))
 		if rule == "wyvern_dive":
@@ -460,6 +737,7 @@ func _enemy_phase() -> void:
 				messages.append("%s is slowed next round." % victim["name"])
 		else:
 			messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
+	ally_guards.clear()
 	for member in allies + reserves:
 		member["guard"] = false
 		member["ward"] = 0

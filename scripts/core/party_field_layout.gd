@@ -252,8 +252,9 @@ func _flow_dock() -> void:
 		var cue := categories.get_child(0) as Label
 		cue.add_theme_font_size_override("font_size", 11 if short else (13 if phone else 16))
 		var tabs := categories.get_child(1) as GridContainer
-		var one_row := short and viewport.x >= 390.0 and vertical
-		tabs.columns = 6 if one_row else 3
+		var tab_count := tabs.get_child_count()
+		var one_row := short and viewport.x >= (420.0 if tab_count > 6 else 390.0) and vertical
+		tabs.columns = tab_count if one_row else (4 if tab_count > 6 else 3)
 		tabs.add_theme_constant_override("h_separation", 3 if one_row else 6)
 		tabs.add_theme_constant_override("v_separation", 3 if short else 6)
 		for tab in tabs.get_children():
@@ -284,6 +285,9 @@ func _paint_actions() -> void:
 	var short := viewport.y <= 440.0
 	var columns := 2 if phone else 3
 	var page_size := columns if short or phone else columns * 2
+	if bool(_detail_grid.get_parent().get_meta("bond_list", false)):
+		columns = 1 if phone else 2
+		page_size = columns
 	var pages := maxi(1, ceili(float(_actions.size()) / page_size))
 	_action_page = clampi(_action_page, 0, pages - 1)
 	_detail_grid.columns = columns
@@ -293,6 +297,13 @@ func _paint_actions() -> void:
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if item is Button:
 			_tune_button(item, 36 if short else (44 if phone else 48), 12 if short else (14 if phone else 16))
+		elif item.has_node("CombatBondTitleRow"):
+			item.get_node("CombatBondTitleRow/CombatBondName").add_theme_font_size_override("font_size", 12 if short else 14)
+			item.get_node("CombatBondTitleRow/CombatBondGauge").add_theme_font_size_override("font_size", 11 if short else 13)
+			item.get_node("CombatBondEffects").add_theme_font_size_override("font_size", 11 if short else 12)
+			for button in item.get_children():
+				if button is Button:
+					_tune_button(button, 34 if short else 44, 12 if short else 14)
 	_page_row.visible = pages > 1
 	_page_label.text = "%d / %d" % [_action_page + 1, pages]
 	_page_label.add_theme_font_size_override("font_size", 11 if short else 14)
