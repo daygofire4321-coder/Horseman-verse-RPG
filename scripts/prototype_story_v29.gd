@@ -16,12 +16,98 @@ var _collect_move_overlays := false
 var _move_overlays: Array = []
 var _effects_percent := CombatAudio.DEFAULT_PERCENT
 var _audio_save_timer: Timer
+var _shallow_story_layout := false
+var _story_log_scroll: ScrollContainer
+var _original_story_box: StyleBoxFlat
+var _small_story_box: StyleBoxFlat
 
 
 func _ready() -> void:
 	_effects_percent = CombatAudio.saved_percent()
 	CombatAudio.apply_percent(_effects_percent)
 	super._ready()
+	# Android runs with a 380-unit baseline, even in a very wide floating
+	# game window. Width-only detection misses the old authored duel HUD.
+	get_viewport().size_changed.connect(_fit_story_controls)
+	_fit_story_controls()
+
+
+func _fit_story_controls() -> void:
+	var viewport := get_viewport_rect().size
+	var compact := viewport.y < 520.0 or viewport.x < 690.0
+	var short := viewport.y < 430.0
+	_shallow_story_layout = compact
+	var text_stack := speaker.get_parent() as VBoxContainer
+	var panel := text_stack.get_parent() as PanelContainer
+	var stack := portraits.get_parent() as VBoxContainer
+	var edge := stack.get_parent() as MarginContainer
+	if _original_story_box == null:
+		_original_story_box = panel.get_theme_stylebox("panel") as StyleBoxFlat
+		_small_story_box = _original_story_box.duplicate() as StyleBoxFlat
+		_small_story_box.set_content_margin_all(8)
+		_story_log_scroll = ScrollContainer.new()
+		_story_log_scroll.name = "CompactStoryLog"
+		_story_log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_story_log_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		text_stack.add_child(_story_log_scroll)
+		text_stack.move_child(_story_log_scroll, message.get_index())
+		message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_story_log_scroll.visible = compact
+	if compact and message.get_parent() != _story_log_scroll:
+		message.reparent(_story_log_scroll, false)
+	elif not compact and message.get_parent() != text_stack:
+		message.reparent(text_stack, false)
+		text_stack.move_child(message, action_row.get_index())
+	for side in ["left", "top", "right", "bottom"]:
+		edge.add_theme_constant_override("margin_" + side, 8 if compact else 18)
+	stack.add_theme_constant_override("separation", 5 if compact else 10)
+	text_stack.add_theme_constant_override("separation", 4 if compact else 8)
+	action_row.add_theme_constant_override("separation", 5 if compact else 8)
+	panel.add_theme_stylebox_override("panel", _small_story_box if compact else _original_story_box)
+	heading.add_theme_font_size_override("font_size", 20 if compact else 29)
+	subheading.add_theme_font_size_override("font_size", 12 if compact else 15)
+	subheading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if compact else TextServer.AUTOWRAP_OFF
+	speaker.add_theme_font_size_override("font_size", 14 if compact else 18)
+	message.add_theme_font_size_override("font_size", 15 if compact else 20)
+	message.custom_minimum_size.y = 0.0 if compact else 74.0
+	_story_log_scroll.custom_minimum_size.y = clampf(viewport.y * 0.17 - 6.0, 44.0, 116.0)
+	# Compact portrait cards display faces and HP without reserving the same
+	# vertical space as the desktop artwork. Keep the existing FX anchors.
+	portraits.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if compact else Control.SIZE_EXPAND_FILL
+	for hp in [haniel_hp, asmodeus_hp]:
+		var column: VBoxContainer = hp.get_parent()
+		var card := column.get_parent() as PanelContainer
+		var picture := column.get_child(0) as TextureRect
+		var name_label := column.get_child(1) as Label
+		var hp_label := column.get_node("HPText") as Label
+		var width := clampf(viewport.x * 0.29, 94.0, 174.0)
+		card.custom_minimum_size = Vector2(width, 0) if compact else Vector2(235, 220)
+		picture.custom_minimum_size = Vector2(width - 6.0, clampf(viewport.y * 0.15 - 4.0, 35.0, 57.0) if short else 92.0) if compact else Vector2(230, 145)
+		column.add_theme_constant_override("separation", 3 if compact else 5)
+		name_label.add_theme_font_size_override("font_size", 14 if compact else 20)
+		hp_label.add_theme_font_size_override("font_size", 12 if compact else 16)
+		hp.custom_minimum_size.y = 9.0 if compact else 14.0
+	for control in action_row.get_children():
+		if control is Button:
+			_fit_story_button(control)
+	# Refresh full-rect margins after a child minimum size was reduced.
+	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _fit_story_button(button: Button) -> void:
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if _shallow_story_layout else TextServer.AUTOWRAP_OFF
+	button.add_theme_font_size_override("font_size", 14 if _shallow_story_layout else 16)
+
+
+func _button(label_text: String, callback: Callable) -> void:
+	super._button(label_text, callback)
+	_fit_story_button(action_row.get_child(action_row.get_child_count() - 1) as Button)
+
+
+func _clear_buttons() -> void:
+	super._clear_buttons()
+	if is_instance_valid(_story_log_scroll):
+		_story_log_scroll.scroll_vertical = 0
 
 
 func _show_campaign_select() -> void:
@@ -512,6 +598,8 @@ func _play_duel_enemy_reply(delay: float) -> void:
 
 func _turn(move_id: String) -> void:
 	var was_busy := busy_animating
+	if not was_busy and is_instance_valid(_story_log_scroll):
+		_story_log_scroll.scroll_vertical = 0
 	super._turn(move_id)
 	if not was_busy and busy_animating:
 		_play_duel_enemy_reply(0.16)

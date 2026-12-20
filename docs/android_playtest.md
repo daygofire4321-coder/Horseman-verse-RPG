@@ -17,3 +17,9 @@ Tap once to let the browser play audio. Browser saves are separate from
 desktop saves and scoped to the browser and site; they may not survive
 private browsing or clearing site data. See [Godot's Web export guide](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html)
 and [export resource options](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html#resource-options).
+
+## Opening duel
+On a short screen, the First Duel uses smaller portrait cards and a
+scrolling combat log so the attack buttons stay in view. This also applies
+to the older bear and Cliffside story battle controls. If you downloaded
+the project before this change, import the updated branch ZIP to get the fix.
