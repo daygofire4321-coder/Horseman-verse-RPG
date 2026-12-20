@@ -297,7 +297,7 @@ static func _center(frame: Control) -> Vector2:
 	return frame.get_global_transform() * (frame.size * Vector2(0.5, 0.46))
 
 
-static func _travel(from: Control, target: Control, style: String, tint: Color, after: float) -> float:
+static func _travel(from: Control, target: Control, style: String, tint: Color, after: float, origin_ratio: Vector2 = Vector2(-1, -1)) -> float:
 	var flight := MoveTrail.duration(style)
 	if from == null or target == null or from == target or flight <= 0.0:
 		return 0.0
@@ -305,7 +305,10 @@ static func _travel(from: Control, target: Control, style: String, tint: Color, 
 	if layer == null:
 		return 0.0
 	var space := layer.get_global_transform().affine_inverse()
-	var length := space * _center(from) - space * _center(target)
+	var launch := _center(from)
+	if origin_ratio.x >= 0.0:
+		launch = from.get_global_transform() * (from.size * origin_ratio)
+	var length := space * launch - space * _center(target)
 	if length.length() < 22.0:
 		return 0.0
 	var trail := MoveTrail.new()
@@ -313,7 +316,7 @@ static func _travel(from: Control, target: Control, style: String, tint: Color, 
 	trail.style = style
 	trail.tint = tint
 	trail.destination = space * _center(target)
-	trail.origin = space * _center(from) - length.normalized() * 11.0
+	trail.origin = space * launch - length.normalized() * (11.0 if origin_ratio.x < 0.0 else 0.0)
 	trail.visible = false
 	trail.z_index = 2
 	layer.add_child(trail)
@@ -326,7 +329,7 @@ static func _travel(from: Control, target: Control, style: String, tint: Color, 
 	return flight
 
 
-static func _impact(target: Control, style: String, tint: Color, after: float, secondary: bool = false, node_name: String = "") -> void:
+static func _impact(target: Control, style: String, tint: Color, after: float, secondary: bool = false, node_name: String = "", presentation_scale: float = 1.0) -> void:
 	if target == null:
 		return
 	var layer := target.get_node_or_null("BattlerEffects")
@@ -337,7 +340,7 @@ static func _impact(target: Control, style: String, tint: Color, after: float, s
 	fx.configure(style, tint)
 	fx.position = target.size * Vector2(0.5, 0.46)
 	fx.z_index = 2
-	var extent := 0.74 if secondary else 1.0
+	var extent := (0.74 if secondary else 1.0) * presentation_scale
 	fx.scale = Vector2.ONE * extent * 0.72
 	fx.modulate.a = 0.0 if after > 0.0 else 0.94
 	layer.add_child(fx)
@@ -385,3 +388,9 @@ static func enemy_impact(target: Control, id: String, windup: float) -> void:
 		"bandit_thug", "bandit_dagger", "bandit_veteran": art = ["knife", Color("#f8ae91")]
 		_: art = ["impact", Color("#f8ae91")]
 	_impact(target, art[0], art[1], windup + 0.15, true, "EnemyMoveImpact")
+
+
+static func first_duel_effect(actor_frame: Control, target: Control, style: String, tint: Color, start: float, compact: bool, origin_ratio: Vector2 = Vector2(-1, -1)) -> float:
+	var hit_time := start + _travel(actor_frame, target, style, tint, start, origin_ratio)
+	_impact(target, style, tint, hit_time, false, "IntroDuelImpact", 0.63 if compact else 1.18)
+	return hit_time

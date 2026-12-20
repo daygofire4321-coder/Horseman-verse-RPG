@@ -12,6 +12,8 @@ var enemy_max_hp: int = 100
 var enemy_damage_multiplier: float = 1.0
 var enemy_used_heal: bool = false
 var last_enemy_action := ""  # Transient presentation cue, not combat state.
+var last_player_delta := 0  # For damage, the opponent's actual HP change.
+var last_enemy_delta := 0
 var player_level_bonus := 0
 var enemy_level := 1
 var optional_hunt_armor := 0
@@ -51,6 +53,8 @@ func setup(player_data: Dictionary, enemy_data: Dictionary, difficulty: Dictiona
 	enemy_hp = enemy_max_hp
 	enemy_used_heal = false
 	last_enemy_action = ""
+	last_player_delta = 0
+	last_enemy_delta = 0
 
 
 func player_moves() -> Array:
@@ -85,6 +89,8 @@ func _outcome(description: String, finished: bool = false, victory: bool = false
 
 func take_turn(move_id: String) -> Dictionary:
 	last_enemy_action = ""
+	last_player_delta = 0
+	last_enemy_delta = 0
 	var move := _find_move(move_id)
 	if move.is_empty():
 		return _outcome("Unknown move: " + move_id)
@@ -98,11 +104,14 @@ func take_turn(move_id: String) -> Dictionary:
 	match kind:
 		"damage":
 			var balanced_power := maxi(1, power + player_level_bonus - optional_hunt_armor + household_damage_bonus)
+			var old_enemy_hp := enemy_hp
 			enemy_hp = max(0, enemy_hp - balanced_power)
+			last_player_delta = enemy_hp - old_enemy_hp
 			log_text = "%s uses %s for %d damage." % [actor, str(move.get("name", "Attack")), balanced_power]
 		"heal":
 			var old_hp := player_hp
 			player_hp = min(player_max_hp, player_hp + power)
+			last_player_delta = player_hp - old_hp
 			log_text = "%s restores %d HP." % [actor, player_hp - old_hp]
 		"guard":
 			guard_active = true
@@ -121,6 +130,7 @@ func take_turn(move_id: String) -> Dictionary:
 		last_enemy_action = "heal"
 		var old_enemy_hp := enemy_hp
 		enemy_hp = min(enemy_max_hp, enemy_hp + max(0, int(enemy_ai.get("heal_amount", 14))))
+		last_enemy_delta = enemy_hp - old_enemy_hp
 		log_text += "\n%s restores %d HP." % [str(enemy.get("name", "Opponent")), enemy_hp - old_enemy_hp]
 	else:
 		last_enemy_action = "strike"
@@ -128,7 +138,9 @@ func take_turn(move_id: String) -> Dictionary:
 		if guard_active:
 			base_damage = int(enemy_ai.get("damage_vs_guard", 6))
 		var damage: int = maxi(0, int(round(float(base_damage) * enemy_damage_multiplier)) - optional_hunt_defense)
+		var old_player_hp := player_hp
 		player_hp = max(0, player_hp - damage)
+		last_enemy_delta = player_hp - old_player_hp
 		log_text += "\n%s deals %d damage." % [str(enemy.get("name", "Opponent")), damage]
 
 	if player_hp <= 0:

@@ -50,3 +50,14 @@ dedicated effects bus under **Audio Settings** at the campaign selector;
 zero mutes it. The setting is independent of the master mix and campaign
 saves. No soundtrack was added in this pass. The WAV files can be rebuilt
 with `python tools/render_combat_audio.py` without external samples.
+
+## The First Duel
+
+Begin the story or choose **Love Beyond → Practice & Extras → Quick Duel**
+to play Haniel versus Asmodeus in the thunderclouds. The opening fight has
+its own sprite and casting poses, subtle hovering and rain, two small HP
+cards, and a separate scrollable combat log on compact screens. Haniel's
+arrow travels across the stage; Asmodeus's black ice erupts on impact.
+Heals, guard and opponent responses use brief visual and sound cues.
+The story still continues to the cave with either outcome. Difficulty,
+damage, healing, and the move list come from the original duel engine.

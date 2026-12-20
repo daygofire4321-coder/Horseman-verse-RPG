@@ -1,0 +1,161 @@
+extends SceneTree
+const Game := preload("res://scenes/prototype_story_v29.tscn")
+const Save := preload("res://scripts/core/save_store.gd")
+const Balance := preload("res://scripts/core/arc_one_balance.gd")
+const Content := preload("res://scripts/core/content_store.gd")
+const Duel := preload("res://scripts/core/duel_engine.gd")
+const Art := preload("res://scripts/core/first_duel_stage.gd")
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func _layout() -> void:
+	await process_frame
+	await process_frame
+	await process_frame
+
+
+func _click(view: SubViewport, button: Button) -> void:
+	for pressed in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.position = button.get_global_rect().get_center()
+		mouse.global_position = mouse.position
+		mouse.button_index = MOUSE_BUTTON_LEFT
+		mouse.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		mouse.pressed = pressed
+		view.push_input(mouse, true)
+
+
+func _until_idle(game: Node, limit: int = 2500) -> void:
+	var until := Time.get_ticks_msec() + limit
+	while game.get("busy_animating") and Time.get_ticks_msec() < until:
+		await process_frame
+	await _layout()
+
+
+func _exercise(size: Vector2i, hero: String) -> void:
+	var view := SubViewport.new()
+	view.size = size
+	root.add_child(view)
+	var game := Game.instantiate()
+	view.add_child(game)
+	game.set("save_data", Save.new_save())
+	game.set("party_disable_disk_writes", true)
+	game.set("story_mode", true)
+	(game.get("frontend") as Control).hide()
+	var enemy := "Asmodeus" if hero == "Haniel" else "Haniel"
+	var hero_id := hero.to_lower()
+	var enemy_id := enemy.to_lower()
+	var move_id := "divine_arrow" if hero == "Haniel" else "black_ice"
+	game.call("_start_battle", hero, enemy)
+	await _layout()
+	var stage := game.find_child("FirstDuelStage", true, false) as Control
+	_expect(stage != null and stage.is_visible_in_tree(), "First Duel draws its own arena at %s." % size)
+	if stage == null:
+		view.free()
+		return
+	var old_faces: Control = game.get("portraits")
+	var old_stage: Control = game.get("pixel_layer")
+	_expect(not old_faces.visible and not old_stage.visible, "Legacy portrait cards and duplicate sprites are hidden during the duel.")
+	var left := stage.find_child("IntroDuelSprite_" + hero_id, true, false) as TextureRect
+	var right := stage.find_child("IntroDuelSprite_" + enemy_id, true, false) as TextureRect
+	var hero_bar := stage.find_child("IntroDuelHP_" + hero_id, true, false) as ProgressBar
+	var enemy_bar := stage.find_child("IntroDuelHP_" + enemy_id, true, false) as ProgressBar
+	_expect(left != null and right != null and not left.flip_h and right.flip_h,
+		"Both characters' in-game sprites face one another in either POV.")
+	if left == null or right == null or hero_bar == null or enemy_bar == null:
+		_expect(false, "One of the new battlers or its HP bar is missing.")
+		view.free()
+		return
+	var bounds := Rect2(Vector2.ZERO, Vector2(size)).grow(1.0)
+	for node in [left, right, hero_bar, enemy_bar]:
+		_expect(bounds.encloses(node.get_global_rect()), "%s is entirely on screen: %s." % [node.name, node.get_global_rect()])
+	var row: HBoxContainer = game.get("action_row")
+	for child in row.get_children():
+		_expect(bounds.encloses(child.get_global_rect()), "Command is clickable at %s." % size)
+	var model: RefCounted = game.get("duel")
+	var comparison := Duel.new()
+	comparison.setup(Content.load_character(hero_id), Content.load_character(enemy_id), Balance.first_duel_profile(game.get("selected_profile")))
+	var expected := comparison.take_turn(move_id)
+	_click(view, row.get_child(1))
+	_expect(int(model.enemy_hp) == int(expected["enemy_hp"]) and int(model.player_hp) == int(expected["player_hp"]),
+		"Running the visual battle still resolves exactly the old duel rules.")
+	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_cast.png"),
+		"The selected signature move uses its new cast pose from the live scene.")
+	_expect(stage.find_child("IntroDuelImpact", true, false) != null, "The impact is staged during the windup.")
+	await _until_idle(game)
+	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_idle.png"),
+		"The fighter returns to their opening idle frame.")
+	_expect(roundi(enemy_bar.value) == model.enemy_hp and roundi(hero_bar.value) == model.player_hp,
+		"The compact health display reflects the real turn results.")
+	if size.x > 1000:
+		model.enemy_hp = 1
+		game.call("_update_hp")
+		_click(view, row.get_child(1))
+		await _until_idle(game)
+		_expect(game.find_child("FirstDuelStage", true, false) == null, "Finishing the duel removes all its visual layers.")
+		_expect((game.get("message") as Label).text.contains("damp cave"), "Story continuation is still the canonical cave ending.")
+	else:
+		_click(view, row.get_child(2))
+		game.call("_show_menu")
+		await _layout()
+		_expect(not is_instance_valid(stage) and not game.get("busy_animating"), "Exit during support cancels the old duel presentation.")
+	view.free()
+	await process_frame
+
+
+func _compact_entry() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(420, 380)
+	root.add_child(view)
+	var game := Game.instantiate()
+	view.add_child(game)
+	game.set("save_data", Save.new_save())
+	game.call("_show_love_extras")
+	# Scrollable title menus keep both choices reachable on a short device.
+	game.call("_choose_fighter")
+	await _layout()
+	var choice := game.find_child("IntroChoose_asmodeus", true, false) as Button
+	if choice == null:
+		_expect(false, "The new narrow fighter picker can select Asmodeus.")
+		view.free()
+		return
+	_click(view, choice)
+	await _layout()
+	var normal := game.find_child("IntroDifficulty_normal", true, false) as Button
+	if normal == null:
+		_expect(false, "Normal difficulty is available in the compact picker.")
+		view.free()
+		return
+	_click(view, normal)
+	await _layout()
+	_expect(game.find_child("FirstDuelStage", true, false) != null and game.get("fighter") == "Asmodeus",
+		"Mobile interaction reaches the correct duel using the real menu callbacks.")
+	view.free()
+	await process_frame
+
+
+func _run() -> void:
+	for id in ["asmodeus", "haniel"]:
+		for pose in ["idle", "cast"]:
+			var path: String = Art.ArtRoot + id + "_" + pose + ".png"
+			var texture := load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
+			_expect(texture != null and texture.get_size() == Vector2(256, 256), "Missing or mis-sized intro sprite: " + path)
+	await _compact_entry()
+	await _exercise(Vector2i(1280, 720), "Haniel")
+	await _exercise(Vector2i(858, 380), "Asmodeus")
+	await _exercise(Vector2i(420, 380), "Haniel")
+	# Let the mixer retire the last effect after the stage has been freed.
+	await create_timer(0.48).timeout
+	if failures == 0:
+		print("First Duel presentation: PASS (sprite size and facing, actual combat, HP, cave outcome, cleanup).")
+	quit(1 if failures > 0 else 0)

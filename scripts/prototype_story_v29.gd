@@ -4,6 +4,7 @@ extends "res://scripts/prototype_story_v28.gd"
 const POLISH_ICONS := "res://assets/love_beyond/ui_polish/"
 const POLISH_OUTINGS := "res://assets/love_beyond/field_outings/"
 const POLISH_CAST := "res://assets/love_beyond/pixel_battles/actions/"
+const IntroDuelStage := preload("res://scripts/core/first_duel_stage.gd")
 const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
 const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
@@ -20,6 +21,8 @@ var _shallow_story_layout := false
 var _story_log_scroll: ScrollContainer
 var _original_story_box: StyleBoxFlat
 var _small_story_box: StyleBoxFlat
+var _intro_duel: IntroDuelStage
+var _intro_move_id := ""
 
 
 func _ready() -> void:
@@ -29,6 +32,8 @@ func _ready() -> void:
 	# Android runs with a 380-unit baseline, even in a very wide floating
 	# game window. Width-only detection misses the old authored duel HUD.
 	get_viewport().size_changed.connect(_fit_story_controls)
+	haniel_hp.value_changed.connect(_refresh_intro_hp)
+	asmodeus_hp.value_changed.connect(_refresh_intro_hp)
 	_fit_story_controls()
 
 
@@ -37,6 +42,8 @@ func _fit_story_controls() -> void:
 	var compact := viewport.y < 520.0 or viewport.x < 690.0
 	var short := viewport.y < 430.0
 	_shallow_story_layout = compact
+	if _intro_duel != null:
+		_intro_duel.custom_minimum_size.y = 86.0 if short else (115.0 if compact else 195.0)
 	var text_stack := speaker.get_parent() as VBoxContainer
 	var panel := text_stack.get_parent() as PanelContainer
 	var stack := portraits.get_parent() as VBoxContainer
@@ -108,6 +115,35 @@ func _clear_buttons() -> void:
 	super._clear_buttons()
 	if is_instance_valid(_story_log_scroll):
 		_story_log_scroll.scroll_vertical = 0
+
+
+func _choose_fighter() -> void:
+	if not _shallow_story_layout:
+		super._choose_fighter()
+		return
+	var content := _title_panel("CHOOSE YOUR FIGHTER", "The First Duel  •  Choose whose side to play.")
+	for fighter_info in [["Haniel", "Asmodeus", "Divine Arrow  •  Heal"], ["Asmodeus", "Haniel", "Black Ice  •  Ice Guard"]]:
+		var selected := _front_button(content, "PLAY AS " + str(fighter_info[0]).to_upper(),
+			Callable(self, "_show_difficulty_picker").bind(fighter_info[0], fighter_info[1]), 48.0)
+		selected.name = "IntroChoose_" + str(fighter_info[0]).to_lower()
+		_front_label(content, fighter_info[2], 14, UI_ICE)
+	_front_button(content, "BACK TO TITLE", _show_menu, 44.0)
+
+
+func _show_difficulty_picker(chosen: String, enemy_name: String) -> void:
+	if not _shallow_story_layout:
+		super._show_difficulty_picker(chosen, enemy_name)
+		return
+	var content := _title_panel("CHOOSE DIFFICULTY", "Fighting as %s  •  Your choice is remembered." % chosen)
+	for profile in difficulty_data.get("profiles", []):
+		var difficulty_id := str(profile.get("id", "normal"))
+		var caption := "%s  ·  Enemy HP %d%%  ·  Damage %d%%" % [str(profile.get("name", "Normal")),
+			roundi(float(profile.get("enemy_hp_multiplier", 1.0)) * 100.0),
+			roundi(float(profile.get("enemy_damage_multiplier", 1.0)) * 100.0)]
+		var button := _front_button(content, caption,
+			Callable(self, "_begin_with_difficulty").bind(chosen, enemy_name, difficulty_id), 46.0)
+		button.name = "IntroDifficulty_" + difficulty_id
+	_front_button(content, "BACK TO FIGHTERS", _choose_fighter, 44.0)
 
 
 func _show_campaign_select() -> void:
@@ -578,10 +614,15 @@ func _party_battle_switch(reserve_id: String) -> void:
 
 func _show_pixel_stage(area_id: String, actor_id: String, target_id: String, player_name: String, enemy_name: String) -> void:
 	super._show_pixel_stage(area_id, actor_id, target_id, player_name, enemy_name)
-	EnemyMotion.configure(enemy_sprite, target_id)
+	if area_id == "thundercloud" and actor_id in ["haniel", "asmodeus"] and target_id in ["haniel", "asmodeus"]:
+		_show_intro_duel(actor_id, target_id)
+	else:
+		_clear_intro_duel()
+		EnemyMotion.configure(enemy_sprite, target_id)
 
 
 func _hide_pixel_stage() -> void:
+	_clear_intro_duel()
 	for sprite in [enemy_sprite, extra_thug_sprite, joren_boss_sprite]:
 		EnemyMotion.stop(sprite)
 	super._hide_pixel_stage()
@@ -600,8 +641,10 @@ func _turn(move_id: String) -> void:
 	var was_busy := busy_animating
 	if not was_busy and is_instance_valid(_story_log_scroll):
 		_story_log_scroll.scroll_vertical = 0
+	if not was_busy:
+		_intro_move_id = move_id
 	super._turn(move_id)
-	if not was_busy and busy_animating:
+	if not was_busy and busy_animating and _intro_duel == null:
 		_play_duel_enemy_reply(0.16)
 
 
@@ -651,3 +694,84 @@ func _alley_turn(move_id: String, target_index: int = -1) -> void:
 		if int(wave_engine.enemies[index]["hp"]) > 0:
 			EnemyMotion.reply(sprites[index], delay)
 			delay += 0.10
+
+
+func _show_intro_duel(actor_id: String, target_id: String) -> void:
+	portraits.hide()
+	pixel_layer.hide()
+	stage_spacer.hide()
+	if _intro_duel == null or _intro_duel.player_id != actor_id:
+		_clear_intro_duel()
+		var stack := portraits.get_parent() as VBoxContainer
+		_intro_duel = IntroDuelStage.new()
+		_intro_duel.configure(actor_id, target_id)
+		_intro_duel.custom_minimum_size.y = 86.0 if get_viewport_rect().size.y < 430.0 else (115.0 if _shallow_story_layout else 195.0)
+		stack.add_child(_intro_duel)
+		stack.move_child(_intro_duel, portraits.get_index() + 1)
+	_refresh_intro_hp()
+
+
+func _clear_intro_duel() -> void:
+	if _intro_duel == null:
+		return
+	_intro_duel.get_parent().remove_child(_intro_duel)
+	_intro_duel.queue_free()
+	_intro_duel = null
+	busy_animating = false
+
+
+func _refresh_intro_hp(_value: float = 0.0) -> void:
+	if _intro_duel != null:
+		_intro_duel.update_health("haniel", haniel_hp.value, haniel_hp.max_value)
+		_intro_duel.update_health("asmodeus", asmodeus_hp.value, asmodeus_hp.max_value)
+
+
+func _play_intro_move(kind: String, outcome: Dictionary) -> void:
+	var duration := _intro_duel.present_turn(_intro_move_id, kind, int(duel.last_player_delta),
+		str(duel.last_enemy_action), int(duel.last_enemy_delta))
+	var timing := _intro_duel.create_tween()
+	timing.tween_interval(duration)
+	timing.tween_callback(_finish_animated_turn.bind(outcome))
+
+
+func _play_projectile(tint: Color, destination: String, outcome: Dictionary) -> void:
+	if _intro_duel == null:
+		super._play_projectile(tint, destination, outcome)
+	else:
+		_play_intro_move("damage", outcome)
+
+
+func _play_black_ice(destination: String, outcome: Dictionary) -> void:
+	if _intro_duel == null:
+		super._play_black_ice(destination, outcome)
+	else:
+		_play_intro_move("damage", outcome)
+
+
+func _play_support(kind: String, outcome: Dictionary) -> void:
+	if _intro_duel == null:
+		super._play_support(kind, outcome)
+	else:
+		_play_intro_move(kind, outcome)
+
+
+func _finish_animated_turn(outcome: Dictionary) -> void:
+	if _intro_duel == null:
+		super._finish_animated_turn(outcome)
+		return
+	if not busy_animating:
+		return
+	animate_hp_next = true
+	_update_hp()
+	_refresh_intro_hp()
+	message.text = str(outcome.get("message", ""))
+	speaker.text = "BATTLE"
+	# Reuse the original transition and animation timing after the new VFX;
+	# binding this tween to the stage cancels any pending redraw on scene exit.
+	var transition := _intro_duel.create_tween()
+	if bool(outcome.get("finished", false)):
+		transition.tween_interval(0.43)
+		transition.tween_callback(_finish_battle.bind(bool(outcome.get("victory", false))))
+	else:
+		transition.tween_interval(0.36)
+		transition.tween_callback(_resume_battle)
