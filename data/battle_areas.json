@@ -85,6 +85,8 @@
     "azrael": "variants/azrael.png",
     "azazel": "variants/azazel.png",
     "azrael_boss": "variants/azrael_boss.png",
+    "azrael_trial": "variants/azrael_boss.png",
+    "cliffside_wyvern": "bosses/wyvern_idle.webp",
     "michael_boss_damaged": "variants/michael_boss_damaged.png",
     "gabriel": "variants/gabriel.png",
     "uriel": "variants/uriel.png",

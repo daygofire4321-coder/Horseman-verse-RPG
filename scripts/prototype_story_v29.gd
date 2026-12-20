@@ -12,6 +12,7 @@ const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
+const WYVERN_ART := "res://assets/love_beyond/pixel_battles/bosses/"
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const CampaignMenuDeck := preload("res://scripts/core/campaign_menu_deck.gd")
 
@@ -305,7 +306,7 @@ func _outing_insert(id: String) -> void:
 
 func _party_panel(title_text: String, subtitle: String) -> VBoxContainer:
 	var content := super._party_panel(title_text, subtitle)
-	if title_text in ["SHARED BACKPACK", "YOUR PARTY", "THE FOREST ROAD", "CLIFFSIDE — ORDINARY DAYS"] \
+	if title_text in ["SHARED BACKPACK", "YOUR PARTY", "THE FOREST ROAD", "CLIFFSIDE — ORDINARY DAYS", "PARTY BATTLE PRACTICE"] \
 		or title_text.begins_with("ITEM SLOT ") or title_text.begins_with("EDIT ACTIVE SLOT ") \
 		or "  •  LEVEL " in subtitle:
 		var deck := CampaignMenuDeck.new()
@@ -340,7 +341,7 @@ func _render_party_overview() -> void:
 func _battle_roster_row(content: VBoxContainer) -> void:
 	var stage := preload("res://scripts/core/party_field_layout.gd").new()
 	stage.build(self, content, party_battle.allies, party_battle.enemies,
-		str(party_battle.current_actor().get("id", "")))
+		str(party_battle.current_actor().get("id", "")), party_battle.boss_rule_hint())
 	var panel := content.get_parent() as PanelContainer
 	stage.bind_view(panel.get_parent() as ScrollContainer, panel, frontend_body)
 	content.add_theme_constant_override("separation", 5)
@@ -471,6 +472,12 @@ func _field_target_markers(enemy_side: bool, indices: Array) -> void:
 			continue
 		var marker := _polish_badge(effects, "PolishTargetRing", _polish_icon("target"), Vector2(30, 30))
 		marker.position = Vector2(44, 74)
+		if enemy_side and i < party_battle.enemies.size() and str(party_battle.enemies[i].get("id", "")) == "cliffside_wyvern":
+			var fit_ring := func() -> void:
+				if is_instance_valid(marker):
+					marker.position = Vector2(frame.size.x * 0.5 - 15.0, maxf(0.0, frame.size.y - 28.0))
+			frame.resized.connect(fit_ring)
+			fit_ring.call()
 		var inherited := effects.get_node_or_null("FieldTarget_" + str(i)) as Control
 		if inherited != null:
 			inherited.hide()
@@ -484,6 +491,13 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 	if frame == null or index >= pool.size():
 		return
 	var unit: Dictionary = pool[index]
+	if enemy_side and id == "cliffside_wyvern":
+		frame.custom_minimum_size = Vector2.ZERO
+		frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var art := frame.get_node("BattlerSprite_" + id) as TextureRect
+		art.custom_minimum_size = Vector2.ZERO
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_set_wyvern_pose(art, str(unit.get("boss_phase", "")))
 	if int(unit.get("hp", 0)) <= 0:
 		CombatMotion.knock_out(frame, not enemy_side)
 		return
@@ -500,6 +514,10 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 	elif enemy_side:
 		var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
 		EnemyMotion.configure(sprite, id, index, 1.0)
+		if id == "cliffside_wyvern":
+			sprite.set_meta(&"enemy_motion_style", "wyvern")
+		elif str(unit.get("boss_rule", "")) == "azrael_gravity":
+			sprite.set_meta(&"enemy_motion_style", "ranged")
 	else:
 		CombatPoseFX.start_idle(frame, id)
 	if int(unit.get("ward", 0)) > 0:
@@ -510,6 +528,18 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 		_polish_badge(badges, "Weaken", _polish_icon("weaken"), Vector2(19, 19))
 	if int(unit.get("scorch", 0)) > 0:
 		_polish_badge(badges, "Burn", _polish_icon("burn"), Vector2(19, 19))
+
+
+func _set_wyvern_pose(sprite: TextureRect, phase: String) -> void:
+	if not is_instance_valid(sprite):
+		return
+	var file := "wyvern_idle.webp"
+	match phase:
+		"marked": file = "wyvern_windup.webp"
+		"grounded": file = "wyvern_grounded.webp"
+	var tex := _polish_texture(WYVERN_ART + file)
+	if tex != null:
+		sprite.texture = tex
 
 
 func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> void:
@@ -906,7 +936,19 @@ func _play_party_enemy_replies(engine: RefCounted, old: Array, delay: float = 0.
 			continue
 		var foe: Dictionary = engine.enemies[index]
 		var victim := frontend_body.find_child("AllyBattler_" + str(strike.y), true, false) as Control
-		CombatPoseFX.party_enemy_reply(frame, victim, str(foe["id"]), delay)
+		var foe_id := str(foe["id"])
+		if foe_id == "cliffside_wyvern" and str(foe.get("boss_phase", "")) == "grounded":
+			var art := frame.get_node_or_null("BattlerSprite_cliffside_wyvern") as TextureRect
+			if art != null:
+				_set_wyvern_pose(art, "marked")
+				var landing := art.create_tween()
+				landing.tween_interval(delay + 0.15)
+				landing.tween_callback(_set_wyvern_pose.bind(art, "grounded"))
+		if str(foe.get("boss_rule", "")) == "azrael_gravity" and is_instance_valid(victim):
+			var impact := victim.create_tween()
+			impact.tween_interval(delay + 0.12)
+			impact.tween_callback(CombatAudio.play.bind(victim, "gravity"))
+		CombatPoseFX.party_enemy_reply(frame, victim, foe_id, delay)
 		delay += 0.105
 
 

@@ -62,6 +62,17 @@
       "description": "Sturdy wrist protection without restricting movement.",
       "value": 45
     },
+    "wyvern_scale_charm": {
+      "name": "Wyvern Scale Charm",
+      "category": "equipment",
+      "slot_type": "accessory",
+      "bonuses": {
+        "defense": 3,
+        "speed": 2
+      },
+      "description": "A light charm Alric made from the fallen Cliffside wyvern scale.",
+      "value": 85
+    },
     "iron_charm": {
       "name": "Iron Charm",
       "category": "equipment",

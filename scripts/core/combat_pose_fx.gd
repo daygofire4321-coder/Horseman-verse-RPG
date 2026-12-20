@@ -418,7 +418,10 @@ static func party_enemy_reply(frame: Control, target: Control, id: String, delay
 		var dir := -1.0 if sprite.flip_h else 1.0
 		var prep := Vector2(-dir * 9.0, 6.0)
 		var contact := _approach(frame, target, 148.0, 0.53)
-		if style == "pounce":
+		if style == "wyvern":
+			prep = Vector2(-dir * 13.0, -16.0)
+			contact = _approach(frame, target, 172.0, 0.62) + Vector2(0.0, 8.0)
+		elif style == "pounce":
 			prep.y = 13.0
 			contact = _approach(frame, target, 165.0, 0.62) + Vector2(0.0, -18.0)
 		elif style == "charge":
@@ -540,6 +543,8 @@ static func play(actor_frame: Control, recipient_frame: Control, actor: String, 
 static func enemy_impact(target: Control, id: String, windup: float) -> void:
 	var art: Array
 	match id:
+		"cliffside_wyvern": art = ["charge", Color("#ffcd96")]
+		"azrael_trial", "azrael_boss": art = ["gravity", Color("#c7a4fb")]
 		"gray_wolf", "forest_lynx", "grizzly_bear": art = ["claw", Color("#f8ae91")]
 		"wild_boar", "bandit_shield": art = ["charge", Color("#e9b184")]
 		"bandit_heavy", "bandit_club": art = ["heavy", Color("#e9b184")]

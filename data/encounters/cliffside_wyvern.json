@@ -1,0 +1,24 @@
+{
+  "id": "cliffside_wyvern",
+  "name": "Wings over Cliffside",
+  "category": "OPTIONAL BOSS",
+  "intro": "A shadow passes over Cliffside. The square empties as people take cover, and a wyvern claws its way onto a rooftop. You can challenge it or leave the square while the road is clear.",
+  "choices": [
+    {
+      "id": "fight",
+      "label": "DEFEND CLIFFSIDE",
+      "battle": {
+        "waves": [["cliffside_wyvern"]],
+        "xp": 52,
+        "gold": 18,
+        "reward_item": "wyvern_scale_charm",
+        "victory": "The wyvern breaks away from the square. Alric fashions a charm from a scale it left behind."
+      }
+    },
+    {
+      "id": "decline",
+      "label": "LEAVE THE SQUARE • NO ACTION COST",
+      "result": "The villagers are already under cover. You clear the square and leave the wyvern alone."
+    }
+  ]
+}

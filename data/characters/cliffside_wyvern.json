@@ -1,0 +1,9 @@
+{
+  "id": "cliffside_wyvern",
+  "name": "Cliffside Wyvern",
+  "series": "love_beyond",
+  "boss_rule": "wyvern_dive",
+  "max_hp": 174,
+  "ai": {"damage": 20, "damage_vs_guard": 7},
+  "moves": [{"id": "talon_dive", "name": "Talon Dive", "kind": "damage", "power": 20}]
+}

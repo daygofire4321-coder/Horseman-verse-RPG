@@ -3,6 +3,11 @@ extends RefCounted
 ## The original scripted duel, bear rescue and Cliffside waves remain untouched.
 const ContentStore = preload("res://scripts/core/content_store.gd")
 const EncounterBalance = preload("res://scripts/core/encounter_balance.gd")
+const BOSS_RULES := ["wyvern_dive", "azrael_gravity"]
+const BOSS_GUARD := {
+	"id": "boss_guard", "name": "Guard", "kind": "guard", "power": 0,
+	"description": "Brace for the next enemy phase. Blocks gravity slow and softens a wyvern dive."
+}
 
 var allies: Array = []
 var enemies: Array = []
@@ -80,12 +85,22 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 		if not budget.is_empty():
 			foe["max_hp"] = maxi(1, roundi(float(foe["max_hp"]) * float(budget.get("hp", 1.0))))
 			foe["hp"] = foe["max_hp"]
+		var rule := str(creature.get("boss_rule", ""))
+		if rule in BOSS_RULES:
+			foe["boss_rule"] = rule
 		enemies.append(foe)
 	if allies.is_empty() or enemies.is_empty():
 		finished = true
 		victory = enemies.is_empty() and not allies.is_empty()
 	else:
 		_begin_round()
+		var cues: Array[String] = []
+		for i in range(enemies.size()):
+			if str(enemies[i].get("boss_rule", "")) in BOSS_RULES:
+				_boss_mark(enemies[i], _living_ally_slots(), i)
+				cues.append(_boss_cue(enemies[i]))
+		if not cues.is_empty():
+			last_log = "\n".join(cues)
 
 
 func _member_from_sheet(sheet: Dictionary) -> Dictionary:
@@ -122,7 +137,7 @@ func _begin_round() -> void:
 	var ready: Array = []
 	for member in allies:
 		if int(member.get("hp", 0)) > 0:
-			ready.append({"id":str(member["id"]), "speed":int(member.get("speed", 0))})
+			ready.append({"id":str(member["id"]), "speed": effective_speed(member)})
 	ready.sort_custom(Callable(self, "_speed_sort"))
 	order.clear()
 	for entry in ready:
@@ -131,6 +146,13 @@ func _begin_round() -> void:
 	if order.is_empty():
 		finished = true
 		victory = false
+
+
+func effective_speed(member: Dictionary) -> int:
+	var value := int(member.get("speed", 0))
+	if int(member.get("boss_slow_round", 0)) == round_number:
+		value = maxi(0, value - int(member.get("boss_slow_penalty", 0)))
+	return value
 
 
 func current_actor() -> Dictionary:
@@ -161,6 +183,16 @@ func current_moves() -> Array:
 	for move in actor.get("moves", []):
 		if not move.is_empty():
 			available.append(move)
+	# Every fighter can respond to a telegraph, even if their normal kit
+	# includes no Guard. Do not change non-boss kits or older balance curves.
+	if not actor.is_empty() and _has_living_boss():
+		var can_guard := false
+		for move in available:
+			if str(move.get("kind", "")) == "guard" and move_cooldown_left(str(move.get("id", ""))) == 0:
+				can_guard = true
+				break
+		if not can_guard:
+			available.append(BOSS_GUARD.duplicate(true))
 	return available
 
 
@@ -223,6 +255,8 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 		var food_bonus := household_damage_bonus if str(actor["id"]) in ["asmodeus", "haniel"] else 0
 		var expose := int(foe.get("exposed", 0))
 		var damage := maxi(1, power + attack_bonus + level_bonus - enemy_armor + food_bonus + expose) if power > 0 else 0
+		if damage > 0 and foe.get("boss_rule") == "wyvern_dive" and foe.get("boss_phase") == "grounded":
+			damage += maxi(1, floori(float(damage) * 0.35))
 		var dealt := mini(damage, int(foe["hp"]))
 		if damage > 0:
 			foe["exposed"] = 0
@@ -378,27 +412,54 @@ func _enemy_phase() -> void:
 			messages.append("%s takes %d ember damage." % [foe["name"], scorch])
 			if int(foe["hp"]) <= 0:
 				continue
-		var survivors: Array[int] = []
-		for i in range(allies.size()):
-			if int(allies[i].get("hp", 0)) > 0:
-				survivors.append(i)
+		var survivors := _living_ally_slots()
 		if survivors.is_empty():
 			break
-		# Stable target rotation so tests remain deterministic.
+		var rule := str(foe.get("boss_rule", ""))
+		var phase := str(foe.get("boss_phase", ""))
+		if rule in BOSS_RULES and phase != "marked":
+			# The grounded round closes with a fresh tell instead of an
+			# unannounced hit, giving wounded teams a clear recovery window.
+			_boss_mark(foe, survivors, foe_index)
+			messages.append(_boss_cue(foe))
+			continue
+		# Stable target rotation for ordinary foes. The telegraph stays on
+		# the marked slot if its occupant switches, and misses a vacant slot.
 		var target_index: int = survivors[(round_number - 1 + foe_index) % survivors.size()]
+		if rule in BOSS_RULES:
+			target_index = int(foe.get("boss_target_slot", -1))
+			foe["boss_phase"] = "grounded" if rule == "wyvern_dive" else "reset"
+			if not survivors.has(target_index):
+				messages.append("%s's attack hits the empty mark." % foe["name"])
+				continue
 		var victim: Dictionary = allies[target_index]
+		var is_guarding := bool(victim.get("guard", false))
 		var weaken := float(foe.get("weaken_percent", 0)) / 100.0
 		foe["weaken_percent"] = 0
-		var raw := int(roundf(float(foe.get("ai_damage", 10)) * enemy_damage_scale * (1.0 - weaken)))
+		var force := 1.45 if rule == "wyvern_dive" else (1.16 if rule == "azrael_gravity" else 1.0)
+		var raw := int(roundf(float(foe.get("ai_damage", 10)) * enemy_damage_scale * (1.0 - weaken) * force))
 		var defense_reduction := maxi(0, int((int(victim.get("defense", 20)) - 20) / 6))
 		var ward_reduction := maxi(0, int(victim.get("damage_reduction", 0)))
 		var taken := maxi(1, raw - defense_reduction - ward_reduction)
-		var guard_percent := maxi(50 if bool(victim.get("guard", false)) else 0, int(victim.get("ward", 0)))
+		var guard_power := 72 if rule == "wyvern_dive" else 50
+		var guard_percent := maxi(guard_power if is_guarding else 0, int(victim.get("ward", 0)))
 		if guard_percent > 0:
 			taken = maxi(1, ceili(float(taken * (100 - guard_percent)) / 100.0))
 		victim["hp"] = maxi(0, int(victim["hp"]) - taken)
 		last_enemy_strikes.append(Vector2i(foe_index, target_index))
-		messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
+		if rule == "wyvern_dive":
+			messages.append("%s dives on %s for %d%s, then lands exposed." % [
+				foe["name"], victim["name"], taken, " (guarded)" if is_guarding else ""])
+		elif rule == "azrael_gravity":
+			messages.append("%s crushes the mark on %s for %d." % [foe["name"], victim["name"], taken])
+			if is_guarding:
+				messages.append("%s braced against the gravity." % victim["name"])
+			elif int(victim["hp"]) > 0:
+				victim["boss_slow_round"] = round_number + 1
+				victim["boss_slow_penalty"] = maxi(8, ceili(float(victim.get("speed", 0)) * 0.5))
+				messages.append("%s is slowed next round." % victim["name"])
+		else:
+			messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
 	for member in allies + reserves:
 		member["guard"] = false
 		member["ward"] = 0
@@ -414,3 +475,67 @@ func _enemy_phase() -> void:
 	if not any_alive:
 		finished = true
 		victory = false
+
+
+
+func _living_ally_slots() -> Array[int]:
+	var slots: Array[int] = []
+	for i in range(allies.size()):
+		if int(allies[i].get("hp", 0)) > 0:
+			slots.append(i)
+	return slots
+
+
+func _has_living_boss() -> bool:
+	for foe in enemies:
+		if int(foe.get("hp", 0)) > 0 and str(foe.get("boss_rule", "")) in BOSS_RULES:
+			return true
+	return false
+
+
+func _boss_mark(foe: Dictionary, living: Array[int], foe_index: int) -> void:
+	var slot := -1
+	if not living.is_empty():
+		# Move the dive around the party across cycles. Azrael instead
+		# targets the fastest ally, making the gravity effect legible.
+		slot = living[(floori(round_number / 2.0) + foe_index) % living.size()]
+		if foe["boss_rule"] == "azrael_gravity":
+			slot = living[0]
+			for other in living:
+				if _speed_sort(allies[other], allies[slot]):
+					slot = other
+	foe["boss_phase"] = "marked"
+	foe["boss_target_slot"] = slot
+
+
+func _boss_cue(foe: Dictionary) -> String:
+	var name := str(foe.get("name", "Boss"))
+	var phase := str(foe.get("boss_phase", ""))
+	var slot := int(foe.get("boss_target_slot", -1))
+	var target := str(allies[slot].get("name", "ally")) if slot in _living_ally_slots() else "an empty slot"
+	match str(foe.get("boss_rule", "")):
+		"wyvern_dive":
+			if phase == "marked":
+				return "%s lines up a dive on %s. Guard!" % [name, target]
+			if phase == "grounded":
+				return "%s is grounded. Hits deal extra damage this round." % name
+		"azrael_gravity":
+			if phase == "marked":
+				return "%s marks %s with gravity. Guard to avoid Slow!" % [name, target]
+			if phase == "reset":
+				for ally in allies:
+					if int(ally.get("hp", 0)) > 0 and int(ally.get("boss_slow_round", 0)) == round_number:
+						return "%s is slowed this round. Check the turn order." % ally.get("name", "An ally")
+	return ""
+
+
+func boss_rule_hint() -> String:
+	if finished:
+		return ""
+	var cues: Array[String] = []
+	for foe in enemies:
+		if int(foe.get("hp", 0)) > 0:
+			var cue := _boss_cue(foe)
+			if not cue.is_empty():
+				cues.append(cue)
+	return "  •  ".join(cues)

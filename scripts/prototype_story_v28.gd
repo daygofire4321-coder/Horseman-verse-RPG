@@ -2,6 +2,9 @@ extends "res://scripts/prototype_story_v27.gd"
 ## Optional encounters. The original six field stories and story saves remain compatible.
 const Adventure = preload("res://scripts/core/field_adventure.gd")
 const ADVENTURE_DATA := "res://data/exploration/love_beyond.json"
+const CLIFFSIDE_BOSS_DATA := "res://data/encounters/cliffside_wyvern.json"
+const CLIFFSIDE_BOSS_ID := "cliffside_wyvern"
+const CLIFFSIDE_BOSS_CHANCE := 5
 const FIELD_BG := {"forest": "forest_clearing", "cliffside": "market_street", "homestead": "forest_camp"}
 const AREA_BG := {"forest": "forest_clearing", "cliffside": "cliffside_alley", "homestead": "forest_camp"}
 
@@ -81,6 +84,39 @@ func _discovered_adventure() -> Dictionary:
 	# A free preview cannot reroll: seed changes when time or actions change.
 	rng.seed = hash([current_interlude_id, _outing_day(), int(interlude_engine.state["actions_left"])])
 	return Adventure.choose(candidates, rng)
+
+
+static func _cliffside_boss_roll(seed: int, day: int) -> int:
+	# Shared across routes, POVs and reloads. Does not use the ordinary
+	# discovery RNG or remaining actions.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, day, CLIFFSIDE_BOSS_ID])
+	return rng.randi_range(0, 99)
+
+
+func _cliffside_boss_offer() -> Dictionary:
+	if _field_area() != "cliffside" or not _field_available(field_action):
+		return {}
+	var state := _adventure_read()
+	if _field_outcomes().has(CLIFFSIDE_BOSS_ID) \
+			or not state.get("outing", {}).is_empty() \
+			or int(state.get("recent", {}).get(CLIFFSIDE_BOSS_ID, -1)) == _outing_day():
+		return {}
+	_party_load()
+	if not party_engine.is_unlocked("joren"):
+		return {}
+	if not state.has("cliffside_boss_seed"):
+		var previous := save_data.duplicate(true)
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		state["cliffside_boss_seed"] = rng.randi()
+		_adventure_write(state)
+		if not _save_interlude():
+			save_data = previous
+			return {}
+	if _cliffside_boss_roll(int(state["cliffside_boss_seed"]), _outing_day()) >= CLIFFSIDE_BOSS_CHANCE:
+		return {}
+	return ContentStore.read_dictionary(CLIFFSIDE_BOSS_DATA)
 
 
 func _available_followups() -> Array:
@@ -176,12 +212,18 @@ func _open_field_routes(id: String) -> void:
 		resume.name = "AdventureResume"
 		panel.move_child(resume, 2)
 	elif actions:
+		var boss := _cliffside_boss_offer()
+		if not boss.is_empty():
+			var alarm := _front_button(panel, str(boss["name"]) + "  •  " + str(boss["category"]),
+				Callable(self, "_show_adventure_story").bind(field_visit, CLIFFSIDE_BOSS_ID), 52)
+			alarm.name = "CliffsideWyvernDiscovery"
+			panel.move_child(alarm, 2)
 		var discovery := _discovered_adventure()
 		if not discovery.is_empty():
 			var scout := _front_button(panel, str(discovery["name"]) + "  •  " + str(discovery["category"]),
 				Callable(self, "_show_adventure_story").bind(field_visit, str(discovery["id"])), 52)
 			scout.name = "AdventureDiscovery"
-			panel.move_child(scout, 2)
+			panel.move_child(scout, 2 if boss.is_empty() else 3)
 	for followup in _available_followups():
 		var f := _front_button(panel, str(followup["name"]) + "  •  FOLLOW-UP",
 			Callable(self, "_show_adventure_story").bind(field_visit, str(followup["id"])), 48)
@@ -193,6 +235,8 @@ func _open_field_routes(id: String) -> void:
 
 
 func _select_adventure(id: String) -> Dictionary:
+	if id == CLIFFSIDE_BOSS_ID:
+		return _cliffside_boss_offer()
 	for f in _available_followups():
 		if str(f["id"]) == id:
 			return f
@@ -211,8 +255,10 @@ func _show_adventure_story(ticket: int, key: String) -> void:
 		return
 	field_visit += 1
 	_set_area_background(FIELD_BG.get(_field_area(), "forest_camp"))
-	var panel := _party_panel(str(entry["name"]).to_upper(),
-		"Follow-up  •  No action cost" if entry.has("area") else "Optional encounter  •  Choosing an outcome costs one action")
+	var subtitle := "Follow-up  •  No action cost" if entry.has("area") else "Optional encounter  •  Choosing an outcome costs one action"
+	if key == CLIFFSIDE_BOSS_ID:
+		subtitle = "Optional boss  •  Fight for one action or leave for free"
+	var panel := _party_panel(str(entry["name"]).to_upper(), subtitle)
 	var pov := str(current_profile.get("pov", "asmodeus"))
 	_field_note(panel, str(entry.get("intro_by_pov", {}).get(pov, entry["intro"])))
 	var present := _party_for_outing()
@@ -345,6 +391,19 @@ func _commit_adventure_choice(ticket: int, key: String, id: String) -> void:
 	field_visit += 1
 	var previous := save_data.duplicate(true)
 	var before: Dictionary = interlude_engine.snapshot()
+	if key == CLIFFSIDE_BOSS_ID and id == "decline":
+		var state := _adventure_read()
+		var recent: Dictionary = state.get("recent", {})
+		recent[key] = _outing_day()
+		state["recent"] = recent
+		_adventure_write(state)
+		last_activity_text = _choice_result(choice, present)
+		if not _save_interlude():
+			save_data = previous
+			interlude_engine.state = before
+			last_activity_text = "Could not save the choice. No action or resource was spent."
+		_draw_interlude()
+		return
 	if not entry.has("area"):
 		interlude_engine.spend(field_action)
 		interlude_engine.state["supplies"] = int(before["supplies"])
@@ -443,7 +502,7 @@ func _new_adventure_wave(trip: Dictionary, active: Array, reserves: Array, carry
 func _display_adventure_battle(trip: Dictionary, fight: RefCounted) -> void:
 	adventure_battling = true
 	party_battle = fight
-	party_battle_area = AREA_BG.get(trip["region"], "forest_clearing")
+	party_battle_area = "market_street" if trip["entry"]["id"] == CLIFFSIDE_BOSS_ID else AREA_BG.get(trip["region"], "forest_clearing")
 	live_outlaw_scenario = {"title": "%s  •  Wave %d of %d" % [
 		trip["name"], int(trip["wave"]) + 1, trip["choice"]["battle"]["waves"].size()]}
 	live_outlaw_active = true
@@ -571,6 +630,14 @@ func _settle_adventure(trip: Dictionary, fight: RefCounted, outcome: String) -> 
 	_adventure_write(state)
 	if outcome == "won":
 		var details := _apply_field_rewards(choice["battle"])
+		var reward_item := str(choice["battle"].get("reward_item", ""))
+		if not reward_item.is_empty():
+			# Stage the item in the same transaction as XP, gold and completion.
+			var inventory := InventoryEngine.new()
+			inventory.begin(save_data, ContentStore.read_dictionary(ITEM_CATALOG))
+			if inventory.add_to_backpack(reward_item):
+				inventory.write_to(save_data)
+				details.append("+1 %s" % inventory.name_of(reward_item))
 		var progress: Dictionary = _arc_save_root().get("progression", {})
 		var participants: Array[Dictionary] = []
 		for key in trip["xp"]:
@@ -723,6 +790,52 @@ func _start_outlaw_encounter(forced_id: String = "") -> void:
 		_party_battle_draw()
 	else:
 		state["ward"] = ward
+
+
+func _party_battle_select_arena() -> void:
+	super._party_battle_select_arena()
+	if _completed_story_part() < 16:
+		return
+	var scroll := frontend_body.find_child("PartyPanelScroll", true, false) as ScrollContainer
+	if scroll == null or scroll.get_child_count() == 0:
+		return
+	var content := scroll.get_child(0).get_child(0) as VBoxContainer
+	var back_index := content.get_child_count() - 1
+	var trial := _front_button(content, "AZRAEL'S GRAVITY TRIAL", _start_azrael_boss_trial, 52)
+	trial.name = "AzraelPractice"
+	content.move_child(trial, back_index)
+
+
+func _start_azrael_boss_trial() -> void:
+	if _completed_story_part() < 16:
+		return
+	_party_load()
+	var sheets := {}
+	var active: Array = []
+	var reserves: Array = []
+	for id in party_engine.unlocked:
+		if id == "azrael":
+			continue
+		var sheet: Dictionary = party_engine.sheet(id, save_data)
+		sheet["hp"] = sheet["max_hp"]
+		sheets[id] = sheet
+	for id in party_engine.active:
+		if sheets.has(id):
+			active.append(id)
+	for id in sheets:
+		if not active.has(id):
+			if active.size() < party_engine.member_count():
+				active.append(id)
+			else:
+				reserves.append(id)
+	var profile := ARC_BALANCE.profile_for(selected_profile, 9, "practice")
+	profile["trained_tactics"] = true
+	party_battle = PartyBattleEngine.new()
+	party_battle.setup(active, reserves, sheets, ["azrael_trial"], profile)
+	party_battle_area = "thundercloud"
+	party_battle_active = true
+	party_battle.last_log = "A non-canon sparring bout. Azrael gathers gravity before striking."
+	_party_battle_draw()
 
 
 func _show_love_adventure() -> void:

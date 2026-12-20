@@ -1,0 +1,9 @@
+{
+  "id": "azrael_trial",
+  "name": "Azrael",
+  "series": "love_beyond",
+  "boss_rule": "azrael_gravity",
+  "max_hp": 162,
+  "ai": {"damage": 18, "damage_vs_guard": 6},
+  "moves": [{"id": "gravity_press", "name": "Gravity Press", "kind": "damage", "power": 18}]
+}

@@ -31,6 +31,7 @@ var _log_caption: Label
 var _log_back: Button
 var _log_next: Button
 var _log_chunks: PackedStringArray = []
+var _boss_notice: Label
 
 static func uses_phone(view: Vector2) -> bool:
 	return view.x <= 820.0 or view.y <= 440.0 or OS.has_feature("android") or OS.has_feature("ios")
@@ -45,6 +46,7 @@ func _is_phone(view: Vector2) -> bool:
 
 class TurnOutline:
 	extends Control
+	var tone := Color("#edd298")
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -62,10 +64,10 @@ class TurnOutline:
 				var v := Vector2(0.0, 12.0 if y == top else -12.0)
 				var points := PackedVector2Array([point + h, point, point + v])
 				draw_polyline(points, Color("#2a201b"), 5.0, true)
-				draw_polyline(points, Color("#edd298"), 2.3, true)
+				draw_polyline(points, tone, 2.3, true)
 
 
-func build(host: Control, field: Control, allies: Array, enemies: Array, current_id: String) -> void:
+func build(host: Control, field: Control, allies: Array, enemies: Array, current_id: String, boss_notice := "") -> void:
 	name = "BattlefieldStage"
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	field.add_child(self)
@@ -99,7 +101,33 @@ func build(host: Control, field: Control, allies: Array, enemies: Array, current
 				var material := sprite.material as ShaderMaterial
 				if side and material != null:
 					material.set_shader_parameter("facing", -1.0)
-			units.append({"frame": frame, "hud": hp_card, "enemy": side, "index": index, "count": lineup.size()})
+			units.append({"frame": frame, "hud": hp_card, "enemy": side, "index": index, "count": lineup.size(),
+				"large": side and id == "cliffside_wyvern" and lineup.size() == 1})
+	for foe in enemies:
+		var slot := int(foe.get("boss_target_slot", -1))
+		if str(foe.get("boss_phase", "")) != "marked" or slot < 0 or slot >= allies.size() or int(allies[slot].get("hp", 0)) <= 0:
+			continue
+		var marked := TurnOutline.new()
+		marked.name = "BossMarkedAlly"
+		marked.tone = Color("#e59aff") if str(foe.get("boss_rule", "")) == "azrael_gravity" else Color("#f98e6f")
+		marked.z_index = 2
+		marked.set_meta(&"slot_index", slot)
+		add_child(marked)
+		break
+	if not boss_notice.is_empty():
+		_boss_notice = Label.new()
+		_boss_notice.name = "BossRuleNotice"
+		_boss_notice.text = boss_notice
+		_boss_notice.tooltip_text = boss_notice
+		_boss_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_boss_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_boss_notice.max_lines_visible = 2
+		_boss_notice.clip_text = true
+		_boss_notice.add_theme_color_override("font_color", ACTIVE)
+		_boss_notice.add_theme_color_override("font_outline_color", Color("#050913"))
+		_boss_notice.add_theme_constant_override("outline_size", 4)
+		_boss_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_boss_notice)
 	resized.connect(_arrange)
 	get_viewport().size_changed.connect(_resize_battle)
 	_resize_battle()
@@ -124,6 +152,8 @@ func bind_view(scroll: ScrollContainer, panel: PanelContainer, body: Control) ->
 
 
 func _resize_battle() -> void:
+	if not is_inside_tree():
+		return
 	var visible_size := get_viewport_rect().size
 	if is_instance_valid(_scroll):
 		var phone := _is_phone(visible_size)
@@ -135,6 +165,7 @@ func _resize_battle() -> void:
 		_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var title := _content.get_node_or_null("CombatSceneTitle") as Label
 		if title != null:
+			title.visible = not is_instance_valid(_boss_notice) or visible_size.y > 375.0
 			title.autowrap_mode = TextServer.AUTOWRAP_OFF
 			title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			title.add_theme_font_size_override("font_size", 15 if phone else 22)
@@ -431,6 +462,8 @@ func _overhead(member: Dictionary, enemy: bool, active: bool, index: int) -> Con
 
 
 func _arrange() -> void:
+	if not is_inside_tree():
+		return
 	var available := size.x
 	if available <= 1.0:
 		available = maxf(250.0, minf(1175.0, get_viewport_rect().size.x - 46.0))
@@ -442,6 +475,8 @@ func _arrange() -> void:
 	var half := available * 0.5
 	var frame_bounds := TARGET
 	for slot in units:
+		if slot.get("large", false):
+			continue
 		var unit_frame: Control = slot["frame"]
 		var actual := unit_frame.size.max(unit_frame.get_combined_minimum_size())
 		frame_bounds = frame_bounds.max(actual)
@@ -457,8 +492,21 @@ func _arrange() -> void:
 	var headroom := 37.0 if short else 40.0
 	var row_step := body_size.y + headroom + 4.0
 	var height := rows * row_step + 4.0
-	custom_minimum_size.y = ceilf(height)
-	var center_y := maxf(0.0, (size.y - height) * 0.53)
+	var roomy_boss_height := 0.0
+	for item in units:
+		if item.get("large", false):
+			roomy_boss_height = minf(body_size.y * (1.12 if short else 1.61), 82.0 if screen_height <= 375.0 else (92.0 if short else 173.0))
+			height = maxf(height, roomy_boss_height + headroom + 8.0)
+	var notice_height := 0.0
+	if is_instance_valid(_boss_notice):
+		notice_height = 30.0 if available < 560.0 else 22.0
+		_boss_notice.add_theme_font_size_override("font_size", 12 if compact else 15)
+		_boss_notice.size = Vector2(available, notice_height)
+	var combined := height + notice_height
+	custom_minimum_size.y = ceilf(combined)
+	var center_y := maxf(0.0, (size.y - combined) * 0.53) + notice_height
+	if is_instance_valid(_boss_notice):
+		_boss_notice.position = Vector2(0.0, center_y - notice_height)
 	for entry in units:
 		var count: int = entry["count"]
 		var index: int = entry["index"]
@@ -472,12 +520,19 @@ func _arrange() -> void:
 		var frame: PanelContainer = entry["frame"]
 		var hud: Control = entry["hud"]
 		frame.scale = Vector2.ONE * scale_factor
-		frame.position = Vector2(center_x - frame.size.x * scale_factor * 0.5, top + headroom).round()
 		var bar_width := clampf(body_size.x * 0.77, 55.0, 78.0)
+		if entry.get("large", false):
+			var boss_w := minf(lane - 5.0, maxf(body_size.x * 1.7, roomy_boss_height * 1.48))
+			frame.scale = Vector2.ONE
+			frame.size = Vector2(boss_w, roomy_boss_height)
+			bar_width = clampf(boss_w * 0.72, 82.0, 134.0)
+		frame.position = Vector2(center_x - frame.size.x * frame.scale.x * 0.5, top + headroom).round()
 		hud.position = Vector2(center_x - bar_width * 0.5, top).round()
 		hud.size.x = bar_width
-	var outline := get_node_or_null("ActiveFighterOutline") as Control
-	if outline != null:
-		var frame: PanelContainer = units[int(outline.get_meta(&"slot_index"))]["frame"]
-		outline.position = frame.position
-		outline.size = frame.size * frame.scale
+	for outline_name in ["ActiveFighterOutline", "BossMarkedAlly"]:
+		var outline := get_node_or_null(outline_name) as Control
+		if outline != null:
+			var active_frame: PanelContainer = units[int(outline.get_meta(&"slot_index"))]["frame"]
+			var inset := Vector2(5.0, 6.0) if outline_name == "BossMarkedAlly" else Vector2.ZERO
+			outline.position = active_frame.position + inset
+			outline.size = active_frame.size * active_frame.scale - inset * 2.0
