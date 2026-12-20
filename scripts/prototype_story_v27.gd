@@ -84,6 +84,10 @@ func _open_field_routes(id: String) -> void:
 	var panel := _party_panel("EXPLORE " + place.to_upper(), "Look around for free  •  Commit to an outing for one action")
 	var area := _field_area()
 	for story in field_stories.get(area, []):
+		# Rarity entries belong to the newer discovery route, where their
+		# party requirements, battles and rewards are actually handled.
+		if story.has("rarity"):
+			continue
 		var key := str(story.get("id", ""))
 		var entry := _front_button(panel, str(story.get("name", "")),
 			Callable(self, "_open_field_story").bind(field_visit, key), 52.0)
@@ -122,7 +126,7 @@ func _open_field_story(ticket: int, key: String) -> void:
 	if ticket != field_visit or not _field_available(field_action) or _field_outcomes().has(key):
 		return
 	var story := _field_story(key)
-	if story.is_empty():
+	if story.is_empty() or story.has("rarity"):
 		return
 	field_visit += 1
 	var panel := _party_panel(str(story["name"]).to_upper(), "Optional encounter  •  Choosing an outcome costs one action")
@@ -145,7 +149,10 @@ func _finish_field_story(ticket: int, key: String, id: String) -> void:
 		else:
 			choice = {"result": "You take the familiar path and bring back a useful bundle.", "supplies": 1}
 	else:
-		for option in _field_story(key).get("choices", []):
+		var story := _field_story(key)
+		if story.has("rarity"):
+			return
+		for option in story.get("choices", []):
 			if str(option["id"]) == id:
 				choice = option
 				break
@@ -168,14 +175,24 @@ func _finish_field_story(ticket: int, key: String, id: String) -> void:
 		outcomes[key] = id
 		_arc_save_root()["field_outcomes"] = outcomes
 	last_activity_text = str(choice["result"])
+	var resources: Array[String] = []
 	if supplies > 0:
-		last_activity_text += " +%d supply." % supplies
+		resources.append("+%d Supplies" % supplies)
 	if food > 0:
-		last_activity_text += " +%d shared food." % food
+		resources.append("+%d Food" % food)
 	elif int(choice.get("food", 0)) > 0:
-		last_activity_text += " The pantry is full."
+		resources.append("Pantry full")
 	if not _save_interlude():
 		save_data = prior
 		interlude_engine.state = before
 		last_activity_text = "Could not save the outing. No action was spent."
+	else:
+		var title := str(_field_story(key).get("name", "Quiet walk")) if key != "" else "Quiet walk"
+		_field_story_committed(title, resources)
 	_draw_interlude()
+
+
+func _field_story_committed(_title: String, resources: Array[String]) -> void:
+	# The older prototype keeps its short result line without the new card.
+	if not resources.is_empty():
+		last_activity_text += " " + "  •  ".join(resources)

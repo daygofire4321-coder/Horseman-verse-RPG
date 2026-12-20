@@ -8,6 +8,8 @@ const AREA_BG := {"forest": "forest_clearing", "cliffside": "cliffside_alley", "
 var adventure_data: Dictionary = {}
 var adventure_battling := false
 var adventure_feedback := ""
+# The just-committed result is presentation only, never a saved reward.
+var _adventure_receipt: Dictionary = {}
 
 
 func _load_adventures() -> void:
@@ -97,6 +99,9 @@ func _pending_here() -> bool:
 
 func _draw_interlude() -> void:
 	super._draw_interlude()
+	if not _adventure_receipt.is_empty():
+		_draw_adventure_receipt(_adventure_receipt)
+		_adventure_receipt = {}
 	if not interlude_mode or interlude_engine == null or (not _pending_here() and _available_followups().is_empty()):
 		return
 	var scroll := frontend_body.find_child("DailyActivitiesScroll", true, false) as ScrollContainer
@@ -107,6 +112,37 @@ func _draw_interlude() -> void:
 		if button != null:
 			button.disabled = false
 			button.tooltip_text = "A saved adventure or free follow-up is available."
+
+
+func _draw_adventure_receipt(receipt: Dictionary) -> void:
+	var header := frontend_body.find_child("DailyDashboardHeader", true, false) as PanelContainer
+	if header == null:
+		return
+	var content := header.get_parent()
+	var body := _daily_panel(content, "AdventureRewardCard",
+		Color(0.104, 0.152, 0.168, 0.97), Color(0.45, 0.78, 0.67, 0.75), 11)
+	var card := body.get_parent() as PanelContainer
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.move_child(card, header.get_index() + 1)
+	var old_news := content.get_node_or_null("DailyLastActivityBubble") as Control
+	if old_news != null:
+		old_news.hide()  # Keep the outcome in one place, above the routine buttons.
+	_daily_left_label(body, str(receipt["title"]), 16, DAILY_GOLD).name = "AdventureRewardTitle"
+	for participant: Dictionary in receipt.get("participants", []):
+		var row := "%s  +%d EXP" % [participant["name"], participant["xp"]]
+		if int(participant["levels"]) > 0:
+			row += "  •  Level up: %d → %d" % [participant["from_level"], participant["level"]]
+		_daily_left_label(body, row, 14, DAILY_LILAC).name = "AdventureRewardXP_" + str(participant["id"])
+	var resources: Array = receipt.get("resources", [])
+	if not resources.is_empty():
+		_daily_left_label(body, "  •  ".join(resources), 14, DAILY_MINT).name = "AdventureRewardResources"
+	if last_activity_text != "":
+		_daily_left_label(body, last_activity_text, 13, DAILY_TEXT).name = "AdventureRewardOutcome"
+
+
+func _field_story_committed(title: String, resources: Array[String]) -> void:
+	_adventure_receipt = {"title": title, "resources": resources}
 
 
 func _take_interlude_action(id: String) -> void:
@@ -228,17 +264,19 @@ func _choice_result(choice: Dictionary, present: Array) -> String:
 	return result
 
 
-func _apply_field_rewards(choice: Dictionary) -> String:
+func _apply_field_rewards(choice: Dictionary) -> Array[String]:
 	var lines: Array[String] = []
 	var supplies := int(choice.get("supplies", 0))
 	if supplies != 0:
-		interlude_engine.state["supplies"] = maxi(0, int(interlude_engine.state["supplies"]) + supplies)
-		lines.append("%+d supplies" % supplies)
+		var before := int(interlude_engine.state["supplies"])
+		interlude_engine.state["supplies"] = maxi(0, before + supplies)
+		lines.append("%+d Supplies" % (int(interlude_engine.state["supplies"]) - before))
 	var hp := int(choice.get("hp", 0))
 	if hp != 0:
 		var before := int(interlude_engine.state["hp"])
 		interlude_engine.state["hp"] = clampi(before + hp, 1, int(interlude_engine.state["max_hp"]))
-		lines.append("%+d HP" % (int(interlude_engine.state["hp"]) - before))
+		var delta := int(interlude_engine.state["hp"]) - before
+		lines.append("%+d HP" % delta if delta != 0 else "HP unchanged")
 	var earn_food := int(choice.get("food", 0))
 	if bool(choice.get("fish", false)):
 		var rng := RandomNumberGenerator.new()
@@ -250,20 +288,21 @@ func _apply_field_rewards(choice: Dictionary) -> String:
 		var pantry := HOUSEHOLD.read(save_data)
 		if bool(choice.get("meal", false)):
 			if HOUSEHOLD.share_meal(pantry):
-				lines.append("Shared a meal")
+				lines.append("−1 Food (shared meal)")
 		elif earn_food > 0:
 			var stored := HOUSEHOLD.add_food(pantry, earn_food)
-			lines.append("+%d shared food" % stored if stored > 0 else "Pantry full")
+			lines.append("+%d Food" % stored if stored > 0 else "Pantry full")
 		elif HOUSEHOLD.spend_food(pantry, -earn_food):
-			lines.append("%d shared food" % earn_food)
+			lines.append("%d Food" % earn_food)
 		HOUSEHOLD.write(save_data, pantry)
 	var gold := int(choice.get("gold", 0))
 	if gold != 0:
 		_economy_load()
-		economy_engine.state["gold"] = maxi(0, economy_engine.wallet() + gold)
+		var before: int = economy_engine.wallet()
+		economy_engine.state["gold"] = maxi(0, before + gold)
 		economy_engine.write_to(save_data)
-		lines.append("%+d gold" % gold)
-	return "" if lines.is_empty() else "\n" + "  •  ".join(lines)
+		lines.append("%+d Gold" % (economy_engine.wallet() - before))
+	return lines
 
 
 func _record_adventure(entry: Dictionary, option: String, followup_key: String = "") -> void:
@@ -317,17 +356,19 @@ func _commit_adventure_choice(ticket: int, key: String, id: String) -> void:
 	for context in entry.get("chapter_reactions", []):
 		if _completed_story_part() >= int(context["part"]) and id != "avoid":
 			last_activity_text += "\n" + str(context["text"])
-	last_activity_text += _apply_field_rewards(choice)
+	var rewards := _apply_field_rewards(choice)
 	_record_adventure(entry, id, str(choice.get("followup", "")))
 	if int(choice.get("ward", 0)) > 0:
 		var state := _adventure_read()
 		state["ward"] = int(choice["ward"])
 		_adventure_write(state)
-		last_activity_text += "\nThe party is warded for its next optional party battle."
+		rewards.append("Ward for the next optional battle")
 	if not _save_interlude():
 		save_data = previous
 		interlude_engine.state = before
 		last_activity_text = "Could not save the choice. No action or resource was spent."
+	else:
+		_adventure_receipt = {"title": entry["name"], "resources": rewards}
 	_draw_interlude()
 
 
@@ -403,7 +444,7 @@ func _display_adventure_battle(trip: Dictionary, fight: RefCounted) -> void:
 	adventure_battling = true
 	party_battle = fight
 	party_battle_area = AREA_BG.get(trip["region"], "forest_clearing")
-	live_outlaw_scenario = {"title": "%s  •  Wave %d/%d" % [
+	live_outlaw_scenario = {"title": "%s  •  Wave %d of %d" % [
 		trip["name"], int(trip["wave"]) + 1, trip["choice"]["battle"]["waves"].size()]}
 	live_outlaw_active = true
 	live_outlaw_resolved = false
@@ -426,8 +467,13 @@ func _resume_field_battle(ticket: int) -> void:
 
 func _adventure_break(trip: Dictionary) -> void:
 	field_visit += 1
-	var panel := _party_panel(str(trip["name"]).to_upper(), "Wave %d complete  •  Your wounds and used items are saved" % [int(trip["wave"]) + 1])
-	_field_note(panel, "Go on to the next wave, return to the routine to resume later, or withdraw and leave the final reward behind.")
+	var cleared := int(trip["wave"]) + 1
+	var total: int = trip["choice"]["battle"]["waves"].size()
+	var panel := _party_panel(str(trip["name"]).to_upper(), "Wave %d of %d cleared" % [cleared, total])
+	var progress := _daily_panel(panel, "AdventureWaveProgress",
+		Color(0.104, 0.152, 0.168, 0.97), Color(0.45, 0.78, 0.67, 0.58), 10)
+	_daily_left_label(progress, "Rewards pending  •  Clear all %d waves to claim EXP and the cache." % total, 14, DAILY_GOLD).name = "AdventureRewardsPending"
+	_daily_left_label(progress, "Your wounds and used items are saved. Withdrawing forfeits the rewards.", 13, DAILY_TEXT)
 	if adventure_feedback != "":
 		_field_note(panel, adventure_feedback)
 		adventure_feedback = ""
@@ -482,13 +528,14 @@ func _withdraw_between(ticket: int) -> void:
 	Adventure.restore(fight, trip["combat"])
 	var previous := save_data.duplicate(true)
 	var before: Dictionary = interlude_engine.snapshot()
-	_settle_adventure(trip, fight, "retreated")
+	var receipt := _settle_adventure(trip, fight, "retreated")
 	if not _save_interlude():
 		save_data = previous
 		interlude_engine.state = before
 		adventure_feedback = "Could not save the withdrawal. The checkpoint is still available."
 		_adventure_break(_adventure_read()["outing"])
 		return
+	_adventure_receipt = receipt
 	_draw_interlude()
 
 
@@ -516,7 +563,7 @@ func _accumulate_wave_xp(trip: Dictionary, fight: RefCounted) -> void:
 		xp[id] = int(xp.get(id, 0)) + amount
 
 
-func _settle_adventure(trip: Dictionary, fight: RefCounted, outcome: String) -> void:
+func _settle_adventure(trip: Dictionary, fight: RefCounted, outcome: String) -> Dictionary:
 	_keep_adventure_wounds(trip, fight)
 	var choice: Dictionary = trip["choice"]
 	var state := _adventure_read()
@@ -525,28 +572,31 @@ func _settle_adventure(trip: Dictionary, fight: RefCounted, outcome: String) -> 
 	if outcome == "won":
 		var details := _apply_field_rewards(choice["battle"])
 		var progress: Dictionary = _arc_save_root().get("progression", {})
-		var xp_receipts: Array[String] = []
+		var participants: Array[Dictionary] = []
 		for key in trip["xp"]:
 			var gained := int(trip["xp"][key])
+			var current: Dictionary = interlude_engine.state if key == trip["lead"] else progress.get(key, {})
+			var old_level := int(current.get("level", 1))
+			var grant: Dictionary = CharacterLeveling.grant_xp(current, gained)
 			if key == trip["lead"]:
-				interlude_engine.state = CharacterLeveling.grant_xp(interlude_engine.state, gained)["progress"]
+				interlude_engine.state = grant["progress"]
 			else:
-				progress[key] = CharacterLeveling.grant_xp(progress.get(key, {}), gained)["progress"]
-			xp_receipts.append("%s +%d EXP" % [str(key).capitalize(), gained])
+				progress[key] = grant["progress"]
+			var fighter := ContentStore.load_character(str(key))
+			participants.append({"id": key, "name": fighter.get("name", str(key).capitalize()), "xp": gained,
+				"from_level": old_level, "level": grant["progress"]["level"], "levels": grant["levels"]})
 		_arc_save_root()["progression"] = progress
 		_record_adventure(trip["entry"], str(choice["id"]), str(choice.get("followup", "")))
-		last_activity_text = str(choice["battle"].get("victory", choice.get("result", "The party wins the outing."))) + details
-		if not xp_receipts.is_empty():
-			last_activity_text += "\n" + "  •  ".join(xp_receipts)
-	else:
-		# A failed outing cannot immediately reroll that event. It can be
-		# attempted on a later day. A pending delivery is still deliverable.
-		var recent: Dictionary = state.get("recent", {})
-		recent[trip["entry"]["id"]] = _outing_day()
-		state["recent"] = recent
-		_adventure_write(state)
-		last_activity_text = ("You withdrew." if outcome == "retreated" else "You were driven back.")
-		last_activity_text += " Wounds and items used are kept. No cache or EXP was awarded."
+		last_activity_text = str(choice["battle"].get("victory", choice.get("result", "The party wins the outing.")))
+		return {"title": "%s cleared" % trip["name"], "participants": participants, "resources": details}
+	# A failed outing cannot immediately reroll that event. It can be
+	# attempted on a later day. A pending delivery is still deliverable.
+	var recent: Dictionary = state.get("recent", {})
+	recent[trip["entry"]["id"]] = _outing_day()
+	state["recent"] = recent
+	_adventure_write(state)
+	last_activity_text = "Wounds and items used are kept. No cache or EXP was awarded."
+	return {"title": "Outing withdrawn" if outcome == "retreated" else "Outing failed"}
 
 
 func _close_adventure_battle() -> void:
@@ -562,6 +612,7 @@ func _persist_adventure_turn(previous: Dictionary, before: Dictionary, old_fight
 	var trip: Dictionary = _adventure_read()["outing"]
 	var won: bool = party_battle.finished and party_battle.victory and not retreated
 	var done: bool = party_battle.finished or retreated
+	var receipt: Dictionary = {}
 	var between: bool = won and int(trip["wave"]) + 1 < trip["choice"]["battle"]["waves"].size()
 	if won:
 		_accumulate_wave_xp(trip, party_battle)
@@ -570,7 +621,7 @@ func _persist_adventure_turn(previous: Dictionary, before: Dictionary, old_fight
 		trip["combat"] = Adventure.capture(party_battle)
 		_keep_adventure_wounds(trip, party_battle)
 	elif done:
-		_settle_adventure(trip, party_battle, "won" if won else ("retreated" if retreated else "lost"))
+		receipt = _settle_adventure(trip, party_battle, "won" if won else ("retreated" if retreated else "lost"))
 	else:
 		trip["combat"] = Adventure.capture(party_battle)
 	if not _save_interlude():
@@ -585,6 +636,7 @@ func _persist_adventure_turn(previous: Dictionary, before: Dictionary, old_fight
 		if between:
 			_adventure_break(trip)
 		else:
+			_adventure_receipt = receipt
 			_draw_interlude()
 	else:
 		_party_battle_draw()

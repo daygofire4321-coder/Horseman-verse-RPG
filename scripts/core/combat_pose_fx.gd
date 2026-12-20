@@ -2,6 +2,7 @@ extends RefCounted
 ## Draws short, non-interactive battle feedback. All inputs come from the
 ## already-accepted turn; this helper does not advance combat or write saves.
 const ROOT := "res://assets/love_beyond/pixel_battles/actions/"
+const CombatAudio := preload("res://scripts/core/combat_audio.gd")
 const MoveTrail := preload("res://scripts/core/combat_move_trail.gd")
 const OptionalArt = preload("res://scripts/core/optional_art_loader.gd")
 const PALE := Color("#fff2bb")
@@ -340,6 +341,15 @@ static func _impact(target: Control, style: String, tint: Color, after: float, s
 	fx.scale = Vector2.ONE * extent * 0.72
 	fx.modulate.a = 0.0 if after > 0.0 else 0.94
 	layer.add_child(fx)
+	# The same presentation delay drives sound and the visible strike. The
+	# audio player is a child of the battlefield, not a persistent global queue.
+	var pitch := 0.92 if style in ["heavy", "gravity", "judgment"] else (1.13 if style in ["ice_lance", "quick_sling", "piercing_arrow"] else 1.0)
+	if after <= 0.0:
+		CombatAudio.play(layer, style, secondary, pitch)
+	else:
+		var sound := fx.create_tween()
+		sound.tween_interval(after)
+		sound.tween_callback(CombatAudio.play.bind(layer, style, secondary, pitch))
 	var time := fx.create_tween().set_parallel()
 	time.tween_property(fx, "scale", Vector2.ONE * extent, 0.22).set_delay(after).set_ease(Tween.EASE_OUT)
 	time.tween_property(fx, "motion", 1.0, 0.37).set_delay(after)

@@ -39,3 +39,14 @@ Only presentation is paced: HP, turn progression and saves still resolve
 immediately. Effects never gate input or delay a victory/story transition,
 and disappearing panels automatically clear their pending effects. The
 scripted solo/duel story fights keep their existing effects and presentation.
+
+## Combat audio
+
+The optional party fights use 15 original short, baked WAV cues. Black Ice
+cracks and scatters, the hammer hits low, and Ricochet has two distinct stone
+clicks on its actual impacts. Cues share their timing with the visuals; they
+do not block input, hold a scene open, or affect the rules. Volume is on a
+dedicated effects bus under **Audio Settings** at the campaign selector;
+zero mutes it. The setting is independent of the master mix and campaign
+saves. No soundtrack was added in this pass. The WAV files can be rebuilt
+with `python tools/render_combat_audio.py` without external samples.

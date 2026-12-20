@@ -6,6 +6,7 @@ const POLISH_OUTINGS := "res://assets/love_beyond/field_outings/"
 const POLISH_CAST := "res://assets/love_beyond/pixel_battles/actions/"
 const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
 const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
+const CombatAudio := preload("res://scripts/core/combat_audio.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
 
@@ -13,6 +14,66 @@ var visual_catalog: Dictionary = {}
 var visual_catalog_loaded := false
 var _collect_move_overlays := false
 var _move_overlays: Array = []
+var _effects_percent := CombatAudio.DEFAULT_PERCENT
+var _audio_save_timer: Timer
+
+
+func _ready() -> void:
+	_effects_percent = CombatAudio.saved_percent()
+	CombatAudio.apply_percent(_effects_percent)
+	super._ready()
+
+
+func _show_campaign_select() -> void:
+	super._show_campaign_select()
+	var content := frontend_body.find_child("CampaignMenuContent", true, false)
+	if content != null:
+		var button := _front_button(content, "AUDIO SETTINGS", _show_audio_settings, 44.0)
+		button.name = "OpenAudioSettings"
+
+
+func _show_audio_settings() -> void:
+	var content := _title_panel("AUDIO SETTINGS", "Combat effects have their own volume. Set it to zero to mute them.")
+	var value := _front_label(content, "Sound effects: %d%%" % _effects_percent, 18, UI_TEXT)
+	value.name = "EffectsVolumeLabel"
+	var slider := HSlider.new()
+	slider.name = "EffectsVolumeSlider"
+	slider.custom_minimum_size.y = 46.0
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.min_value = 0.0
+	slider.max_value = 100.0
+	slider.step = 1.0
+	slider.value = _effects_percent
+	content.add_child(slider)
+	slider.value_changed.connect(_set_effects_volume.bind(value))
+	var preview := _front_button(content, "PREVIEW: BLACK ICE", CombatAudio.play.bind(content, "ice"), 46.0)
+	preview.name = "EffectsVolumePreview"
+	var back := _front_button(content, "BACK TO CAMPAIGNS", _close_audio_settings, 46.0)
+	back.name = "EffectsVolumeBack"
+
+
+func _set_effects_volume(raw: float, value: Label) -> void:
+	_effects_percent = clampi(roundi(raw), 0, 100)
+	CombatAudio.apply_percent(_effects_percent)
+	value.text = "Sound effects: %d%%" % _effects_percent
+	if _audio_save_timer == null:
+		_audio_save_timer = Timer.new()
+		_audio_save_timer.one_shot = true
+		_audio_save_timer.timeout.connect(_save_effects_volume)
+		add_child(_audio_save_timer)
+	_audio_save_timer.start(0.3)
+
+
+func _save_effects_volume() -> void:
+	CombatAudio.save_percent(_effects_percent)
+
+
+func _close_audio_settings() -> void:
+	if _audio_save_timer != null and not _audio_save_timer.is_stopped():
+		_audio_save_timer.stop()
+		_save_effects_volume()
+	_show_campaign_select()
+
 
 
 func _polish_texture(path: String) -> Texture2D:

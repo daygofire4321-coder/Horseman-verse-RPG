@@ -10,3 +10,12 @@
 - **Scope:** The optional stall discount was omitted; the existing general merchants do not have one-use coupons. The crystal uses existing supplies, and the rushed crate option takes a small HP loss rather than spawning a second incidental fight.
 
 Regression: `tests/adventure_expansion_test.gd` checks the event catalog, eligible rarity sampling, Forest Road, all three follow-ups, companion requirements, stale input, recovery, cooldowns, persistent consumables, battle waves, and real Godot pointer input at desktop and narrow portrait/landscape sizes. Device touch/rotation should still be tested on hardware.
+
+## Reward receipts and waves
+
+The result card calls out actual changes from the outing: per-fighter EXP and
+level-ups, plus gold, food, or supplies when applicable. A choice may award
+nothing; the card doesn't imply equipment drops or change the rewards.
+Multi-wave fights show the current wave and make clear that rewards are
+pending until the last victory. A reload or unsuccessful write cannot award
+a second payout.

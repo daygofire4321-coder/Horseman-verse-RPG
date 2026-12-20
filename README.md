@@ -1,5 +1,13 @@
 # Horseman-verse-RPG
 
+## Playtest: Combat sound and outing results
+
+On `arc1-progression-balance`, open **Audio Settings** on the campaign
+selector to adjust combat effects or preview Black Ice. While playing
+Love Beyond, adventure outings surface the rewards they actually granted.
+In multi-wave encounters, the current wave is shown and rewards remain
+pending until the last wave clears. [Android playtest options](docs/android_playtest.md).
+
 ## F5: Prototype 029 — Arc One visual polish
 
 Fetch and pull `arc1-progression-balance`, then press **F5** in Godot. The art is bundled: new wildlife, Cliffside and Heaven story panels, Haniel signing, outing scenery, fighter poses and readable battle effects. [What changed and where to try it](docs/arc1_visual_polish_029.md). The six party fighters also have [idle and attack animation](docs/arc1_battle_animation.md).

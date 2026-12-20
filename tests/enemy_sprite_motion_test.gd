@@ -146,6 +146,8 @@ func _run() -> void:
 		_expect(other.material == null and joren.material == null, "Alley animation leaked into a story scene.")
 		view.free()
 		await process_frame
+	# Let the mixer retire playback canceled by the immediate scene transitions.
+	await create_timer(0.45).timeout
 	if failures == 0:
 		print("Enemy motion: PASS (duplicate foes, counters, KO, invalid input, desktop and compact targeting, old stage cleanup).")
 	quit(0 if failures == 0 else 1)
