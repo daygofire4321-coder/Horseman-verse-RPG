@@ -30,6 +30,7 @@
         "smile": "haniel/smile.webp",
         "sign_neutral": "haniel/sign_neutral.webp",
         "sign_reassurance": "haniel/sign_reassurance.webp",
+        "sign_sad": "haniel/sign_sad.webp",
         "sign_urgent": "haniel/sign_urgent.webp"
       }
     },
@@ -42,6 +43,8 @@
       ],
       "expressions": {
         "mad": "joren/mad.webp",
+        "neutral": "joren/neutral.webp",
+        "vulnerable": "joren/vulnerable.webp",
         "sheepish": "joren/sheepish.webp",
         "smile": "joren/smile.webp",
         "villainsmirk": "joren/villainsmirk.webp"
@@ -94,9 +97,10 @@
       ],
       "expressions": {
         "neutral": "toren/neutral.webp",
+        "concerned": "toren/concerned.webp",
         "cheerful": "toren/cheerful.webp"
       }
     }
   },
-  "notes": "Seven dialogue characters: 4 original faces x4 expressions, plus Michael x4, Uriel x4, Toren x2. The author's archive folders 'micheal' and 'toen' are normalized in installed paths, while expressions preserve their meaning; 'contimplative' is normalized to contemplative. Missing portrait assets fall back gracefully. Original four NPCs unaffected."
+  "notes": "Base dialogue roster, including expressive signing and scene-specific variations. The author's archive folders 'micheal' and 'toen' are normalized in installed paths, while expressions preserve their meaning; 'contimplative' is normalized to contemplative. Missing portrait assets fall back gracefully. Original four NPCs unaffected."
 }

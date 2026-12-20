@@ -234,7 +234,9 @@ func _show_event() -> void:
 	if active == "haniel" and str(current.get("speaker", "")).strip_edges().to_upper() == "HANIEL [SIGNING]":
 		var named := str(current.get("portrait_expression", ""))
 		var pose := "sign_neutral"
-		if named in ["smile", "sign_reassurance"]:
+		if named in ["sad", "sign_sad"]:
+			pose = "sign_sad"
+		elif named in ["smile", "sign_reassurance"]:
 			pose = "sign_reassurance"
 		elif named in ["mad", "sign_urgent"]:
 			pose = "sign_urgent"

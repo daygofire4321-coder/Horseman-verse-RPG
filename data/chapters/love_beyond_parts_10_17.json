@@ -64,7 +64,7 @@
         ],
         "lines": [
           ["Narrator", "Haniel was sanding a wooden peg for her table, too absorbed to notice Asmodeus watching. He didn’t care about a table. It was her focused blue eyes that held him there."],
-          ["Joren", "Oi, Asmodeus, could we get your help over here?"]
+          ["Joren", "Oi, Asmodeus, could we get your help over here?", "neutral"]
         ]
       },
       {
@@ -78,7 +78,7 @@
           ["Asmodeus", "Sure thing."],
           ["Narrator", "The humans had been helping for over a week. Haniel was too weak to lift the beam, and Joren’s arm was still wounded. Asmodeus had recovered enough to help, though he dreaded what that healing might mean."],
           ["Asmodeus", "Where ya want it?"],
-          ["Joren", "Mrs Haniel wanted it there."],
+          ["Joren", "Mrs Haniel wanted it there.", "neutral"],
           ["Asmodeus", "Wouldn’t that be ‘Miss Haniel’?"],
           ["Joren", "Sure, keep thinking that."],
           ["Narrator", "Asmodeus held the beam while Joren packed the hole with a quick-drying mineral, working one-handed as he did every day, whether Alric came or not.", "", "", "", "beam_lift"],
@@ -233,9 +233,9 @@
           ["Asmodeus", "But he’s reliable, hardworking, and the smartest guy I know."],
           ["Asmodeus", "That wasn’t always him, kid. You’ll be growing throughout your whole life, and if you aren’t growing, you’re stagnating."],
           ["Joren", "Okay, Mom."],
-          ["Joren", "Can ya do me a favor, though…?"],
+          ["Joren", "Can ya do me a favor, though…?", "vulnerable"],
           ["Asmodeus", "Sure, kid."],
-          ["Joren", "Please don’t tell Alric or Mrs. Haniel about this…"],
+          ["Joren", "Please don’t tell Alric or Mrs. Haniel about this…", "vulnerable"],
           ["Narrator", "Asmodeus didn’t correct him. Joren had already fallen asleep."],
           ["Asmodeus", "You got it, kid."]
         ]
@@ -256,7 +256,7 @@
           ["Narrator", "Haniel walked through town with Toren. He didn’t know how to sign, and she still hadn’t figured out how to talk to him."],
           ["Toren", "I had a lot of fun. Joren even visited us this morning."],
           ["Narrator", "Joren had woken with such a headache that Haniel couldn’t sense any other feeling from him."],
-          ["Toren", "I hope he feels better. I’m glad Asmodeus is taking care of him."],
+          ["Toren", "I hope he feels better. I’m glad Asmodeus is taking care of him.", "concerned"],
           ["Narrator", "Haniel knocked on Alric’s door. Before his lessons, she wouldn’t have appreciated the workmanship."]
         ],
         "interaction": "return_toren"
