@@ -2,7 +2,7 @@
 
 ## F5: Prototype 029 — Arc One visual polish
 
-Fetch and pull `arc1-progression-balance`, then press **F5** in Godot. The art is bundled: new wildlife, Cliffside and Heaven story panels, Haniel signing, outing scenery, fighter poses and readable battle effects. [What changed and where to try it](docs/arc1_visual_polish_029.md).
+Fetch and pull `arc1-progression-balance`, then press **F5** in Godot. The art is bundled: new wildlife, Cliffside and Heaven story panels, Haniel signing, outing scenery, fighter poses and readable battle effects. [What changed and where to try it](docs/arc1_visual_polish_029.md). The six party fighters also have [idle and attack animation](docs/arc1_battle_animation.md).
 
 ## F5: Prototype 028 — Arc One adventure expansion
 

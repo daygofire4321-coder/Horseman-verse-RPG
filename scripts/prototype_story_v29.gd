@@ -4,6 +4,7 @@ extends "res://scripts/prototype_story_v28.gd"
 const POLISH_ICONS := "res://assets/love_beyond/ui_polish/"
 const POLISH_OUTINGS := "res://assets/love_beyond/field_outings/"
 const POLISH_CAST := "res://assets/love_beyond/pixel_battles/actions/"
+const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
 
@@ -153,6 +154,8 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 	if bool(unit.get("guard", false)):
 		_set_action_pose(frame, id, "guard")
 		_polish_badge(badges, "Guard", _polish_icon("guard"), Vector2(19, 19))
+	elif not enemy_side:
+		CombatPoseFX.start_idle(frame, id)
 	if int(unit.get("ward", 0)) > 0:
 		_polish_badge(badges, "Ward", _polish_icon("ward"), Vector2(19, 19))
 	if int(unit.get("expose", 0)) > 0:
@@ -301,6 +304,12 @@ func _arc_interaction(beat: Dictionary, inspection: String = "") -> void:
 	sculpture_preview.show()
 
 
+func _combat_actor_lunge(_id: String) -> void:
+	# Prototype 021 moved the interactive panel. Frame swaps now provide
+	# motion without displacing targets, condition badges, or focus.
+	pass
+
+
 func _party_battle_use(move_id: String, target_index: int) -> void:
 	var engine: RefCounted = party_battle
 	var move: Dictionary = {}
@@ -331,4 +340,4 @@ func _party_battle_use(move_id: String, target_index: int) -> void:
 	var recipient: Control = actor_frame
 	if target_index >= 0:
 		recipient = frontend_body.find_child(("EnemyBattler_" if kind == "damage" else "AllyBattler_") + str(target_index), true, false) as Control
-	preload("res://scripts/core/combat_pose_fx.gd").play(actor_frame, recipient, actor_id, move_id, kind, move)
+	CombatPoseFX.play(actor_frame, recipient, actor_id, move_id, kind, move)

@@ -9,6 +9,16 @@ const PURPLE := Color("#bb9cff")
 const RED := Color("#ff624e")
 const GREEN := Color("#8bffce")
 
+const FIGHTERS := ["asmodeus", "haniel", "alric", "joren", "azazel", "azrael"]
+const IDLE_HOLD := [0.82, 1.10, 1.32, 0.91, 1.19, 1.36]
+const WINDUP_SECONDS := 0.105
+const STRIKE_SECONDS := 0.15
+const RECOVERY_SECONDS := 0.13
+const IDLE_LOOP_META := &"party_idle_loop"
+const IDLE_BASE_META := &"party_idle_base"
+static var _offset_shader: Shader
+
+
 class MoveGlyph:
 	extends Node2D
 	var glyph: String
@@ -111,36 +121,125 @@ static func cue(actor: String, move_id: String, kind: String, move: Dictionary) 
 	return ["impact", PALE]
 
 
-static func show_pose(frame: Control, actor: String, move_id: String, kind: String, move: Dictionary) -> void:
-	if frame == null or actor not in ["asmodeus", "haniel", "alric", "joren", "azazel", "azrael"]:
+static func _texture(actor: String, pose: String) -> Texture2D:
+	var path := ROOT + actor + "_" + pose + ".png"
+	# Imported textures also resolve in exported games where original PNGs
+	# need not be present. Keep the optional-art fallback for loose packs.
+	if ResourceLoader.exists(path, "Texture2D"):
+		return load(path) as Texture2D
+	return OptionalArt.texture(path)
+
+
+static func start_idle(frame: Control, actor: String) -> void:
+	if frame == null or not FIGHTERS.has(actor):
 		return
 	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
-	if sprite == null:
+	if sprite == null or sprite.texture == null:
 		return
+	var base := _texture(actor, "idle_base")
+	if base == null:
+		base = sprite.texture
+	sprite.texture = base
+	var alternate := _texture(actor, "idle_alt")
+	if alternate == null:
+		return
+	_start_idle(sprite, base, alternate, FIGHTERS.find(actor))
+
+
+static func _start_idle(sprite: TextureRect, base: Texture2D, alternate: Texture2D, phase: int) -> void:
+	_stop_idle(sprite)
+	if alternate == null or not sprite.is_inside_tree() or not sprite.is_visible_in_tree():
+		return
+	sprite.set_meta(IDLE_BASE_META, base)
+	var cycle := sprite.create_tween().set_loops()
+	sprite.set_meta(IDLE_LOOP_META, cycle)
+	# Different holds keep the party breathing out of sync. No tween ever
+	# touches the combat panel, sprite geometry, or the input region.
+	cycle.tween_interval(IDLE_HOLD[phase])
+	cycle.tween_callback(func(): sprite.texture = alternate)
+	cycle.tween_interval(0.76 + 0.08 * (phase % 3))
+	cycle.tween_callback(func(): sprite.texture = base)
+
+
+static func _stop_idle(sprite: TextureRect) -> void:
+	if not sprite.has_meta(IDLE_LOOP_META):
+		return
+	var loop := sprite.get_meta(IDLE_LOOP_META) as Tween
+	if loop != null:
+		loop.kill()
+	var base := sprite.get_meta(IDLE_BASE_META) as Texture2D
+	sprite.texture = base
+	sprite.remove_meta(IDLE_LOOP_META)
+	sprite.remove_meta(IDLE_BASE_META)
+
+
+static func show_pose(frame: Control, actor: String, move_id: String, kind: String, move: Dictionary) -> float:
+	if frame == null or not FIGHTERS.has(actor):
+		return 0.0
+	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
+	if sprite == null:
+		return 0.0
 	var warding := kind == "guard" or int(move.get("ward_percent", 0)) > 0
 	if not warding and kind != "damage":
-		return
-	# Do not show the ice/crimson flourish for a differently colored move.
-	# Gravity and Pocket Sand can use the braced silhouette instead.
+		return 0.0
+	# Keep an ice/crimson or ordinary weapon windup off incompatible moves.
 	if not warding and ((actor == "asmodeus" and "ice" not in move_id) or (
 			actor == "azazel" and "crimson" not in move_id)):
-		return
+		return 0.0
 	var braced := warding or (actor == "azrael" and move_id == "gravity_well") or (actor == "joren" and "sand" in move_id)
-	var suffix := "guard" if braced else "attack"
-	var texture := OptionalArt.texture(ROOT + actor + "_" + suffix + ".png")
-	if texture == null:
-		return
-	var idle := sprite.texture
-	sprite.texture = texture
-	# Each accepted turn can redraw/release the old frame. A bound tween
-	# dies with that frame and won't restore artwork in the replacement UI.
+	var strike := _texture(actor, "guard" if braced else "attack")
+	if strike == null:
+		return 0.0
+	var animate_idle := sprite.has_meta(IDLE_LOOP_META)
+	_stop_idle(sprite)
+	var base := sprite.texture
+	var alternate := _texture(actor, "idle_alt") if animate_idle else null
+	var windup := _texture(actor, "windup") if not braced else null
 	var timing := sprite.create_tween()
-	timing.tween_interval(0.32)
-	timing.tween_callback(func(): sprite.texture = idle)
+	if windup != null:
+		sprite.texture = windup
+		timing.tween_interval(WINDUP_SECONDS)
+		timing.tween_callback(func(): sprite.texture = strike)
+	else:
+		sprite.texture = strike
+	timing.tween_interval(STRIKE_SECONDS if windup != null else 0.32)
+	timing.tween_callback(func(): sprite.texture = base)
+	if alternate != null:
+		timing.tween_interval(RECOVERY_SECONDS)
+		timing.tween_callback(_start_idle.bind(sprite, base, alternate, FIGHTERS.find(actor)))
+	return WINDUP_SECONDS if windup != null else 0.0
+
+
+static func _nudge_art(frame: Control, actor: String, windup: float) -> void:
+	if frame == null:
+		return
+	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
+	if sprite == null or sprite.texture == null or sprite.material != null:
+		return
+	# Shift rendered art only. The texture control (and any transparent
+	# combat button sitting over its parent) never changes its rectangle.
+	if _offset_shader == null:
+		_offset_shader = Shader.new()
+		_offset_shader.code = "shader_type canvas_item; uniform float offset_x = 0.0; void vertex() { VERTEX.x += offset_x; }"
+	var material := ShaderMaterial.new()
+	material.shader = _offset_shader
+	sprite.material = material
+	var direction := -1.0 if sprite.flip_h else 1.0
+	var shift := func(px: float): material.set_shader_parameter("offset_x", px)
+	var motion := sprite.create_tween()
+	if windup > 0.0:
+		motion.tween_method(shift, 0.0, -direction * 2.0, windup)
+	motion.tween_method(shift, -direction * 2.0 if windup > 0.0 else 0.0, direction * 5.0, 0.067).set_ease(Tween.EASE_OUT)
+	motion.tween_method(shift, direction * 5.0, 0.0, 0.16).set_ease(Tween.EASE_OUT)
+	motion.tween_callback(func():
+		if sprite.material == material:
+			sprite.material = null)
 
 
 static func play(actor_frame: Control, recipient_frame: Control, actor: String, move_id: String, kind: String, move: Dictionary) -> void:
-	show_pose(actor_frame, actor, move_id, kind, move)
+	var delay := show_pose(actor_frame, actor, move_id, kind, move)
+	if kind == "damage":
+		_nudge_art(actor_frame, actor, delay)
 	var target := recipient_frame if recipient_frame != null else actor_frame
 	if target == null:
 		return
@@ -153,10 +252,10 @@ static func play(actor_frame: Control, recipient_frame: Control, actor: String, 
 	fx.configure(str(art[0]), art[1])
 	fx.position = target.size * Vector2(0.5, 0.46)
 	fx.scale = Vector2(0.66, 0.66)
-	fx.modulate.a = 0.94
+	fx.modulate.a = 0.0 if delay > 0.0 else 0.94
 	layer.add_child(fx)
 	var time := fx.create_tween()
 	time.set_parallel()
-	time.tween_property(fx, "scale", Vector2.ONE, 0.28).set_ease(Tween.EASE_OUT)
-	time.tween_property(fx, "modulate:a", 0.0, 0.38).set_ease(Tween.EASE_IN)
+	time.tween_property(fx, "scale", Vector2.ONE, 0.28).set_delay(delay).set_ease(Tween.EASE_OUT)
+	time.tween_property(fx, "modulate:a", 0.0, 0.38).from(0.94).set_delay(delay).set_ease(Tween.EASE_IN)
 	time.chain().tween_callback(fx.queue_free)
