@@ -325,6 +325,7 @@ func _pause_exit() -> String:
 		live_outlaw_active = false
 		live_outlaw_resolved = false
 		field_visit += 1
+	_team_refresh_routine = false
 	_show_menu()
 	return ""
 
@@ -332,6 +333,92 @@ func _pause_exit() -> String:
 func _pause_blades_menu() -> void:
 	if is_instance_valid(_blades_opening):
 		_blades_opening.leave_scene_for_menu()
+
+
+# The editor writes a candidate save only. It never changes an ongoing or
+# saved party battle. Scripted one-on-one encounters keep their authored kits.
+var _team_refresh_routine := false
+
+
+func _pause_team_gate() -> Dictionary:
+	if is_instance_valid(_blades_opening) or not (selected_campaign == "love_beyond" or interlude_mode or story_mode or party_battle_active or battle_demo):
+		return {}
+	if party_battle_active or battle_demo or is_instance_valid(_intro_duel) or hunt_mode or bear_mode or alley_mode or busy_animating or is_instance_valid(_bond_cinematic):
+		return {"allowed": false, "reason": "Finish the current battle before editing your team."}
+	var outing: Variant = _adventure_read().get("outing", {})
+	if outing is Dictionary and not outing.is_empty():
+		return {"allowed": false, "label": "Team Edit · After Outing",
+			"reason": "Finish or withdraw from the saved outing before editing your team."}
+	return {"allowed": true}
+
+
+func _pause_team_roster(source: Dictionary) -> PartyEngine:
+	if party_config.is_empty():
+		party_config = ContentStore.read_dictionary(PARTY_CONFIG_PATH)
+	var roster := PartyEngine.new()
+	roster.begin(source, party_config)
+	return roster
+
+
+func _pause_team_data(fighter: String) -> Dictionary:
+	var gate := _pause_team_gate()
+	if not gate.get("allowed", false):
+		return gate
+	var roster := _pause_team_roster(save_data)
+	var names := {}
+	for id in roster.unlocked:
+		names[id] = str(ContentStore.load_character(id).get("name", id.capitalize()))
+	return {"allowed": true, "active": roster.active.duplicate(), "roster": roster.unlocked.duplicate(),
+		"names": names, "moves": roster.loadout_moves(fighter, save_data)}
+
+
+func _pause_team_commit(candidate: Dictionary, update_routine := false) -> String:
+	if not party_disable_disk_writes and not SaveStore.write_save(candidate):
+		return "Couldn’t save. No changes were made."
+	save_data = candidate
+	_party_load()
+	_team_refresh_routine = _team_refresh_routine or update_routine
+	return ""
+
+
+func _pause_team_assign(slot: int, id: String) -> String:
+	if not _pause_team_gate().get("allowed", false):
+		return "You can’t edit the team during a battle or saved outing."
+	var candidate := save_data.duplicate(true)
+	var roster := _pause_team_roster(candidate)
+	if not roster.assign(slot, id):
+		return roster.error_text
+	roster.write_to(candidate)
+	return _pause_team_commit(candidate, true)
+
+
+func _pause_team_toggle(fighter: String, move: String, enabled: bool) -> String:
+	if not _pause_team_gate().get("allowed", false):
+		return "You can’t edit moves during a battle or saved outing."
+	var candidate := save_data.duplicate(true)
+	var roster := _pause_team_roster(candidate)
+	if not roster.set_loadout_move(fighter, move, enabled, candidate):
+		return roster.error_text
+	return _pause_team_commit(candidate)
+
+
+func _pause_team_reset(fighter: String) -> String:
+	if not _pause_team_gate().get("allowed", false):
+		return "You can’t edit moves during a battle or saved outing."
+	var candidate := save_data.duplicate(true)
+	var roster := _pause_team_roster(candidate)
+	if not roster.reset_loadout(fighter, candidate):
+		return roster.error_text
+	return _pause_team_commit(candidate)
+
+
+func _pause_team_refresh() -> void:
+	if not _team_refresh_routine:
+		return
+	_team_refresh_routine = false
+	var daily := frontend_body.find_child("DailyActivitiesScroll", true, false) as Control
+	if daily != null and daily.is_visible_in_tree() and interlude_mode and interlude_engine != null:
+		_draw_interlude()
 
 
 func _polish_texture(path: String) -> Texture2D:

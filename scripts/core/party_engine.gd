@@ -5,6 +5,7 @@ extends RefCounted
 const ContentStore = preload("res://scripts/core/content_store.gd")
 const LevelCurve = preload("res://scripts/core/character_leveling.gd")
 const InventoryEngine = preload("res://scripts/core/inventory_engine.gd")
+const TRAINING_CATALOG := "res://data/training/love_beyond.json"
 const INVENTORY_CATALOG := "res://data/items/love_beyond.json"
 const MAX_ACTIVE := 3
 const MAX_MOVES := 4
@@ -93,6 +94,109 @@ func write_to(save_data: Dictionary) -> void:
 	save_data["campaigns"] = campaigns
 
 
+# Store an opt-out list so an old save and a newly learned technique both
+# start with the complete repertoire. Only the selected character is changed.
+static func _dict(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
+
+
+static func _list(value: Variant) -> Array:
+	return value if value is Array else []
+
+
+func _loadout_unlocked(character_id: String, lb: Dictionary) -> bool:
+	var definition: Dictionary = data.get("characters", {}).get(character_id, {})
+	return entry_unlocked(definition, int(lb.get("opening_parts_completed", 0)),
+		_dict(lb.get("arc1_story_flags", {})))
+
+
+func _trained_ids(character_id: String, lb: Dictionary) -> Array:
+	var training := _dict(_dict(lb.get("training", {})).get(character_id, {}))
+	return _list(training.get("learned", []))
+
+
+func _move_rows(character_id: String, definition: Dictionary, original: Dictionary, lb: Dictionary) -> Array:
+	var excluded := _list(_dict(lb.get("move_loadouts", {})).get(character_id, []))
+	var learned := _trained_ids(character_id, lb)
+	var rows: Array = []
+	var seen := {}
+	for candidate: Dictionary in definition.get("battle_base_moves", original.get("moves", [])):
+		var id := str(candidate.get("id", ""))
+		if id == "" or seen.has(id):
+			continue
+		seen[id] = true
+		var row := candidate.duplicate(true)
+		row["enabled"] = true
+		row["locked"] = true
+		rows.append(row)
+	var train_config: Dictionary = ContentStore.read_dictionary(TRAINING_CATALOG)
+	for candidate: Dictionary in train_config.get("paths", {}).get(character_id, []):
+		var id := str(candidate.get("id", ""))
+		if id == "" or seen.has(id) or not learned.has(id):
+			continue
+		seen[id] = true
+		var row := candidate.duplicate(true)
+		row["enabled"] = not excluded.has(id)
+		row["locked"] = false
+		rows.append(row)
+	return rows
+
+
+func loadout_moves(character_id: String, save_data: Dictionary) -> Array:
+	var lb := _dict(_dict(save_data.get("campaigns", {})).get("love_beyond", {}))
+	if not _loadout_unlocked(character_id, lb):
+		return []
+	return _move_rows(character_id, data.get("characters", {}).get(character_id, {}),
+		ContentStore.load_character(character_id), lb)
+
+
+func set_loadout_move(character_id: String, move_id: String, enabled: bool, save_data: Dictionary) -> bool:
+	error_text = ""
+	var rows := loadout_moves(character_id, save_data)
+	var found := false
+	var excluded: Array[String] = []
+	for row: Dictionary in rows:
+		var id := str(row["id"])
+		if id == move_id:
+			if row["locked"]:
+				error_text = "Starter moves are always available."
+				return false
+			found = true
+		if not row["locked"] and not (enabled if id == move_id else row["enabled"]):
+			excluded.append(id)
+	if not found:
+		error_text = "That move isn't in this character's learned set."
+		return false
+	_write_loadout(character_id, excluded, save_data)
+	return true
+
+
+func reset_loadout(character_id: String, save_data: Dictionary) -> bool:
+	error_text = ""
+	var lb := _dict(_dict(save_data.get("campaigns", {})).get("love_beyond", {}))
+	if not _loadout_unlocked(character_id, lb):
+		error_text = "That character is not unlocked yet."
+		return false
+	_write_loadout(character_id, [], save_data)
+	return true
+
+
+static func _write_loadout(character_id: String, excluded: Array[String], save_data: Dictionary) -> void:
+	var campaigns := _dict(save_data.get("campaigns", {}))
+	var lb := _dict(campaigns.get("love_beyond", {}))
+	var loadouts := _dict(lb.get("move_loadouts", {}))
+	if excluded.is_empty():
+		loadouts.erase(character_id)
+	else:
+		loadouts[character_id] = excluded
+	if loadouts.is_empty():
+		lb.erase("move_loadouts")
+	else:
+		lb["move_loadouts"] = loadouts
+	campaigns["love_beyond"] = lb
+	save_data["campaigns"] = campaigns
+
+
 func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 	var definition: Dictionary = data.get("characters", {}).get(character_id, {})
 	if definition.is_empty():
@@ -113,19 +217,13 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 	var bonuses: Dictionary = inventory.bonuses_for(character_id)
 	# Legacy prototypes still have four display slots. New optional
 	# battles can also opt into the full learned repertoire.
-	var moves: Array = definition.get("battle_base_moves", original.get("moves", [])).duplicate(true)
-	var training: Dictionary = lb.get("training", {}).get(character_id, {})
-	var known: Array = training.get("learned", [])
-	var train_config: Dictionary = ContentStore.read_dictionary("res://data/training/love_beyond.json")
-	for candidate in train_config.get("paths", {}).get(character_id, []):
-		var move: Dictionary = candidate
-		if known.has(str(move.get("id", ""))):
-			var already_equipped := false
-			for present in moves:
-				if str(present.get("id", "")) == str(move.get("id", "")):
-					already_equipped = true
-			if not already_equipped:
-				moves.append(move.duplicate(true))
+	var moves: Array = []
+	for row: Dictionary in _move_rows(character_id, definition, original, lb):
+		if row["enabled"]:
+			row.erase("enabled")
+			row.erase("locked")
+			moves.append(row)
+	var known := _trained_ids(character_id, lb)
 	var move_slots: Array = []
 	for i in range(MAX_MOVES):
 		move_slots.append(moves[i].duplicate(true) if i < moves.size() else {})

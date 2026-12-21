@@ -2,6 +2,7 @@ extends Control
 ## A non-gameplay overlay. The existing scene stays alive and paused; Resume
 ## does not rebuild it. All campaign persistence/navigation belongs to the host.
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
+const TeamEditor := preload("res://scripts/core/pause_team_editor.gd")
 const CORNER := "res://assets/ui/pause_brass_corner.png"
 const PRESENTATION := "paleverse/accessibility/reduced_motion"
 const GOLD := Color("#dfc185")
@@ -47,6 +48,7 @@ var metric := 1.0
 var compact := false
 var layout_width := 0.0
 var policy: Dictionary = {}
+var team := TeamEditor.new()
 
 
 func setup(game: Control) -> void:
@@ -101,6 +103,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if page == "menu":
 			_close()
+		elif page.begins_with("team"):
+			team.note = ""
+			_render(team.previous(page))
 		else:
 			_render("menu")
 	elif not get_tree().paused and is_instance_valid(trigger) and trigger.is_visible_in_tree():
@@ -162,6 +167,7 @@ func _open() -> void:
 	if prior_focus == trigger:
 		prior_focus = last_game_focus
 	policy = host.call("_pause_exit_description")
+	team.reset()
 	error_text = ""
 	owns_pause = true
 	get_tree().paused = true
@@ -187,6 +193,8 @@ func _close(restore_focus: bool = true) -> void:
 	if owns_pause:
 		owns_pause = false
 		get_tree().paused = false
+	if restore_focus and is_instance_valid(host):
+		host.call("_pause_team_refresh")
 	if restore_focus and is_instance_valid(prior_focus) and prior_focus.is_visible_in_tree() and prior_focus.focus_mode != Control.FOCUS_NONE:
 		prior_focus.grab_focus()
 	prior_focus = null
@@ -270,6 +278,7 @@ func _render(next: String) -> void:
 		"options": _options()
 		"confirm": _confirmation(false)
 		"confirm_blades": _confirmation(true)
+		"team", "team_pick", "team_members", "team_moves": team.draw(self, page)
 		_: _main()
 	card.reset_size()
 	_center()
@@ -322,6 +331,13 @@ func _main() -> void:
 	_label("Game Menu" if on_title else "Paused", 24 if not compact else 21, GOLD)
 	_button("PauseResume", "Back" if on_title else "Resume", _close)
 	_button("PauseOptions", "Options", _render.bind("options"))
+	var team_policy: Dictionary = host.call("_pause_team_gate")
+	if not team_policy.is_empty():
+		var edit := _button("PauseTeamEdit", "Team Edit", _render.bind("team"))
+		if not team_policy.get("allowed", false):
+			edit.disabled = true
+			edit.text = str(team_policy.get("label", "Team Edit · After Battle"))
+			edit.tooltip_text = str(team_policy.get("reason", ""))
 	if policy.get("blades_menu", false):
 		_button("PauseBladesMenu", "Back to Blades menu", _render.bind("confirm_blades"))
 	if not on_title:
