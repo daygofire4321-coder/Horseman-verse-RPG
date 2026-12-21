@@ -59,6 +59,7 @@ func _pause_exit_blades(game: Node) -> void:
 	_press(game, "OpenPauseMenu")
 	_press(game, "PauseSaveExit")
 	_press(game, "PauseConfirmExit")
+	_press(game, "TitleCampaigns")
 
 
 func _pointer(view: SubViewport, button: Button) -> void:
@@ -100,6 +101,8 @@ func _run() -> void:
 	view.add_child(game)
 	await _settle()
 	var baseline := FileAccess.get_file_as_string(LoveSave.SAVE_PATH)
+	_press(game, "TitleCampaigns")
+	await _settle()
 	var choice := _button(game, "CampaignChoice_blades")
 	_check(_on_screen(choice, view) and not choice.disabled, "Blades campaign reachable on phone")
 	if not _on_screen(choice, view):

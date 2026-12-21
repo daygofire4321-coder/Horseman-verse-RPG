@@ -229,6 +229,11 @@ func _open_replay() -> void:
 	_go("story")
 
 
+func resume_from_title() -> void:
+	if progress.get("checkpoint", "") not in ["", COMPLETE] and _checkpoint_index() >= 0:
+		_open_story()
+
+
 func _open_story() -> void:
 	replaying = false
 	if story_pages.is_empty():

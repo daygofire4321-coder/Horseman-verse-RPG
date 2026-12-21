@@ -106,7 +106,8 @@ func _test_routine(view: SubViewport) -> void:
 	_check(FileAccess.get_file_as_string(Store.SAVE_PATH) == save_before, "Failed save preserves prior bytes")
 	_check(DirAccess.remove_absolute(Store.BACKUP_PATH) == OK, "Clear injected blocker")
 	await _tap(view, game, "PauseConfirmExit")
-	_check(not paused and _button(game, "CampaignChoice_love_beyond") != null, "Successful save returns to campaign selector")
+	_check(not paused and _button(game, "TitleCampaigns") != null and _button(game, "TitleCampaigns").is_visible_in_tree(),
+		"Successful save returns to the title screen")
 	var after := Store.load_save()
 	_check(int(after.get("campaigns", {}).get("love_beyond", {}).get("interludes", {}).get("homestead_haniel", {}).get("day", -1)) == day,
 		"Success writes the current routine to the correct campaign")
@@ -186,6 +187,7 @@ func _test_blades(view: SubViewport) -> void:
 	await process_frame
 	await process_frame
 	var love_bytes := FileAccess.get_file_as_string(Store.SAVE_PATH)
+	await _tap(view, game, "TitleCampaigns")
 	await _tap(view, game, "CampaignChoice_blades")
 	await _tap(view, game, "BladesBegin")
 	var bytes := FileAccess.get_file_as_string(Blades.PATH)

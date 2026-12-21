@@ -20,6 +20,8 @@ const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const CampaignMenuDeck := preload("res://scripts/core/campaign_menu_deck.gd")
 const BladesOpening := preload("res://scripts/blades/blades_opening.gd")
 const PauseOverlay := preload("res://scripts/core/pause_menu.gd")
+const TitleHome := preload("res://scripts/core/title_home.gd")
+const BladesSave := preload("res://scripts/blades/blades_save.gd")
 
 var visual_catalog: Dictionary = {}
 var visual_catalog_loaded := false
@@ -34,6 +36,8 @@ var _intro_move_id := ""
 var _bond_cinematic: BondCinematic
 var _reader: StoryReaderUI
 var _blades_opening: BladesOpening
+var _title_home: TitleHome
+var _pause_overlay: PauseOverlay
 
 
 func _ready() -> void:
@@ -42,9 +46,17 @@ func _ready() -> void:
 	pause_layer.name = "PauseLayer"
 	pause_layer.layer = 120
 	add_child(pause_layer)
-	var pause_menu := PauseOverlay.new()
-	pause_menu.setup(self)
-	pause_layer.add_child(pause_menu)
+	_pause_overlay = PauseOverlay.new()
+	_pause_overlay.setup(self)
+	pause_layer.add_child(_pause_overlay)
+	var title_layer := CanvasLayer.new()
+	title_layer.name = "TitleHomeLayer"
+	title_layer.layer = 90
+	add_child(title_layer)
+	_title_home = TitleHome.new()
+	_title_home.setup(self)
+	title_layer.add_child(_title_home)
+	_show_title_home()
 	# Android runs with a 380-unit baseline, even in a very wide floating
 	# game window. Width-only detection misses the old authored duel HUD.
 	get_viewport().size_changed.connect(_fit_story_controls)
@@ -174,6 +186,7 @@ func _button(label_text: String, callback: Callable) -> void:
 
 
 func _clear_buttons() -> void:
+	_hide_title_home()
 	if _reader != null and _reader.active:
 		_reader.close()
 		_fit_story_controls()
@@ -261,6 +274,95 @@ func _close_blades_opening() -> void:
 func _show_campaign_select() -> void:
 	selected_campaign = ""
 	super._show_campaign_select()
+	var content := frontend_body.find_child("CampaignMenuContent", true, false)
+	if content != null:
+		var button := _front_button(content, "BACK TO TITLE", _show_title_home, 45.0)
+		button.name = "TitleFromCampaigns"
+
+
+func _clear_frontend() -> void:
+	_hide_title_home()
+	super._clear_frontend()
+
+
+func _show_title_home() -> void:
+	if not is_instance_valid(_title_home):
+		return
+	frontend.hide()
+	selected_campaign = ""
+	_title_home.open()
+	if is_instance_valid(_pause_overlay):
+		_pause_overlay.set_title_surface(true)
+
+
+func _hide_title_home() -> void:
+	if not is_instance_valid(_title_home) or not _title_home.visible:
+		return
+	_title_home.hide()
+	if is_instance_valid(_pause_overlay):
+		_pause_overlay.set_title_surface(false)
+
+
+func _title_campaigns() -> void:
+	_show_campaign_select()
+
+
+func _title_settings() -> void:
+	_pause_overlay.open_title_options()
+
+
+func _title_available_saves() -> Array:
+	var saves: Array = []
+	if SaveStore.save_block_reason() == "" and (_has_resumable_interlude() or _completed_story_part() > 0):
+		saves.append({"id": "love_beyond", "name": "Love Beyond Heaven or Hell"})
+	if not BladesSave.is_blocked() and str(BladesSave.read().get("checkpoint", "")) != "":
+		saves.append({"id": "blades", "name": "Blades of Courage and Ferocity"})
+	return saves
+
+
+func _title_continue(id: String) -> void:
+	if not _title_available_saves().any(func(row: Dictionary) -> bool: return row["id"] == id):
+		if is_instance_valid(_title_home):
+			_title_home.refresh()
+		return
+	_hide_title_home()
+	_open_campaign(id)
+	if id == "blades" and is_instance_valid(_blades_opening):
+		_blades_opening.resume_from_title()
+		return
+	if id == "love_beyond":
+		if _has_resumable_interlude():
+			_resume_adventure()
+		elif _arc_next_part() > 0:
+			_arc_begin_or_resume()
+		elif _completed_story_part() in [6, 7, 8]:
+			_continue_next_chapter()
+		# If the chapter arc is complete, keep its existing campaign hub open.
+
+
+func _title_collection() -> Array:
+	var entries: Array = []
+	var roster := _pause_team_roster(save_data)
+	for id in roster.unlocked:
+		var record := ContentStore.load_character(id)
+		if not record.is_empty():
+			entries.append({"name": str(record.get("name", id.capitalize())), "campaign": "Love Beyond"})
+	var checkpoint := str(BladesSave.read().get("checkpoint", ""))
+	if checkpoint == "":
+		return entries
+	var leads: Array[String] = []
+	var matched := false
+	for section: Dictionary in ContentStore.read_dictionary(BladesOpening.STORY_PATH).get("sections", []):
+		var lead := str(section.get("lead", ""))
+		if lead in ["calysta", "clover"] and not leads.has(lead):
+			leads.append(lead)
+		if section.get("pages", []).any(func(beat: Dictionary) -> bool: return beat.get("id") == checkpoint):
+			matched = true
+			break
+	if matched or checkpoint == BladesOpening.COMPLETE:
+		for lead in leads:
+			entries.append({"name": lead.capitalize(), "campaign": "Blades"})
+	return entries
 
 
 func _show_love_campaign() -> void:
@@ -311,6 +413,7 @@ func _pause_exit() -> String:
 		return str(policy.get("note", "Exit isn’t available here."))
 	if is_instance_valid(_blades_opening):
 		_close_blades_opening()
+		_show_title_home()
 		return ""
 	if policy.get("save_routine", false):
 		var previous := save_data.duplicate(true)
@@ -328,6 +431,7 @@ func _pause_exit() -> String:
 		field_visit += 1
 	_team_refresh_routine = false
 	_show_menu()
+	_show_title_home()
 	return ""
 
 

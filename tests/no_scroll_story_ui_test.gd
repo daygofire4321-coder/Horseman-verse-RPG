@@ -66,6 +66,10 @@ func _run() -> void:
 		var game := Game.instantiate()
 		viewport.add_child(game)
 		await _settle()
+		var campaigns_button := game.find_child("TitleCampaigns", true, false) as Button
+		_check(campaigns_button != null and _inside(campaigns_button, dimensions), "Title Campaigns fits at %s." % dimensions)
+		if campaigns_button != null:
+			await _tap(viewport, campaigns_button)
 		var choice: Button = game.find_child("CampaignChoice_love_beyond", true, false)
 		_check(choice != null and _inside(choice, dimensions), "Campaign reachable by touch at %s" % dimensions)
 		if is_instance_valid(choice) and _inside(choice, dimensions):

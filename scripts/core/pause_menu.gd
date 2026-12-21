@@ -39,6 +39,8 @@ var prior_focus: Control
 var last_game_focus: Control
 var page := ""
 var owns_pause := false
+var title_surface := false
+var title_direct_options := false
 var volume := CombatAudio.DEFAULT_PERCENT
 var pending_options := false
 var flush_timer: Timer
@@ -96,12 +98,24 @@ func _exit_tree() -> void:
 		get_tree().paused = false
 
 
+func set_title_surface(value: bool) -> void:
+	title_surface = value
+	trigger.visible = page.is_empty() and not value
+
+
+func open_title_options() -> void:
+	_open()
+	if page == "menu":
+		title_direct_options = true
+		_render("options")
+
+
 func _input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel") or event.is_echo():
 		return
 	if page != "":
 		get_viewport().set_input_as_handled()
-		if page == "menu":
+		if page == "menu" or title_direct_options:
 			_close()
 		elif page.begins_with("team"):
 			team.note = ""
@@ -189,7 +203,8 @@ func _close(restore_focus: bool = true) -> void:
 	_remove_trim()
 	option_status = null
 	focus_cycle.clear()
-	trigger.show()
+	title_direct_options = false
+	trigger.visible = not title_surface
 	if owns_pause:
 		owns_pause = false
 		get_tree().paused = false
@@ -398,7 +413,14 @@ func _options() -> void:
 	if win != null and not OS.has_feature("mobile") and not OS.has_feature("web"):
 		_button("PauseFullscreen", "Windowed" if win.mode == Window.MODE_FULLSCREEN else "Fullscreen", _toggle_fullscreen, toggles)
 	option_status = _label("Esc or Ⅱ opens the menu.", 13, MUTED)
-	_button("EffectsVolumeBack", "Back", _render.bind("menu"))
+	_button("EffectsVolumeBack", "Back", _back_from_options)
+
+
+func _back_from_options() -> void:
+	if title_direct_options:
+		_close()
+	else:
+		_render("menu")
 
 
 func _preview_volume() -> void:
