@@ -1217,7 +1217,7 @@ func _run_tests() -> void:
 		jrpg.queue_free()
 
 
-	# Keep the original 22 plates and check the four new cuts. Part Six
+	# Keep the original 22 plates and check the added cuts. Part Six
 	# still uses its original battlefield and fallback street/alley art.
 	var first_parts: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_opening_story.json")
 	var later_parts: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_parts_4_6.json")
@@ -1234,15 +1234,15 @@ func _run_tests() -> void:
 			curated_count += 1
 			if not curated_paths.has(art_path):
 				curated_paths.append(art_path)
-			_expect(art_path.begins_with("part_0"), "Curated chapter path is relative to art pack")
+			_expect(art_path.begins_with("part_0") or art_path == "arc1_continuation/cliffside_streets.webp", "Curated chapter path is relative to art pack")
 			_expect(art_path.ends_with(".webp"), "Curated chapter images are optimized WebP")
 			_expect(not art_path.contains(".."), "Curated chapter art paths cannot escape their folder")
 	var new_plates := ["part_01/duel_impact.webp", "part_06/00_cliffside_lure.webp",
-		"part_06/01_cliffside_alric_braces.webp", "part_06/02_cliffside_aftermath.webp"]
-	_expect(curated_paths.size() == 22 + new_plates.size(), "Art includes the original 22 chapter plates plus four additions")
+		"part_06/01_cliffside_alric_braces.webp", "part_06/02_cliffside_aftermath.webp", "arc1_continuation/cliffside_streets.webp"]
+	_expect(curated_paths.size() == 22 + new_plates.size(), "Art includes the original 22 chapter plates plus five additions")
 	for new_path in new_plates:
 		_expect(curated_paths.has(new_path), "New story art is mapped: " + new_path)
-	_expect(curated_count >= 26, "Every chapter plate is attached to a story moment")
+	_expect(curated_count >= 27, "Every chapter plate is attached to a story moment")
 	_expect(str(first_events[0].get("curated_image", "")) == "part_01/01_cave_truce.webp", "Chapter One begins with the new cave truce picture")
 	_expect(str(first_events[21].get("curated_image", "")) == "part_02/01_gather_branches.webp", "Chapter Two uses the forest branch gathering art")
 	_expect(str(first_events[60].get("curated_image", "")) == "part_03/02_bear_confrontation.webp", "Author's second bear image marks boss fight")
@@ -1252,9 +1252,9 @@ func _run_tests() -> void:
 	_expect(str(later_events[23].get("curated_image", "")) == "part_05/01_hiderack.webp", "Chapter Five opens at the hide-drying rack")
 	for part_six_index in range(40, later_events.size()):
 		var has_plate: bool = later_events[part_six_index].has("curated_image")
-		_expect(has_plate == (part_six_index in [48, 65, 85]),
+		_expect(has_plate == (part_six_index in [40, 48, 65, 85]),
 			"Part Six event %d uses the intended story plate or original fallback" % part_six_index)
-	_expect(str(later_events[40].get("image", "")) == "cliffside_street.jpg", "Part Six title keeps existing Cliffside street art")
+	_expect(str(later_events[40].get("image", "")) == "cliffside_street.jpg", "Part Six title retains the original street-art fallback")
 	_expect(str(later_events[52].get("image", "")) == "cliffside_alley.jpg", "Part Six alley remains unchanged")
 	_expect(str(later_events[66].get("image", "")) == "cliffside_alley.jpg", "Part Six first story fight is untouched")
 	_expect(str(later_events[73].get("image", "")) == "cliffside_alley_2.jpg", "Part Six second story fight is untouched")
@@ -1270,7 +1270,7 @@ func _run_tests() -> void:
 		_expect(str(curated_view.call("_curated_image_for", 6)) == "part_01/05_haniel_closeup.webp", "Illustration is retained between dialogue lines")
 		_expect(str(curated_view.call("_curated_image_for", 53)) == "part_03/02_bear_confrontation.webp", "Story changes to the author-supplied bear confrontation")
 		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 23)) == "part_05/01_hiderack.webp", "Merged Part Five image resolves correctly after Part Four interlude")
-		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 40)) == "", "Part Six title resets curated imagery to original art")
+		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 40)) == "arc1_continuation/cliffside_streets.webp", "Part Six title shows the new market street")
 		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 61)) == "", "Part Six never accidentally inherits an image from Part Five")
 		curated_view.queue_free()
 
@@ -1452,8 +1452,8 @@ func _run_tests() -> void:
 		_expect(repaired_view.find_child("CampaignPageTitle", true, false) != null,
 			"Art Check displays an instructional panel")
 		var art_stats: Dictionary = repaired_view.call("_art_counts")
-		_expect(int(art_stats.get("chapters_total", 0)) == 26,
-			"Art Check knows all 26 curated backgrounds for Parts 1–6")
+		_expect(int(art_stats.get("chapters_total", 0)) == 27,
+			"Art Check knows all 27 curated backgrounds for Parts 1–6")
 		_expect(int(art_stats.get("portraits_total", 0)) == portrait_total,
 			"Art Check counts every registered base portrait")
 		_expect(int(art_stats.get("chapters_found", 0)) >= 1 and
@@ -1578,8 +1578,8 @@ func _run_tests() -> void:
 		_expect(bool(story_view.get("interlude_mode")),
 			"Chapter Nine automatically enters a playable daily-life scene")
 		var new_stats: Dictionary = story_view.call("_art_counts")
-		_expect(int(new_stats.get("chapters_total", 0)) == 40,
-			"Art Check counts 26 Parts 1–6 images plus 14 Parts 7–9 illustrations")
+		_expect(int(new_stats.get("chapters_total", 0)) == 41,
+			"Art Check counts 27 Parts 1–6 images plus 14 Parts 7–9 illustrations")
 		_expect(int(new_stats.get("portraits_total", 0)) == portrait_total,
 			"Art Check counts each registered portrait for the Parts 1–9 build")
 		story_view.set("save_data", {"campaigns":{"love_beyond":{

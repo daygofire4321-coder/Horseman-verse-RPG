@@ -535,7 +535,7 @@
           ["Narrator", "Michael charged again. Their weapons locked. For a moment, sadness broke through his rage."],
           ["Michael", "I love you, brother. I love you enough to give you another chance. To rejoin us."],
           ["Azrael", "Not enough to let any of us be free."],
-          ["Narrator", "Azrael closed his fingers. The wall behind them collapsed, revealing Father’s resting chamber.", "", "", "gravity"]
+          ["Narrator", "Azrael closed his fingers. The wall behind them collapsed, revealing Father’s resting chamber.", "", "", "gravity", "father_wall_reveal"]
         ]
       },
       {
@@ -546,7 +546,7 @@
           "michael"
         ],
         "lines": [
-          ["Michael", "You stupid bastard."],
+          ["Michael", "You stupid bastard.", "", "", "", "father_wall_reveal"],
           ["Narrator", "Uriel’s staff touched Michael’s back. Gabriel stood at his side, shield raised and hand around Michael’s wrist.", "", "", "", "father_intervention", true],
           ["Uriel", "Release him, Michael.", "", "", "", "father_chamber"],
           ["Narrator", "Michael refused. Then a weak, ancient voice came from the chamber."]

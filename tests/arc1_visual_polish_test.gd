@@ -16,6 +16,16 @@ const EXPECTED := {
 	"17/father_speaks/13": "father_rises",
 }
 
+const ENVIRONMENT_ONLY := {
+	"12/forest_overhear/0": "forest_overlook",
+	"12/forest_overhear/6": "forest_overlook",
+	"14/walk_toren_home/0": "cliffside_streets",
+	"14/shopping_walk/0": "cliffside_streets",
+	"17/heaven_banquet_duel/11": "father_wall_reveal",
+	"17/heaven_father_rises/0": "father_wall_reveal",
+	"17/heaven_father_rises/2": "father_chamber",
+}
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -70,9 +80,45 @@ func _run() -> void:
 		completed += 1
 		game.free()
 	viewport.free()
+	failures += await _check_environment_backdrops()
 	failures += await _check_outing_and_battle()
 	print("Arc 1 visuals: %s (%d images loaded via playtest Continue button)" % ["PASS" if failures == 0 and completed == EXPECTED.size() else "FAIL", completed])
 	quit(0 if failures == 0 and completed == EXPECTED.size() else 1)
+
+
+func _check_environment_backdrops() -> int:
+	var failures := 0
+	for dims in [Vector2i(360, 640), Vector2i(740, 360), Vector2i(1280, 720)]:
+		var view := SubViewport.new()
+		view.size = dims
+		root.add_child(view)
+		var game := Story.instantiate()
+		view.add_child(game)
+		await process_frame
+		for key in ENVIRONMENT_ONLY:
+			var save := SaveStore.new_save()
+			save["campaigns"]["love_beyond"] = {
+				"opening_parts_completed": int(key.get_slice("/", 0)) - 1,
+				"arc1_continuation_checkpoint": key,
+			}
+			if not SaveStore.write_save(save):
+				failures += 1
+				continue
+			game.set("save_data", save)
+			game.call("_show_love_campaign")
+			var button := game.get("frontend_body").find_child("ArcOneContinueStory", true, false) as Button
+			if button == null:
+				failures += 1
+				continue
+			button.pressed.emit()
+			await process_frame
+			var tex: TextureRect = game.get("scene_image")
+			var expected: String = ENVIRONMENT_ONLY[key] + ".webp"
+			if tex.texture == null or tex.texture.resource_path.get_file() != expected or tex.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_COVERED:
+				push_error("Missing environment-only backdrop %s (%s) at %s" % [expected, key, dims])
+				failures += 1
+		view.free()
+	return failures
 
 
 func _check_catalog() -> int:

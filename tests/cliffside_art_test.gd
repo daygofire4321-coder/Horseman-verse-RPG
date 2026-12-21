@@ -2,6 +2,7 @@ extends SceneTree
 const Game = preload("res://scenes/prototype_story_v29.tscn")
 const Save = preload("res://scripts/core/save_store.gd")
 const PART6 := [
+	["Haniel felt heavy and tired as they entered the human town nearest their camp. Its dirt roads were busier than anything she'd imagined.", "cliffside_streets.webp"],
 	["Hey, miss, could ya come and give my friend some help? He's hurt pretty bad.", "00_cliffside_lure.webp"],
 	["Two thugs stood watch over Haniel as the others surrounded Alric.", "01_cliffside_alric_braces.webp"],
 	["Alric sat the youth against the alley wall, and Asmodeus returned to Haniel.", "02_cliffside_aftermath.webp"],
