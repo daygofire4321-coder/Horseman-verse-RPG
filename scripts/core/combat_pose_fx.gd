@@ -3,6 +3,8 @@ extends RefCounted
 ## already-accepted turn; this helper does not advance combat or write saves.
 const ROOT := "res://assets/love_beyond/pixel_battles/actions/"
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
+const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
+const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
 const MoveTrail := preload("res://scripts/core/combat_move_trail.gd")
 const OptionalArt = preload("res://scripts/core/optional_art_loader.gd")
 const PALE := Color("#fff2bb")
@@ -17,6 +19,7 @@ const WINDUP_SECONDS := 0.105
 const STRIKE_SECONDS := 0.15
 const RECOVERY_SECONDS := 0.13
 const HEAVY_HOLD := 0.068
+const COUNTER_HIT := 0.18
 const IDLE_LOOP_META := &"party_idle_loop"
 const IDLE_BASE_META := &"party_idle_base"
 static var _offset_shader: Shader
@@ -74,7 +77,7 @@ static func start_idle(frame: Control, actor: String) -> void:
 	var base := _texture(actor, "idle_base")
 	if base == null:
 		base = sprite.texture
-	sprite.texture = base
+	SpriteFacing.pose(sprite, base)
 	start_guard_motion(frame, actor)
 	var alternate := _texture(actor, "idle_alt")
 	_start_idle(sprite, base, alternate, FIGHTERS.find(actor))
@@ -100,9 +103,9 @@ static func _start_idle(sprite: TextureRect, base: Texture2D, alternate: Texture
 	# Different holds keep the party breathing out of sync. No tween ever
 	# touches the combat panel, sprite geometry, or the input region.
 	cycle.tween_interval(IDLE_HOLD[phase])
-	cycle.tween_callback(func(): sprite.texture = alternate)
+	cycle.tween_callback(func(): SpriteFacing.pose(sprite, alternate))
 	cycle.tween_interval(0.76 + 0.08 * (phase % 3))
-	cycle.tween_callback(func(): sprite.texture = base)
+	cycle.tween_callback(func(): SpriteFacing.pose(sprite, base))
 
 
 static func _stop_idle(sprite: TextureRect) -> void:
@@ -112,7 +115,7 @@ static func _stop_idle(sprite: TextureRect) -> void:
 	if loop != null:
 		loop.kill()
 	var base := sprite.get_meta(IDLE_BASE_META) as Texture2D
-	sprite.texture = base
+	SpriteFacing.pose(sprite, base)
 	sprite.remove_meta(IDLE_LOOP_META)
 	sprite.remove_meta(IDLE_BASE_META)
 
@@ -146,13 +149,13 @@ static func show_pose(frame: Control, actor: String, move_id: String, kind: Stri
 	var windup := _texture(actor, special + "windup") if not braced else null
 	var timing := sprite.create_tween()
 	if windup != null:
-		sprite.texture = windup
+		SpriteFacing.pose(sprite, windup)
 		timing.tween_interval(WINDUP_SECONDS)
-		timing.tween_callback(func(): sprite.texture = strike)
+		timing.tween_callback(func(): SpriteFacing.pose(sprite, strike))
 	else:
-		sprite.texture = strike
+		SpriteFacing.pose(sprite, strike)
 	timing.tween_interval(STRIKE_SECONDS if windup != null else 0.32)
-	timing.tween_callback(func(): sprite.texture = base)
+	timing.tween_callback(func(): SpriteFacing.pose(sprite, base))
 	if alternate != null:
 		timing.tween_interval(RECOVERY_SECONDS)
 		timing.tween_callback(_start_idle.bind(sprite, base, alternate, FIGHTERS.find(actor)))
@@ -183,10 +186,11 @@ static func _put_motion(sprite: TextureRect, channel: StringName, amount: Vector
 	var offset := attack + recoil
 	var material := sprite.material as ShaderMaterial
 	if material != null and sprite.has_meta(&"enemy_motion_style"):
-		var dir := -1.0 if sprite.flip_h else 1.0
+		var dir := SpriteFacing.direction(sprite)
 		material.set_shader_parameter("travel", offset.x * dir)
-		material.set_shader_parameter("compression", offset.y)
-		material.set_shader_parameter("lean", attack.y * -0.28)
+		material.set_shader_parameter("compression", maxf(-10.0, offset.y))
+		material.set_shader_parameter("hop", minf(0.0, attack.y) * 0.69)
+		material.set_shader_parameter("lean", (attack.y * -0.27) + clampf(attack.x * dir / 19.0, -10.0, 12.0))
 		return
 	var phase := int(sprite.get_meta(&"party_idle_phase", -1))
 	if offset == Vector2.ZERO and phase < 0:
@@ -246,7 +250,13 @@ static func _party_advance(sprite: TextureRect, prep: Vector2, contact: Vector2,
 	var pose := func(value: Vector2): _put_motion(sprite, &"party_travel", value)
 	motion.tween_method(pose, prep, contact, hit * 0.52).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	motion.tween_interval(0.032)
-	motion.tween_method(pose, contact, Vector2.ZERO, settle).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
+	if counter:
+		# Land/brake before returning, rather than reversing on the first hit frame.
+		var landing := contact * Vector2(0.34, 0.07) + Vector2(0.0, 6.0)
+		motion.tween_method(pose, contact, landing, settle * 0.41).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		motion.tween_method(pose, landing, Vector2.ZERO, settle * 0.59).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+	else:
+		motion.tween_method(pose, contact, Vector2.ZERO, settle).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_CUBIC)
 	if counter:
 		motion.tween_callback(func(): sprite.remove_meta(&"enemy_motion_tween"))
 
@@ -276,6 +286,7 @@ static func _echo_strike(frame: Control, sprite: TextureRect, contact: Vector2, 
 		tween.tween_interval(maxf(0.035, hit - 0.071 + float(i) * 0.034))
 		tween.tween_callback(func():
 			ghost.texture = sprite.texture
+			ghost.flip_h = sprite.flip_h
 			ghost.show())
 		tween.tween_property(ghost, "modulate:a", 0.0, 0.105)
 		tween.tween_callback(ghost.queue_free)
@@ -285,7 +296,7 @@ static func _party_attack_motion(frame: Control, target: Control, style: String,
 	var sprite := _party_sprite(frame)
 	if sprite == null:
 		return
-	var dir := -1.0 if sprite.flip_h else 1.0
+	var dir := SpriteFacing.direction(sprite)
 	var prep := Vector2(-dir * 6.0, 1.0)
 	var contact := Vector2(-dir * 9.0, 0.0)
 	var settle := 0.15
@@ -326,7 +337,7 @@ static func _party_start_recoil(sprite: TextureRect, weight: float) -> void:
 		(sprite.get_meta(&"party_recoil_tween") as Tween).kill()
 	var motion := sprite.create_tween()
 	sprite.set_meta(&"party_recoil_tween", motion)
-	var away := 1.0 if sprite.flip_h else -1.0
+	var away := -SpriteFacing.direction(sprite)
 	var recoil := Vector2(away * 17.0 * weight, -5.0 * weight)
 	var pose := func(value: Vector2): _put_motion(sprite, &"party_recoil", value)
 	var current: Vector2 = sprite.get_meta(&"party_recoil", Vector2.ZERO)
@@ -345,27 +356,42 @@ static func _party_hit_recoil(target: Control, after: float, weight: float = 1.0
 	delay.tween_callback(_party_start_recoil.bind(sprite, weight))
 
 
+static func _approach_edge(frame: Control, target: Control, reach: float) -> Vector2:
+	if not is_instance_valid(target) or frame == target:
+		return Vector2.ZERO
+	var space := frame.get_global_transform().affine_inverse()
+	var gap := space * _center(target) - frame.size * Vector2(0.5, 0.46)
+	return gap - gap.normalized() * minf(reach, gap.length() * 0.5)
+
+
 static func party_enemy_reply(frame: Control, target: Control, id: String, delay: float) -> void:
 	var sprite := _party_sprite(frame)
 	if sprite != null and sprite.has_meta(&"enemy_motion_style"):
 		var style := str(sprite.get_meta(&"enemy_motion_style"))
-		var dir := -1.0 if sprite.flip_h else 1.0
-		var prep := Vector2(-dir * 9.0, 6.0)
-		var contact := _approach(frame, target, 148.0, 0.53)
-		if style == "wyvern":
-			prep = Vector2(-dir * 13.0, -16.0)
-			contact = _approach(frame, target, 172.0, 0.62) + Vector2(0.0, 8.0)
-		elif style == "pounce":
-			prep.y = 13.0
-			contact = _approach(frame, target, 165.0, 0.62) + Vector2(0.0, -18.0)
-		elif style == "charge":
-			prep.y = 9.0
-			contact = _approach(frame, target, 161.0, 0.59)
-		elif style == "ranged":
-			contact = Vector2(-dir * 10.0, -3.0)
-		_party_advance(sprite, prep, contact, 0.15, delay, 0.19, true)
-	enemy_impact(target, id, delay)
-	_party_hit_recoil(target, delay + 0.15, 0.92)
+		var dir := SpriteFacing.direction(sprite)
+		var near_edge := _approach_edge(frame, target, clampf(frame.size.x * 0.52, 31.0, 91.0))
+		var prep := Vector2(-dir * 12.0, 7.0)
+		var contact := near_edge * 0.93
+		var settle := 0.19
+		match style:
+			"wyvern":
+				prep = Vector2(-dir * 22.0, -28.0)
+				contact = near_edge + Vector2(0.0, 10.0)
+				settle = 0.24
+			"pounce":
+				prep = Vector2(-dir * 14.0, 15.0)
+				contact = near_edge + Vector2(0.0, -23.0)
+			"charge":
+				prep = Vector2(-dir * 10.0, 13.0)
+				contact = near_edge + Vector2(0.0, -4.0)
+				settle = 0.24
+			"ranged":
+				prep = Vector2(-dir * 6.0, 5.0)
+				contact = Vector2(dir * 17.0, -9.0)
+		EnemyMotion.counter_frames(sprite, delay, COUNTER_HIT)
+		_party_advance(sprite, prep, contact, COUNTER_HIT, delay, settle, true)
+	enemy_impact(target, id, delay, COUNTER_HIT)
+	_party_hit_recoil(target, delay + COUNTER_HIT, 0.92)
 
 
 static func _center(frame: Control) -> Vector2:
@@ -466,7 +492,7 @@ static func _launch_origin(style: String, facing: float) -> Vector2:
 static func _facing(from: Control, to: Control) -> float:
 	if not is_instance_valid(from) or not is_instance_valid(to) or from == to:
 		var sprite := _party_sprite(from)
-		return -1.0 if sprite != null and sprite.flip_h else 1.0
+		return SpriteFacing.direction(sprite)
 	return -1.0 if _center(to).x < _center(from).x else 1.0
 
 
@@ -560,7 +586,7 @@ static func legacy_action(stage: Control, actor: TextureRect, target: TextureRec
 	return contact
 
 
-static func enemy_impact(target: Control, id: String, windup: float) -> void:
+static func enemy_impact(target: Control, id: String, windup: float, contact: float = 0.15) -> void:
 	var art: Array
 	match id:
 		"cliffside_wyvern": art = ["charge", Color("#ffcd96")]
@@ -570,7 +596,7 @@ static func enemy_impact(target: Control, id: String, windup: float) -> void:
 		"bandit_heavy", "bandit_club": art = ["heavy", Color("#e9b184")]
 		"bandit_thug", "bandit_dagger", "bandit_veteran": art = ["knife", Color("#f8ae91")]
 		_: art = ["impact", Color("#f8ae91")]
-	_impact(target, art[0], art[1], windup + 0.15, true, "EnemyMoveImpact", 1.0, "", -1.0)
+	_impact(target, art[0], art[1], windup + contact, true, "EnemyMoveImpact", 1.0, "", -1.0)
 
 
 static func first_duel_effect(actor_frame: Control, target: Control, style: String, tint: Color, start: float, compact: bool, origin_ratio: Vector2 = Vector2(-1, -1)) -> float:

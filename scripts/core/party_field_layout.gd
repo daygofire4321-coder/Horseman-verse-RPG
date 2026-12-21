@@ -1,4 +1,5 @@
 extends Control
+const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
 ## Presentation-only opposing formations. Battler panels retain their existing
 ## nodes, hitboxes, and effects; overhead UI is a separate mouse-ignored layer.
 
@@ -99,7 +100,7 @@ func build(host: Control, field: Control, allies: Array, enemies: Array, current
 			if sprite == null:
 				sprite = frame.find_child("BattlerSprite_" + id, true, false) as TextureRect
 			if sprite != null:
-				sprite.flip_h = side
+				SpriteFacing.set_direction(sprite, -1.0 if side else 1.0)
 				var material := sprite.material as ShaderMaterial
 				if side and material != null:
 					material.set_shader_parameter("facing", -1.0)

@@ -78,7 +78,7 @@
     "duck": "duck.png",
     "asmodeus_idle": "variants/asmodeus_idle.png",
     "haniel_idle": "variants/haniel_idle.png",
-    "explore_bandit_dagger": "variants/explore_bandit_dagger.png",
+    "explore_bandit_dagger": "bandit_knife.png",
     "explore_bandit_sword_shield": "variants/explore_bandit_sword_shield.png",
     "explore_bandit_heavy": "variants/explore_bandit_heavy.png",
     "explore_bandit_veteran": "variants/explore_bandit_veteran.png",
@@ -91,7 +91,7 @@
     "gabriel": "variants/gabriel.png",
     "uriel": "variants/uriel.png",
     "joren_idle": "joren_idle.png",
-    "bandit_dagger": "variants/explore_bandit_dagger.png",
+    "bandit_dagger": "bandit_knife.png",
     "bandit_shield": "variants/explore_bandit_sword_shield.png",
     "bandit_heavy": "variants/explore_bandit_heavy.png",
     "bandit_veteran": "variants/explore_bandit_veteran.png"

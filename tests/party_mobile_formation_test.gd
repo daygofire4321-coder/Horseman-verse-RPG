@@ -1,4 +1,5 @@
 extends SceneTree
+const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
 ## Exercise the real F5 scene, including live viewport resize and click routing.
 const Game := preload("res://scenes/prototype_story_v29.tscn")
 const Save := preload("res://scripts/core/save_store.gd")
@@ -69,7 +70,8 @@ func _assert_layout(view: SubViewport, game: Node) -> void:
 			_check(absf(hit.get_center().x - label.get_center().x) <= 5.0 and label.end.y <= hit.position.y + 2.0,
 				"The sprite does not cover its overhead HP UI: %s -> %s" % [str(label), str(hit)])
 			var sprite := fighter.find_child("BattlerSprite_" + str(members[i]["id"]), true, false) as TextureRect
-			_check(sprite != null and sprite.flip_h == (side == "Enemy"), "Sprites face the opposite side.")
+			_check(sprite != null and sprite.texture != null and SpriteFacing.native(sprite.texture) * (-1.0 if sprite.flip_h else 1.0) ==
+				(-1.0 if side == "Enemy" else 1.0), "Sprites face the opposite side, regardless of their source orientation.")
 			var bar := hud.get_node("OverheadHP") as ProgressBar
 			_check(bar.value == int(members[i]["hp"]) and bar.max_value == int(members[i]["max_hp"]),
 				"Overhead bars use actual current and maximum HP.")

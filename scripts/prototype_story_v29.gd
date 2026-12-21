@@ -9,6 +9,7 @@ const IntroDuelStage := preload("res://scripts/core/first_duel_stage.gd")
 const IntroDuelLog := preload("res://scripts/core/first_duel_log.gd")
 const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
 const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
+const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const BondCinematic := preload("res://scripts/core/bond_cinematic.gd")
@@ -855,6 +856,8 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 	if frame == null or index >= pool.size():
 		return
 	var unit: Dictionary = pool[index]
+	var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
+	SpriteFacing.set_direction(sprite, -1.0 if enemy_side else 1.0)
 	if enemy_side and id == "cliffside_wyvern":
 		frame.custom_minimum_size = Vector2.ZERO
 		frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -884,8 +887,7 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 		_set_action_pose(frame, id, "guard")
 		_polish_badge(badges, "Guard", _polish_icon("guard"), Vector2(19, 19))
 	elif enemy_side:
-		var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
-		EnemyMotion.configure(sprite, id, index, 1.0)
+		EnemyMotion.configure(sprite, id, index, -1.0)
 		if id == "cliffside_wyvern":
 			sprite.set_meta(&"enemy_motion_style", "wyvern")
 		elif str(unit.get("boss_rule", "")) == "azrael_gravity":
@@ -911,7 +913,7 @@ func _set_wyvern_pose(sprite: TextureRect, phase: String) -> void:
 		"grounded": file = "wyvern_grounded.webp"
 	var tex := _polish_texture(WYVERN_ART + file)
 	if tex != null:
-		sprite.texture = tex
+		SpriteFacing.pose(sprite, tex)
 
 
 func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> void:
@@ -955,13 +957,13 @@ func _set_action_pose(frame: Control, id: String, pose: String, seconds: float =
 	if sprite == null or asset == null:
 		return
 	var previous := sprite.texture
-	sprite.texture = asset
+	SpriteFacing.pose(sprite, asset)
 	if seconds > 0:
 		var tween := sprite.create_tween()
 		tween.tween_interval(seconds)
 		tween.tween_callback(func():
 			if sprite.texture == asset:
-				sprite.texture = previous)
+				SpriteFacing.pose(sprite, previous))
 
 
 func _daily_add_action_card(grid: GridContainer, button: Button, id: String, number: int) -> void:
@@ -1349,7 +1351,7 @@ func _party_battle_use(move_id: String, target_index: int) -> void:
 	for strike: Vector2i in engine.last_enemy_strikes:
 		var key := "AllyBattler_" + str(strike.y)
 		if not reply_times.has(key):
-			reply_times[key] = reply_start + 0.15
+			reply_times[key] = reply_start + CombatPoseFX.COUNTER_HIT
 		reply_start += 0.105
 	_play_party_enemy_replies(engine, old, maxf(0.18, impact_times.y + 0.06))
 	for entry in overlays:
@@ -1391,7 +1393,7 @@ func _play_party_enemy_replies(engine: RefCounted, old: Array, delay: float = 0.
 			if art != null:
 				_set_wyvern_pose(art, "marked")
 				var landing := art.create_tween()
-				landing.tween_interval(delay + 0.15)
+				landing.tween_interval(delay + CombatPoseFX.COUNTER_HIT)
 				landing.tween_callback(_set_wyvern_pose.bind(art, "grounded"))
 		if str(foe.get("boss_rule", "")) == "azrael_gravity" and is_instance_valid(victim):
 			var impact := victim.create_tween()

@@ -88,14 +88,23 @@ func _test_party(game: Node, view: SubViewport) -> void:
 	var pinned_rect := first.get_global_rect()
 	var mat := first.material as ShaderMaterial
 	var maximum_travel := 0.0
+	var saw_windup := false
+	var saw_attack := false
+	_expect(not first.flip_h, "A native left-facing thug must not be flipped away from the party.")
 	var until := Time.get_ticks_msec() + 800
 	while _visible_attack(first) and Time.get_ticks_msec() < until:
+		var frame_key := first.texture.resource_path.get_file()
+		saw_windup = saw_windup or frame_key == "bandit_knife_windup.png"
+		saw_attack = saw_attack or frame_key == "bandit_knife_attack.png"
+		_expect(not first.flip_h, "New thug frames keep facing the party.")
 		var travel: Variant = mat.get_shader_parameter("travel")
 		maximum_travel = maxf(maximum_travel, float(travel) if travel != null else 0.0)
 		_expect(first.get_global_rect().is_equal_approx(pinned_rect), "Enemy motion moved a combat rectangle.")
 		await process_frame
 	_expect(maximum_travel > 18.0 and not _visible_attack(first) and is_zero_approx(float(mat.get_shader_parameter("travel"))),
 		"An actual counter should wind up, shift the rendering, and settle back to idle.")
+	_expect(saw_windup and saw_attack and first.texture.resource_path.ends_with("/bandit_knife.png"),
+		"An actual counter plays the authored windup and strike, then restores the original idle frame.")
 	var current: Dictionary = Adventure.capture(battle)
 	game.call("_party_battle_use", str(battle.current_moves()[0]["id"]), -99)
 	_expect(current["allies"] == battle.allies and int(current["cursor"]) == battle.cursor,

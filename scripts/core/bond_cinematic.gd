@@ -1,6 +1,7 @@
 extends Control
 ## Visual only. A paid action is resolved and saved before this is shown.
 signal closed
+const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
 const Choreography := preload("res://scripts/core/bond_choreography.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
 const CUTINS := "res://assets/love_beyond/bond_cutins/"
@@ -225,8 +226,8 @@ func _actor_image(slot: int, at: Vector2, span: float, opacity: float) -> void:
 		var color: Color = palette[slot]
 		for ghost in [2, 1]:
 			var trail := Vector2(-0.042, 0.011) * float(ghost) * span
-			_fit_image(tex, Rect2(bounds.position + trail, bounds.size), Color(color, opacity * active * (0.28 / ghost)))
-	_fit_image(tex, bounds, Color(1.0, 1.0, 1.0, opacity))
+			_fit_image(tex, Rect2(bounds.position + trail, bounds.size), Color(color, opacity * active * (0.28 / ghost)), SpriteFacing.flipped(tex, 1.0))
+	_fit_image(tex, bounds, Color(1.0, 1.0, 1.0, opacity), SpriteFacing.flipped(tex, 1.0))
 
 
 func _impact_burst(point: Vector2, span: float, edge: Color, accent: Color, fade: float) -> void:
@@ -307,7 +308,9 @@ func _draw() -> void:
 		if not reduced_motion:
 			point += Vector2(span * jolt * 0.24, -span * (lift * 0.28 + jolt * 0.06))
 		var impact_tint := Color(1.0, 1.0 - jolt * 0.22, 1.0 - jolt * 0.15, sprite_alpha)
-		_fit_image(foes[idx] as Texture2D, Rect2(point - Vector2.ONE * span * 0.34, Vector2.ONE * span * 0.68), impact_tint, true)
+		var foe_texture := foes[idx] as Texture2D
+		_fit_image(foe_texture, Rect2(point - Vector2.ONE * span * 0.34, Vector2.ONE * span * 0.68),
+			impact_tint, SpriteFacing.flipped(foe_texture, -1.0))
 		if not reduced_motion:
 			_impact_burst(point, span * 0.78, edge, accent, sprite_alpha)
 	Choreography.render(self, technique, elapsed, timing, a, b, pivot, span, edge, accent, sprite_alpha, reduced_motion)
