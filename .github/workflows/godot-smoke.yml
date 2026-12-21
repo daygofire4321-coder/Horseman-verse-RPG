@@ -152,3 +152,12 @@ jobs:
             timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script "res://tests/${suite}_test.gd" 2>&1 | tee "$RUNNER_TEMP/${suite}.log"
             if grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/${suite}.log"; then exit 1; fi
           done
+
+      - name: Run Blades opening and weapon partner tests (isolated save)
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/blades_opening_test.gd 2>&1 | tee "$RUNNER_TEMP/blades-opening.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/blades-opening.log"

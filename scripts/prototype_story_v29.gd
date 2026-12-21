@@ -16,6 +16,7 @@ const POLISH_DATA := "res://data/exploration/visuals.json"
 const WYVERN_ART := "res://assets/love_beyond/pixel_battles/bosses/"
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const CampaignMenuDeck := preload("res://scripts/core/campaign_menu_deck.gd")
+const BladesOpening := preload("res://scripts/blades/blades_opening.gd")
 
 var visual_catalog: Dictionary = {}
 var visual_catalog_loaded := false
@@ -31,6 +32,7 @@ var _intro_duel: IntroDuelStage
 var _intro_move_id := ""
 var _bond_cinematic: BondCinematic
 var _reader: StoryReaderUI
+var _blades_opening: BladesOpening
 
 
 func _ready() -> void:
@@ -182,6 +184,35 @@ func _title_panel(header: String, subtitle: String) -> VBoxContainer:
 	var deck := CampaignMenuDeck.new()
 	deck.install(self, content)
 	return content
+
+
+func _campaign_available(id: String, record: Dictionary) -> bool:
+	return (id == "blades" and record.get("status") == "opening_preview") or super._campaign_available(id, record)
+
+
+func _open_campaign(id: String) -> void:
+	if id != "blades":
+		super._open_campaign(id)
+		return
+	if is_instance_valid(_blades_opening) or not _campaign_available(id, _campaign_definition(id)):
+		return
+	selected_campaign = id
+	_prepare_campaign_screen()
+	frontend.hide()
+	_blades_opening = BladesOpening.new()
+	_blades_opening.setup(self)
+	_blades_opening.exit_requested.connect(_close_blades_opening)
+	add_child(_blades_opening)
+
+
+func _close_blades_opening() -> void:
+	if not is_instance_valid(_blades_opening):
+		return
+	remove_child(_blades_opening)
+	_blades_opening.queue_free()
+	_blades_opening = null
+	selected_campaign = ""
+	_show_campaign_select()
 
 
 func _show_campaign_select() -> void:

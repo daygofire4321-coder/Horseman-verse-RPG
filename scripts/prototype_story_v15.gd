@@ -1,7 +1,7 @@
 extends "res://scripts/prototype_story_v14.gd"
 ## Prototype 015 — Campaign hub and global navy/gold UI language.
 ## The existing Love Beyond game stays under its own campaign menu.
-## Blades is an intentionally disabled, data-defined Coming Soon campaign.
+## Newer builds may enable additional campaign entries.
 ## All save keys, author-written story and previously playable features persist.
 
 const CAMPAIGN_REGISTRY := "res://data/campaigns/registry.json"
@@ -221,13 +221,17 @@ func _title_panel(header: String, subtitle: String) -> VBoxContainer:
 	return content
 
 
+func _campaign_available(id: String, record: Dictionary) -> bool:
+	return str(record.get("status", "")) == "playable" and id == "love_beyond"
+
+
 func _show_campaign_select() -> void:
 	_read_campaign_registry()
 	var content := _title_panel("SELECT CAMPAIGN", "Choose a story from the Pale Horseman universe.")
 	for raw in campaign_registry.get("campaigns", []):
 		var record: Dictionary = raw
 		var id := str(record.get("id", ""))
-		var playable := str(record.get("status", "")) == "playable" and id == "love_beyond"
+		var playable := _campaign_available(id, record)
 		var title_text := str(record.get("title", id)).to_upper()
 		var callback: Callable = Callable(self, "_open_campaign").bind(id)
 		var button := _front_button(content, title_text, callback, 70.0)
@@ -235,6 +239,8 @@ func _show_campaign_select() -> void:
 		button.disabled = not playable
 		button.tooltip_text = "Open this campaign." if playable else "Coming soon — this campaign isn't playable yet."
 		var sub_text := "PLAYABLE  •  " if playable else "COMING SOON  •  "
+		if playable and str(record.get("status", "")) == "opening_preview":
+			sub_text = "OPENING PREVIEW  •  "
 		var note := _front_label(content, sub_text + str(record.get("subtitle", "")), 13,
 			Color(0.90, 0.79, 0.54) if playable else Color(0.70, 0.75, 0.83))
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -313,9 +319,10 @@ func _show_about() -> void:
 	_front_label(content,
 		"Playable story, free-time routines, training, three-person practice combat, equipment, outlaw encounters, gold, and Cliffside market.",
 		15, UI_TEXT).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_front_label(content,
-		"BLADES OF COURAGE AND FEROCITY is coming soon. Its campaign remains unavailable and no Blades save is created.",
-		15, UI_ICE).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var blades_note := "BLADES OF COURAGE AND FEROCITY is coming soon."
+	if _campaign_available("blades", _campaign_definition("blades")):
+		blades_note = "BLADES OF COURAGE AND FEROCITY has a playable opening preview and its own save."
+	_front_label(content, blades_note, 15, UI_ICE).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_front_label(content,
 		"UI panels use deep navy, gold and pale blue. Add your supplied title illustration to assets/paleverse/campaign_title.webp.",
 		14, Color(0.78, 0.83, 0.88)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

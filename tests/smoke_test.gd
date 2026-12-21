@@ -1064,13 +1064,13 @@ func _run_tests() -> void:
 
 
 	# Prototype 015 — real top-level campaign selector, reusable hierarchy,
-	# disabled Blades placeholder, title theme and old Love Beyond features.
+	# disabled Blades entry in the legacy scene, title theme and old features.
 	var campaign_register: Dictionary = ContentStore.read_dictionary("res://data/campaigns/registry.json")
 	var known_campaigns: Array = campaign_register.get("campaigns", [])
 	_expect(known_campaigns.size() == 2, "Campaign registry starts with two properly named campaigns")
 	_expect(str(known_campaigns[0].get("title", "")) == "Love Beyond Heaven or Hell", "Love Beyond campaign title matches the requested label")
 	_expect(str(known_campaigns[1].get("title", "")) == "Blades of Courage and Ferocity", "Blades has its own campaign entry")
-	_expect(str(known_campaigns[1].get("status", "")) == "coming_soon", "Blades is coming soon rather than playable")
+	_expect(str(known_campaigns[1].get("status", "")) == "opening_preview", "Registry labels Blades as an opening preview")
 	var campaign_scene: Resource = load("res://scenes/prototype_story_v15.tscn")
 	_expect(campaign_scene is PackedScene, "Polished campaign selector scene imports")
 	if campaign_scene is PackedScene:

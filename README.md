@@ -1,5 +1,9 @@
 # Horseman-verse-RPG
 
+## Playtest: Blades opening preview
+
+The campaign selector includes **Blades of Courage and Ferocity** on the `arc1-progression-balance` playtest branch. Play through the three opening sections, then try Calysta’s daily routine and the two personal Weapon Partner drills. [Blades setup and controls](docs/blades_opening.md).
+
 ## Playtest: Combat sound and outing results
 
 On `arc1-progression-balance`, open **Audio Settings** on the campaign
