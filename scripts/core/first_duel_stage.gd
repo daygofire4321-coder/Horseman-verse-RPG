@@ -152,6 +152,18 @@ func update_health(id: String, hp: float, max_hp: float) -> void:
 	number.text = "%d/%d" % [roundi(hp), roundi(max_hp)]
 
 
+func dismiss_defeated_opponent() -> void:
+	if not frames.has(opponent_id):
+		return
+	var side: Dictionary = frames[opponent_id]
+	var sprite: TextureRect = side["sprite"]
+	var card: Control = side["card"]
+	card.hide()
+	var fade := sprite.create_tween()
+	fade.tween_property(sprite, "self_modulate:a", 0.0, 0.34)
+	fade.tween_callback(sprite.hide)
+
+
 func _process(delta: float) -> void:
 	phase = fmod(phase + delta, 1024.0)
 	for id in [player_id, opponent_id]:
@@ -163,15 +175,17 @@ func _process(delta: float) -> void:
 		var haniel: bool = id == "haniel"
 		var underway := sprite.has_meta(&"intro_motion")
 		var breath := sin(phase * (2.7 if haniel else 2.1) + (0.0 if haniel else 1.6))
-		var rest := Vector2.ZERO if underway else Vector2(dir * breath * (1.0 if haniel else 3.0), -2.5 * breath if haniel else -absf(breath) * 1.4)
+		var reduced := bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
+		var weight := sin(phase * 1.5 + (0.0 if haniel else 1.7))
+		var rest := Vector2.ZERO if underway or reduced else Vector2(dir * weight * (2.4 if haniel else 5.1), -4.4 * breath if haniel else -absf(breath) * 2.6)
 		var offset: Vector2 = (side["pose"] as Vector2) + (side["recoil"] as Vector2) + rest
 		var frame: Control = side["frame"]
 		offset.x = clampf(offset.x, 6.0 - frame.position.x, size.x - frame.position.x - frame.size.x - 6.0)
 		sprite.position = offset
-		sprite.rotation = float(side["lean"]) + float(side["flinch"]) + (0.0 if underway else dir * breath * (0.014 if haniel else 0.027))
+		sprite.rotation = float(side["lean"]) + float(side["flinch"]) + (0.0 if underway or reduced else dir * weight * (0.020 if haniel else 0.039))
 		sprite.scale = side["stretch"]
 		var cloth := sprite.material as ShaderMaterial
-		cloth.set_shader_parameter("sway", breath * (0.35 if underway else 1.0))
+		cloth.set_shader_parameter("sway", 0.0 if reduced else breath * (0.35 if underway else 1.15))
 	queue_redraw()
 
 

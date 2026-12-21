@@ -14,6 +14,8 @@ shader_type canvas_item;
 uniform float phase = 0.0;
 uniform float pace = 1.0;
 uniform float breath = 1.0;
+uniform float shift = 2.0;
+uniform float lift = 0.0;
 uniform float facing = -1.0;
 uniform float travel = 0.0;
 uniform float lean = 0.0;
@@ -21,9 +23,11 @@ uniform float compression = 0.0;
 uniform float stagger = 0.0;
 void vertex() {
 	float upper = clamp(1.0 - UV.y, 0.0, 1.0);
-	float idle = floor(0.5 + breath * (0.5 + 0.5 * sin(TIME * pace + phase)));
-	VERTEX.x += round(facing * (travel + (lean + idle) * upper - stagger * (0.65 + 0.35 * upper)));
-	VERTEX.y += round((compression - idle) * upper - abs(stagger) * upper * 0.17);
+	float tick = TIME * pace + phase;
+	float idle = breath * (0.5 + 0.5 * sin(tick));
+	float weight = shift * sin(tick * 0.5 + phase);
+	VERTEX.x += round(facing * (travel + (lean + weight) * upper - stagger * (0.65 + 0.35 * upper)));
+	VERTEX.y += round((compression - idle) * upper - lift * (0.5 + 0.5 * sin(tick * 0.5)) - abs(stagger) * upper * 0.17);
 }
 """
 	var material := sprite.material as ShaderMaterial
@@ -34,8 +38,14 @@ void vertex() {
 	var animal := id in ["wild_boar", "gray_wolf", "forest_lynx", "grizzly_bear", "deer"]
 	material.set_shader_parameter("phase", float(id.hash() % 19) * 0.27 + float(slot) * 2.1)
 	material.set_shader_parameter("pace", 4.7 if id == "forest_lynx" else (2.8 if id == "grizzly_bear" else 3.7))
-	material.set_shader_parameter("breath", 2.2 if animal else 1.55)
+	var reduced := bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
+	var size_factor := clampf(sprite.size.x / 110.0, 1.0, 2.2) if story_stage else 1.0
+	var flying := id == "cliffside_wyvern"
+	material.set_shader_parameter("breath", 0.0 if reduced else (5.0 if animal else 4.2) * size_factor)
+	material.set_shader_parameter("shift", 0.0 if reduced else (4.6 if animal else 3.6) * size_factor)
+	material.set_shader_parameter("lift", 0.0 if reduced else (5.0 if flying else 0.0))
 	material.set_shader_parameter("facing", direction)
+	sprite.set_meta(&"sprite_actor_id", id)
 	sprite.set_meta(&"enemy_motion_style", "pounce" if id in ["gray_wolf", "forest_lynx"] else (
 		"charge" if animal else ("ranged" if id in ["joren", "haniel"] else "strike")))
 	if story_stage:
@@ -65,6 +75,14 @@ static func stop(sprite: TextureRect) -> void:
 	if sprite.has_meta(&"story_stagger_tween"):
 		(sprite.get_meta(&"story_stagger_tween") as Tween).kill()
 		sprite.remove_meta(&"story_stagger_tween")
+	for channel in [&"story_pose_tween", &"story_ko_tween"]:
+		if sprite.has_meta(channel):
+			(sprite.get_meta(channel) as Tween).kill()
+			sprite.remove_meta(channel)
+	if sprite.has_meta(&"story_pose_base"):
+		sprite.texture = sprite.get_meta(&"story_pose_base")
+		sprite.remove_meta(&"story_pose_base")
+	sprite.self_modulate = Color.WHITE
 	sprite.material = null
 
 
@@ -77,6 +95,8 @@ static func reply(sprite: TextureRect, delay: float = 0.0, healing: bool = false
 	if sprite.has_meta(&"enemy_motion_tween"):
 		(sprite.get_meta(&"enemy_motion_tween") as Tween).kill()
 	var style := str(sprite.get_meta(&"enemy_motion_style"))
+	if sprite.has_meta(&"story_stage_motion"):
+		_story_attack_frames(sprite, delay, healing, acting_style)
 	var reach := 9.0 if style in ["pounce", "charge"] else (2.0 if style == "ranged" else 6.0)
 	var setup := Vector3(-3.0, -3.0, 4.0 if style == "pounce" else 2.0)
 	var impact := Vector3(reach, 4.0, -5.0 if style == "pounce" else -2.0)
@@ -153,3 +173,54 @@ static func stagger(sprite: TextureRect, delay: float, heavy: bool = false) -> v
 	movement.tween_method(apply, 0.0, span, 0.044).set_ease(Tween.EASE_OUT)
 	movement.tween_method(apply, span, 0.0, 0.124).set_ease(Tween.EASE_OUT)
 	movement.tween_callback(func(): sprite.remove_meta(&"story_stagger_tween"))
+
+## Use the existing on-model frames in old fights that formerly only moved
+## the idle texture. Do not use an ice attack pose for another character.
+static func _story_attack_frames(sprite: TextureRect, delay: float, healing: bool, style: String) -> void:
+	var id := str(sprite.get_meta(&"sprite_actor_id", ""))
+	if id not in ["haniel", "asmodeus", "alric", "joren"]:
+		return
+	if sprite.has_meta(&"story_pose_tween"):
+		(sprite.get_meta(&"story_pose_tween") as Tween).kill()
+	var baseline := sprite.texture
+	if sprite.has_meta(&"story_pose_base"):
+		baseline = sprite.get_meta(&"story_pose_base") as Texture2D
+	var folder := "res://assets/love_beyond/pixel_battles/actions/" + id
+	var pose_name := "_guard.png" if healing or style == "guard" else "_attack.png"
+	if not ResourceLoader.exists(folder + pose_name, "Texture2D"):
+		return
+	var impact := load(folder + pose_name) as Texture2D
+	var windup := baseline
+	if ResourceLoader.exists(folder + "_windup.png", "Texture2D"):
+		windup = load(folder + "_windup.png") as Texture2D
+	sprite.set_meta(&"story_pose_base", baseline)
+	var t := sprite.create_tween()
+	sprite.set_meta(&"story_pose_tween", t)
+	if delay > 0:
+		t.tween_interval(delay)
+	t.tween_callback(func(): sprite.texture = windup)
+	t.tween_interval(0.09)
+	t.tween_callback(func(): sprite.texture = impact)
+	t.tween_interval(0.17)
+	t.tween_callback(func():
+		sprite.texture = baseline
+		sprite.remove_meta(&"story_pose_base")
+		sprite.remove_meta(&"story_pose_tween"))
+
+
+static func leave_stage(sprite: TextureRect, delay: float) -> void:
+	if not is_instance_valid(sprite) or sprite.texture == null:
+		return
+	sprite.show()
+	sprite.self_modulate = Color.WHITE
+	configure(sprite, str(sprite.get_meta(&"sprite_actor_id", "")), 0, -1.0, true)
+	stagger(sprite, delay, true)
+	var departure := sprite.create_tween()
+	sprite.set_meta(&"story_ko_tween", departure)
+	departure.tween_interval(delay)
+	departure.tween_callback(func(): sprite.self_modulate = Color(1.0, 0.65, 0.66, 1.0))
+	departure.tween_property(sprite, "self_modulate:a", 0.0, 0.32)
+	departure.tween_callback(func():
+		sprite.hide()
+		sprite.self_modulate = Color.WHITE
+		sprite.remove_meta(&"story_ko_tween"))

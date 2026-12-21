@@ -3,6 +3,9 @@ extends Control
 signal exit_requested
 const Content := preload("res://scripts/core/content_store.gd")
 const Save := preload("res://scripts/blades/blades_save.gd")
+const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
+const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
+const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
 const Practice := preload("res://scripts/blades/weapon_practice.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
@@ -27,6 +30,7 @@ var inspection := ""
 var story_text_page := 0
 var preview_note := ""
 var practice: Practice
+var practice_cue := ""
 var game: Control
 var generation := 0
 var stack: VBoxContainer
@@ -346,11 +350,17 @@ func _story_view() -> void:
 		cast.texture = portrait
 		cast.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		cast.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		cast.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		cast.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		cast.custom_minimum_size.x = 145 if _compact() else 260
 		cast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stage.add_child(cast)
+		var stage_area := Control.new()
+		stage_area.name = "BladesPortraitStage"
+		stage_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		stage.add_child(stage_area)
+		stage_area.add_child(cast)
+		var fit := _dock_cast.bind(stage_area, cast)
+		stage_area.resized.connect(fit)
+		fit.call_deferred()
+		PortraitStage.breathe(cast)
 	var box := _panel(810)
 	_text(box, "Inspect" if inspection != "" else str(page.get("speaker", "")), 15 if _compact() else 19, accent)
 	paragraphs = _text(box, inspection if inspection != "" else str(page["text"]), 17 if _compact() else 22)
@@ -358,6 +368,7 @@ func _story_view() -> void:
 	paragraphs.clip_text = true
 	visible_lines = 3 if get_viewport_rect().size.y < 410 else (4 if _compact() else 5)
 	paragraphs.max_lines_visible = visible_lines
+	StoryReaderUI.ensure_page_height(paragraphs, visible_lines)
 	pager = HBoxContainer.new()
 	pager.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(pager)
@@ -382,6 +393,13 @@ func _story_view() -> void:
 	paragraphs.resized.connect(_page_controls.bind(generation))
 	_page_controls.call_deferred(generation)
 
+func _dock_cast(area: Control, picture: TextureRect) -> void:
+	if not is_instance_valid(area) or not is_instance_valid(picture):
+		return
+	var width := minf(area.size.x * 0.44, 178.0 if _compact() else 326.0)
+	PortraitStage.dock(picture, width * 0.5, area.size.y, width, area.size.y)
+
+
 func _inspect(value: String) -> void:
 	inspection = value
 	story_text_page = 0
@@ -394,6 +412,7 @@ func _turn_text(delta: int) -> void:
 func _page_controls(token: int) -> void:
 	if token != generation or not is_instance_valid(paragraphs) or not is_instance_valid(pager):
 		return
+	StoryReaderUI.ensure_page_height(paragraphs, visible_lines)
 	var total := maxi(1, ceili(float(paragraphs.get_line_count()) / float(visible_lines)))
 	story_text_page = clampi(story_text_page, 0, total - 1)
 	paragraphs.lines_skipped = story_text_page * visible_lines
@@ -453,6 +472,8 @@ func _practice_picker() -> void:
 	_spacer(true)
 
 func _begin_practice(fighter: String) -> void:
+	if progress.get("checkpoint") != COMPLETE or fighter not in ["calysta", "clover"]:
+		return
 	practice = Practice.new(fighter)
 	_go("practice")
 
@@ -460,13 +481,26 @@ func _practice_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	var accent: Color = COLORS.get(practice.fighter, COLORS.quiet)
-	_text(box, "%s  •  %s" % [practice.fighter.capitalize(), practice.partner], 21 if _compact() else 28, accent)
-	_text(box, "HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.hp, Practice.MAX_HP,
+	var short := get_viewport_rect().size.y < 475
+	var header := box
+	if short:
+		var split := HBoxContainer.new()
+		split.add_theme_constant_override("separation", 10)
+		box.add_child(split)
+		header = VBoxContainer.new()
+		header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		header.add_theme_constant_override("separation", 4)
+		split.add_child(header)
+		_add_practice_stage(split, accent, Vector2(112, 65))
+	else:
+		_add_practice_stage(box, accent, Vector2(0, 118.0 if _compact() else 176.0))
+	_text(header, "%s  •  %s" % [practice.fighter.capitalize(), practice.partner], 21 if _compact() else 28, accent)
+	_text(header, "HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.hp, Practice.MAX_HP,
 		practice.target_hp, Practice.MAX_TARGET_HP, practice.turn], 15, COLORS.quiet)
 	var status := "Weapon gauge  %d%%" % practice.gauge
 	if practice.active_turns > 0:
 		status = "%s active  •  %d turns left" % [practice.partner, practice.active_turns]
-	_text(box, status, 17, accent).name = "BladesGaugeText"
+	_text(header, status, 17, accent).name = "BladesGaugeText"
 	var meter := ProgressBar.new()
 	meter.name = "BladesGauge"
 	meter.custom_minimum_size.y = 10
@@ -476,7 +510,7 @@ func _practice_view() -> void:
 	shine.bg_color = accent
 	shine.set_corner_radius_all(3)
 	meter.add_theme_stylebox_override("fill", shine)
-	box.add_child(meter)
+	header.add_child(meter)
 	if practice.finished():
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
@@ -491,8 +525,16 @@ func _practice_view() -> void:
 	_button(box, "BladesPracticeBack", "Back to practice selection", _go.bind("pick"))
 	_spacer(true)
 
+func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void:
+	var stage := PracticeStage.new()
+	stage.custom_minimum_size = minimum
+	stage.setup(practice.fighter, accent, practice_cue, practice.active_turns > 0, practice.target_hp > 0)
+	practice_cue = ""
+	area.add_child(stage)
+
 func _practice_act(move: String) -> void:
 	var note: String = practice.act(move)
 	if note != "":
 		preview_note = note
+		practice_cue = move
 		_render()

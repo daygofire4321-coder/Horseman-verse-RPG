@@ -51,3 +51,21 @@ static func _lay_down(sprite: TextureRect, enemy_side: bool) -> void:
 	sprite.pivot_offset = Vector2(sprite.size.x * 0.50, sprite.size.y * 0.60)
 	sprite.rotation = side * 1.20
 	sprite.scale = Vector2(0.73, 0.73)
+
+## The finished sprite fades but its separate hit number can finish its rise.
+static func enemy_departure(frame: Control) -> void:
+	var sprite := _sprite(frame)
+	var timing := frame.create_tween()
+	if sprite != null:
+		sprite.pivot_offset = Vector2(sprite.size.x * 0.5, sprite.size.y * 0.88)
+		timing.tween_interval(0.10)
+		timing.tween_property(sprite, "modulate:a", 0.0, 0.30).set_ease(Tween.EASE_IN)
+		if not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
+			timing.parallel().tween_property(sprite, "rotation", 0.16, 0.30).set_ease(Tween.EASE_OUT)
+	else:
+		var fallback := frame.find_children("*", "Label", false, false)
+		for label in fallback:
+			label.hide()
+		timing.tween_interval(0.40)
+	timing.tween_interval(0.36)
+	timing.tween_callback(frame.hide)

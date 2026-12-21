@@ -99,9 +99,18 @@ func fit() -> void:
 	body.add_theme_font_size_override("font_size", 17 if touch else 22)
 	page_size = 3 if view.y <= 440.0 else (4 if touch else 3)
 	body.clip_text = true
-	body.custom_minimum_size.y = 0.0
 	body.max_lines_visible = page_size
+	ensure_page_height(body, page_size)
 	_queue_layout()
+
+# A clipped Label does not reserve its wrapped text height on its own.
+# Keep an entire page of lines readable without growing the full screen.
+static func ensure_page_height(label: Label, visible: int) -> void:
+	var rows := mini(maxi(1, label.get_line_count()), visible)
+	var line_height := maxi(label.get_line_height(), label.get_theme_font_size("font_size"))
+	var spacing := maxi(0, label.get_theme_constant("line_spacing"))
+	label.custom_minimum_size.y = float(rows * line_height + (rows - 1) * spacing + 3)
+
 
 func _queue_layout() -> void:
 	if active:
@@ -110,6 +119,7 @@ func _queue_layout() -> void:
 func _refresh() -> void:
 	if not active:
 		return
+	ensure_page_height(body, page_size)
 	var count := maxi(1, ceili(float(body.get_line_count()) / float(page_size)))
 	page = clampi(page, 0, count - 1)
 	body.lines_skipped = page * page_size

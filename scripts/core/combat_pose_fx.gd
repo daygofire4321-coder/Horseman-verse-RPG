@@ -201,18 +201,24 @@ static func start_idle(frame: Control, actor: String) -> void:
 	if base == null:
 		base = sprite.texture
 	sprite.texture = base
+	start_guard_motion(frame, actor)
 	var alternate := _texture(actor, "idle_alt")
-	if alternate == null:
+	_start_idle(sprite, base, alternate, FIGHTERS.find(actor))
+
+
+static func start_guard_motion(frame: Control, actor: String) -> void:
+	if frame == null or not FIGHTERS.has(actor) or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return
-	var phase := FIGHTERS.find(actor)
-	sprite.set_meta(&"party_idle_phase", phase)
+	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
+	if sprite == null or sprite.texture == null:
+		return
+	sprite.set_meta(&"party_idle_phase", FIGHTERS.find(actor))
 	_put_motion(sprite, &"party_travel", Vector2.ZERO)
-	_start_idle(sprite, base, alternate, phase)
 
 
 static func _start_idle(sprite: TextureRect, base: Texture2D, alternate: Texture2D, phase: int) -> void:
 	_stop_idle(sprite)
-	if alternate == null or not sprite.is_inside_tree() or not sprite.is_visible_in_tree():
+	if alternate == null or not sprite.is_inside_tree() or not sprite.is_visible_in_tree() or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return
 	sprite.set_meta(IDLE_BASE_META, base)
 	var cycle := sprite.create_tween().set_loops()
@@ -318,8 +324,9 @@ uniform float stance_weight = 0.0;
 uniform float stance_lift = 0.0;
 void vertex() {
 	float wave = sin(TIME * 2.8 + stance_phase);
+	float step = sin(TIME * 1.45 + stance_phase * 0.7);
 	float top = clamp(1.0 - UV.y, 0.0, 1.0);
-	VERTEX += round(party_pixels + vec2(stance_weight * wave * top, -stance_lift * (0.5 + wave * 0.5) * top));
+	VERTEX += round(party_pixels + vec2(stance_weight * (wave * 0.20 + step * top), -stance_lift * (0.5 + wave * 0.5) * top));
 }
 """
 	if material == null or material.shader != _offset_shader:
@@ -327,8 +334,8 @@ void vertex() {
 		material.shader = _offset_shader
 		sprite.material = material
 		material.set_shader_parameter("stance_phase", float(phase + 1) * 1.81)
-		material.set_shader_parameter("stance_weight", [4.0, 1.8, 4.6, 3.4, 2.0, 1.5][phase] if phase >= 0 else 0.0)
-		material.set_shader_parameter("stance_lift", [2.3, 4.8, 2.0, 2.4, 3.5, 4.2][phase] if phase >= 0 else 0.0)
+		material.set_shader_parameter("stance_weight", [6.0, 3.3, 5.8, 6.1, 4.5, 3.2][phase] if phase >= 0 else 0.0)
+		material.set_shader_parameter("stance_lift", [4.2, 6.5, 3.4, 4.4, 5.0, 6.2][phase] if phase >= 0 else 0.0)
 	material.set_shader_parameter("party_pixels", offset)
 
 

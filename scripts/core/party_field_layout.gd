@@ -87,6 +87,8 @@ func build(host: Control, field: Control, allies: Array, enemies: Array, current
 			frame.set_meta(&"overhead_party_hp", true)
 			var active: bool = not side and id == current_id
 			var hp_card := _overhead(member, side, active, index)
+			if side and int(member.get("hp", 0)) <= 0:
+				hp_card.hide()
 			if active:
 				var outline := TurnOutline.new()
 				outline.name = "ActiveFighterOutline"
@@ -105,7 +107,7 @@ func build(host: Control, field: Control, allies: Array, enemies: Array, current
 				"large": side and id == "cliffside_wyvern" and lineup.size() == 1})
 	for foe in enemies:
 		var slot := int(foe.get("boss_target_slot", -1))
-		if str(foe.get("boss_phase", "")) != "marked" or slot < 0 or slot >= allies.size() or int(allies[slot].get("hp", 0)) <= 0:
+		if int(foe.get("hp", 0)) <= 0 or str(foe.get("boss_phase", "")) != "marked" or slot < 0 or slot >= allies.size() or int(allies[slot].get("hp", 0)) <= 0:
 			continue
 		var marked := TurnOutline.new()
 		marked.name = "BossMarkedAlly"
@@ -515,7 +517,7 @@ func _arrange() -> void:
 		_boss_notice.size = Vector2(available, notice_height)
 	var combined := height + notice_height
 	custom_minimum_size.y = ceilf(combined)
-	var center_y := maxf(0.0, (size.y - combined) * 0.53) + notice_height
+	var center_y := maxf(0.0, (size.y - combined) * 0.70) + notice_height
 	if is_instance_valid(_boss_notice):
 		_boss_notice.position = Vector2(0.0, center_y - notice_height)
 	for entry in units:

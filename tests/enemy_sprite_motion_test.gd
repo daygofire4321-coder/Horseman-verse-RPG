@@ -108,6 +108,23 @@ func _test_party(game: Node, view: SubViewport) -> void:
 	_expect(battle.last_enemy_strikes.size() == 1 and battle.last_enemy_strikes[0].x == 1, "A foe knocked out by scorch did not strike.")
 	_expect(not _visible_attack(_sprite(game, "Enemy", 0, "bandit_thug"))
 		and _visible_attack(_sprite(game, "Enemy", 1, "bandit_thug")), "A KO foe must not animate a counter.")
+	var ko := body.find_child("EnemyBattler_0", true, false) as Control
+	var card := body.find_child("EnemyOverhead_0", true, false) as Control
+	var survivor := body.find_child("EnemyBattler_1", true, false) as Control
+	_expect(card != null and not card.is_visible_in_tree(), "A KO foe never shows an overhead HP card.")
+	_expect(ko != null and ko.mouse_filter == Control.MOUSE_FILTER_IGNORE, "A KO foe cannot intercept a tap while fading.")
+	if ko != null and survivor != null:
+		await process_frame
+		await process_frame
+		var hold_position := survivor.position
+		await create_timer(1.18).timeout
+		_expect(not ko.is_visible_in_tree(), "The defeated sprite vanishes after its finishing-hit feedback.")
+		_expect(survivor.is_visible_in_tree() and survivor.position == hold_position,
+			"The remaining target stays in its original position after the fall-away.")
+		game.call("_party_battle_pick_target", str(battle.current_moves()[0]["id"]))
+		await process_frame
+		_expect(body.find_child("CombatSpriteTarget_Enemy_0", true, false) == null
+			and body.find_child("CombatSpriteTarget_Enemy_1", true, false) != null, "Living target indices are preserved when a defeated foe is hidden.")
 	Adventure.restore(battle, current)
 	_expect(battle.last_enemy_strikes.is_empty(), "Restoring combat should never replay a transient cue.")
 
@@ -149,6 +166,7 @@ func _run() -> void:
 		_expect(enemy != null and enemy.has_meta(&"enemy_motion_style"), "Legacy boar stages get motion, too.")
 		game.call("_preview_turn", "black_ice")
 		var actor: TextureRect = game.get("actor_sprite")
+		_expect(actor.has_meta(&"story_pose_tween"), "Legacy fighters use authored wind-up and attack frames, not just idle sprite movement.")
 		_expect(_visible_attack(enemy) and _visible_attack(actor) and enemy.has_meta(&"story_stagger_tween"),
 			"The preview should show a cast, stagger, and boar counter.")
 		await _test_story_travel(enemy, 12.0)
@@ -180,12 +198,15 @@ func _run() -> void:
 		_expect(joren.get_meta(&"enemy_motion_style", "") == "ranged", "Boss Joren should have a short ranged windup.")
 		wave.enemies[0]["hp"] = 1
 		game.call("_alley_turn", "black_ice", 0)
-		_expect(int(wave.enemies[0]["hp"]) == 0 and enemy.material == null and not _visible_attack(enemy),
-			"A thug put out of the alley fight should stop moving.")
+		_expect(int(wave.enemies[0]["hp"]) == 0 and enemy.has_meta(&"story_ko_tween") and not _visible_attack(enemy),
+			"A thug put out of the alley fight plays its fall-away but does not counter.")
+		_expect(not wave.enemy_summary().contains("Thug 1:"), "The defeated thug is removed from the active HP summary.")
 		_expect(_visible_attack(other) and _visible_attack(joren), "The other thug and Joren should counter.")
 		var ally: TextureRect = game.get("ally_sprite")
 		_expect(_visible_attack(ally) and other.has_meta(&"story_stagger_tween"), "Alric steps in to strike the actual surviving target.")
 		_expect(not joren.has_meta(&"story_stagger_tween"), "A distant, undamaged Joren should not flinch.")
+		await create_timer(0.65).timeout
+		_expect(not enemy.visible and other.visible and joren.visible, "The defeated thug leaves its original slot without hiding survivors.")
 		await process_frame
 		game.call("_hide_pixel_stage")
 		_expect(other.material == null and joren.material == null and ally.material == null,

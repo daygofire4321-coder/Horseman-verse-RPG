@@ -38,7 +38,7 @@ func _settle() -> void:
 func _button(game: Node, id: String) -> Button:
 	return game.find_child(id, true, false) as Button
 
-func _on_screen(button: Button, view: SubViewport) -> bool:
+func _on_screen(button: Control, view: SubViewport) -> bool:
 	return button != null and button.is_visible_in_tree() and Rect2(Vector2.ZERO, Vector2(view.size)).grow(1).encloses(button.get_global_rect())
 
 func _press(game: Node, id: String) -> bool:
@@ -96,6 +96,9 @@ func _run() -> void:
 	await _pointer(view, choice)
 	_check(not FileAccess.file_exists(BladesSave.PATH), "Opening campaign menu does not create a save")
 	_check(_button(game, "BladesPractice") == null, "Practice sealed before story completion")
+	var locked_blades: Node = game.find_child("BladesOpening", true, false)
+	locked_blades.call("_begin_practice", "clover")
+	_check(locked_blades.get("practice") == null, "A locked Blades practice callback cannot start a drill.")
 	_check(_press(game, "BladesBegin"), "Begin creates the Blades checkpoint")
 	await _settle()
 	var blades: Control = game.find_child("BladesOpening", true, false)
@@ -117,6 +120,8 @@ func _run() -> void:
 		var current: Dictionary = blades.get("story_pages")[int(blades.get("page_index"))]
 		traversed[current["id"]] = str(_button(game, "BladesAdvance").text)
 		var id: String = current["id"]
+		var dialogue := blades.find_child("BladesStoryText", true, false) as Label
+		_check(_on_screen(dialogue, view) and dialogue.get_visible_line_count() > 0, "Blades dialogue is readable: " + id)
 		if EXPECTED_PLATES.has(id):
 			var art_id: String = EXPECTED_PLATES[id]
 			var expected_plate := _asset_path("story", art_id)

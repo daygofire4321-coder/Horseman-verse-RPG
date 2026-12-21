@@ -14,6 +14,7 @@ const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const BondCinematic := preload("res://scripts/core/bond_cinematic.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
 const WYVERN_ART := "res://assets/love_beyond/pixel_battles/bosses/"
+const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const CampaignMenuDeck := preload("res://scripts/core/campaign_menu_deck.gd")
 const BladesOpening := preload("res://scripts/blades/blades_opening.gd")
@@ -45,6 +46,7 @@ func _ready() -> void:
 	haniel_hp.value_changed.connect(_refresh_intro_hp)
 	asmodeus_hp.value_changed.connect(_refresh_intro_hp)
 	_fit_story_controls()
+	_legacy_dialogue_frame().item_rect_changed.connect(_layout_signing_portraits)
 
 
 func _touch_layout() -> bool:
@@ -88,9 +90,11 @@ func _fit_story_controls() -> void:
 	action_row.add_theme_constant_override("separation", 5 if compact else 8)
 	panel.add_theme_stylebox_override("panel", _small_story_box if compact else _original_story_box)
 	heading.add_theme_font_size_override("font_size", 20 if compact else 29)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if compact else TextServer.AUTOWRAP_OFF
 	subheading.add_theme_font_size_override("font_size", 12 if compact else 15)
 	subheading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if compact else TextServer.AUTOWRAP_OFF
 	speaker.add_theme_font_size_override("font_size", 14 if compact else 18)
+	speaker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if compact else TextServer.AUTOWRAP_OFF
 	message.add_theme_font_size_override("font_size", 15 if compact else 20)
 	message.custom_minimum_size.y = 0.0 if compact else 74.0
 	_story_log_scroll.custom_minimum_size.y = clampf(viewport.y * 0.17 - 6.0, 44.0, 116.0)
@@ -117,6 +121,41 @@ func _fit_story_controls() -> void:
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if _reader != null and _reader.active:
 		_reader.fit()
+
+
+func _layout_signing_portrait(rect: TextureRect) -> void:
+	if not is_instance_valid(rect) or rect.texture == null:
+		return
+	var frame := _legacy_dialogue_frame()
+	if frame == null or not is_instance_valid(dialogue_portrait_layer):
+		return
+	var view := dialogue_portrait_layer.size
+	if view.x <= 0.0 or view.y <= 0.0:
+		return
+	var panel_top := frame.get_global_rect().position.y - dialogue_portrait_layer.get_global_rect().position.y
+	if panel_top <= 1.0:
+		panel_top = view.y * 0.69  # Initial layout only; re-dock after the panel's rect resolves.
+	var signing := bool(rect.get_meta("signing_fit", false))
+	var foot := panel_top - 14.0 if signing else panel_top + 3.0
+	var top := 53.0 if view.y <= 440.0 else 72.0
+	foot = clampf(foot, top + 16.0, view.y)
+	var center := view.x * (0.20 if rect == portrait_left else 0.80)
+	PortraitStage.dock(rect, center, foot, view.x * 0.40, foot - top)
+
+
+func _present_speakers(left_id: String, right_id: String, expressions: Dictionary, active_id: String) -> void:
+	super._present_speakers(left_id, right_id, expressions, active_id)
+	for rect in [portrait_left, portrait_right]:
+		if is_instance_valid(rect) and rect.visible:
+			PortraitStage.breathe(rect, rect == portrait_right or bool(rect.get_meta("signing_fit", false)))
+		else:
+			PortraitStage.stop(rect)
+
+
+func _hide_speaking_portraits() -> void:
+	super._hide_speaking_portraits()
+	PortraitStage.stop(portrait_left)
+	PortraitStage.stop(portrait_right)
 
 
 func _fit_story_button(button: Button) -> void:
@@ -709,7 +748,13 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_set_wyvern_pose(art, str(unit.get("boss_phase", "")))
 	if int(unit.get("hp", 0)) <= 0:
-		CombatMotion.knock_out(frame, not enemy_side)
+		if enemy_side:
+			# Keep its slot for damage feedback, not a persistent dead battler.
+			frame.set_meta(&"defeated_enemy_slot", true)
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			frame.hide()
+		else:
+			CombatMotion.knock_out(frame, true)
 		return
 	var effects := frame.get_node("BattlerEffects")
 	var badges := HBoxContainer.new()
@@ -719,6 +764,8 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 	badges.add_theme_constant_override("separation", 2)
 	effects.add_child(badges)
 	if bool(unit.get("guard", false)):
+		if not enemy_side:
+			CombatPoseFX.start_guard_motion(frame, id)
 		_set_action_pose(frame, id, "guard")
 		_polish_badge(badges, "Guard", _polish_icon("guard"), Vector2(19, 19))
 	elif enemy_side:
@@ -764,7 +811,13 @@ func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -
 func _show_combat_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> void:
 	if not is_instance_valid(frame) or not frame.is_inside_tree():
 		return
+	var defeated := is_enemy and delta < 0 and frame.has_meta(&"defeated_enemy_slot")
+	if defeated:
+		frame.modulate = Color.WHITE
+		frame.show()
 	super._combat_result_overlay(frame, delta, is_enemy)
+	if defeated:
+		CombatMotion.enemy_departure(frame)
 	if frame == null or delta == 0:
 		return
 	var effects := frame.get_node_or_null("BattlerEffects") as Control
@@ -1249,6 +1302,9 @@ func _show_pixel_stage(area_id: String, actor_id: String, target_id: String, pla
 		_show_intro_duel(actor_id, target_id)
 	else:
 		_clear_intro_duel()
+		if is_instance_valid(bear_bar):
+			bear_bar.show()
+			bear_hp_label.show()
 		EnemyMotion.configure(actor_sprite, actor_id, 0, 1.0, true)
 		EnemyMotion.configure(enemy_sprite, target_id, 0, -1.0, true)
 
@@ -1280,7 +1336,13 @@ func _play_duel_enemy_reply(move_id: String, delay: float) -> void:
 		return
 	EnemyMotion.reply(actor_sprite, 0.0, move_id == "heal", _legacy_action_style(move_id))
 	if duel.last_player_delta < 0:
-		EnemyMotion.stagger(enemy_sprite, 0.12, move_id == "black_ice")
+		if int(duel.enemy_hp) <= 0:
+			EnemyMotion.leave_stage(enemy_sprite, 0.16)
+			if is_instance_valid(bear_bar):
+				bear_bar.hide()
+				bear_hp_label.hide()
+		else:
+			EnemyMotion.stagger(enemy_sprite, 0.12, move_id == "black_ice")
 	if duel.last_enemy_action != "":
 		EnemyMotion.reply(enemy_sprite, delay, duel.last_enemy_action == "heal")
 		if duel.last_enemy_delta < 0:
@@ -1320,6 +1382,7 @@ func _preview_turn(move_id: String) -> void:
 func _alley_enemy_motion() -> void:
 	var sprites := [enemy_sprite, extra_thug_sprite, joren_boss_sprite]
 	var ids := ["bandit_thug", "bandit_club", "joren"]
+	var placeholders := [enemy_placeholder, extra_thug_label, joren_boss_label]
 	EnemyMotion.configure(actor_sprite, "haniel" if int(wave_engine.wave) == 1 else "asmodeus", 0, 1.0, true)
 	EnemyMotion.configure(ally_sprite, "alric", 1, 1.0, true)
 	for index in range(sprites.size()):
@@ -1327,6 +1390,8 @@ func _alley_enemy_motion() -> void:
 			EnemyMotion.configure(sprites[index], ids[index], index, -1.0, true)
 		else:
 			EnemyMotion.stop(sprites[index])
+			sprites[index].hide()
+			placeholders[index].hide()
 
 
 func _draw_alley() -> void:
@@ -1380,9 +1445,13 @@ func _alley_turn(move_id: String, target_index: int = -1) -> void:
 	var delay := 0.22
 	for index in range(wave_engine.enemies.size()):
 		var hp_now := int(wave_engine.enemies[index]["hp"])
-		if hp_now < enemy_hp_before[index] and hp_now > 0:
+		if hp_now < enemy_hp_before[index]:
 			var by_hammer := index == alric_target
-			EnemyMotion.stagger(sprites[index], 0.20 if by_hammer else 0.12, by_hammer or move_id == "black_ice")
+			var hit_time := 0.20 if by_hammer else 0.12
+			if hp_now <= 0:
+				EnemyMotion.leave_stage(sprites[index], hit_time)
+			else:
+				EnemyMotion.stagger(sprites[index], hit_time, by_hammer or move_id == "black_ice")
 		if hp_now > 0:
 			EnemyMotion.reply(sprites[index], delay)
 			delay += 0.083
@@ -1487,6 +1556,8 @@ func _finish_animated_turn(outcome: Dictionary) -> void:
 	# binding this tween to the stage cancels any pending redraw on scene exit.
 	var transition := _intro_duel.create_tween()
 	if bool(outcome.get("finished", false)):
+		if bool(outcome.get("victory", false)):
+			_intro_duel.dismiss_defeated_opponent()
 		transition.tween_interval(IntroDuelStage.STORM_BEAT)
 		transition.tween_callback(_finish_battle.bind(bool(outcome.get("victory", false))))
 	else:

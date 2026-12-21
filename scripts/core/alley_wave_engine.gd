@@ -52,7 +52,9 @@ func enemy_summary() -> String:
 	var parts: Array[String] = []
 	for value in enemies:
 		var enemy: Dictionary = value
-		parts.append("%s: %d HP" % [str(enemy.get("name", "Enemy")), int(enemy.get("hp", 0))])
+		var hp := int(enemy.get("hp", 0))
+		if hp > 0:
+			parts.append("%s: %d HP" % [str(enemy.get("name", "Enemy")), hp])
 	return "    |    ".join(parts)
 
 
