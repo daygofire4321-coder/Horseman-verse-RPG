@@ -122,5 +122,5 @@ func _choose_challenge_difficulty(difficulty_id: String) -> void:
 	selected_profile = _find_profile(difficulty_id)
 	SaveStore.set_difficulty(save_data, difficulty_id)
 	if not party_disable_disk_writes:
-		SaveStore.write_save(save_data)
+		_write_campaign_save(save_data)
 	_show_challenge_settings()

@@ -181,7 +181,7 @@ func _fit_story_button(button: Button) -> void:
 
 
 func _button(label_text: String, callback: Callable) -> void:
-	super._button(label_text, callback)
+	super._button("Exit replay" if _replay_part != 0 and label_text == "Save and exit" else label_text, callback)
 	_fit_story_button(action_row.get_child(action_row.get_child_count() - 1) as Button)
 
 
@@ -370,17 +370,173 @@ func _show_love_campaign() -> void:
 	var back := frontend_body.find_child("LoveBackToCampaigns", true, false)
 	if is_instance_valid(back):
 		back.hide()
+		var content := back.get_parent()
+		var chapters := _front_button(content, "CHAPTER SELECT", _show_love_chapters, 48.0)
+		chapters.name = "LoveChapterSelect"
+		var begin := content.get_node("LoveBegin")
+		content.move_child(chapters, begin.get_index() + 1)
+
+
+const EARLY_CHAPTER_TITLES := [
+	"PART ONE", "PART TWO", "PART THREE", "PART FOUR", "PART FIVE",
+	"PART SIX", "PART SEVEN", "PART EIGHT", "PART NINE"
+]
+var _replay_part := 0
+var _replay_end := -1
+var _replay_original_save: Dictionary
+var _replay_original_cursor := 0
+
+
+func _love_chapters() -> Array[Dictionary]:
+	_load_story_if_needed()
+	var rows: Array[Dictionary] = []
+	for i in story_events.size():
+		var beat: Dictionary = story_events[i]
+		if beat.get("kind") != "title":
+			continue
+		var part := int(beat.get("arc_part", 0))
+		if part == 0:
+			part = EARLY_CHAPTER_TITLES.find(beat.get("part", "")) + 1
+		if part == 0:
+			continue
+		var stop := i + 1
+		while stop < story_events.size() and str(story_events[stop].get("kind")) not in [
+			"title", "checkpoint", "interlude", "arc_end"
+		]:
+			stop += 1
+		rows.append({"part": part, "start": i, "stop": stop, "title": str(beat["title"]).capitalize()})
+	return rows
+
+
+func _love_cleared_through() -> int:
+	var love: Dictionary = save_data.get("campaigns", {}).get("love_beyond", {})
+	var count := maxi(_completed_story_part(), int(love.get("early_replay_clear", 0)))
+	var checkpoint: Dictionary = love.get("interlude_checkpoint", {})
+	var routines: Dictionary = love.get("interludes", {})
+	for step in [[4, "after_part_four"], [5, "after_part_five"]]:
+		if checkpoint.get("id") == step[1] or routines.has(step[1]):
+			count = maxi(count, int(step[0]))
+	return count
+
+
+func _show_love_chapters(finished := false) -> void:
+	var cleared := _love_cleared_through() if SaveStore.save_block_reason() == "" else 0
+	var hint := "Replay finished. Your save is unchanged." if finished else "Replay only. Your progress and rewards don’t change."
+	var content := _title_panel("CHAPTER SELECT", "Love Beyond  •  " + hint)
+	_front_label(content, "Only cleared chapters appear." if cleared else "Finish a chapter to unlock it here.", 15, UI_ICE)
+	for row in _love_chapters():
+		var part: int = row["part"]
+		if part <= cleared:
+			var button := _front_button(content, "Part %d  •  %s" % [part, row["title"]], _start_love_replay.bind(part), 48.0)
+			button.name = "LoveReplayPart%d" % part
+	var back := _front_button(content, "BACK TO LOVE BEYOND", _show_love_campaign, 44.0)
+	back.name = "ChapterSelectBack"
+
+
+func _mark_early_replay_clear(beat: Dictionary) -> void:
+	if not story_mode or _replay_part != 0 or beat.get("kind") != "title":
+		return
+	var count := EARLY_CHAPTER_TITLES.find(beat.get("part", ""))
+	if count not in [1, 2] or _love_cleared_through() >= count:
+		return
+	var candidate := save_data.duplicate(true)
+	var campaigns: Dictionary = candidate["campaigns"]
+	var love: Dictionary = campaigns.get("love_beyond", {})
+	love["early_replay_clear"] = count
+	campaigns["love_beyond"] = love
+	if _write_campaign_save(candidate):
+		save_data.get("campaigns", {}).get_or_add("love_beyond", {})["early_replay_clear"] = count
+
+
+func _story_title_skipped(beat: Dictionary) -> void:
+	_mark_early_replay_clear(beat)
+
+
+func _write_campaign_save(data: Dictionary) -> bool:
+	# All inherited Love Beyond campaign mutations use this gate. Replay
+	# receives a disposable copy and can't write to the live or backup file.
+	return true if _replay_part != 0 else super._write_campaign_save(data)
+
+
+func _start_love_replay(part: int) -> void:
+	if _replay_part != 0 or selected_campaign != "love_beyond" or SaveStore.save_block_reason() != "" or part > _love_cleared_through():
+		return
+	for row in _love_chapters():
+		if row["part"] != part:
+			continue
+		_replay_original_save = save_data
+		_replay_original_cursor = event_index
+		save_data = save_data.duplicate(true)
+		_replay_part = part
+		_replay_end = int(row["stop"])
+		event_index = int(row["start"])
+		story_mode = true
+		interlude_mode = false
+		bear_mode = false
+		hunt_mode = false
+		alley_mode = false
+		battle_demo = false
+		_show_event()
+		return
+
+
+func _leave_love_replay(finished := false) -> void:
+	if _replay_part == 0:
+		return
+	save_data = _replay_original_save
+	_replay_original_save = {}
+	event_index = _replay_original_cursor
+	_replay_part = 0
+	_replay_end = -1
+	story_mode = false
+	bear_mode = false
+	bear_busy = false
+	alley_mode = false
+	duel = null
+	wave_engine = null
+	_arc_scene_effect("")
+	_show_love_chapters(finished)
+
+
+func _arc_save_event(beat: Dictionary, force: bool = false) -> void:
+	if _replay_part == 0:
+		super._arc_save_event(beat, force)
+
+
+func _arc_bookmark_and_exit() -> void:
+	if _replay_part != 0:
+		_leave_love_replay()
+	else:
+		super._arc_bookmark_and_exit()
+
+
+func _skip_story_dialogue() -> void:
+	if _replay_part == 0:
+		super._skip_story_dialogue()
+		return
+	if not story_mode or bear_mode or bear_busy or alley_mode or event_index >= _replay_end:
+		return
+	if story_events[event_index].get("kind") not in ["line", "title"]:
+		return
+	event_index += 1
+	while event_index < _replay_end and story_events[event_index].get("kind") == "line":
+		event_index += 1
+	_show_event()
 
 
 func _pause_exit_description() -> Dictionary:
+	if _replay_part != 0 or (is_instance_valid(_blades_opening) and _blades_opening.replaying):
+		if bear_busy:
+			return {"blocked": true, "action": "Exit Replay", "note": "Let the current action finish first."}
+		return {"action": "Exit Replay", "note": "Return to Chapter Select. Your campaign save won’t change."}
 	if is_instance_valid(_blades_opening):
 		var mode := _blades_opening.mode
 		if mode == "story" and not _blades_opening.replaying:
 			return {"action": "Exit to Checkpoint", "blades_menu": true,
 				"note": "Blades resumes at its last saved story checkpoint, not this exact line."}
-		if mode in ["practice", "pick"] or _blades_opening.replaying:
+		if mode in ["practice", "pick"]:
 			return {"action": "Return to Title", "blades_menu": mode == "story",
-				"note": "This practice or replay is not saved. Your Blades story progress stays as it was."}
+				"note": "This practice is not saved. Your Blades story progress stays as it was."}
 		return {"action": "Return to Title", "note": "Any completed routine is already saved in Blades."}
 	if busy_animating or bear_busy or is_instance_valid(_bond_cinematic):
 		return {"blocked": true, "action": "Exit", "note": "Resume and let the current action finish first."}
@@ -411,6 +567,12 @@ func _pause_exit() -> String:
 	var policy := _pause_exit_description()
 	if policy.get("title", false) or policy.get("blocked", false):
 		return str(policy.get("note", "Exit isn’t available here."))
+	if _replay_part != 0:
+		_leave_love_replay()
+		return ""
+	if is_instance_valid(_blades_opening) and _blades_opening.replaying:
+		_blades_opening.leave_replay()
+		return ""
 	if is_instance_valid(_blades_opening):
 		_close_blades_opening()
 		_show_title_home()
@@ -446,6 +608,8 @@ var _team_refresh_routine := false
 
 
 func _pause_team_gate() -> Dictionary:
+	if _replay_part != 0:
+		return {}
 	if is_instance_valid(_blades_opening) or not (selected_campaign == "love_beyond" or interlude_mode or story_mode or party_battle_active or battle_demo):
 		return {}
 	if party_battle_active or battle_demo or is_instance_valid(_intro_duel) or hunt_mode or bear_mode or alley_mode or busy_animating or is_instance_valid(_bond_cinematic):
@@ -478,7 +642,7 @@ func _pause_team_data(fighter: String) -> Dictionary:
 
 
 func _pause_team_commit(candidate: Dictionary, update_routine := false) -> String:
-	if not party_disable_disk_writes and not SaveStore.write_save(candidate):
+	if not party_disable_disk_writes and not _write_campaign_save(candidate):
 		return "Couldn’t save. No changes were made."
 	save_data = candidate
 	_party_load()
@@ -1299,6 +1463,11 @@ func _result(won: bool) -> void:
 
 
 func _show_event() -> void:
+	if _replay_part != 0 and event_index >= _replay_end:
+		_leave_love_replay(true)
+		return
+	if story_mode and event_index >= 0 and event_index < story_events.size():
+		_mark_early_replay_clear(story_events[event_index])
 	if is_instance_valid(sculpture_preview):
 		sculpture_preview.hide()
 	scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -1308,6 +1477,8 @@ func _show_event() -> void:
 	var event: Dictionary = story_events[event_index]
 	if bool(event.get("visual_clean_plate", false)) and _uses_compact_ui():
 		scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if _replay_part != 0:
+		subheading.text += "  •  REPLAY"
 	if not frontend.visible and not bear_mode and not hunt_mode and not alley_mode and str(event.get("kind", "")) in ["line", "title", "arc_end"]:
 		_open_story_reader()
 

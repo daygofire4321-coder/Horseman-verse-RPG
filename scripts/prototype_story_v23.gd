@@ -196,7 +196,7 @@ func _arc_save_event(beat: Dictionary, force: bool = false) -> void:
 	var moved := _arc_checkpoint() != str(beat["arc_key"])
 	if force or new_flag or (bool(beat.get("arc_save", false)) and moved):
 		love["arc1_continuation_checkpoint"] = beat["arc_key"]
-		SaveStore.write_save(save_data)
+		_write_campaign_save(save_data)
 
 
 func _arc_apply_flag(love: Dictionary, flag: String) -> bool:

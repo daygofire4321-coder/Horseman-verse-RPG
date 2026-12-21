@@ -114,7 +114,7 @@ func _rebuild() -> void:
 				node.custom_minimum_size.y = 44 if phone or shallow else minf(node.custom_minimum_size.y, 54.0)
 				node.add_theme_font_size_override("font_size", 14 if phone or shallow else 16)
 				node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			if node is Button and (node.name == "TitleFromCampaigns" or (utility and node.text.begins_with("BACK"))):
+			if node is Button and (node.name in ["TitleFromCampaigns", "ChapterSelectBack"] or (utility and node.text.begins_with("BACK"))):
 				return_button = node
 			else:
 				entries.append(node)

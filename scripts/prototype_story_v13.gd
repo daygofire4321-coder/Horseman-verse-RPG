@@ -25,7 +25,7 @@ func _inventory_load() -> void:
 
 
 func _inventory_persist() -> bool:
-	return party_disable_disk_writes or SaveStore.write_save(save_data)
+	return party_disable_disk_writes or _write_campaign_save(save_data)
 
 
 func _show_menu() -> void:

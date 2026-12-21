@@ -166,7 +166,7 @@ func _assign_party_member(index: int, id: String) -> void:
 	if party_engine.assign(index, id):
 		party_engine.write_to(save_data)
 		if not party_disable_disk_writes:
-			SaveStore.write_save(save_data)
+			_write_campaign_save(save_data)
 		party_notice = "Party updated and saved." if not party_disable_disk_writes else "Party updated."
 	else:
 		party_notice = party_engine.error_text

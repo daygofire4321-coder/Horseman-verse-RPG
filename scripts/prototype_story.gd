@@ -315,4 +315,4 @@ func _save_story_completion() -> void:
 	love_beyond["last_story_event"] = "end_part_three"
 	campaigns["love_beyond"] = love_beyond
 	save_data["campaigns"] = campaigns
-	SaveStore.write_save(save_data)
+	_write_campaign_save(save_data)

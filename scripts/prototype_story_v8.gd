@@ -63,6 +63,7 @@ func _skip_story_dialogue() -> void:
 		if not kind in SKIPPABLE_KINDS:
 			break
 		if kind == "title":
+			_story_title_skipped(beat)
 			# These labels must still be accurate after skipping across parts.
 			part_label = str(beat.get("part", part_label))
 			current_part = str(beat.get("title", current_part))
@@ -72,3 +73,7 @@ func _skip_story_dialogue() -> void:
 		target += 1
 	event_index = target
 	_show_event()
+
+
+func _story_title_skipped(_beat: Dictionary) -> void:
+	pass

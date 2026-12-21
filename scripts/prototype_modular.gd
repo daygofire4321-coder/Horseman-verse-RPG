@@ -23,6 +23,10 @@ func _ready() -> void:
 	super._ready()
 
 
+func _write_campaign_save(data: Dictionary) -> bool:
+	return SaveStore.write_save(data)
+
+
 func _find_profile(difficulty_id: String) -> Dictionary:
 	for profile in difficulty_data.get("profiles", []):
 		if str(profile.get("id", "")) == difficulty_id:
@@ -57,7 +61,7 @@ func _show_difficulty_picker(chosen: String, enemy_name: String) -> void:
 func _begin_with_difficulty(chosen: String, enemy_name: String, difficulty_id: String) -> void:
 	selected_profile = _find_profile(difficulty_id)
 	SaveStore.set_difficulty(save_data, str(selected_profile.get("id", "normal")))
-	SaveStore.write_save(save_data)
+	_write_campaign_save(save_data)
 	_start_battle(chosen, enemy_name)
 
 
@@ -165,7 +169,7 @@ func _update_hp() -> void:
 func _result(won: bool) -> void:
 	if won:
 		SaveStore.record_test_victory(save_data, CHAPTER_ID, fighter.to_lower(), str(selected_profile.get("id", "normal")))
-		SaveStore.write_save(save_data)
+		_write_campaign_save(save_data)
 	super._result(won)
 	if won:
 		message.text += "\nPrototype victory recorded in your local save."

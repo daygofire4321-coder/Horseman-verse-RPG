@@ -24,6 +24,7 @@ var story_pages: Array[Dictionary] = []
 var progress: Dictionary
 var page_index := 0
 var replaying := false
+var replay_end := -1
 var mode := "menu"
 var inspection := ""
 var story_text_page := 0
@@ -131,6 +132,7 @@ func _render() -> void:
 	save_warning = null
 	match mode:
 		"story": _story_view()
+		"chapters": _chapters_view()
 		"routines": _routine_view()
 		"pick": _practice_picker()
 		"practice": _practice_view()
@@ -210,23 +212,66 @@ func _menu_view() -> void:
 		start.disabled = not valid
 		if not valid:
 			_text(box, "The story data or saved checkpoint is unavailable in this build.", 15, Color("#ffc2a8"))
-	elif complete:
-		_button(box, "BladesReplay", "Replay the opening", _open_replay).disabled = story_pages.is_empty()
-		_button(box, "BladesRoutines", "Daily routine preview", _go.bind("routines"))
+	_button(box, "BladesChapterSelect", "Chapter Select", _go.bind("chapters"))
 	if complete:
+		_button(box, "BladesRoutines", "Daily routine preview", _go.bind("routines"))
 		_button(box, "BladesPractice", "Weapon Partner Practice", _go.bind("pick"))
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
 
-func _open_replay() -> void:
-	if story_pages.is_empty() or progress["checkpoint"] != COMPLETE:
+func _cleared_sections() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if Save.is_blocked():
+		return result
+	var boundary := story_pages.size() if progress["checkpoint"] == COMPLETE else _checkpoint_index()
+	var start := 0
+	while start < boundary:
+		var section := str(story_pages[start]["section"])
+		var stop := start + 1
+		while stop < story_pages.size() and story_pages[stop]["section"] == section:
+			stop += 1
+		if stop > boundary:
+			break
+		result.append({"id": section, "start": start, "stop": stop, "title": story_pages[start]["title"]})
+		start = stop
+	return result
+
+
+func _chapters_view() -> void:
+	_spacer(true)
+	var box := _panel()
+	_text(box, "CHAPTER SELECT", 23 if _compact() else 30, COLORS.calysta)
+	var cleared := _cleared_sections()
+	_text(box, "Finish a chapter to unlock it here." if cleared.is_empty() else
+		"Replay only. Your progress doesn’t change.", 14, COLORS.quiet)
+	for entry in cleared:
+		_button(box, "BladesReplay_" + entry.id, entry.title, _open_replay.bind(entry.id))
+	_button(box, "BladesChaptersBack", "Back to Blades", _go.bind("menu"))
+	_spacer(true)
+
+
+func _open_replay(section: String) -> void:
+	if mode != "chapters" or replaying:
 		return
-	replaying = true
-	page_index = 0
-	inspection = ""
-	story_text_page = 0
-	_go("story")
+	for entry in _cleared_sections():
+		if entry.id != section:
+			continue
+		replaying = true
+		replay_end = int(entry.stop)
+		page_index = int(entry.start)
+		inspection = ""
+		story_text_page = 0
+		_go("story")
+		return
+
+
+func leave_replay() -> void:
+	if not replaying:
+		return
+	replaying = false
+	replay_end = -1
+	_go("chapters")
 
 
 func resume_from_title() -> void:
@@ -285,8 +330,11 @@ func _advance_story() -> void:
 	if primary == null or primary.disabled:
 		return
 	var next := page_index + 1
+	if replaying and next >= replay_end:
+		leave_replay()
+		return
 	if next >= story_pages.size():
-		if replaying or _save_checkpoint(next):
+		if _save_checkpoint(next):
 			_go("menu")
 		return
 	if not replaying and story_pages[next]["checkpoint"] and not _save_checkpoint(next):
@@ -313,7 +361,7 @@ func _story_view() -> void:
 	var accent: Color = COLORS.get(lead, COLORS.quiet)
 	var bar := HBoxContainer.new()
 	stack.add_child(bar)
-	var title := _text(bar, page["title"], 17 if _compact() else 25, accent)
+	var title := _text(bar, page["title"] + ("  •  Replay" if replaying else ""), 17 if _compact() else 25, accent)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var plate := _art_texture("story", str(page.get("art", "")))
 	var lead_is_in_plate := plate != null and bool(page.get("art_has_lead", false))
