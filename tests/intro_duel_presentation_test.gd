@@ -133,7 +133,14 @@ func _exercise(size: Vector2i, hero: String) -> void:
 			await process_frame
 		_expect(furthest >= stage.size.x * 0.24, "The normal attack crosses much of the arena, independently of the action buttons.")
 		await _until_idle(game)
-		_expect(absf(left.position.x) < 5.0, "Dash returns to the original visual slot.")
+		_expect(not left.has_meta(&"intro_motion") and not left.has_meta(&"intro_recoil"),
+			"The dash and any counter-hit skid both settle before commands return.")
+		# Sample the largest legal idle sway too; runner cadence must not
+		# be able to tip this assertion over an arbitrary 5 px cutoff.
+		var idle_allowance := 5.2 if hero_id == "asmodeus" else 2.5
+		stage.set("phase", (TAU + PI * 0.5 - (1.7 if hero_id == "asmodeus" else 0.0)) / 1.5)
+		stage.call("_process", 0.0)
+		_expect(absf(left.position.x) <= idle_allowance, "Dash returns to the original visual slot.")
 	if size.x > 1000:
 		model.enemy_hp = 1
 		game.call("_update_hp")

@@ -18,13 +18,12 @@ const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const CampaignMenuDeck := preload("res://scripts/core/campaign_menu_deck.gd")
 const BladesOpening := preload("res://scripts/blades/blades_opening.gd")
+const PauseOverlay := preload("res://scripts/core/pause_menu.gd")
 
 var visual_catalog: Dictionary = {}
 var visual_catalog_loaded := false
 var _collect_move_overlays := false
 var _move_overlays: Array = []
-var _effects_percent := CombatAudio.DEFAULT_PERCENT
-var _audio_save_timer: Timer
 var _shallow_story_layout := false
 var _story_log_scroll: ScrollContainer
 var _original_story_box: StyleBoxFlat
@@ -37,9 +36,14 @@ var _blades_opening: BladesOpening
 
 
 func _ready() -> void:
-	_effects_percent = CombatAudio.saved_percent()
-	CombatAudio.apply_percent(_effects_percent)
 	super._ready()
+	var pause_layer := CanvasLayer.new()
+	pause_layer.name = "PauseLayer"
+	pause_layer.layer = 120
+	add_child(pause_layer)
+	var pause_menu := PauseOverlay.new()
+	pause_menu.setup(self)
+	pause_layer.add_child(pause_menu)
 	# Android runs with a 380-unit baseline, even in a very wide floating
 	# game window. Width-only detection misses the old authored duel HUD.
 	get_viewport().size_changed.connect(_fit_story_controls)
@@ -240,7 +244,6 @@ func _open_campaign(id: String) -> void:
 	frontend.hide()
 	_blades_opening = BladesOpening.new()
 	_blades_opening.setup(self)
-	_blades_opening.exit_requested.connect(_close_blades_opening)
 	add_child(_blades_opening)
 
 
@@ -255,55 +258,80 @@ func _close_blades_opening() -> void:
 
 
 func _show_campaign_select() -> void:
+	selected_campaign = ""
 	super._show_campaign_select()
-	var content := frontend_body.find_child("CampaignMenuContent", true, false)
-	if content != null:
-		var button := _front_button(content, "AUDIO SETTINGS", _show_audio_settings, 44.0)
-		button.name = "OpenAudioSettings"
 
 
-func _show_audio_settings() -> void:
-	var content := _title_panel("AUDIO SETTINGS", "Combat effects have their own volume. Set it to zero to mute them.")
-	var value := _front_label(content, "Sound effects: %d%%" % _effects_percent, 18, UI_TEXT)
-	value.name = "EffectsVolumeLabel"
-	var slider := HSlider.new()
-	slider.name = "EffectsVolumeSlider"
-	slider.custom_minimum_size.y = 46.0
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.min_value = 0.0
-	slider.max_value = 100.0
-	slider.step = 1.0
-	slider.value = _effects_percent
-	content.add_child(slider)
-	slider.value_changed.connect(_set_effects_volume.bind(value))
-	var preview := _front_button(content, "PREVIEW: BLACK ICE", CombatAudio.play.bind(content, "ice"), 46.0)
-	preview.name = "EffectsVolumePreview"
-	var back := _front_button(content, "BACK TO CAMPAIGNS", _close_audio_settings, 46.0)
-	back.name = "EffectsVolumeBack"
+func _show_love_campaign() -> void:
+	super._show_love_campaign()
+	var back := frontend_body.find_child("LoveBackToCampaigns", true, false)
+	if is_instance_valid(back):
+		back.hide()
 
 
-func _set_effects_volume(raw: float, value: Label) -> void:
-	_effects_percent = clampi(roundi(raw), 0, 100)
-	CombatAudio.apply_percent(_effects_percent)
-	value.text = "Sound effects: %d%%" % _effects_percent
-	if _audio_save_timer == null:
-		_audio_save_timer = Timer.new()
-		_audio_save_timer.one_shot = true
-		_audio_save_timer.timeout.connect(_save_effects_volume)
-		add_child(_audio_save_timer)
-	_audio_save_timer.start(0.3)
+func _pause_exit_description() -> Dictionary:
+	if is_instance_valid(_blades_opening):
+		var mode := _blades_opening.mode
+		if mode == "story" and not _blades_opening.replaying:
+			return {"action": "Exit to Checkpoint", "blades_menu": true,
+				"note": "Blades resumes at its last saved story checkpoint, not this exact line."}
+		if mode in ["practice", "pick"] or _blades_opening.replaying:
+			return {"action": "Return to Title", "blades_menu": mode == "story",
+				"note": "This practice or replay is not saved. Your Blades story progress stays as it was."}
+		return {"action": "Return to Title", "note": "Any completed routine is already saved in Blades."}
+	if busy_animating or bear_busy or is_instance_valid(_bond_cinematic):
+		return {"blocked": true, "action": "Exit", "note": "Resume and let the current action finish first."}
+	if party_battle_active and adventure_battling:
+		return {"action": "Exit to Saved Outing",
+			"note": "Your last completed turn is saved. Open this routine again, then choose Explore → Resume Saved Outing."}
+	if live_outlaw_active and not live_outlaw_resolved:
+		return {"blocked": true, "action": "Exit", "note": "Finish or retreat from the patrol first so wounds and spent items are kept."}
+	if hunt_mode or bear_mode or alley_mode or (story_mode and is_instance_valid(_intro_duel)):
+		return {"action": "Exit to Checkpoint",
+			"note": "This battle can’t resume mid-fight. Return from the last story checkpoint or start the opening again."}
+	if battle_demo or party_battle_active:
+		return {"action": "Return to Title", "note": "Practice doesn’t write to your campaign save."}
+	if interlude_mode and interlude_engine != null and is_instance_valid(frontend_body):
+		var daily := frontend_body.find_child("DailyActivitiesScroll", true, false) as Control
+		if daily != null and daily.is_visible_in_tree():
+			return {"action": "Save & Exit", "save_routine": true,
+				"note": "Save your current routine and return to the campaign selector."}
+	if story_mode:
+		return {"action": "Exit to Checkpoint",
+			"note": "Continue resumes at the last saved story checkpoint, not this exact line."}
+	if selected_campaign == "":
+		return {"title": true}
+	return {"action": "Return to Title", "note": "Your saved progress stays as it was."}
 
 
-func _save_effects_volume() -> void:
-	CombatAudio.save_percent(_effects_percent)
+func _pause_exit() -> String:
+	var policy := _pause_exit_description()
+	if policy.get("title", false) or policy.get("blocked", false):
+		return str(policy.get("note", "Exit isn’t available here."))
+	if is_instance_valid(_blades_opening):
+		_close_blades_opening()
+		return ""
+	if policy.get("save_routine", false):
+		var previous := save_data.duplicate(true)
+		if not _save_interlude():
+			# Protect the active screen and its last good save on failure.
+			save_data.clear()
+			save_data.merge(previous, true)
+			return "Couldn’t save. You’re still in the routine. Cancel to keep playing."
+	if adventure_battling:
+		# Optional outings commit each successful turn. Do not take the legacy
+		# ‘flee’ path, which would consume the already-saved outing.
+		adventure_battling = false
+		live_outlaw_active = false
+		live_outlaw_resolved = false
+		field_visit += 1
+	_show_menu()
+	return ""
 
 
-func _close_audio_settings() -> void:
-	if _audio_save_timer != null and not _audio_save_timer.is_stopped():
-		_audio_save_timer.stop()
-		_save_effects_volume()
-	_show_campaign_select()
-
+func _pause_blades_menu() -> void:
+	if is_instance_valid(_blades_opening):
+		_blades_opening.leave_scene_for_menu()
 
 
 func _polish_texture(path: String) -> Texture2D:
@@ -1067,6 +1095,14 @@ func _render_market_view(key: String, background: String, data: Dictionary) -> v
 
 
 var sculpture_preview: TextureRect
+
+
+func _result(won: bool) -> void:
+	super._result(won)
+	if story_mode:
+		for child in action_row.get_children():
+			if child is Button and child.text.to_lower() == "back to title":
+				child.hide()
 
 
 func _show_event() -> void:

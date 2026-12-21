@@ -259,7 +259,7 @@ func _bear_turn(move_id: String) -> void:
 	speaker.text = "THE STRUGGLE"
 	message.text = str(outcome.get("message", ""))
 	_bear_visual_effect(move_id)
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.65, false).timeout
 	if not is_inside_tree() or not bear_mode:
 		return
 	_update_boss_hud()

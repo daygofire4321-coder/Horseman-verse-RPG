@@ -49,6 +49,18 @@ func _press(game: Node, id: String) -> bool:
 	button.pressed.emit()
 	return true
 
+func _pause_back_to_blades(game: Node) -> void:
+	_press(game, "OpenPauseMenu")
+	_press(game, "PauseBladesMenu")
+	_press(game, "PauseConfirmExit")
+
+
+func _pause_exit_blades(game: Node) -> void:
+	_press(game, "OpenPauseMenu")
+	_press(game, "PauseSaveExit")
+	_press(game, "PauseConfirmExit")
+
+
 func _pointer(view: SubViewport, button: Button) -> void:
 	var pos := button.get_global_rect().get_center()
 	for pressed in [true, false]:
@@ -170,7 +182,7 @@ func _run() -> void:
 			view.size = Vector2i(740, 360)
 			await _settle()
 		if current["id"] == "reach_for_him":
-			_press(game, "BladesStoryBack")
+			_pause_back_to_blades(game)
 			await _settle()
 			_press(game, "BladesContinue")
 			await _settle()
@@ -209,7 +221,7 @@ func _run() -> void:
 	var completed := BladesSave.read()
 	_check(completed["checkpoint"] == "opening_complete" and completed["flags"].size() == 6,
 		"Excalibur, rescue, Gram, pendant, injury, and scripted resolution recorded")
-	_press(game, "BladesCampaignBack")
+	_pause_exit_blades(game)
 	await _settle()
 	_check(not is_instance_valid(blades), "Campaign exit removes overlay")
 	_press(game, "CampaignChoice_blades")
@@ -219,7 +231,7 @@ func _run() -> void:
 	_press(game, "BladesReplay")
 	await _settle()
 	_press(game, "BladesAdvance")
-	_press(game, "BladesStoryBack")
+	_pause_back_to_blades(game)
 	await _settle()
 	_check(FileAccess.get_file_as_string(BladesSave.PATH) == completed_bytes, "Replaying never resets a completed save")
 	_press(game, "BladesRoutines")
@@ -272,7 +284,7 @@ func _run() -> void:
 	await _settle()
 	_press(game, "BladesPracticePickerBack")
 	await _settle()
-	_press(game, "BladesCampaignBack")
+	_pause_exit_blades(game)
 	await _settle()
 	_press(game, "CampaignChoice_love_beyond")
 	await _settle()

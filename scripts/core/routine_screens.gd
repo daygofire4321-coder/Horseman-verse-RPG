@@ -10,7 +10,7 @@ const GROUP_FIRST := ["Daily_action_explore", "Daily_action_explore_safely", "Da
 const SHORT_WORDS := {
 	"Daily_Hunt": "Hunt", "HouseholdShareMeal": "Share a Meal",
 	"Daily_VisitMarket": "Shop", "Daily_NewOrdinaryDay": "New Day",
-	"Daily_Bedtime": "Go to Bed", "Daily_Save": "Save & Exit",
+	"Daily_Bedtime": "Go to Bed",
 	"Daily_SwitchPOV": "Switch Character", "HomesteadSwitchPOV": "Switch Character"
 }
 
@@ -187,6 +187,11 @@ func _build_daily(state: Dictionary, lead: String, location: String, maximum: in
 	# Keep only authoritative buttons. Older prototypes contributed *layout*
 	# containers too, whose minimum sizes should not leak into the new scene.
 	var authored := outer.find_children("*", "Button", true, false)
+	for node in authored.duplicate():
+		if node.name == "Daily_Save" or node.name == "DailyNavigation_Daily_Save":
+			# The latest campaign shell provides the global Pause menu.
+			authored.erase(node)
+			node.hide()
 	record = outer.find_child("AdventureRewardCard", true, false) as Control
 	var helpers := outer.find_child("DailyVisitingHelpersBubble", true, false) as Control
 	var news := outer.find_child("DailyLastActivityBubble", true, false) as Control

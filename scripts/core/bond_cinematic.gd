@@ -117,7 +117,7 @@ func _fit() -> void:
 	var touch := Vector2(125, 44) * ui
 	skip.custom_minimum_size = touch
 	skip.add_theme_font_size_override("font_size", roundi(15.0 * ui))
-	skip.position = Vector2(size.x - touch.x - pad * ui, pad * ui)
+	skip.position = Vector2(size.x - touch.x - (pad + 56.0) * ui, pad * ui)
 	skip.size = touch
 	name_plate.add_theme_font_size_override("font_size", roundi((18.0 if compact else 30.0) * ui))
 	name_plate.position = Vector2(12, 57 if compact else 67) * ui

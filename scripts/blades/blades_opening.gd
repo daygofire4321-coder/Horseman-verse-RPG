@@ -1,6 +1,5 @@
 extends Control
 ## Blades has its own small opener, local save, and non-story practice.
-signal exit_requested
 const Content := preload("res://scripts/core/content_store.gd")
 const Save := preload("res://scripts/blades/blades_save.gd")
 const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
@@ -190,9 +189,8 @@ func _go(target: String) -> void:
 	preview_note = ""
 	_render()
 
-func _leave() -> void:
-	hide()
-	exit_requested.emit()
+func leave_scene_for_menu() -> void:
+	_go("menu")
 
 func _menu_view() -> void:
 	_spacer(true)
@@ -217,7 +215,6 @@ func _menu_view() -> void:
 		_button(box, "BladesRoutines", "Daily routine preview", _go.bind("routines"))
 	if complete:
 		_button(box, "BladesPractice", "Weapon Partner Practice", _go.bind("pick"))
-	_button(box, "BladesCampaignBack", "Back to campaigns", _leave)
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -313,7 +310,6 @@ func _story_view() -> void:
 	stack.add_child(bar)
 	var title := _text(bar, page["title"], 17 if _compact() else 25, accent)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(bar, "BladesStoryBack", "Menu", _go.bind("menu"))
 	var plate := _art_texture("story", str(page.get("art", "")))
 	var lead_is_in_plate := plate != null and bool(page.get("art_has_lead", false))
 	if plate == null:

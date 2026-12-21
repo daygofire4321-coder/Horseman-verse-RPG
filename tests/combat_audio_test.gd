@@ -44,16 +44,23 @@ func _run() -> void:
 	var game := Game.instantiate()
 	view.add_child(game)
 	var original_master := AudioServer.get_bus_volume_db(0)
-	var open := _find(game, "OpenAudioSettings") as Button
+	var open := game.find_child("OpenPauseMenu", true, false) as Button
 	if open == null:
 		_expect(false, "Audio settings must be accessible from the live campaign title.")
 		view.free()
 		quit(1)
 		return
 	open.pressed.emit()
-	var slider := _find(game, "EffectsVolumeSlider") as HSlider
-	var back := _find(game, "EffectsVolumeBack") as Button
-	var preview := _find(game, "EffectsVolumePreview") as Button
+	var options := game.find_child("PauseOptions", true, false) as Button
+	if options == null:
+		_expect(false, "Pause needs a visible Options route.")
+		view.free()
+		quit(1)
+		return
+	options.pressed.emit()
+	var slider := game.find_child("EffectsVolumeSlider", true, false) as HSlider
+	var back := game.find_child("EffectsVolumeBack", true, false) as Button
+	var preview := game.find_child("EffectsVolumePreview", true, false) as Button
 	if slider == null or back == null or preview == null:
 		_expect(false, "Audio settings controls are missing.")
 		view.free()
@@ -62,14 +69,15 @@ func _run() -> void:
 	var bus := AudioServer.get_bus_index(CombatAudio.BUS)
 	slider.value = 0
 	preview.pressed.emit()
-	_expect(AudioServer.is_bus_mute(bus) and _find(game, "CombatSfx_ice") == null, "Zero volume fully mutes the preview.")
+	_expect(AudioServer.is_bus_mute(bus) and game.find_child("CombatSfx_ice", true, false) == null, "Zero volume fully mutes the preview.")
 	slider.value = 42
 	preview.pressed.emit()
-	var preview_sound := _find(game, "CombatSfx_ice") as AudioStreamPlayer
+	var preview_sound := game.find_child("CombatSfx_ice", true, false) as AudioStreamPlayer
 	_expect(preview_sound != null and preview_sound.bus == CombatAudio.BUS, "Black Ice preview uses the dedicated SFX bus.")
 	_expect(is_equal_approx(AudioServer.get_bus_volume_db(bus), linear_to_db(0.42)) and is_equal_approx(AudioServer.get_bus_volume_db(0), original_master),
 		"Effects adjustment must not touch the master mix.")
 	back.pressed.emit()
+	(game.find_child("PauseResume", true, false) as Button).pressed.emit()
 	_expect(CombatAudio.saved_percent() == 42, "Settings persist separately from campaign saves.")
 	var fixture := Save.new_save()
 	fixture["campaigns"]["love_beyond"] = {"opening_parts_completed": 17,

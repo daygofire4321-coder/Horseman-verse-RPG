@@ -271,7 +271,7 @@ func _show_love_campaign() -> void:
 	adventure.name = "LoveAdventure"
 	var extras := _front_button(content, "PRACTICE & EXTRAS", _show_love_extras, 48.0)
 	extras.name = "LoveExtras"
-	_front_button(content, "BACK TO CAMPAIGN SELECT", _show_campaign_select, 45.0)
+	_front_button(content, "BACK TO CAMPAIGN SELECT", _show_campaign_select, 45.0).name = "LoveBackToCampaigns"
 
 
 func _show_love_adventure() -> void:
