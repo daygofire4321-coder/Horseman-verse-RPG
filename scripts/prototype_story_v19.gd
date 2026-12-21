@@ -102,7 +102,7 @@ func _open_homestead_selector() -> void:
 	if _completed_story_part() < 9:
 		return
 	var content := _party_panel("THE CAVE HOMESTEAD",
-		"After Part Nine  •  Optional daily activities  •  No story advancement")
+		"Optional free time  •  Choose a character or start the next chapter.")
 	_display_curated_image(HOME_SCENE_IMAGE)
 	_front_label(content,
 		"Joren and Toren are teaching Asmodeus to grow food, while Alric guides Haniel through carpentry. Both can keep learning without rushing the next chapter.",

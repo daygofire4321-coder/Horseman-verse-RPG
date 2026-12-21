@@ -45,6 +45,7 @@ var section := 0
 var mobile := false
 var focused_name := ""
 var daily_footer: HBoxContainer
+var optional_homestead := false
 
 
 static func _mount(scroll: ScrollContainer, game: Control) -> Node:
@@ -68,6 +69,7 @@ static func daily(game: Control, scroll: ScrollContainer, state: Dictionary, lea
 	var this = _mount(scroll, game)
 	if this == null:
 		return
+	this.optional_homestead = game._is_homestead_day()
 	this._build_daily(state, lead, location, maximum, gold, ledger, descriptions, party)
 
 
@@ -210,8 +212,8 @@ func _build_daily(state: Dictionary, lead: String, location: String, maximum: in
 	var hunt := outer.find_child("Daily_Hunt", true, false) as Button
 	var show_hunt := hunt != null and hunt.is_visible_in_tree()
 	_setup(outer)
-	heading.text = "DAILY ROUTINE   ·   " + location
-	stat_state = "Day %d   •   %d / %d actions" % [int(state.get("day", 1)), int(state.get("actions_left", 0)), maximum]
+	heading.text = location + "  ·  Optional free time" if optional_homestead else "DAILY ROUTINE   ·   " + location
+	stat_state = "Day %d   •   %d / %d daily actions" % [int(state.get("day", 1)), int(state.get("actions_left", 0)), maximum]
 	for entry in party:
 		resource_text += "%s  •  Lv %d  •  %d/%d HP\n" % [entry["name"], entry["level"], entry["hp"], entry["max_hp"]]
 	if resource_text.is_empty():
@@ -298,16 +300,18 @@ func _build_daily(state: Dictionary, lead: String, location: String, maximum: in
 			}.get(id, str(detail.get("title", "")).to_lower().capitalize()))
 			var fee := str(detail["cost"]).to_lower().capitalize()
 			if id == "Daily_Hunt":
-				fee = "Free"
+				fee = "No daily action" if optional_homestead else "Free"
 			if id in ["Daily_action_explore", "Daily_action_explore_safely"]:
-				fee = "Browse Free"
+				fee = "Browse free"
+			if optional_homestead and id == "Daily_action_train":
+				fee = "%s only" % fee
 			b.text = compact_name + "\n" + fee
 			var note := "%s · %s" % [detail["cost"], detail["description"]]
 			b.tooltip_text = note if b.tooltip_text.is_empty() else "%s\n%s" % [note, b.tooltip_text]
 		elif SHORT_WORDS.has(id):
 			b.text = SHORT_WORDS[id]
 			if id == "HouseholdShareMeal":
-				b.text += "\n1 Food"
+				b.text += "\n1 Food only" if optional_homestead else "\n1 Food"
 			if b.tooltip_text.is_empty():
 				b.tooltip_text = legacy
 		elif not legacy in ["OPEN", "UNAVAILABLE"]:
@@ -364,9 +368,17 @@ func _build_daily(state: Dictionary, lead: String, location: String, maximum: in
 	page_controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if story_button != null:
 		_move(story_button, daily_footer)
-		story_button.tooltip_text = story_button.text
-		story_button.text = "Go to Bed" if story_button.name == "Daily_Bedtime" else "Continue Story"
+		if story_button.tooltip_text.is_empty():
+			story_button.tooltip_text = story_button.text
+		story_button.text = "Go to Bed" if story_button.name == "Daily_Bedtime" else str(
+			story_button.get_meta("routine_story_label", "Continue Story"))
 		_button_skin(story_button, true)
+		if story_button.has_meta("routine_story_label"):
+			story_button.add_theme_stylebox_override("normal", _style(Color("#d8b77a"), Color("#ffe4a9"), 5.0))
+			story_button.add_theme_stylebox_override("hover", _style(Color("#ffe0a3"), Color("#fff0c6"), 5.0))
+			story_button.add_theme_stylebox_override("pressed", _style(Color("#b8945e"), Color("#ffe4a9"), 5.0))
+			for state_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+				story_button.add_theme_color_override(state_name, Color("#221b20"))
 	_layout()
 
 

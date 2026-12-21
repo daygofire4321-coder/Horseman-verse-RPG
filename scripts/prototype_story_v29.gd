@@ -20,6 +20,7 @@ const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const CampaignMenuDeck := preload("res://scripts/core/campaign_menu_deck.gd")
 const BladesOpening := preload("res://scripts/blades/blades_opening.gd")
 const PauseOverlay := preload("res://scripts/core/pause_menu.gd")
+const ArcFinale := preload("res://scripts/core/arc_finale_presentation.gd")
 const TitleHome := preload("res://scripts/core/title_home.gd")
 const BladesSave := preload("res://scripts/blades/blades_save.gd")
 
@@ -38,6 +39,7 @@ var _reader: StoryReaderUI
 var _blades_opening: BladesOpening
 var _title_home: TitleHome
 var _pause_overlay: PauseOverlay
+var _arc_finale: ArcFinale
 
 
 func _ready() -> void:
@@ -286,6 +288,7 @@ func _clear_frontend() -> void:
 
 
 func _show_title_home() -> void:
+	_clear_arc_finale()
 	if not is_instance_valid(_title_home):
 		return
 	frontend.hide()
@@ -1076,7 +1079,12 @@ func _portrait_state_at(index: int) -> Dictionary:
 	var beat: Dictionary = story_events[index]
 	if bool(beat.get("visual_clean_plate", false)):
 		return {"left": "", "right": "", "active": "", "expressions": {}}
-	if str(beat.get("arc_key", "")).begins_with("17/heaven_father_rises/"):
+	var cue := str(beat.get("arc_key", ""))
+	if cue == ArcFinale.TOWER_REACTION or cue == ArcFinale.TOWER_SIGN:
+		state["left"] = "asmodeus"
+		state["right"] = "haniel"
+		state["expressions"]["asmodeus"] = "smile"
+	if cue.begins_with("17/heaven_father_rises/"):
 		state["expressions"]["gabriel"] = "serious"
 	return state
 
@@ -1473,8 +1481,10 @@ func _show_event() -> void:
 	scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	super._show_event()
 	if not story_mode or event_index < 0 or event_index >= story_events.size():
+		_clear_arc_finale()
 		return
 	var event: Dictionary = story_events[event_index]
+	_present_arc_finale(str(event.get("arc_key", "")))
 	if bool(event.get("visual_clean_plate", false)) and _uses_compact_ui():
 		scene_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if _replay_part != 0:
@@ -1483,7 +1493,27 @@ func _show_event() -> void:
 		_open_story_reader()
 
 
+func _present_arc_finale(cue: String) -> void:
+	if cue != ArcFinale.TOWER_REACTION and cue != ArcFinale.TOWER_SIGN and not cue.begins_with("17/"):
+		_clear_arc_finale()
+		return
+	if not is_instance_valid(_arc_finale):
+		_arc_finale = ArcFinale.new()
+		add_child(_arc_finale)
+		_arc_finale.setup(scene_image)
+	if (cue == ArcFinale.TOWER_REACTION or cue == ArcFinale.TOWER_SIGN) and portrait_left.visible:
+		# Keep the listener readable without pulling focus from the sign.
+		portrait_left.modulate = Color(0.82, 0.75, 0.78, 0.91)
+	_arc_finale.show_beat(cue, bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)))
+
+
+func _clear_arc_finale() -> void:
+	if is_instance_valid(_arc_finale):
+		_arc_finale.clear()
+
+
 func _prepare_campaign_screen() -> void:
+	_clear_arc_finale()
 	if _reader != null and _reader.active:
 		_reader.close()
 		_fit_story_controls()

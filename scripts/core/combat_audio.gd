@@ -39,6 +39,11 @@ static func _bus() -> int:
 	return index
 
 
+static func ensure_effects_bus() -> void:
+	if AudioServer.get_bus_index(BUS) < 0:
+		apply_percent(saved_percent())
+
+
 static func apply_percent(percent: int) -> void:
 	var volume := clampi(percent, 0, 100)
 	var index := _bus()

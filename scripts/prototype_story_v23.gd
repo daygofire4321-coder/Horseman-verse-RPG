@@ -253,9 +253,13 @@ func _arc_menu_button(parent: VBoxContainer) -> Button:
 	var part := _arc_next_part()
 	if parent == null or part == 0 or not arc_entries.has(part):
 		return null
-	var button := _front_button(parent, "CONTINUE STORY  •  PART %d: %s" % [part,
-		ARC_NAMES[part - 10].to_upper()], _arc_begin_or_resume, 52.0)
+	var resumes := _arc_checkpoint().begins_with("%d/" % part)
+	var verb := "Resume" if resumes else "Start"
+	var chapter := "Part %d: %s" % [part, ARC_NAMES[part - 10]]
+	var button := _front_button(parent, "%s %s" % [verb, chapter], _arc_begin_or_resume, 52.0)
 	button.name = "ArcOneContinueStory"
+	button.set_meta("routine_story_label", "%s Part %d  ›" % [verb, part])
+	button.tooltip_text = "%s %s. No food or daily actions needed." % [verb, chapter]
 	return button
 
 
@@ -299,7 +303,7 @@ func _bedtime_question() -> void:
 		super._bedtime_question()
 		return
 	var menu := _party_panel("EVENING AT THE CAVE HOMESTEAD",
-		"Rest, or continue the next authored chapter when you’re ready.")
+		"Another day is optional. Continue the story whenever you’re ready.")
 	_arc_menu_button(menu)
 	_front_button(menu, "AN ORDINARY DAY  •  Stay at the homestead", _ordinary_tomorrow, 51.0)
 	_front_button(menu, "NOT YET  •  Back to activities", _draw_interlude, 45.0)
