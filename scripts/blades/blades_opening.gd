@@ -31,6 +31,7 @@ var story_text_page := 0
 var preview_note := ""
 var practice: Practice
 var practice_cue := ""
+var practice_cue_powered := false
 var game: Control
 var generation := 0
 var stack: VBoxContainer
@@ -493,7 +494,7 @@ func _practice_view() -> void:
 		split.add_child(header)
 		_add_practice_stage(split, accent, Vector2(112, 65))
 	else:
-		_add_practice_stage(box, accent, Vector2(0, 118.0 if _compact() else 176.0))
+		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
 	_text(header, "%s  •  %s" % [practice.fighter.capitalize(), practice.partner], 21 if _compact() else 28, accent)
 	_text(header, "HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.hp, Practice.MAX_HP,
 		practice.target_hp, Practice.MAX_TARGET_HP, practice.turn], 15, COLORS.quiet)
@@ -528,13 +529,16 @@ func _practice_view() -> void:
 func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void:
 	var stage := PracticeStage.new()
 	stage.custom_minimum_size = minimum
-	stage.setup(practice.fighter, accent, practice_cue, practice.active_turns > 0, practice.target_hp > 0)
+	stage.setup(practice.fighter, accent, practice_cue, practice.active_turns > 0, practice.target_hp > 0, practice_cue_powered)
 	practice_cue = ""
+	practice_cue_powered = false
 	area.add_child(stage)
 
 func _practice_act(move: String) -> void:
+	var was_powered := practice.active_turns > 0
 	var note: String = practice.act(move)
 	if note != "":
 		preview_note = note
 		practice_cue = move
+		practice_cue_powered = was_powered
 		_render()

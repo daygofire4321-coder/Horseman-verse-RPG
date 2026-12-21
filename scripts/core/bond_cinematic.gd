@@ -1,6 +1,7 @@
 extends Control
 ## Visual only. A paid action is resolved and saved before this is shown.
 signal closed
+const Choreography := preload("res://scripts/core/bond_choreography.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
 const CUTINS := "res://assets/love_beyond/bond_cutins/"
 const POSES := "res://assets/love_beyond/pixel_battles/actions/"
@@ -33,11 +34,13 @@ var palette: Array = []
 var result: Dictionary = {}
 var technique := ""
 var closing := false
+var reduced_motion := false
 var timing: Array = []
 var pose_frames: Array[Dictionary] = [{}, {}]
 
 
 func show_bond(definition: Dictionary, visuals: Dictionary, effects: Dictionary) -> void:
+	reduced_motion = bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
 	technique = str(definition.get("animation", definition.get("id", "")))
 	palette = STYLES.get(technique, STYLES["eclipse_heaven_hell"])
 	timing = TIMING.get(technique, TIMING["eclipse_heaven_hell"])
@@ -70,6 +73,7 @@ func show_bond(definition: Dictionary, visuals: Dictionary, effects: Dictionary)
 	summary = Label.new()
 	summary.name = "BondActualResults"
 	summary.text = _summary(effects)
+	summary.hide()
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -85,26 +89,42 @@ func show_bond(definition: Dictionary, visuals: Dictionary, effects: Dictionary)
 	add_child(skip)
 	skip.grab_focus()
 	resized.connect(_fit)
+	get_viewport().size_changed.connect(_fit)
 	_fit()
 	timer = create_tween()
-	timer.tween_method(_advance, 0.0, LENGTH, LENGTH)
+	timer.tween_method(_advance, 0.0, LENGTH, 1.8 if reduced_motion else LENGTH)
 	timer.tween_callback(_finish)
 	Audio.play(self, str(palette[2]), false, 0.88)
+
+
+func _ui_scale() -> float:
+	# The root canvas expands from 1280x720; in a narrow real window Control
+	# units are smaller than screen pixels. A SubViewport test has unit scale.
+	var window := get_viewport() as Window
+	if window == null or window.content_scale_size.x <= 0 or window.content_scale_size.y <= 0:
+		return 1.0
+	var window_scale := Vector2(window.size) / Vector2(window.content_scale_size)
+	return 1.0 / clampf(minf(window_scale.x, window_scale.y), 0.25, 1.0)
 
 
 func _fit() -> void:
 	if not is_instance_valid(skip):
 		return
-	var compact := size.y <= 440.0 or size.x <= 620.0
+	var ui := _ui_scale()
+	var extent := size / ui
+	var compact := extent.y <= 440.0 or extent.x <= 620.0
 	var pad := 8.0 if compact else 18.0
-	skip.position = Vector2(size.x - 125.0 - pad, pad)
-	skip.size = Vector2(125, 44)
-	name_plate.add_theme_font_size_override("font_size", 18 if compact else 30)
-	name_plate.position = Vector2(12, 57 if compact else 67)
-	name_plate.size = Vector2(size.x - 24, 50)
-	summary.add_theme_font_size_override("font_size", 13 if compact else 19)
-	summary.position = Vector2(14, size.y - (63 if compact else 79))
-	summary.size = Vector2(size.x - 28, 58)
+	var touch := Vector2(125, 44) * ui
+	skip.custom_minimum_size = touch
+	skip.add_theme_font_size_override("font_size", roundi(15.0 * ui))
+	skip.position = Vector2(size.x - touch.x - pad * ui, pad * ui)
+	skip.size = touch
+	name_plate.add_theme_font_size_override("font_size", roundi((18.0 if compact else 30.0) * ui))
+	name_plate.position = Vector2(12, 57 if compact else 67) * ui
+	name_plate.size = Vector2(size.x - 24.0 * ui, 50.0 * ui)
+	summary.add_theme_font_size_override("font_size", roundi((13.0 if compact else 19.0) * ui))
+	summary.position = Vector2(14.0 * ui, size.y - (63.0 if compact else 79.0) * ui)
+	summary.size = Vector2(size.x - 28.0 * ui, 58.0 * ui)
 	queue_redraw()
 
 
@@ -128,6 +148,9 @@ func _summary(effects: Dictionary) -> String:
 
 
 func _advance(value: float) -> void:
+	var release := minf(float(timing[2]), float(timing[3]))
+	if elapsed < release and value >= release and not reduced_motion:
+		Audio.play(self, str(palette[2]), true, 1.08)
 	if elapsed < float(timing[4]) and value >= float(timing[4]):
 		Audio.play(self, str(palette[3]), false, 0.93)
 	elapsed = value
@@ -150,7 +173,7 @@ func _fit_image(tex: Texture2D, target: Rect2, tone: Color, flip := false) -> vo
 
 
 func pose_name_at(slot: int, at: float) -> String:
-	if timing.is_empty() or slot < 0 or slot >= 2:
+	if reduced_motion or timing.is_empty() or slot < 0 or slot >= 2:
 		return "idle_base"
 	var prepare := float(timing[slot])
 	var release := float(timing[slot + 2])
@@ -177,6 +200,8 @@ func _ease(a: float, b: float) -> float:
 
 
 func _actor_shift(slot: int, span: float) -> Vector2:
+	if reduced_motion:
+		return Vector2.ZERO
 	var release := float(timing[slot + 2])
 	var prep := _ease(float(timing[slot]), release) * (1.0 - _ease(release, release + 0.18))
 	var step := _ease(release - 0.04, release + 0.16) * (1.0 - _ease(float(timing[4]) + 0.30, 2.86))
@@ -189,6 +214,19 @@ func _actor_shift(slot: int, span: float) -> Vector2:
 			return Vector2(span * (step * 0.13 - prep * 0.045), span * (0.016 * prep - step * (0.08 if slot == 0 else 0.20)))
 		_:
 			return Vector2(span * (step * (0.10 if slot == 0 else 0.32) - prep * 0.09), span * (0.045 * prep + 0.055 * step * slot))
+
+
+func _actor_image(slot: int, at: Vector2, span: float, opacity: float) -> void:
+	var tex := pose_texture_at(slot, elapsed)
+	var bounds := Rect2(at - Vector2.ONE * span * 0.49, Vector2.ONE * span)
+	var release := float(timing[slot + 2])
+	var active := smoothstep(release, release + 0.048, elapsed) * (1.0 - smoothstep(release + 0.08, release + 0.21, elapsed))
+	if not reduced_motion and active > 0.02:
+		var color: Color = palette[slot]
+		for ghost in [2, 1]:
+			var trail := Vector2(-0.042, 0.011) * float(ghost) * span
+			_fit_image(tex, Rect2(bounds.position + trail, bounds.size), Color(color, opacity * active * (0.28 / ghost)))
+	_fit_image(tex, bounds, Color(1.0, 1.0, 1.0, opacity))
 
 
 func _impact_burst(point: Vector2, span: float, edge: Color, accent: Color, fade: float) -> void:
@@ -207,64 +245,79 @@ func _impact_burst(point: Vector2, span: float, edge: Color, accent: Color, fade
 			3.2 if ray % 3 == 0 else 1.7, true)
 
 
+func _stage_tone(area: Rect2, center: Vector2, edge: Color, accent: Color, opacity: float, impact: float) -> void:
+	var breadth := minf(area.size.x * 0.28, area.size.y * 0.63)
+	for i in range(5):
+		var extent := breadth * (1.0 - i * 0.13)
+		var glow := Color(edge.lerp(accent, i * 0.06), opacity * (0.016 + i * 0.005 + impact * 0.016))
+		draw_circle(center, extent, glow, true, -1.0, true)
+	if reduced_motion or impact <= 0.01:
+		return
+	# Staggered edge streaks emphasize contact without a full-screen flash.
+	for i in range(12):
+		var side := -1.0 if i < 6 else 1.0
+		var rim := Vector2(area.get_center().x + side * area.size.x * 0.48, area.position.y + area.size.y * (0.12 + (i % 6) * 0.15))
+		var inner := rim.lerp(center, 0.13 + i % 3 * 0.039)
+		var core := rim.lerp(inner, 0.42)
+		draw_line(rim, inner, Color(edge, opacity * impact * 0.31), 1.2, true)
+		draw_line(rim, core, Color(accent, opacity * impact * 0.58), 1.7, true)
+
+
 func _draw() -> void:
 	if palette.is_empty() or size.x <= 0:
 		return
 	var fade := minf(clampf(elapsed * 8.0, 0.0, 1.0), clampf((LENGTH - elapsed) * 5.0, 0.0, 1.0))
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.035, 0.075, 0.91 * fade))
-	var mid := size * Vector2(0.5, 0.54)
-	var artwork_alpha := minf(_ease(0.51, 0.78), 1.0 - _ease(1.04, 1.50))
-	var area := Rect2(Vector2(20, 93), Vector2(maxf(20, size.x - 40), maxf(70, size.y - 152)))
-	if artwork_alpha > 0.001 and artwork != null:
-		_fit_image(artwork, area, Color(1, 1, 1, artwork_alpha * fade))
 	var edge: Color = palette[0]
 	var accent: Color = palette[1]
+	var ui := _ui_scale()
+	var extent := size / ui
+	var compact := extent.y <= 440.0 or extent.x <= 620.0
+	var top := (104.0 if compact else 116.0) * ui
+	var bottom := maxf(top + 40.0, size.y - (66.0 if compact else 83.0) * ui)
+	var area := Rect2(Vector2(12.0, top), Vector2(maxf(20.0, size.x - 24.0), bottom - top))
+	var span := minf(area.size.y * 0.70, area.size.x * 0.31)
+	var mid := area.get_center()
 	var hit := float(timing[4])
-	var motion := _ease(1.08, hit)
-	var ripple := clampf((elapsed - hit) / 0.8, 0.0, 1.0)
-	var sprite_alpha := fade * (1.0 - artwork_alpha * 0.76)
-	var span := minf(area.size.y * 0.74, size.x * 0.37)
-	var a := mid + Vector2(-span * 0.98, 0) + _actor_shift(0, span)
-	var b := mid + Vector2(-span * 0.29, span * 0.14) + _actor_shift(1, span)
-	_fit_image(pose_texture_at(0, elapsed), Rect2(a - Vector2.ONE * span * 0.49, Vector2.ONE * span), Color(1, 1, 1, sprite_alpha))
-	_fit_image(pose_texture_at(1, elapsed), Rect2(b - Vector2.ONE * span * 0.49, Vector2.ONE * span), Color(1, 1, 1, sprite_alpha))
+	var impact := smoothstep(hit - 0.02, hit + 0.035, elapsed) * (1.0 - smoothstep(hit + 0.035, hit + 0.24, elapsed))
+	var sway := Vector2.ZERO if reduced_motion else Vector2(sin(elapsed * 43.0), cos(elapsed * 29.0) * 0.42) * minf(7.0, span * 0.024) * impact
+	var rim := Color(edge, fade * 0.22)
+	draw_rect(area, Color(edge.darkened(0.86), fade * 0.17))
+	draw_line(Vector2(12.0, top), Vector2(size.x - 12.0, top), rim, 1.0)
+	draw_line(Vector2(12.0, bottom), Vector2(size.x - 12.0, bottom), rim, 1.0)
+	var a := mid + Vector2(-span * 1.03, -span * 0.04) + _actor_shift(0, span) + sway
+	var b := mid + Vector2(-span * 0.43, span * 0.14) + _actor_shift(1, span) + sway
+	var pivot := mid + Vector2(span * 0.84, 0) + sway
+	_stage_tone(area, pivot, edge, accent, fade, 0.0 if reduced_motion else impact)
+	var artwork_alpha := (
+		minf(_ease(0.57, 0.76), 1.0 - _ease(1.02, 1.27)) if not reduced_motion
+		else minf(_ease(0.14, 0.46), 1.0 - _ease(2.03, 2.34)))
+	var sprite_alpha := fade * (1.0 - artwork_alpha * 0.91)
+	Choreography.ground(self, pivot + Vector2.DOWN * span * 0.32, span, 0.0 if reduced_motion else elapsed, edge, sprite_alpha)
+	Choreography.ground(self, a + Vector2.DOWN * span * 0.37, span * 0.65, 0.0 if reduced_motion else elapsed, accent, sprite_alpha * 0.69)
+	_actor_image(0, a, span, sprite_alpha)
+	_actor_image(1, b, span, sprite_alpha)
 	var targets := maxi(1, foes.size())
 	for idx in range(foes.size()):
-		var point := mid + Vector2(span * 0.67, (float(idx) - float(targets - 1) * 0.5) * span * 0.43)
+		var lane := float(idx) - float(targets - 1) * 0.5
+		var point := pivot + Vector2(absf(lane) * span * 0.075, lane * span * minf(0.48, 1.24 / targets))
 		var time_shift := float(idx) * 0.04
 		var jolt := _ease(hit + time_shift, hit + time_shift + 0.09) * (1.0 - _ease(hit + time_shift + 0.10, hit + time_shift + 0.44))
 		var lift := _ease(0.43, 1.08) * (1.0 - _ease(hit, hit + 0.31)) if technique == "judgment_and_mercy" else 0.0
-		point += Vector2(span * jolt * 0.24, -span * (lift * 0.28 + jolt * 0.06))
+		if not reduced_motion:
+			point += Vector2(span * jolt * 0.24, -span * (lift * 0.28 + jolt * 0.06))
 		var impact_tint := Color(1.0, 1.0 - jolt * 0.22, 1.0 - jolt * 0.15, sprite_alpha)
-		_fit_image(foes[idx] as Texture2D, Rect2(point - Vector2.ONE * span * 0.36, Vector2.ONE * span * 0.70), impact_tint, true)
-		_impact_burst(point, span, edge, accent, fade)
-	var pivot := mid + Vector2(span * 0.58, 0)
-	var focus_alpha := fade * (0.38 + minf(motion, 1.0 - ripple) * 0.55)
-	if elapsed > 0.18 and elapsed < 2.62:
-		match technique:
-			"eclipse_heaven_hell":
-				draw_arc(pivot, span * (0.30 + ripple * 0.48), -2.5, 3.6, 38, Color(edge, focus_alpha), 3, true)
-				for angle in [-0.38, 0.0, 0.38]:
-					var direction := Vector2.from_angle(angle)
-					draw_line(a.lerp(pivot, motion) - direction * span * 0.20, a.lerp(pivot, motion) + direction * span * 0.15, Color(accent, focus_alpha), 4, true)
-			"infernal_conspiracy":
-				for j in range(3):
-					draw_arc(pivot, span * (0.19 + j * 0.085 + ripple * 0.20), elapsed * (0.5 + j), elapsed * (0.5 + j) + 5.25, 20,
-						Color(edge if j % 2 == 0 else accent, focus_alpha), 2, true)
-				draw_line(a.lerp(pivot, motion * 0.68), pivot, Color(accent, focus_alpha * motion), 6, true)
-			"judgment_and_mercy":
-				for j in range(3):
-					var offset := Vector2(0, (j - 1) * span * 0.24)
-					draw_arc(pivot + offset, span * (0.25 + ripple * 0.30), -2.8, 2.8, 26, Color(edge, focus_alpha), 3, true)
-				draw_arc(mid - Vector2(span * 0.53, 0), span * (0.22 + ripple * 0.43), 0.0, TAU, 40, Color(accent, ripple * (1.0 - ripple) * 2.0), 3, true)
-			_:
-				var stone := a.lerp(b, _ease(0.47, 1.34)).lerp(pivot, _ease(1.39, hit))
-				draw_line(stone - Vector2(span * 0.21, -6), stone, Color(edge, focus_alpha), 4, true)
-				draw_circle(stone, 4.6, Color(accent, focus_alpha), true)
-				if ripple > 0:
-					for j in range(9):
-						var direction := Vector2.from_angle(float(j) / 9.0 * TAU)
-						draw_line(pivot + direction * span * ripple * 0.14, pivot + direction * span * (ripple + 0.13) * 0.38, Color(edge, focus_alpha), 2, true)
+		_fit_image(foes[idx] as Texture2D, Rect2(point - Vector2.ONE * span * 0.34, Vector2.ONE * span * 0.68), impact_tint, true)
+		if not reduced_motion:
+			_impact_burst(point, span * 0.78, edge, accent, sprite_alpha)
+	Choreography.render(self, technique, elapsed, timing, a, b, pivot, span, edge, accent, sprite_alpha, reduced_motion)
+	if impact > 0.0 and not reduced_motion:
+		draw_line(Vector2(12.0, bottom), Vector2(size.x - 12.0, bottom), Color(accent, impact * 0.48 * fade), 2.0, true)
+	if artwork_alpha > 0.001 and artwork != null:
+		var mat := area.grow(-3.0)
+		draw_rect(mat, Color(0.018, 0.013, 0.029, fade * artwork_alpha * 0.91))
+		_fit_image(artwork, mat.grow(-3.0), Color(1, 1, 1, artwork_alpha * fade))
+		draw_rect(mat, Color(accent, artwork_alpha * fade * 0.65), false, 1.5)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

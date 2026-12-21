@@ -1,5 +1,6 @@
 extends SceneTree
 const Game := preload("res://scenes/prototype_story_v29.tscn")
+const Stage := preload("res://scripts/blades/practice_stage.gd")
 const Save := preload("res://scripts/blades/blades_save.gd")
 var failures := 0
 
@@ -32,7 +33,23 @@ func _run() -> void:
 	stored["checkpoint"] = "opening_complete"
 	_check(Save.write(stored), "Create isolated save with Weapon Partner Practice unlocked.")
 	var baseline := FileAccess.get_file_as_string(Save.PATH)
-	for dims in [Vector2i(360, 640), Vector2i(640, 360), Vector2i(1280, 720)]:
+	_check(Stage.frame_at("strike", 0.15, false) == 0 and Stage.frame_at("strike", 0.50, false) == 1
+		and Stage.frame_at("strike", 0.77, false) == 0 and Stage.frame_at("strike", 0.98, false) == -1,
+		"Strike selects distinct anticipation, extension, recovery, and idle art.")
+	_check(Stage.frame_at("guard", 0.50, false) == 2 and Stage.frame_at("activate", 0.50, false) == 3,
+		"Guard and activation have dedicated sprites.")
+	_check(Stage.frame_at("strike", 0.59, true) == -1, "Reduced motion avoids freezing a displaced strike pose.")
+	for who in ["clover", "calysta"]:
+		var windup := Stage.beat(who, "strike", 0.18, false)
+		var impact := Stage.beat(who, "strike", 0.46, false)
+		var settled := Stage.beat(who, "strike", 1.0, false)
+		_check(windup.step < 0.0 and windup.contact == 0.0 and impact.step > 0.8 and impact.contact > 0.90
+			and settled.step == 0.0 and settled.contact == 0.0, "Strike has windup, impact hold, and recovery: " + who)
+		var still := Stage.beat(who, "strike", 0.0, true)
+		_check(still.step == 0.0 and still.lift == 0.0 and still.contact > 0.0, "Reduced motion shows static strike feedback: " + who)
+		_check(Stage.beat(who, "guard", 0.31, false).step < 0.0
+			and Stage.beat(who, "activate", 0.58, false).lift > 0.0, "Separate guard and partner choreography: " + who)
+	for dims in [Vector2i(360, 640), Vector2i(640, 360), Vector2i(740, 360), Vector2i(1280, 720)]:
 		var reduce: bool = dims == Vector2i(640, 360)
 		ProjectSettings.set_setting("paleverse/accessibility/reduced_motion", reduce)
 		var view := SubViewport.new()
@@ -52,6 +69,9 @@ func _run() -> void:
 				break
 			_check(stage.get("fighter") == fighter.to_lower() and stage.get("sprite") != null, "Approved sprite for " + fighter)
 			_check(stage.is_processing() != reduce and stage.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Motion setting honored; stage doesn't intercept input.")
+			var atlas := stage.get("actions") as Texture2D
+			_check(atlas != null and atlas.get_width() == 816 and atlas.get_height() == 204,
+				"Four action frames are loaded for " + fighter)
 			var visible_bounds := Rect2(Vector2.ZERO, Vector2(dims)).grow(1)
 			_check(visible_bounds.encloses(stage.get_global_rect()), "Practice stage on screen: %s" % str(dims))
 			for action in ["BladesStrike", "BladesGuard", "BladesGuard", "BladesStrike", "BladesActivate"]:
@@ -62,9 +82,30 @@ func _run() -> void:
 				stage = _read_stage(game)
 				_check(stage != null and stage.get("move") == action.trim_prefix("Blades").to_lower(), "Distinct practice cue: " + action)
 			var practice = game.get("_blades_opening").get("practice")
+			_check(stage != null and stage.get("empowered"), "Partner activation uses the empowered cue.")
 			var hp := 75 if fighter == "Calysta" else 70
 			_check(practice.turn == 5 and practice.hp == hp and practice.target_hp == 94 and practice.active_turns == 2 and practice.gauge == 0,
 					"Strike/guard/activation retain the existing turn, HP and gauge rules.")
+			_press(game, "BladesStrike")
+			await _settle()
+			_press(game, "BladesStrike")
+			await _settle()
+			stage = _read_stage(game)
+			_check(stage != null and not stage.get("active") and stage.get("empowered"),
+				"The last charged turn still plays the charged strike, after the HUD duration hits zero.")
+			for time in [0.15, 0.34, 0.46, 0.69, 0.89]:
+				if stage != null:
+					stage.set("elapsed", time)
+					stage.queue_redraw()
+					await process_frame
+			for remaining_strike in 10:
+				if practice.finished():
+					break
+				_press(game, "BladesStrike")
+				await _settle()
+			stage = _read_stage(game)
+			_check(stage != null and not stage.get("target_present") and practice.target_hp == 0,
+				"KO target state hides the dummy after the closing strike.")
 			_press(game, "BladesPracticeBack")
 		view.free()
 	_check(FileAccess.get_file_as_string(Save.PATH) == baseline, "Animated practice writes no save bytes.")

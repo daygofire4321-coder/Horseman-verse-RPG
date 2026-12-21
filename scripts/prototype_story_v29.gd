@@ -1311,6 +1311,11 @@ func _show_pixel_stage(area_id: String, actor_id: String, target_id: String, pla
 
 func _hide_pixel_stage() -> void:
 	_clear_intro_duel()
+	if is_instance_valid(pixel_layer):
+		for child in pixel_layer.get_children():
+			if child.is_in_group(&"legacy_technique_fx"):
+				child.hide()
+				child.queue_free()
 	for sprite in [actor_sprite, ally_sprite, enemy_sprite, extra_thug_sprite, joren_boss_sprite]:
 		EnemyMotion.stop(sprite)
 	super._hide_pixel_stage()
@@ -1335,18 +1340,27 @@ func _play_duel_enemy_reply(move_id: String, delay: float) -> void:
 	if duel == null or not is_instance_valid(pixel_layer) or not pixel_layer.visible:
 		return
 	EnemyMotion.reply(actor_sprite, 0.0, move_id == "heal", _legacy_action_style(move_id))
+	var hit := 0.12
+	var fighter_id := str(duel.player.get("id", "asmodeus"))
+	if duel.last_player_delta < 0:
+		hit = CombatPoseFX.legacy_action(pixel_layer, actor_sprite, enemy_sprite, fighter_id, move_id, "damage")
+	elif move_id in ["heal", "ice_guard"]:
+		hit = CombatPoseFX.legacy_action(pixel_layer, actor_sprite, actor_sprite, fighter_id, move_id,
+			"heal" if move_id == "heal" else "guard")
 	if duel.last_player_delta < 0:
 		if int(duel.enemy_hp) <= 0:
-			EnemyMotion.leave_stage(enemy_sprite, 0.16)
+			EnemyMotion.leave_stage(enemy_sprite, hit)
 			if is_instance_valid(bear_bar):
 				bear_bar.hide()
 				bear_hp_label.hide()
 		else:
-			EnemyMotion.stagger(enemy_sprite, 0.12, move_id == "black_ice")
+			EnemyMotion.stagger(enemy_sprite, hit, move_id == "black_ice")
 	if duel.last_enemy_action != "":
-		EnemyMotion.reply(enemy_sprite, delay, duel.last_enemy_action == "heal")
+		var reply_at := maxf(delay, hit + 0.06)
+		EnemyMotion.reply(enemy_sprite, reply_at, duel.last_enemy_action == "heal")
 		if duel.last_enemy_delta < 0:
-			EnemyMotion.stagger(actor_sprite, delay + 0.13)
+			CombatPoseFX.enemy_impact(CombatPoseFX.legacy_anchor(pixel_layer, actor_sprite), str(duel.enemy.get("id", "")), reply_at)
+			EnemyMotion.stagger(actor_sprite, reply_at + 0.15)
 
 
 func _turn(move_id: String) -> void:
@@ -1447,7 +1461,9 @@ func _alley_turn(move_id: String, target_index: int = -1) -> void:
 		var hp_now := int(wave_engine.enemies[index]["hp"])
 		if hp_now < enemy_hp_before[index]:
 			var by_hammer := index == alric_target
-			var hit_time := 0.20 if by_hammer else 0.12
+			var hit_time := CombatPoseFX.legacy_action(pixel_layer, ally_sprite if by_hammer else actor_sprite,
+				sprites[index], "alric" if by_hammer else ("haniel" if int(wave_engine.wave) == 1 else "asmodeus"),
+				"hammer" if by_hammer else move_id, "damage", 0.09 if by_hammer else 0.0)
 			if hp_now <= 0:
 				EnemyMotion.leave_stage(sprites[index], hit_time)
 			else:

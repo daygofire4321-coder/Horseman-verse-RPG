@@ -160,7 +160,9 @@ func _run() -> void:
 	for definition in low["bond_definitions"]:
 		var scene := Cutin.new()
 		view.add_child(scene)
-		scene.show_bond(definition, {}, {})
+		scene.show_bond(definition, {"foes": [preload("res://assets/love_beyond/pixel_battles/bandit_club.png")]},
+			{"enemy_deltas": [-42], "enemy_labels": ["Bandit"]})
+		scene.timer.kill()
 		_check(scene.artwork != null, "Imported key art remains for " + str(definition["name"]))
 		distinct_timings[JSON.stringify(scene.timing)] = true
 		for slot in range(2):
@@ -176,8 +178,30 @@ func _run() -> void:
 			scene.elapsed = 3.1
 			_check(scene._actor_shift(slot, 64).length() < 0.1, "Sprite returns to its original formation")
 			scene.elapsed = 0.0
+		for stamp in [0.50, 0.90, 1.38, float(scene.timing[4]) - 0.04, float(scene.timing[4]) + 0.09, 2.32]:
+			scene._advance(stamp)
+			await process_frame
+			await process_frame
+			_check(scene.summary.visible == (stamp >= float(scene.timing[4])), "Actual HP display follows impact on " + str(definition["name"]))
 		scene._finish()
 	_check(distinct_timings.size() == 4, "All four pairs have distinct animation timings")
+	var reduced_key := "paleverse/accessibility/reduced_motion"
+	var previous_motion: Variant = ProjectSettings.get_setting(reduced_key, false)
+	ProjectSettings.set_setting(reduced_key, true)
+	var quiet := Cutin.new()
+	view.add_child(quiet)
+	quiet.show_bond(low["bond_definitions"][0], {}, {"enemy_deltas": [-42], "enemy_labels": ["Bandit"]})
+	await _frames()
+	_check(quiet.reduced_motion and quiet.pose_name_at(0, 1.6) == "idle_base", "Reduced motion keeps the original sprite pose")
+	quiet._advance(float(quiet.timing[4]) + 0.05)
+	_check(quiet._actor_shift(0, 96.0) == Vector2.ZERO and quiet._actor_shift(1, 96.0) == Vector2.ZERO, "Reduced motion disables stage travel at impact")
+	_check(quiet.summary.visible and quiet.summary.text == "Bandit -42 HP", "Reduced motion retains resolved numbers")
+	var dismissals := [0]
+	quiet.closed.connect(func(): dismissals[0] += 1)
+	quiet._finish()
+	quiet._finish()
+	_check(dismissals[0] == 1, "Repeated skip resolves one dismissal")
+	ProjectSettings.set_setting(reduced_key, previous_motion)
 	view.free()
 	await _saved_optional()
 	if failures == 0:

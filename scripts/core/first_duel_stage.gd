@@ -256,6 +256,13 @@ func _pose(id: String, style: String) -> void:
 	var side: Dictionary = frames[id]
 	var idle: Texture2D = side["idle"]
 	var cast: Texture2D = side["cast"]
+	var windup := idle
+	if id == "haniel" and style == "heal":
+		var hands := Fallback + "haniel_healing_windup.png"
+		var release_hands := Fallback + "haniel_healing_attack.png"
+		if ResourceLoader.exists(hands, "Texture2D") and ResourceLoader.exists(release_hands, "Texture2D"):
+			windup = load(hands) as Texture2D
+			cast = load(release_hands) as Texture2D
 	var dir := -1.0 if sprite.flip_h else 1.0
 	var body := clampf(sprite.size.x * 0.11, 6.0, 23.0)
 	var base: Array = [side["pose"], side["lean"], side["stretch"]]
@@ -287,11 +294,11 @@ func _pose(id: String, style: String) -> void:
 		start = [Vector2(-dir * body * 0.5, body * (0.38 if guard else 0.15)), -dir * 0.07, Vector2(1.04, 0.94)]
 		release = [Vector2(0.0, body * 0.34 if guard else -body * 0.51), 0.0, Vector2(1.03, 0.96) if guard else Vector2(0.97, 1.06)]
 		settle = [Vector2(0.0, 0.0), 0.0, Vector2.ONE]
-	sprite.texture = idle
+	sprite.texture = windup
 	var movement := sprite.create_tween()
 	sprite.set_meta(&"intro_motion", movement)
 	_step(movement, id, base, start, 0.073)
-	if style in ["arrow", "ice"] and cast != null:
+	if (style in ["arrow", "ice"] or windup != idle) and cast != null:
 		movement.tween_callback(func(): sprite.texture = cast)
 	_step(movement, id, start, release, 0.080)
 	movement.tween_interval(wait)

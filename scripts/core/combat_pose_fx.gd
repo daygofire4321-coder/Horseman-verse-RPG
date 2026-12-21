@@ -22,133 +22,7 @@ const IDLE_BASE_META := &"party_idle_base"
 static var _offset_shader: Shader
 
 
-class MoveGlyph:
-	extends Node2D
-	var glyph: String
-	var tint: Color
-	var core: Color
-	var dark: Color
-	var motion := 0.0:
-		set(value):
-			motion = value
-			queue_redraw()
-
-	func swipe(radius: float, from_angle: float, sweep: float, thickness: float) -> void:
-		var edge := clampf(motion * 3.2, 0.1, 1.0)
-		var tip := from_angle + sweep * edge
-		var tail := from_angle + sweep * maxf(0.0, edge - 0.72)
-		draw_arc(Vector2(0, -5), radius, tail, tip, 14, dark, thickness + 5.0)
-		draw_arc(Vector2(0, -5), radius, tail, tip, 14, tint, thickness)
-		draw_arc(Vector2(0, -5), radius - 1.0, lerpf(tail, tip, 0.45), tip, 9, core, 2.0)
-
-	func sparks(spread: float, count: int, up: float = 0.0) -> void:
-		for i in range(count):
-			var angle := float(i) * TAU / float(count) + 0.35
-			var point := (Vector2.from_angle(angle) * spread * sqrt(motion) + Vector2(0, -8.0 - up * motion)).round()
-			var width := 2.0 + float(i % 3)
-			draw_rect(Rect2(point, Vector2(width + 2.0, width + 2.0)), dark)
-			draw_rect(Rect2(point, Vector2(width, width)), core if i % 3 == 0 else tint)
-
-	func configure(style: String, color: Color) -> void:
-		glyph = style
-		tint = color
-		core = Color.WHITE.lerp(color, 0.25)
-		dark = color.darkened(0.7)
-
-	func _draw() -> void:
-		match glyph:
-			"ice", "ice_lance":
-				for i in range(5):
-					var tip := Vector2(-32 + i * 9, 6 - (12.0 + (i % 3) * 7.0) * minf(1.0, motion * 3.6))
-					draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(11, 17), tip + Vector2(-1, 21), tip + Vector2(-6, 12)]), dark)
-					draw_line(tip, tip + Vector2(11, 17), tint, 2.0, false)
-					draw_rect(Rect2(tip + Vector2(6, 12), Vector2(3, 3)), core)
-				if glyph == "ice_lance":
-					sparks(48.0, 9)
-			"ember", "crimson":
-				for i in range(7):
-					var spark := Vector2(-33 + i * 9, 5 - (i * 7) % 26 - motion * 16.0)
-					draw_rect(Rect2(spark, Vector2(4, 5)), tint)
-					if i % 2 == 0:
-						draw_rect(Rect2(spark + Vector2(0, 5), Vector2(3, 4)), dark)
-				draw_rect(Rect2(Vector2(-10, -6), Vector2(7, 5)), core)
-				if glyph == "crimson":
-					draw_arc(Vector2(0, 7), 18.0 + motion * 11.0, motion, TAU + motion, 8, tint, 2.0)
-				else:
-					sparks(30.0, 8, 19.0)
-			"arrow", "piercing_arrow", "sling", "quick_sling", "ricochet":
-				sparks(38.0 if glyph == "piercing_arrow" else 27.0, 9 if glyph == "piercing_arrow" else 5)
-				if glyph in ["arrow", "piercing_arrow"]:
-					draw_line(Vector2(-10, 2) * (1.0 + motion), Vector2(9, -16) * (1.0 + motion), core, 3.0)
-				else:
-					draw_arc(Vector2(0, -7), 6.0 + motion * 23.0, 0.0, TAU, 10, tint, 2.0)
-			"ward", "ice_ward":
-				var points := PackedVector2Array([Vector2(0, -29), Vector2(23, -21), Vector2(19, 1), Vector2(0, 15), Vector2(-19, 1), Vector2(-23, -21), Vector2(0, -29)])
-				for i in range(points.size()):
-					points[i] *= 0.78 + 0.25 * minf(1.0, motion * 4.0)
-				draw_polyline(points, dark, 8.0, false)
-				draw_polyline(points, tint, 4.0, false)
-				draw_rect(Rect2(Vector2(-2, -16), Vector2(4, 12)), core)
-				if glyph == "ice_ward":
-					for s in [-1.0, 1.0]:
-						draw_colored_polygon(PackedVector2Array([Vector2(6.0 * s, 10), Vector2(24.0 * s, 9), Vector2(16.0 * s, -18)]), tint)
-				sparks(24.0, 5, 9.0)
-			"brace", "expose", "feint":
-				for side in [-1.0, 1.0]:
-					var separation: float = side * (11.0 * motion if glyph != "brace" else -4.0 * motion)
-					var points := PackedVector2Array([Vector2(side * 20.0 + separation, -20), Vector2(side * 9.0 + separation, -4), Vector2(side * 20.0 + separation, 12)])
-					draw_polyline(points, dark, 7.0, false)
-					draw_polyline(points, tint, 3.0, false)
-			"heal", "mercy", "grace":
-				for base in [Vector2(-17, 2), Vector2(0, -14), Vector2(17, 1)]:
-					var off: Vector2 = base - Vector2(0, motion * 20.0)
-					draw_rect(Rect2(off + Vector2(-5, -1), Vector2(11, 3)), tint)
-					draw_rect(Rect2(off + Vector2(-1, -5), Vector2(3, 11)), tint)
-					draw_rect(Rect2(off, Vector2(2, 2)), core)
-				if glyph == "mercy":
-					draw_arc(Vector2(0, 5), 12.0 + motion * 25.0, 0.0, TAU, 16, tint, 2.0)
-				elif glyph == "grace":
-					sparks(20.0, 6, 24.0)
-			"gravity", "dread":
-				for i in range(3):
-					var r := (10.0 + i * 7.0) * (1.38 - motion * 0.56)
-					var points := PackedVector2Array([Vector2(-r, 0), Vector2(0, -r * 0.60), Vector2(r, 0), Vector2(0, r * 0.60), Vector2(-r, 0)])
-					draw_polyline(points, tint if i % 2 == 0 else dark, 3.0, false)
-				draw_line(Vector2(0, -27), Vector2(0, 1), core, 2.0, false)
-			"scythe", "judgment", "restraint", "knife":
-				var reach := 37.0 if glyph == "judgment" else (22.0 if glyph == "knife" else 31.0)
-				swipe(reach, -2.9, 3.3, 10.0 if glyph == "judgment" else 6.0)
-				if glyph == "restraint":
-					sparks(40.0, 7)
-			"claw":
-				for i in range(3):
-					var tip := Vector2(5 + i * 8, -22 + i * 5)
-					var trail := tip + Vector2(-24, 26) * minf(1.0, 3.3 * motion)
-					draw_line(tip, trail, dark, 8.0)
-					draw_line(tip, trail, tint, 3.0)
-			"charge":
-				draw_arc(Vector2(0, 6), 12.0 + 29.0 * motion, 0.0, TAU, 12, dark, 4.0)
-				sparks(34.0, 10)
-			"duel_dash":
-				swipe(29.0, -2.6, 3.22, 7.0)
-				sparks(32.0, 7)
-			"hammer", "heavy":
-				swipe(31.0, -2.7, 2.8, 9.0 if glyph == "heavy" else 6.0)
-				sparks(42.0 if glyph == "heavy" else 28.0, 9)
-			"smoke", "grit":
-				for i in range(7):
-					var off := Vector2((-21.0 + i * 7.0) * (0.55 + motion), -4.0 - (i * 11) % 20 - motion * 9.0).round()
-					draw_rect(Rect2(off, Vector2(12, 9)), dark)
-					draw_rect(Rect2(off - Vector2(0, 2), Vector2(6, 3)), tint)
-				if glyph == "grit":
-					sparks(27.0, 10)
-			_:
-				var center := Vector2(-1, -8)
-				sparks(27.0, 7)
-				for off in [Vector2(-23, -16), Vector2(22, -19), Vector2(-28, 7), Vector2(16, 11), Vector2(0, -30)]:
-					draw_line(center + off * 0.44, center + off, dark, 6.0, false)
-					draw_line(center + off * 0.44, center + off, tint, 3.0, false)
-				draw_rect(Rect2(center - Vector2(4, 4), Vector2(8, 8)), core)
+const MoveGlyph := preload("res://scripts/core/combat_move_burst.gd")
 
 
 # Per-move marks keep visually similar techniques readable by shape and timing,
@@ -250,21 +124,26 @@ static func show_pose(frame: Control, actor: String, move_id: String, kind: Stri
 	if sprite == null:
 		return 0.0
 	var warding := kind == "guard" or int(move.get("ward_percent", 0)) > 0
-	if not warding and kind != "damage":
+	var special := ""
+	if actor == "asmodeus" and move_id == "hellfire_ember":
+		special = "hellfire_"
+	elif actor == "haniel" and kind == "heal":
+		special = "healing_"
+	if special.is_empty() and not warding and kind != "damage":
 		return 0.0
 	# Keep an ice/crimson or ordinary weapon windup off incompatible moves.
-	if not warding and ((actor == "asmodeus" and "ice" not in move_id) or (
+	if special.is_empty() and not warding and ((actor == "asmodeus" and "ice" not in move_id) or (
 			actor == "azazel" and "crimson" not in move_id) or (actor == "joren" and move_id == "knife")):
 		return 0.0
 	var braced := warding or (actor == "azrael" and move_id == "gravity_well") or (actor == "joren" and "sand" in move_id)
-	var strike := _texture(actor, "guard" if braced else "attack")
+	var strike := _texture(actor, special + ("guard" if braced else "attack"))
 	if strike == null:
 		return 0.0
 	var animate_idle := sprite.has_meta(IDLE_LOOP_META)
 	_stop_idle(sprite)
 	var base := sprite.texture
 	var alternate := _texture(actor, "idle_alt") if animate_idle else null
-	var windup := _texture(actor, "windup") if not braced else null
+	var windup := _texture(actor, special + "windup") if not braced else null
 	var timing := sprite.create_tween()
 	if windup != null:
 		sprite.texture = windup
@@ -349,7 +228,7 @@ static func _approach(from: Control, to: Control, maximum: float, ratio: float) 
 
 static func _party_advance(sprite: TextureRect, prep: Vector2, contact: Vector2, hit: float,
 		wait: float = 0.0, settle: float = 0.16, counter: bool = false) -> void:
-	if sprite == null or sprite.texture == null:
+	if sprite == null or sprite.texture == null or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return
 	var motion := sprite.create_tween()
 	if counter:
@@ -372,7 +251,37 @@ static func _party_advance(sprite: TextureRect, prep: Vector2, contact: Vector2,
 		motion.tween_callback(func(): sprite.remove_meta(&"enemy_motion_tween"))
 
 
-static func _party_attack_motion(frame: Control, target: Control, style: String, actor: String, hit: float) -> void:
+static func _echo_strike(frame: Control, sprite: TextureRect, contact: Vector2, hit: float, tint: Color) -> void:
+	if sprite.texture == null or contact.length() < 23.0 or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
+		return
+	var layer := frame.get_node_or_null("BattlerEffects") as Control
+	if layer == null:
+		return
+	# Copy the attack pose only, not the sprite shader, frame, or hitbox.
+	# Two briefly staggered silhouettes make dashes readable at 30 fps.
+	for i in range(2):
+		var ghost := TextureRect.new()
+		ghost.name = "AttackAfterimage"
+		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ghost.stretch_mode = sprite.stretch_mode
+		ghost.texture_filter = sprite.texture_filter
+		ghost.flip_h = sprite.flip_h
+		ghost.visible = false
+		ghost.modulate = Color(tint, 0.18 if i == 0 else 0.31)
+		layer.add_child(ghost)
+		ghost.position = layer.get_global_transform().affine_inverse() * sprite.global_position + contact * (0.22 + float(i) * 0.36)
+		ghost.size = sprite.size
+		var tween := ghost.create_tween()
+		tween.tween_interval(maxf(0.035, hit - 0.071 + float(i) * 0.034))
+		tween.tween_callback(func():
+			ghost.texture = sprite.texture
+			ghost.show())
+		tween.tween_property(ghost, "modulate:a", 0.0, 0.105)
+		tween.tween_callback(ghost.queue_free)
+
+
+static func _party_attack_motion(frame: Control, target: Control, style: String, actor: String, hit: float, tint: Color) -> void:
 	var sprite := _party_sprite(frame)
 	if sprite == null:
 		return
@@ -381,10 +290,28 @@ static func _party_attack_motion(frame: Control, target: Control, style: String,
 	var contact := Vector2(-dir * 9.0, 0.0)
 	var settle := 0.15
 	if CLOSE_RANGE.has(style):
-		contact = _approach(frame, target, 156.0, 0.58)
+		# On wide stages a fixed 150 px lunge left the hammer swinging in
+		# empty space. End at the target's near edge, regardless of screen width.
+		if is_instance_valid(target) and target != frame:
+			var local_target := frame.get_global_transform().affine_inverse() * _center(target)
+			var gap := local_target - frame.size * Vector2(0.5, 0.46)
+			var reach := clampf(frame.size.x * 0.51, 27.0, 79.0)
+			contact = gap - gap.normalized() * minf(reach, gap.length() * 0.50)
+			contact.y *= 0.79
 		contact.y += -11.0 if actor in ["asmodeus", "azrael"] else (-6.0 if actor == "joren" else 2.0)
 		prep = Vector2(-dir * (10.0 if actor == "alric" else 6.0), 5.0)
-		settle = 0.20 if actor == "alric" else 0.15
+		settle = 0.21 if actor == "alric" else 0.15
+		if style in ["judgment", "scythe", "knife", "heavy", "duel_dash"]:
+			_echo_strike(frame, sprite, contact, hit, tint)
+	elif style in ["arrow", "piercing_arrow"]:
+		prep = Vector2(-dir * (9.0 if style == "piercing_arrow" else 6.0), 2.0)
+		contact = Vector2(-dir * (14.0 if style == "piercing_arrow" else 10.0), -3.0)
+	elif style in ["sling", "quick_sling", "ricochet"]:
+		prep = Vector2(-dir * 9.0, -4.0)
+		contact = Vector2(dir * (13.0 if style == "quick_sling" else 9.0), 4.0)
+	elif style in ["ember", "crimson"]:
+		prep = Vector2(-dir * 8.0, 6.0)
+		contact = Vector2(dir * 13.0, -5.0)
 	elif style in ["ice", "ice_lance", "gravity", "dread"]:
 		prep.y = 4.0
 		contact = Vector2(dir * 13.0, -7.0 if actor == "azrael" else 1.0)
@@ -410,7 +337,7 @@ static func _party_start_recoil(sprite: TextureRect, weight: float) -> void:
 
 static func _party_hit_recoil(target: Control, after: float, weight: float = 1.0) -> void:
 	var sprite := _party_sprite(target)
-	if sprite == null or sprite.texture == null:
+	if sprite == null or sprite.texture == null or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return
 	var delay := sprite.create_tween()
 	if after > 0.0:
@@ -447,7 +374,7 @@ static func _center(frame: Control) -> Vector2:
 
 static func _travel(from: Control, target: Control, style: String, tint: Color, after: float, origin_ratio: Vector2 = Vector2(-1, -1)) -> float:
 	var flight := MoveTrail.duration(style)
-	if from == null or target == null or from == target or flight <= 0.0:
+	if from == null or target == null or from == target or flight <= 0.0 or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return 0.0
 	var layer := target.get_node_or_null("BattlerEffects") as Control
 	if layer == null:
@@ -481,7 +408,7 @@ static func impact_hold(style: String) -> float:
 	return HEAVY_HOLD if style in ["ice", "ice_lance", "hammer", "heavy"] else 0.0
 
 
-static func _impact(target: Control, style: String, tint: Color, after: float, secondary: bool = false, node_name: String = "", presentation_scale: float = 1.0) -> void:
+static func _impact(target: Control, style: String, tint: Color, after: float, secondary: bool = false, node_name: String = "", presentation_scale: float = 1.0, detail: String = "", facing: float = 1.0) -> void:
 	if target == null:
 		return
 	var layer := target.get_node_or_null("BattlerEffects")
@@ -490,10 +417,13 @@ static func _impact(target: Control, style: String, tint: Color, after: float, s
 	var fx := MoveGlyph.new()
 	fx.name = node_name if not node_name.is_empty() else ("CombatMoveSpill" if secondary else "CombatMoveGlyph")
 	fx.configure(style, tint)
+	fx.detail = detail
+	fx.facing = facing
 	fx.position = target.size * Vector2(0.5, 0.46)
 	fx.z_index = 2
-	var extent := (0.74 if secondary else 1.0) * presentation_scale
-	fx.scale = Vector2.ONE * extent * 0.72
+	var lift := 1.27 if target.size.y >= 103.0 and not secondary and not fx.reduced else 1.0
+	var extent := (0.78 if secondary else 1.0) * presentation_scale * lift * clampf(target.size.y / 144.0, 0.64, 1.16)
+	fx.scale = Vector2.ONE * extent * (1.0 if fx.reduced else 0.86)
 	fx.modulate.a = 0.0 if after > 0.0 else 0.94
 	layer.add_child(fx)
 	# The same presentation delay drives sound and the visible strike. The
@@ -518,10 +448,51 @@ static func _impact(target: Control, style: String, tint: Color, after: float, s
 			fx.motion = 0.28)
 		time.tween_interval(hold)
 	time.set_parallel(true)
-	time.chain().tween_property(fx, "scale", Vector2.ONE * extent, 0.22).set_ease(Tween.EASE_OUT)
-	time.parallel().tween_property(fx, "motion", 1.0, 0.32)
-	time.parallel().tween_property(fx, "modulate:a", 0.0, 0.32).set_ease(Tween.EASE_IN)
+	var tail := 0.39 if not secondary else 0.31
+	if fx.reduced:
+		time.chain().tween_property(fx, "modulate:a", 0.0, 0.24).set_ease(Tween.EASE_IN)
+	else:
+		time.chain().tween_property(fx, "scale", Vector2.ONE * extent, 0.19).set_ease(Tween.EASE_OUT)
+		time.parallel().tween_property(fx, "motion", 1.0, tail).set_trans(Tween.TRANS_LINEAR)
+		time.parallel().tween_property(fx, "modulate:a", 0.0, tail).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 	time.chain().tween_callback(fx.queue_free)
+
+
+static func _launch_origin(style: String, facing: float) -> Vector2:
+	var reach := 0.21 if style in ["arrow", "piercing_arrow", "sling", "quick_sling", "ricochet"] else 0.11
+	return Vector2(0.5 + reach * facing, 0.46)
+
+
+static func _facing(from: Control, to: Control) -> float:
+	if not is_instance_valid(from) or not is_instance_valid(to) or from == to:
+		var sprite := _party_sprite(from)
+		return -1.0 if sprite != null and sprite.flip_h else 1.0
+	return -1.0 if _center(to).x < _center(from).x else 1.0
+
+
+static func _windup(frame: Control, style: String, tint: Color, launch: float, facing: float, lead: float = 0.0, origin_ratio: Vector2 = Vector2(0.5, 0.46)) -> void:
+	if not is_instance_valid(frame) or launch - lead < 0.06 or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
+		return
+	var layer := frame.get_node_or_null("BattlerEffects")
+	if layer == null:
+		return
+	var fx := MoveGlyph.new()
+	fx.name = "CombatMoveWindup"
+	fx.configure(style, tint)
+	fx.windup = true
+	fx.facing = facing
+	fx.position = frame.size * origin_ratio + Vector2(10.0 * facing, -5.0)
+	fx.scale = Vector2.ONE * clampf(frame.size.y / 144.0, 0.62, 1.0)
+	fx.z_index = 2
+	fx.visible = false
+	layer.add_child(fx)
+	var tween := fx.create_tween()
+	if lead > 0.0:
+		tween.tween_interval(lead)
+	tween.tween_callback(fx.show)
+	tween.tween_property(fx, "motion", 1.0, launch - lead).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(fx, "modulate:a", 0.0, 0.052)
+	tween.tween_callback(fx.queue_free)
 
 
 static func play(actor_frame: Control, recipient_frame: Control, actor: String, move_id: String, kind: String, move: Dictionary, spill: Control = null) -> Vector2:
@@ -530,21 +501,63 @@ static func play(actor_frame: Control, recipient_frame: Control, actor: String, 
 	var art := cue(actor, move_id, kind, move)
 	var style := str(art[0])
 	var tint: Color = art[1]
-	var hit_time := delay + _travel(actor_frame, target, style, tint, delay)
-	if CLOSE_RANGE.has(style) or style in ["ice", "gravity", "dread"]:
+	var direction := _facing(actor_frame, target)
+	# A readable anticipation even on fighters without a compatible pose sheet.
+	delay = maxf(delay, 0.12 if style in CLOSE_RANGE else 0.105)
+	var launch := _launch_origin(style, direction)
+	_windup(actor_frame, style, tint, delay, direction, 0.0, launch)
+	var hit_time := delay + _travel(actor_frame, target, style, tint, delay, launch)
+	if CLOSE_RANGE.has(style):
+		hit_time = maxf(0.245 if style in ["hammer", "heavy", "judgment"] else 0.21, hit_time)
+	elif style in ["ice", "gravity", "dread"]:
 		hit_time = maxf(0.15, hit_time)
-	_party_attack_motion(actor_frame, target, style, actor, hit_time)
-	_impact(target, style, tint, hit_time)
+	_party_attack_motion(actor_frame, target, style, actor, hit_time, tint)
+	_impact(target, style, tint, hit_time, false, "", 1.0, move_id, direction)
 	if kind == "damage":
 		_party_hit_recoil(target, hit_time, 1.25 if CLOSE_RANGE.has(style) else 0.82)
 	if spill != null and target != null and spill != target:
 		var spill_delay := hit_time + 0.065
 		if style == "ricochet":
 			spill_delay += _travel(target, spill, style, tint, spill_delay)
-		_impact(spill, style, tint, spill_delay, true)
+		_impact(spill, style, tint, spill_delay, true, "", 1.0, move_id, _facing(target, spill))
 		_party_hit_recoil(spill, spill_delay, 0.64)
 		return Vector2(hit_time, spill_delay)
 	return Vector2(hit_time, hit_time)
+
+
+# Older story encounters and wildlife use persistent TextureRects instead of
+# party frames. Effects get detached anchors, so they never change that layout.
+static func legacy_anchor(stage: Control, sprite: TextureRect) -> Control:
+	if not is_instance_valid(sprite) or not is_instance_valid(stage):
+		return null
+	var anchor := Control.new()
+	anchor.name = "LegacyTechniqueAnchor"
+	anchor.add_to_group(&"legacy_technique_fx")
+	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(anchor)
+	anchor.set_as_top_level(true)
+	anchor.global_position = sprite.global_position
+	anchor.size = sprite.size
+	var layer := Control.new()
+	layer.name = "BattlerEffects"
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	anchor.add_child(layer)
+	var cleanup := anchor.create_tween()
+	cleanup.tween_interval(0.95)
+	cleanup.tween_callback(anchor.queue_free)
+	return anchor
+
+
+static func legacy_action(stage: Control, actor: TextureRect, target: TextureRect, id: String, move_id: String, kind: String, start: float = 0.0) -> float:
+	var from := legacy_anchor(stage, actor)
+	var to := legacy_anchor(stage, target) if target != actor else from
+	var art := cue(id, move_id, kind, {})
+	var dir := _facing(from, to)
+	var launch := _launch_origin(art[0], dir)
+	_windup(from, art[0], art[1], start + 0.105, dir, start, launch)
+	var contact := start + 0.12 + _travel(from, to, art[0], art[1], start + 0.105, launch)
+	_impact(to, art[0], art[1], contact, false, "LegacyMoveImpact", 1.0, move_id, dir)
+	return contact
 
 
 static func enemy_impact(target: Control, id: String, windup: float) -> void:
@@ -557,10 +570,13 @@ static func enemy_impact(target: Control, id: String, windup: float) -> void:
 		"bandit_heavy", "bandit_club": art = ["heavy", Color("#e9b184")]
 		"bandit_thug", "bandit_dagger", "bandit_veteran": art = ["knife", Color("#f8ae91")]
 		_: art = ["impact", Color("#f8ae91")]
-	_impact(target, art[0], art[1], windup + 0.15, true, "EnemyMoveImpact")
+	_impact(target, art[0], art[1], windup + 0.15, true, "EnemyMoveImpact", 1.0, "", -1.0)
 
 
 static func first_duel_effect(actor_frame: Control, target: Control, style: String, tint: Color, start: float, compact: bool, origin_ratio: Vector2 = Vector2(-1, -1)) -> float:
+	var direction := _facing(actor_frame, target)
+	var origin := origin_ratio if origin_ratio.x >= 0.0 else _launch_origin(style, direction)
+	_windup(actor_frame, style, tint, start, direction, maxf(0.0, start - 0.105), origin)
 	var hit_time := start + _travel(actor_frame, target, style, tint, start, origin_ratio)
-	_impact(target, style, tint, hit_time, false, "IntroDuelImpact", 0.63 if compact else 1.18)
+	_impact(target, style, tint, hit_time, false, "IntroDuelImpact", 0.78 if compact else 1.12, "", direction)
 	return hit_time
