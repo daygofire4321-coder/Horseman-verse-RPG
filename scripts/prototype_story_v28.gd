@@ -891,6 +891,10 @@ func _start_episode_zero_practice(selection: String, area: String) -> void:
 		var sheet: Dictionary = EpisodeZeroForms.sheet(id, part) if EpisodeZeroForms.is_full_power(id) else roster.sheet(id, practice_save)
 		if sheet.is_empty():
 			return
+		# Long form names remain in Collection. Show the short fighter name
+		# above each HP bar; the practice context and aura identify the form.
+		if EpisodeZeroForms.is_full_power(id):
+			sheet["name"] = EpisodeZeroForms.base_form(id).capitalize()
 		sheet["hp"] = sheet["max_hp"]
 		sheets[id] = sheet
 	var opponents := ["bandit_heavy", "bandit_veteran"] if area == "cliffside_alley" else ["wild_boar", "gray_wolf"]
@@ -906,6 +910,15 @@ func _start_episode_zero_practice(selection: String, area: String) -> void:
 	party_battle_area = area
 	party_battle_active = true
 	_party_battle_draw()
+
+
+func _battle_panel(title_text: String) -> VBoxContainer:
+	var content := super._battle_panel(title_text)
+	if party_battle != null and party_battle.has_meta(&"episode_zero_selection"):
+		var badge := content.get_node_or_null("CombatContext") as Label
+		if badge != null:
+			badge.text = "EPISODE 0  ·  FULL POWER PRACTICE"
+	return content
 
 
 func _party_battle_retry() -> void:
