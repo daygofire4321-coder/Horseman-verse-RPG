@@ -5,6 +5,8 @@ const RoutineScreens := preload("res://scripts/core/routine_screens.gd")
 const POLISH_ICONS := "res://assets/love_beyond/ui_polish/"
 const POLISH_OUTINGS := "res://assets/love_beyond/field_outings/"
 const POLISH_CAST := "res://assets/love_beyond/pixel_battles/actions/"
+const EpisodeZeroDuel := preload("res://scripts/core/episode_zero_duel.gd")
+const EpisodeZeroClash := preload("res://scripts/core/episode_zero_clash.gd")
 const IntroDuelStage := preload("res://scripts/core/first_duel_stage.gd")
 const IntroDuelLog := preload("res://scripts/core/first_duel_log.gd")
 const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
@@ -34,6 +36,7 @@ var _original_story_box: StyleBoxFlat
 var _small_story_box: StyleBoxFlat
 var _intro_duel: IntroDuelStage
 var _intro_move_id := ""
+var _episode_zero_clash: EpisodeZeroClash
 var _bond_cinematic: BondCinematic
 var _reader: StoryReaderUI
 var _blades_opening: BladesOpening
@@ -349,7 +352,15 @@ func _title_collection() -> Array:
 	for id in roster.unlocked:
 		var record := ContentStore.load_character(id)
 		if not record.is_empty():
-			entries.append({"name": str(record.get("name", id.capitalize())), "campaign": "Love Beyond"})
+			var label := str(record.get("name", id.capitalize()))
+			if id in ["asmodeus", "haniel"]:
+				label += " · Survival Arc"
+			entries.append({"name": label, "campaign": "Love Beyond"})
+	if EpisodeZeroForms.unlocked(_completed_story_part()):
+		for id in EpisodeZeroForms.FORM_IDS:
+			var form := ContentStore.load_character(id)
+			if not form.is_empty():
+				entries.append({"name": str(form["name"]), "campaign": "Love Beyond", "level": int(form["level"])})
 	var checkpoint := str(BladesSave.read().get("checkpoint", ""))
 	if checkpoint == "":
 		return entries
@@ -1151,6 +1162,13 @@ func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: 
 			CombatMotion.knock_out(frame, true)
 		return
 	var effects := frame.get_node("BattlerEffects")
+	if not enemy_side and EpisodeZeroForms.is_full_power(id):
+		var aura := preload("res://scripts/core/episode_zero_aura.gd").new()
+		aura.name = "FullPowerAura"
+		aura.tint = Color("#ffeab2") if EpisodeZeroForms.base_form(id) == "haniel" else Color("#c4b7ff")
+		effects.add_child(aura)
+		aura.fit(frame.size)
+		frame.resized.connect(func(): aura.fit(frame.size))
 	var badges := HBoxContainer.new()
 	badges.name = "CombatConditionBadges"
 	badges.position = Vector2(5, 89)
@@ -1229,7 +1247,7 @@ func _show_combat_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -> 
 
 func _set_action_pose(frame: Control, id: String, pose: String, seconds: float = 0.0) -> void:
 	var sprite := frame.get_node_or_null("BattlerSprite_" + id) as TextureRect
-	var asset := _polish_texture(POLISH_CAST + id + "_" + pose + ".png")
+	var asset := _polish_texture(POLISH_CAST + EpisodeZeroForms.base_form(id) + "_" + pose + ".png")
 	if sprite == null or asset == null:
 		return
 	var previous := sprite.texture
@@ -1795,6 +1813,8 @@ func _play_duel_enemy_reply(move_id: String, delay: float) -> void:
 
 func _turn(move_id: String) -> void:
 	var was_busy := busy_animating
+	if not was_busy and duel is EpisodeZeroDuel and not duel.can_use(move_id):
+		return
 	if not was_busy and is_instance_valid(_story_log_scroll):
 		_story_log_scroll.scroll_vertical = 0
 	if not was_busy:
@@ -1907,6 +1927,33 @@ func _alley_turn(move_id: String, target_index: int = -1) -> void:
 		EnemyMotion.stagger(ally_sprite, 0.36, true)
 
 
+func _new_first_duel() -> RefCounted:
+	return EpisodeZeroDuel.new()
+
+
+func _draw_battle() -> void:
+	super._draw_battle()
+	if not duel is EpisodeZeroDuel or _intro_duel == null:
+		return
+	heading.text = "EPISODE 0  ·  THE FIRST DUEL"
+	var cue: String = duel.forecast()
+	_intro_duel.enemy_charging = duel.charging()
+	subheading.text = cue if not cue.is_empty() else "%s vs %s  ·  Full Power Lv. %d  ·  %s" % [
+		fighter, opponent, EpisodeZeroDuel.FULL_POWER_LEVEL, str(selected_profile.get("name", "Normal"))]
+	if int(duel.round_number) == 1:
+		message.text = last_message + "\nWatch for a charged strike. Guard it to earn a stronger counter."
+	for index in range(mini(action_row.get_child_count(), duel.player_moves().size())):
+		var button := action_row.get_child(index) as Button
+		var move: Dictionary = duel.player_moves()[index]
+		var wait := int(duel.cooldown) if int(move.get("cooldown", 0)) > 0 else 0
+		var marker := " · %dT" % wait if wait > 0 else (" · %d" % int(move.get("power", 0)) if move.kind == "damage" else "")
+		button.name = "EpisodeZeroMove_" + str(move.id)
+		button.set_meta(&"episode_zero_labels", [str(move.name) + marker, str(move.short) + marker])
+		button.tooltip_text = ("%s. Two-turn cooldown." % move.name if int(move.get("cooldown", 0)) > 0 else str(move.name))
+		button.disabled = wait > 0
+	(_intro_duel.get_meta(&"duel_log") as IntroDuelLog).fit_commands()
+
+
 func _show_intro_duel(actor_id: String, target_id: String) -> void:
 	portraits.hide()
 	pixel_layer.hide()
@@ -1931,6 +1978,10 @@ func _show_intro_duel(actor_id: String, target_id: String) -> void:
 
 
 func _clear_intro_duel() -> void:
+	if is_instance_valid(_episode_zero_clash):
+		_episode_zero_clash.hide()
+		_episode_zero_clash.queue_free()
+		_episode_zero_clash = null
 	if _intro_duel == null:
 		return
 	var combat_log := _intro_duel.get_meta(&"duel_log", null) as IntroDuelLog
@@ -1951,6 +2002,21 @@ func _refresh_intro_hp(_value: float = 0.0) -> void:
 
 
 func _play_intro_move(kind: String, outcome: Dictionary) -> void:
+	if duel is EpisodeZeroDuel and bool(outcome.get("finished", false)):
+		var stage := _intro_duel
+		_stop_duel_music()
+		_episode_zero_clash = EpisodeZeroClash.new()
+		add_child(_episode_zero_clash)
+		_episode_zero_clash.closed.connect(func():
+			_episode_zero_clash = null
+			if is_instance_valid(stage) and stage == _intro_duel and busy_animating:
+				stage._storm_coda(Callable())
+				var tail := stage.create_tween()
+				tail.tween_interval(IntroDuelStage.STORM_BEAT)
+				tail.tween_callback(_finish_battle.bind(bool(outcome.get("victory", false))))
+		, CONNECT_ONE_SHOT)
+		_episode_zero_clash.show_clash()
+		return
 	var duration := _intro_duel.present_turn(_intro_move_id, kind, int(duel.last_player_delta),
 		str(duel.last_enemy_action), int(duel.last_enemy_delta), bool(outcome.get("finished", false)),
 		_stop_duel_music)

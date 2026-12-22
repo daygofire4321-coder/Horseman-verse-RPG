@@ -1,0 +1,19 @@
+{
+  "id": "asmodeus_full_power",
+  "name": "Asmodeus · Full Power",
+  "series": "love_beyond",
+  "variant": "episode_zero",
+  "base_character": "asmodeus",
+  "portrait": "asmodeus_portrait.jpg",
+  "max_hp": 164,
+  "level": 9,
+  "attack": 39,
+  "defense": 38,
+  "speed": 27,
+  "moves": [
+    {"id": "attack", "name": "Attack", "kind": "damage", "power": 25},
+    {"id": "obsidian_cataclysm", "name": "Obsidian Cataclysm", "kind": "damage", "power": 43, "expose": 7, "cooldown": 2},
+    {"id": "hellfire_crown", "name": "Hellfire Crown", "kind": "damage", "power": 32, "scorch": 7, "splash": 14, "cooldown": 1},
+    {"id": "ice_guard", "name": "Ice Guard", "kind": "guard", "power": 0, "ward_percent": 18}
+  ]
+}

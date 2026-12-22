@@ -96,6 +96,10 @@ func _show_dialogue() -> void:
 		_button("Choose your fighter", _choose_fighter)
 
 
+func _new_first_duel() -> RefCounted:
+	return DuelEngine.new()
+
+
 func _start_battle(chosen: String, enemy_name: String) -> void:
 	var player_data: Dictionary = ContentStore.load_character(chosen.to_lower())
 	var enemy_data: Dictionary = ContentStore.load_character(enemy_name.to_lower())
@@ -108,7 +112,7 @@ func _start_battle(chosen: String, enemy_name: String) -> void:
 
 	fighter = chosen
 	opponent = enemy_name
-	duel = DuelEngine.new()
+	duel = _new_first_duel()
 	duel.setup(player_data, enemy_data, selected_profile)
 	player_hp = duel.player_hp
 	enemy_hp = duel.enemy_hp

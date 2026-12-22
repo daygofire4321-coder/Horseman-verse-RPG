@@ -15,6 +15,9 @@ var player_id := ""
 var opponent_id := ""
 var frames: Dictionary = {}
 var phase := 0.0
+var enemy_charging := false
+var _ice_run := 1.0
+var _ice_travel: Tween
 
 
 func configure(player: String, opponent: String) -> void:
@@ -206,6 +209,15 @@ func _draw() -> void:
 			draw_circle(anchor, radius, Color(tone, 0.042 - float(band) * 0.008))
 		var band_y := frame.size.y * 0.31 + sin(phase * 2.0) * 2.0
 		draw_arc(anchor + Vector2(0, band_y), frame.size.x * 0.38, 0.14, 2.92, 18, Color(tone, 0.24), 1.0)
+		if id == opponent_id and enemy_charging:
+			var glow := Color("#ffe09e") if id == "haniel" else Color("#bf95ff")
+			var center := frame.position + frame.size * Vector2(0.50, 0.76)
+			var radius := frame.size.x * 0.31
+			for j in range(3):
+				var span := 1.02 + 0.26 * float(j)
+				draw_arc(center, radius + float(j) * 4.0, -span, span, 25, Color(glow, 0.9 - float(j) * 0.2), 2.0, true)
+	if _ice_run < 1.0:
+		_draw_ice_path()
 	# Restrained rain and a broken horizon rail, not a flashing full-screen overlay.
 	for i in range(31):
 		var x := fposmod(float(i * 97) - phase * (38.0 + i % 5), size.x)
@@ -213,6 +225,32 @@ func _draw() -> void:
 		var point := Vector2(x, y).round()
 		draw_line(point, point + Vector2(-5.0, 11.0 + float(i % 6)), Color(0.73, 0.84, 0.99, 0.14))
 	draw_dashed_line(Vector2(12, size.y - 4.0), Vector2(size.x - 12.0, size.y - 4.0), Color(0.53, 0.72, 0.93, 0.24), 1.0, 8.0)
+
+
+func _draw_ice_path() -> void:
+	if not frames.has(player_id) or not frames.has(opponent_id):
+		return
+	var left: Control = frames[player_id]["frame"]
+	var right: Control = frames[opponent_id]["frame"]
+	var from := left.position + left.size * Vector2(0.62, 0.82)
+	var toward := right.position + right.size * Vector2(0.48, 0.82)
+	for index in 11:
+		var fraction := float(index) / 10.0
+		var onset := fraction * 0.43
+		if _ice_run < onset:
+			continue
+		var grow := smoothstep(onset, onset + 0.18, _ice_run)
+		var alpha := (1.0 - smoothstep(0.63, 1.0, _ice_run)) * grow
+		if alpha <= 0.015:
+			continue
+		var point := from.lerp(toward, fraction)
+		var height := minf(58.0, size.y * 0.25) * grow * (0.42 + 0.58 * fraction)
+		var spread := minf(18.0, (toward.x - from.x) * 0.04)
+		var tip := point + Vector2(7.0 + float(index % 3) * 3.0, -height)
+		var shoulder := point + Vector2(-spread * 0.34, -height * 0.38)
+		draw_colored_polygon(PackedVector2Array([point - Vector2(spread, 0), tip, point + Vector2(spread, 0)]), Color(0.12, 0.079, 0.22, alpha * 0.94))
+		draw_polyline(PackedVector2Array([shoulder, tip, point + Vector2(5.0, -height * 0.25)]),
+			Color(0.76, 0.66, 1.0, alpha * 0.72), 1.7, true)
 
 
 func _storm_coda(stop_music: Callable) -> void:
@@ -278,13 +316,13 @@ func _pose(id: String, style: String) -> void:
 		start = [Vector2(-dir * body, body * 0.37), -dir * 0.10, Vector2(1.04, 0.94)]
 		release = [Vector2(dir * reach, -body * (0.44 if id == "haniel" else 0.75)), dir * 0.19, Vector2(1.06, 0.98)]
 		settle = [Vector2(dir * body * 0.7, 2.0), -dir * 0.055, Vector2(1.02, 0.98)]
-	elif style == "arrow":
+	elif style in ["arrow", "piercing_arrow"]:
 		# Draw back, release forward, then let the stance catch the kick.
 		start = [Vector2(-dir * body * 0.68, 1.0), -dir * 0.089, Vector2(1.01, 0.96)]
 		release = [Vector2(dir * body * 0.26, -body * 0.20), dir * 0.080, Vector2(1.0, 1.045)]
 		settle = [Vector2(-dir * body * 0.82, 1.5), -dir * 0.083, Vector2(1.0, 0.99)]
 		wait = 0.055
-	elif style == "ice":
+	elif style in ["ice", "ice_lance", "ember"]:
 		# Asmodeus gathers low and throws his weight forward instead of
 		# using the archer's snap-back.
 		start = [Vector2(-dir * body * 0.28, body * 0.55), -dir * 0.10, Vector2(1.08, 0.90)]
@@ -299,7 +337,7 @@ func _pose(id: String, style: String) -> void:
 	var movement := sprite.create_tween()
 	sprite.set_meta(&"intro_motion", movement)
 	_step(movement, id, base, start, 0.073)
-	if (style in ["arrow", "ice"] or windup != idle) and cast != null:
+	if (style in ["arrow", "piercing_arrow", "ice", "ice_lance", "ember"] or windup != idle) and cast != null:
 		movement.tween_callback(func(): SpriteFacing.pose(sprite, cast))
 	_step(movement, id, start, release, 0.080)
 	movement.tween_interval(wait)
@@ -366,20 +404,44 @@ func _at(wait: float, action: Callable) -> void:
 
 
 func present_turn(move_id: String, kind: String, primary_delta: int, response: String, response_delta: int, closing: bool = false, stop_music: Callable = Callable()) -> float:
+	enemy_charging = false
+	if move_id == "obsidian_cataclysm" and not ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false):
+		if _ice_travel != null and _ice_travel.is_valid():
+			_ice_travel.kill()
+		_ice_run = 0.0
+		_ice_travel = create_tween()
+		_ice_travel.tween_property(self, "_ice_run", 1.0, 0.53)
 	var attacker: Control = frames[player_id]["frame"]
 	var receiver: Control = frames[opponent_id]["frame"] if kind == "damage" else attacker
 	var tint: Color = frames[player_id]["color"]
 	var style := "duel_dash"
+	var volley := move_id == "seraphic_volley"
+	var size_boost := 1.0
 	match move_id:
 		"divine_arrow": style = "arrow"
 		"black_ice": style = "ice"
 		"heal": style = "heal"
-		"ice_guard": style = "ice_ward"
+		"ice_guard", "episode_zero_guard": style = "ice_ward"
+		"obsidian_cataclysm":
+			style = "ice_lance"
+			tint = Color("#a189f0")
+			size_boost = 1.42
+		"hellfire_crown":
+			style = "ember"
+			tint = Color("#ff875a")
+			size_boost = 1.48
+		"heavenpiercer", "seraphic_volley":
+			style = "piercing_arrow"
+			tint = Color("#fff0ad")
+			size_boost = 1.30
 	if kind == "heal":
 		tint = Color("#93ffcf")
 	_pose(player_id, style)
-	var opening_hand := Vector2(0.87, 0.44) if style == "arrow" else Vector2(-1, -1)
-	var land := FX.first_duel_effect(attacker, receiver, style, tint, 0.105, size.y < 165.0, opening_hand)
+	var opening_hand := Vector2(0.87, 0.44) if style in ["arrow", "piercing_arrow"] else Vector2(-1, -1)
+	var land := FX.first_duel_effect(attacker, receiver, style, tint, 0.105, size.y < 165.0, opening_hand, size_boost)
+	if volley and not ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false):
+		FX.first_duel_effect(attacker, receiver, "arrow", tint, 0.145, size.y < 165.0, opening_hand + Vector2(0.0, -0.19), 0.78)
+		land = FX.first_duel_effect(attacker, receiver, "arrow", tint, 0.193, size.y < 165.0, opening_hand + Vector2(0.0, 0.17), 0.86)
 	_at(land, _receive.bind(opponent_id if kind == "damage" else player_id, primary_delta))
 	if response == "":
 		if closing:
@@ -390,10 +452,13 @@ func present_turn(move_id: String, kind: String, primary_delta: int, response: S
 	var foe: Control = frames[opponent_id]["frame"]
 	var reply: Control = frames[reply_id]["frame"]
 	var reply_style := "heal" if response == "heal" else ("arrow" if opponent_id == "haniel" else "ice")
+	if response == "charged":
+		reply_style = "piercing_arrow" if opponent_id == "haniel" else "ice_lance"
 	_at(react_at, _pose.bind(opponent_id, reply_style))
 	var reply_color: Color = Color("#93ffcf") if response == "heal" else frames[opponent_id]["color"]
-	var reply_hand := Vector2(0.13, 0.44) if reply_style == "arrow" else Vector2(-1, -1)
-	var reply_hit := FX.first_duel_effect(foe, reply, reply_style, reply_color, react_at + 0.105, size.y < 165.0, reply_hand)
+	var reply_hand := Vector2(0.13, 0.44) if reply_style in ["arrow", "piercing_arrow"] else Vector2(-1, -1)
+	var reply_hit := FX.first_duel_effect(foe, reply, reply_style, reply_color, react_at + 0.105, size.y < 165.0, reply_hand,
+		1.48 if response == "charged" else 1.0)
 	_at(reply_hit, _receive.bind(reply_id, response_delta))
 	if closing:
 		_at(reply_hit + 0.055, _storm_coda.bind(stop_music))

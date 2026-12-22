@@ -286,7 +286,10 @@ func _collection() -> void:
 	collection_page = clampi(collection_page, 0, total - 1)
 	for i in range(collection_page * per_page, mini((collection_page + 1) * per_page, entries.size())):
 		var entry: Dictionary = entries[i]
-		_label("%s  ·  %s" % [entry["name"], entry["campaign"]], 15.0)
+		var name_text := str(entry["name"])
+		if entry.has("level"):
+			name_text += " (Lv %d)" % int(entry["level"])
+		_label("%s  ·  %s" % [name_text, entry["campaign"]], 15.0)
 	if entries.is_empty():
 		_label("Start a campaign to meet its cast.", 14.0)
 	if total > 1:

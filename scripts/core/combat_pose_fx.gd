@@ -13,6 +13,7 @@ const PURPLE := Color("#bb9cff")
 const RED := Color("#ff624e")
 const GREEN := Color("#8bffce")
 
+const Forms := preload("res://scripts/core/episode_zero_forms.gd")
 const FIGHTERS := ["asmodeus", "haniel", "alric", "joren", "azazel", "azrael"]
 const IDLE_HOLD := [0.82, 1.10, 1.32, 0.91, 1.19, 1.36]
 const WINDUP_SECONDS := 0.105
@@ -49,7 +50,15 @@ const STYLES := {
 
 
 static func cue(actor: String, move_id: String, kind: String, move: Dictionary) -> Array:
-	var known: Array = STYLES.get(actor, {}).get(move_id, [])
+	var alternate: Array = []
+	match move_id:
+		"obsidian_cataclysm": alternate = ["ice_lance", Color("#acbaff")]
+		"hellfire_crown": alternate = ["ember", Color("#ff8a60")]
+		"heavenpiercer": alternate = ["piercing_arrow", Color("#fff39c")]
+		"seraphic_volley": alternate = ["arrow", Color("#d9c2ff")]
+	if not alternate.is_empty():
+		return alternate
+	var known: Array = STYLES.get(Forms.base_form(actor), {}).get(move_id, [])
 	if not known.is_empty():
 		return known
 	if kind == "guard" or int(move.get("ward_percent", 0)) > 0:
@@ -60,7 +69,7 @@ static func cue(actor: String, move_id: String, kind: String, move: Dictionary) 
 
 
 static func _texture(actor: String, pose: String) -> Texture2D:
-	var path := ROOT + actor + "_" + pose + ".png"
+	var path := ROOT + Forms.base_form(actor) + "_" + pose + ".png"
 	# Imported textures also resolve in exported games where original PNGs
 	# need not be present. Keep the optional-art fallback for loose packs.
 	if ResourceLoader.exists(path, "Texture2D"):
@@ -69,7 +78,7 @@ static func _texture(actor: String, pose: String) -> Texture2D:
 
 
 static func start_idle(frame: Control, actor: String) -> void:
-	if frame == null or not FIGHTERS.has(actor):
+	if frame == null or not FIGHTERS.has(Forms.base_form(actor)):
 		return
 	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
 	if sprite == null or sprite.texture == null:
@@ -80,16 +89,16 @@ static func start_idle(frame: Control, actor: String) -> void:
 	SpriteFacing.pose(sprite, base)
 	start_guard_motion(frame, actor)
 	var alternate := _texture(actor, "idle_alt")
-	_start_idle(sprite, base, alternate, FIGHTERS.find(actor))
+	_start_idle(sprite, base, alternate, FIGHTERS.find(Forms.base_form(actor)))
 
 
 static func start_guard_motion(frame: Control, actor: String) -> void:
-	if frame == null or not FIGHTERS.has(actor) or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
+	if frame == null or not FIGHTERS.has(Forms.base_form(actor)) or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return
 	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
 	if sprite == null or sprite.texture == null:
 		return
-	sprite.set_meta(&"party_idle_phase", FIGHTERS.find(actor))
+	sprite.set_meta(&"party_idle_phase", FIGHTERS.find(Forms.base_form(actor)))
 	_put_motion(sprite, &"party_travel", Vector2.ZERO)
 
 
@@ -121,21 +130,22 @@ static func _stop_idle(sprite: TextureRect) -> void:
 
 
 static func show_pose(frame: Control, actor: String, move_id: String, kind: String, move: Dictionary) -> float:
-	if frame == null or not FIGHTERS.has(actor):
+	if frame == null or not FIGHTERS.has(Forms.base_form(actor)):
 		return 0.0
 	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
 	if sprite == null:
 		return 0.0
 	var warding := kind == "guard" or int(move.get("ward_percent", 0)) > 0
 	var special := ""
-	if actor == "asmodeus" and move_id == "hellfire_ember":
+	var original := Forms.base_form(actor)
+	if original == "asmodeus" and move_id in ["hellfire_ember", "hellfire_crown"]:
 		special = "hellfire_"
-	elif actor == "haniel" and kind == "heal":
+	elif original == "haniel" and kind == "heal":
 		special = "healing_"
 	if special.is_empty() and not warding and kind != "damage":
 		return 0.0
 	# Keep an ice/crimson or ordinary weapon windup off incompatible moves.
-	if special.is_empty() and not warding and ((actor == "asmodeus" and "ice" not in move_id) or (
+	if special.is_empty() and not warding and ((original == "asmodeus" and "ice" not in move_id and move_id != "obsidian_cataclysm") or (
 			actor == "azazel" and "crimson" not in move_id) or (actor == "joren" and move_id == "knife")):
 		return 0.0
 	var braced := warding or (actor == "azrael" and move_id == "gravity_well") or (actor == "joren" and "sand" in move_id)
@@ -158,7 +168,7 @@ static func show_pose(frame: Control, actor: String, move_id: String, kind: Stri
 	timing.tween_callback(func(): SpriteFacing.pose(sprite, base))
 	if alternate != null:
 		timing.tween_interval(RECOVERY_SECONDS)
-		timing.tween_callback(_start_idle.bind(sprite, base, alternate, FIGHTERS.find(actor)))
+		timing.tween_callback(_start_idle.bind(sprite, base, alternate, FIGHTERS.find(Forms.base_form(actor))))
 	return WINDUP_SECONDS if windup != null else 0.0
 
 
@@ -538,7 +548,8 @@ static func play(actor_frame: Control, recipient_frame: Control, actor: String, 
 	elif style in ["ice", "gravity", "dread"]:
 		hit_time = maxf(0.15, hit_time)
 	_party_attack_motion(actor_frame, target, style, actor, hit_time, tint)
-	_impact(target, style, tint, hit_time, false, "", 1.0, move_id, direction)
+	var signature := move_id in ["obsidian_cataclysm", "hellfire_crown", "heavenpiercer", "seraphic_volley"]
+	_impact(target, style, tint, hit_time, false, "", 1.42 if signature else 1.0, move_id, direction)
 	if kind == "damage":
 		_party_hit_recoil(target, hit_time, 1.25 if CLOSE_RANGE.has(style) else 0.82)
 	if spill != null and target != null and spill != target:
@@ -599,10 +610,10 @@ static func enemy_impact(target: Control, id: String, windup: float, contact: fl
 	_impact(target, art[0], art[1], windup + contact, true, "EnemyMoveImpact", 1.0, "", -1.0)
 
 
-static func first_duel_effect(actor_frame: Control, target: Control, style: String, tint: Color, start: float, compact: bool, origin_ratio: Vector2 = Vector2(-1, -1)) -> float:
+static func first_duel_effect(actor_frame: Control, target: Control, style: String, tint: Color, start: float, compact: bool, origin_ratio: Vector2 = Vector2(-1, -1), emphasis := 1.0) -> float:
 	var direction := _facing(actor_frame, target)
 	var origin := origin_ratio if origin_ratio.x >= 0.0 else _launch_origin(style, direction)
 	_windup(actor_frame, style, tint, start, direction, maxf(0.0, start - 0.105), origin)
 	var hit_time := start + _travel(actor_frame, target, style, tint, start, origin_ratio)
-	_impact(target, style, tint, hit_time, false, "IntroDuelImpact", 0.78 if compact else 1.12, "", direction)
+	_impact(target, style, tint, hit_time, false, "IntroDuelImpact", (0.78 if compact else 1.12) * emphasis, "", direction)
 	return hit_time

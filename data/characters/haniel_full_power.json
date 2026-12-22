@@ -1,0 +1,19 @@
+{
+  "id": "haniel_full_power",
+  "name": "Haniel · Full Power",
+  "series": "love_beyond",
+  "variant": "episode_zero",
+  "base_character": "haniel",
+  "portrait": "haniel_portrait.jpg",
+  "max_hp": 164,
+  "level": 9,
+  "attack": 35,
+  "defense": 32,
+  "speed": 32,
+  "moves": [
+    {"id": "attack", "name": "Attack", "kind": "damage", "power": 25},
+    {"id": "heavenpiercer", "name": "Heavenpiercer", "kind": "damage", "power": 43, "pierce": 8, "cooldown": 2},
+    {"id": "seraphic_volley", "name": "Seraphic Volley", "kind": "damage", "power": 34, "splash": 17, "cooldown": 1},
+    {"id": "heal", "name": "Heal", "kind": "heal", "power": 30, "cooldown": 1}
+  ]
+}

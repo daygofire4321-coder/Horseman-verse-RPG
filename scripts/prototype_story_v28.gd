@@ -1,6 +1,7 @@
 extends "res://scripts/prototype_story_v27.gd"
 ## Optional encounters. The original six field stories and story saves remain compatible.
 const Adventure = preload("res://scripts/core/field_adventure.gd")
+const EpisodeZeroForms := preload("res://scripts/core/episode_zero_forms.gd")
 const ADVENTURE_DATA := "res://data/exploration/love_beyond.json"
 const BOND_CATALOG := "res://data/bonds/love_beyond.json"
 const CLIFFSIDE_BOSS_DATA := "res://data/encounters/cliffside_wyvern.json"
@@ -840,6 +841,78 @@ func _party_battle_select_arena() -> void:
 	var trial := _front_button(content, "AZRAEL'S GRAVITY TRIAL", _start_azrael_boss_trial, 52)
 	trial.name = "AzraelPractice"
 	content.move_child(trial, back_index)
+	if EpisodeZeroForms.unlocked(_completed_story_part()):
+		var full_power := _front_button(content, "EPISODE 0  ·  FULL POWER PRACTICE", _episode_zero_form_select, 52)
+		full_power.name = "FullPowerPractice"
+		content.move_child(full_power, back_index + 1)
+
+
+func _episode_zero_form_select() -> void:
+	if not EpisodeZeroForms.unlocked(_completed_story_part()):
+		return
+	var content := _title_panel("EPISODE 0  ·  FULL POWER",
+		"Arc One clear reward. Non-canon practice; no save or EXP changes.")
+	_front_button(content, "Both · Full Power", _episode_zero_arena_select.bind("both"), 47).name = "FullPowerLineup_both"
+	_front_button(content, "Asmodeus · Full Power", _episode_zero_arena_select.bind("asmodeus"), 47).name = "FullPowerLineup_asmodeus"
+	_front_button(content, "Haniel · Full Power", _episode_zero_arena_select.bind("haniel"), 47).name = "FullPowerLineup_haniel"
+	_front_button(content, "Back to Practice", _party_battle_select_arena, 44)
+
+
+func _episode_zero_arena_select(selection: String) -> void:
+	var lineup := EpisodeZeroForms.lineup(selection, _completed_story_part())
+	if lineup.is_empty():
+		return
+	var label: String = {
+		"both": "Both fighters at full power.",
+		"asmodeus": "Full Power Asmodeus and Survival Arc Haniel.",
+		"haniel": "Survival Arc Asmodeus and Full Power Haniel.",
+	}.get(selection, "")
+	var content := _title_panel("CHOOSE A PRACTICE BATTLE", label)
+	_front_button(content, "Woodland Skirmish · Boar and Wolf",
+		_start_episode_zero_practice.bind(selection, "forest_clearing"), 52).name = "FullPowerArena_forest_clearing"
+	_front_button(content, "Cliffside Gauntlet · Veteran Bandits",
+		_start_episode_zero_practice.bind(selection, "cliffside_alley"), 52).name = "FullPowerArena_cliffside_alley"
+	_front_button(content, "Back to Form Select", _episode_zero_form_select, 44)
+
+
+func _start_episode_zero_practice(selection: String, area: String) -> void:
+	var part := _completed_story_part()
+	var lineup := EpisodeZeroForms.lineup(selection, part)
+	if lineup.is_empty() or area not in ["forest_clearing", "cliffside_alley"]:
+		return
+	# Normal party loading may apply legacy story floor migrations. Work on
+	# a copy here so entering this extra mode has no campaign side effects.
+	var practice_save := save_data.duplicate(true)
+	ARC_BALANCE.apply_floor(practice_save, part)
+	var roster := PartyEngine.new()
+	roster.begin(practice_save, ContentStore.read_dictionary(PARTY_CONFIG_PATH))
+	var sheets := {}
+	for id: String in lineup:
+		var sheet: Dictionary = EpisodeZeroForms.sheet(id, part) if EpisodeZeroForms.is_full_power(id) else roster.sheet(id, practice_save)
+		if sheet.is_empty():
+			return
+		sheet["hp"] = sheet["max_hp"]
+		sheets[id] = sheet
+	var opponents := ["bandit_heavy", "bandit_veteran"] if area == "cliffside_alley" else ["wild_boar", "gray_wolf"]
+	var profile := ARC_BALANCE.profile_for(selected_profile, part, "practice", 9)
+	profile["trained_tactics"] = true
+	var battle := PartyBattleEngine.new()
+	# No reserves here: the alternate form and its Survival counterpart
+	# can never appear on the same team, even through the Switch tab.
+	battle.setup(lineup, [], sheets, opponents, profile)
+	battle.set_meta(&"episode_zero_selection", selection)
+	battle.last_log = "Episode 0 · Full Power practice. No rewards or campaign changes."
+	party_battle = battle
+	party_battle_area = area
+	party_battle_active = true
+	_party_battle_draw()
+
+
+func _party_battle_retry() -> void:
+	if party_battle != null and party_battle.has_meta(&"episode_zero_selection"):
+		_start_episode_zero_practice(str(party_battle.get_meta(&"episode_zero_selection")), party_battle_area)
+		return
+	super._party_battle_retry()
 
 
 func _start_azrael_boss_trial() -> void:

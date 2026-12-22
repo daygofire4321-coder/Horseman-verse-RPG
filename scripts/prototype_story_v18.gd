@@ -286,7 +286,8 @@ func _battle_panel(title_text: String) -> VBoxContainer:
 
 func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: bool, x: float, y: float) -> void:
 	_read_pixel_data()
-	var image_path := str(pixel_data.get("sprites", {}).get(id, ""))
+	var art_id := preload("res://scripts/core/episode_zero_forms.gd").base_form(id)
+	var image_path := str(pixel_data.get("sprites", {}).get(art_id, ""))
 	if id == "joren" and not enemy_side:
 		image_path = "joren_idle.png"
 	var path := AREA_ART_ROOT + image_path

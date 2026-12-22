@@ -4,6 +4,7 @@ signal closed
 const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
 const Choreography := preload("res://scripts/core/bond_choreography.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const IceAndLightFrame := preload("res://scripts/core/ice_and_light_frame.gd")
 const CUTINS := "res://assets/love_beyond/bond_cutins/"
 const POSES := "res://assets/love_beyond/pixel_battles/actions/"
 # Per move: left/right prepare, left/right release, final impact. Roles
@@ -321,6 +322,8 @@ func _draw() -> void:
 		draw_rect(mat, Color(0.018, 0.013, 0.029, fade * artwork_alpha * 0.91))
 		_fit_image(artwork, mat.grow(-3.0), Color(1, 1, 1, artwork_alpha * fade))
 		draw_rect(mat, Color(accent, artwork_alpha * fade * 0.65), false, 1.5)
+		if technique == "eclipse_heaven_hell":
+			IceAndLightFrame.paint(self, mat, artwork_alpha * fade, true)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

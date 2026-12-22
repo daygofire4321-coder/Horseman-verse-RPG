@@ -129,7 +129,7 @@ func _party_battle_draw() -> void:
 		var result_text := "VICTORY!" if party_battle.victory else "PARTY DEFEATED"
 		var ended := _battle_panel(result_text)
 		_front_label(ended, "This practice battle does not affect your save or EXP.", 15)
-		_front_button(ended, "TRY AGAIN", Callable(self, "_party_battle_start").bind(party_battle_area), 48.0)
+		_front_button(ended, "TRY AGAIN", _party_battle_retry, 48.0)
 		_front_button(ended, "RETURN TO TITLE", _show_menu, 45.0)
 		return
 	var actor: Dictionary = party_battle.current_actor()
@@ -151,6 +151,9 @@ func _party_battle_draw() -> void:
 	switch_button.disabled = party_battle.reserves.is_empty()
 	_front_button(content, "LEAVE PRACTICE (NO SAVE CHANGES)", _show_menu, 42.0)
 
+
+func _party_battle_retry() -> void:
+	_party_battle_start(party_battle_area)
 
 func _party_battle_pick_target(move_id: String) -> void:
 	if not party_battle_active or party_battle == null or party_battle.finished:

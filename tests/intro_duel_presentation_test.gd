@@ -1,9 +1,8 @@
 extends SceneTree
 const Game := preload("res://scenes/prototype_story_v29.tscn")
 const Save := preload("res://scripts/core/save_store.gd")
-const Balance := preload("res://scripts/core/arc_one_balance.gd")
 const Content := preload("res://scripts/core/content_store.gd")
-const Duel := preload("res://scripts/core/duel_engine.gd")
+const Duel := preload("res://scripts/core/episode_zero_duel.gd")
 const Art := preload("res://scripts/core/first_duel_stage.gd")
 
 var failures := 0
@@ -55,7 +54,7 @@ func _exercise(size: Vector2i, hero: String) -> void:
 	var enemy := "Asmodeus" if hero == "Haniel" else "Haniel"
 	var hero_id := hero.to_lower()
 	var enemy_id := enemy.to_lower()
-	var move_id := "divine_arrow" if hero == "Haniel" else "black_ice"
+	var move_id := "heavenpiercer" if hero == "Haniel" else "obsidian_cataclysm"
 	game.call("_start_battle", hero, enemy)
 	await _layout()
 	var stage := game.find_child("FirstDuelStage", true, false) as Control
@@ -92,11 +91,11 @@ func _exercise(size: Vector2i, hero: String) -> void:
 		_expect(bounds.encloses(child.get_global_rect()), "Command is clickable at %s." % size)
 	var model: RefCounted = game.get("duel")
 	var comparison := Duel.new()
-	comparison.setup(Content.load_character(hero_id), Content.load_character(enemy_id), Balance.first_duel_profile(game.get("selected_profile")))
+	comparison.setup(Content.load_character(hero_id), Content.load_character(enemy_id), game.get("selected_profile"))
 	var expected := comparison.take_turn(move_id)
 	_click(view, row.get_child(1))
 	_expect(int(model.enemy_hp) == int(expected["enemy_hp"]) and int(model.player_hp) == int(expected["player_hp"]),
-		"Running the visual battle still resolves exactly the old duel rules.")
+		"Running the visual battle uses the Episode Zero encounter rules.")
 	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_idle.png"),
 		"The wind-up starts in idle before the cast frame.")
 	var wait_pose := Time.get_ticks_msec() + 500
@@ -152,6 +151,13 @@ func _exercise(size: Vector2i, hero: String) -> void:
 			music.name = "BattleMusic"
 			game.add_child(music)
 		_click(view, row.get_child(1))
+		await _layout()
+		var cutin := game.get_node_or_null("EpisodeZeroClash") as Control
+		var skip := cutin.get_node_or_null("SkipClash") as Button if cutin != null else null
+		_expect(skip != null and game.get("busy_animating"), "Final attack opens a skippable clash, not a knockout.")
+		_expect(left.is_visible_in_tree() and right.is_visible_in_tree(), "Neither lead disappears from the duel on the final attack.")
+		if skip != null:
+			_click(view, skip)
 		var coda_deadline := Time.get_ticks_msec() + 1200
 		while is_instance_valid(stage) and stage.get_node_or_null("DuelStormFade") == null and Time.get_ticks_msec() < coda_deadline:
 			await process_frame
@@ -165,7 +171,7 @@ func _exercise(size: Vector2i, hero: String) -> void:
 		_expect(game.find_child("FirstDuelStage", true, false) == null, "Finishing the duel removes all its visual layers.")
 		_expect((game.get("message") as Label).text.contains("damp cave"), "Story continuation is still the canonical cave ending.")
 	else:
-		_click(view, row.get_child(2))
+		_click(view, row.get_child(3))
 		game.call("_show_menu")
 		await _layout()
 		_expect(not is_instance_valid(stage) and not game.get("busy_animating"), "Exit during support cancels the old duel presentation.")
@@ -251,6 +257,44 @@ func _exercise_log() -> void:
 	await process_frame
 
 
+func _loss_clash() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(360, 700)
+	root.add_child(view)
+	var game := Game.instantiate()
+	view.add_child(game)
+	game.set("save_data", Save.new_save())
+	game.set("party_disable_disk_writes", true)
+	game.set("story_mode", true)
+	(game.get("frontend") as Control).hide()
+	var preference := "paleverse/accessibility/reduced_motion"
+	var previous: Variant = ProjectSettings.get_setting(preference, false)
+	ProjectSettings.set_setting(preference, true)
+	game.call("_start_battle", "Asmodeus", "Haniel")
+	await _layout()
+	var trial = game.get("duel")
+	trial.player_hp = 1
+	var moves := game.get("action_row") as HBoxContainer
+	for child in moves.get_children():
+		_expect(Rect2(Vector2.ZERO, Vector2(view.size)).grow(1.0).encloses(child.get_global_rect()),
+			"All four commands fit a narrow portrait screen.")
+	_click(view, moves.get_child(0))
+	await _layout()
+	var clash := game.get_node_or_null("EpisodeZeroClash") as Control
+	_expect(clash != null and clash.get("reduced_motion") and trial.ended and not trial.won,
+		"A defeat uses the same reduced-motion clash without reversing the result.")
+	if clash != null:
+		var skip := clash.get_node("SkipClash") as Button
+		_expect(Rect2(Vector2.ZERO, Vector2(view.size)).encloses(skip.get_global_rect()), "Skip stays reachable on a phone.")
+		_click(view, skip)
+	await _until_idle(game)
+	_expect(game.find_child("FirstDuelStage", true, false) == null, "Loss safely clears the stage.")
+	_expect((game.get("message") as Label).text.contains("damp cave"), "A loss also preserves the canonical cave transition.")
+	ProjectSettings.set_setting(preference, previous)
+	view.free()
+	await process_frame
+
+
 func _run() -> void:
 	for id in ["asmodeus", "haniel"]:
 		for pose in ["idle", "cast"]:
@@ -262,6 +306,7 @@ func _run() -> void:
 	await _exercise(Vector2i(1280, 720), "Haniel")
 	await _exercise(Vector2i(858, 380), "Asmodeus")
 	await _exercise(Vector2i(420, 380), "Haniel")
+	await _loss_clash()
 	# Let the mixer retire the last effect after the stage has been freed.
 	await create_timer(0.48).timeout
 	if failures == 0:

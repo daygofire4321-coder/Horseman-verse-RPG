@@ -131,6 +131,10 @@ func fit_commands() -> void:
 	_actions.add_theme_constant_override("separation", 6 if phone else 12)
 	for child in _actions.get_children():
 		if child is Button:
+			var labels: Array = child.get_meta(&"episode_zero_labels", [])
+			if labels.size() == 2:
+				child.text = labels[1] if view.x < 690.0 else labels[0]
+				child.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if view.x < 690.0 else TextServer.AUTOWRAP_OFF
 			child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			child.custom_minimum_size.y = 44 if short else (46 if phone else 48)
 			child.add_theme_font_size_override("font_size", 14 if short else (16 if phone else 18))
