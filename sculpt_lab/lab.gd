@@ -669,6 +669,8 @@ func _grade()->String:
 
 func _finish_carving()->void:
 	stage=1;guide.visible=false;done.fill(0);marked=0;_set_brush(false)
+	# Return the chisel to the bench; the player still chooses the next tool.
+	held_tool=-1;carve_hint="";_update_rack()
 	_discard_detached_targets()
 	_actual_surface()
 	if surface.is_empty():stage=3
@@ -981,7 +983,9 @@ func _update_labels()->void:
 	headline.text="%d / 3   %s" % [mini(stage+1,3),TOOLS[stage]]
 
 	var amount:=float(removed)/maxi(1,waste_count) if stage==0 else float(marked)/maxi(1,surface.size())
-	progress.value=100 if stage==3 else amount*100
+	# Godot rounds displayed percentages. Never show 100% while even
+	# one required cell remains. Completion advances the stage itself.
+	progress.value=100 if stage==3 else clampi(floori(amount*100.0),0,99)
 	help.text=["Pick a chisel size. Use heavy cuts well away from the gold outline, and small cuts near details. The outline resists light contact; repeated direct strikes break material away.","Pick up the rasp. Sweep it across the remaining carved surface. Scuffs can soften; missing material cannot return.","Pick up the polishing cloth. Brush the animal to bring out its luster.","Finished! Rotate your sculpture. Even rough pieces can be kept."][stage]
 	if stage==0 and held_tool==0:
 		var needed:=ceili(float(OUTLINE_RESISTANCE)/float(CHISEL_FORCE[chisel_size]))
@@ -989,7 +993,7 @@ func _update_labels()->void:
 	elif stage<3 and held_tool>=0 and not _tool_usable():help.text=_held_name()+" is in hand, but this step needs "+("a chisel." if stage==0 else "the rasp." if stage==1 else "the polishing cloth.")
 	if stage==0 and not carve_hint.is_empty():help.text+="\n"+carve_hint
 	if stage==3 and surface.is_empty():help.text="The figure has been carved away. Start a fresh block to try again. No material was charged."
-	counter.text=("Removed %s / %s depth cells\nChisel bites: %s" % [removed,waste_count,carve_bites]) if stage==0 else ("Touched %s / %s surface cells" % [marked,surface.size()]) if stage<3 else "Sculpture complete · free inspection"
+	counter.text=("%s stock cells left · %s bites" % [maxi(0,waste_count-removed),carve_bites]) if stage==0 else ("Touched %s / %s surface cells" % [marked,surface.size()]) if stage<3 else "Sculpture complete · free inspection"
 	guide_btn.disabled=stage!=0
 	if in_game:guide_btn.visible=stage==0
 	if in_game and is_instance_valid(collect_button):
@@ -1052,7 +1056,11 @@ func _restore_snapshot(s:Dictionary)->void:
 	if pan is Array and pan.size()==2 and is_finite(float(pan[0])) and is_finite(float(pan[1])) and zoom_level>0:
 		pan_offset=Vector2(float(pan[0]),float(pan[1])).clamp(Vector2(-1.5,-1.5),Vector2(1.5,1.5))
 	_update_camera()
-	if stage>0:
+	if stage==0 and removed>=waste_count:
+		# Older checkpoints can contain a fully carved block with a stale
+		# step number. Advance on load instead of waiting for another cut.
+		_finish_carving()
+	elif stage>0:
 		_actual_surface()
 		if surface.is_empty():stage=3
 		_prepare_finish_mesh();_refresh_finish_mesh();voxel.hide();smooth_model.show();guide.hide()

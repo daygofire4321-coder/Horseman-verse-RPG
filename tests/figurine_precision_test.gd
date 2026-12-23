@@ -74,6 +74,36 @@ func run()->void:
 		check(lab.present[scrap]==0 and lab.damaged==0 and lab.quality_score()==100,"Heavy chisel can trim actual neighboring waste without gouging")
 		lab._drop_loose_waste()
 		check(lab.stage==1 and lab.damaged==0 and lab.quality_score()==100,"Careful shaping finishes an intact masterwork")
+		# A nearly complete draft must not round up to 100% and strand
+		# the player. Use real mouse events to remove its final stock.
+		exposed(lab)
+		lab.present[0]=0;lab.present[scrap]=1
+		lab._select_chisel(0);lab._pick_tool(0);lab._update_labels()
+		check(lab.progress.value==99 and lab.stage==0,"One remaining stock cell displays 99%, not 100%")
+		var final_point:Vector2=lab.container.get_global_transform()*lab.camera.unproject_position(lab.positions[scrap])
+		for pressed in [true,false]:
+			var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0;e.global_position=final_point;e.position=final_point;e.pressed=pressed;v.push_input(e,true)
+			await settle(2)
+		check(lab.stage==1 and lab.removed==lab.waste_count and lab.progress.value==0,"Last actual cut immediately advances to sanding")
+		check(lab.held_tool==-1 and lab.chisel_pick.disabled and "rasp" in lab.help.text,"Chisel returns to bench and next step is clear")
+		check(lab.quality_score()==100 and lab.damaged==0,"Completion does not penalize an intact sculpture")
+		var stale:Dictionary=lab.snapshot();stale.stage=0
+		lab._restore_snapshot(stale)
+		check(lab.stage==1 and lab.removed==lab.waste_count and lab.quality_score()==100,"Completed old carving draft advances on reload")
+		# The same rounding problem must not happen in sanding or polishing.
+		lab.done.fill(0)
+		for cell in lab.surface:lab.done[cell]=1
+		var last:int=lab.surface[0];lab.done[last]=0;lab.marked=lab.surface.size()-1
+		lab._update_labels()
+		check(lab.progress.value==99,"Last sanding cell displays 99%")
+		lab._pick_tool(2);lab._stroke(lab.camera.unproject_position(lab.positions[last]))
+		check(lab.stage==2 and lab.progress.value==0,"Final sanding stroke advances to polishing")
+		for cell in lab.surface:lab.done[cell]=1
+		lab.done[last]=0;lab.marked=lab.surface.size()-1;lab._update_labels()
+		check(lab.progress.value==99,"Last polishing cell displays 99%")
+		lab._pick_tool(3);lab._stroke(lab.camera.unproject_position(lab.positions[last]))
+		check(lab.stage==3 and lab.progress.value==100,"Final polishing stroke completes sculpture")
+
 	# Fine tools also allow the last exposed scrap behind the figure to
 	# be cleaned up rather than making a masterwork physically impossible.
 	exposed(lab);lab._select_chisel(4);lab._pick_tool(0)
