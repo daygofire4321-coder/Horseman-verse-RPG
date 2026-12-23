@@ -47,7 +47,19 @@ func run():
 		assert(lab.chisel_size==4 and lab.held_tool==0)
 		lab.zoom_label.pressed.emit();await settle()
 		assert(lab.zoom_level==0)
-		print("Actual tool pick, size selection, zoom and stroke fit ",resolution," scale ",lab.scale," removed ",lab.removed)
+		var stock_removed:int=lab.removed
+		# Show the late detailing control in the real campaign layout.
+		lab.present=lab.target.duplicate();lab.present[0]=1;lab.removed=lab.waste_count-1
+		lab._update_labels();await settle()
+		assert(lab.final_trim_button.visible and not lab.final_trim_button.disabled)
+		var trim:Button=lab.final_trim_button
+		var trim_rect:=Rect2(trim.get_global_transform()*Vector2.ZERO,trim.size*lab.scale)
+		assert(Rect2(Vector2.ZERO,Vector2(resolution)).grow(3).encloses(trim_rect),"Final trim fits display")
+		point=trim.get_global_transform()*(trim.size*.5)
+		for pressed in [true,false]:
+			var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0;e.global_position=point;e.position=point;e.pressed=pressed;vp.push_input(e,true);await settle(2)
+		assert(lab.stage==1 and lab.quality_score()==100,"Final trim works in campaign layout")
+		print("Actual tool pick, zoom, stroke and final trim fit ",resolution," scale ",lab.scale," removed ",stock_removed)
 		vp.free()
 	print("PASS volume layout")
 	quit()

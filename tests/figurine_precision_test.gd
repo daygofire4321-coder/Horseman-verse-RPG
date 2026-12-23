@@ -125,6 +125,57 @@ func run()->void:
 		lab.present[hidden_scrap]=1;lab.removed-=1
 		lab._stroke(lab.camera.unproject_position(lab.positions[hidden_scrap]))
 		check(lab.present[hidden_scrap]==0 and lab.damaged==0,"Micro trim can clear the final concealed exposed scrap safely")
+		# Hidden scraps can block progress well before 99%. Recreate a
+		# 95%-carved draft, leaving real stock on a distant corner.
+		exposed(lab);lab._select_chisel(4);lab._pick_tool(0)
+		lab.present[hidden_scrap]=1;lab.removed-=1
+		var keep_stock:=floori(lab.waste_count*.05)
+		for i in lab.target.size():
+			if lab.target[i]!=0 or lab.present[i]!=0:continue
+			var projected:Vector2=lab.camera.unproject_position(lab.positions[i])
+			if projected.distance_to(lab.camera.unproject_position(lab.positions[hidden_scrap]))<lab.view.size.y*.15:continue
+			lab.present[i]=1;lab.removed-=1;keep_stock-=1
+			if keep_stock<=0:break
+		check(not lab._can_final_trim(),"Intermediate stock must still be removed manually")
+		lab._stroke(lab.camera.unproject_position(lab.positions[hidden_scrap]))
+		check(lab.present[hidden_scrap]==0 and lab.damaged==0,"Fine detailing reaches behind outline well before final 2%")
+
+	# Overlap between travel samples in one drag is not a series of
+	# hammer blows; leaving and returning to the same spot still is.
+	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
+	var center_point:Vector2=lab.camera.unproject_position(Vector3(0,-.15,0))
+	lab.holding=true
+	lab._stroke(center_point)
+	var first_pressure:PackedByteArray=lab.outline_pressure.duplicate()
+	for j in 12:lab._stroke(center_point)
+	check(lab.outline_pressure==first_pressure and lab.damaged==0,"Overlapping drag samples count as one impact")
+	lab._stroke(Vector2(-1000,-1000));lab._stroke(center_point)
+	check(lab.damaged>0,"Returning to the target during a continuous drag can still gouge it")
+	lab.holding=false
+	# Before the last 2% a final trim is not available, regardless of tool.
+	lab._new_blank();lab._select_chisel(4);lab._pick_tool(0)
+	check(not lab.final_trim_button.visible and not lab._can_final_trim(),"Early stock can't be skipped")
+	lab._final_trim();check(lab.stage==0,"Called early, final trim does nothing")
+	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
+	for j in 6:lab._stroke(center_point)
+	var chipped:int=lab.damaged
+	var chipped_score:int=lab.quality_score()
+	check(chipped>0 and lab.final_trim_button.visible and lab.final_trim_button.disabled,"Final trim requires selected fine tool")
+	lab._final_trim();check(lab.stage==0,"Heavy chisel cannot use final trim")
+	lab._select_chisel(4)
+	check(not lab.final_trim_button.disabled,"Micro chisel enables final trim")
+	await settle()
+	await tap(v,lab.final_trim_button)
+	check(lab.stage==1 and lab.removed==lab.waste_count and not lab.final_trim_button.visible,"Real trim button advances to sanding")
+	check(lab.damaged>=chipped and lab.quality_score()<=chipped_score,"Final trim cannot repair damage or improve score")
+	var trimmed:Dictionary=lab.snapshot()
+	lab._restore_snapshot(trimmed)
+	check(lab.stage==1 and lab.removed==lab.waste_count and lab.damaged>=chipped,"Trimmed draft reopens at sanding with damage intact")
+	# Intact work can still reach a perfect score.
+	exposed(lab);lab._select_chisel(3);lab._pick_tool(0)
+	await settle()
+	await tap(v,lab.final_trim_button)
+	check(lab.stage==1 and lab.quality_score()==100 and lab.damaged==0,"Clean final trim preserves masterwork")
 	# Resistance is saved and does not reset merely by reopening the draft.
 	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
 	var contact:Vector2=lab.camera.unproject_position(Vector3(0,-.15,0))
