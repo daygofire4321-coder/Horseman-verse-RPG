@@ -186,7 +186,7 @@ func _arc_checkpoint() -> String:
 
 
 func _arc_next_part() -> int:
-	var part := _completed_story_part() + 1
+	var part := _current_story_part() + 1
 	return part if part >= 10 and part <= 17 else 0
 
 

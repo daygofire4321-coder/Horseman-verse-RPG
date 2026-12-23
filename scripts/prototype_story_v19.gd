@@ -22,9 +22,27 @@ func _load_story_if_needed() -> void:
 	chapters_7_9_loaded = true
 
 
+# The unlock/collection counter is intentionally monotonic across new runs.
+# The last authored chapter checkpoint, however, follows the current run.
+# Older saves without that checkpoint still use their existing clear count.
+func _current_story_part() -> int:
+	var cleared := clampi(_completed_story_part(), 0, 17)
+	var love: Dictionary = save_data.get("campaigns", {}).get("love_beyond", {})
+	var event := str(love.get("last_story_event", ""))
+	if event == "end_part_three":
+		return mini(3, cleared)
+	if event.begins_with("end_part_"):
+		var suffix := event.trim_prefix("end_part_")
+		if suffix.is_valid_int():
+			var part := int(suffix)
+			if part >= 1 and part <= cleared:
+				return part
+	return cleared
+
+
 func _show_love_campaign() -> void:
 	super._show_love_campaign()
-	var part := _completed_story_part()
+	var part := _current_story_part()
 	if part < 6 or part >= 9:
 		return
 	var menu: VBoxContainer = frontend_body.find_child("CampaignMenuContent", true, false) as VBoxContainer
@@ -42,7 +60,7 @@ func _show_love_campaign() -> void:
 
 
 func _continue_next_chapter() -> void:
-	var completed := _completed_story_part()
+	var completed := _current_story_part()
 	if completed < 6 or completed >= 9:
 		return
 	var destinations := ["PART SEVEN", "PART EIGHT", "PART NINE"]
@@ -172,12 +190,12 @@ func _draw_interlude() -> void:
 	# Surface story continuation directly here, not only in the campaign menu:
 	# players should not have to hunt for the next manuscript chapter.
 	if interlude_mode and current_interlude_id.begins_with("cliffside_") and \
-			_completed_story_part() >= 6 and _completed_story_part() < 9:
+			_current_story_part() >= 6 and _current_story_part() < 9:
 		var cliffside_scroll: ScrollContainer = frontend_body.find_child("DailyActivitiesScroll", true, false) as ScrollContainer
 		if cliffside_scroll != null and cliffside_scroll.get_child_count() > 0:
 			var cliffside_content: VBoxContainer = cliffside_scroll.get_child(0).get_child(0) as VBoxContainer
 			if cliffside_content != null:
-				var next_part: String = str(["PART SEVEN", "PART EIGHT", "PART NINE"][_completed_story_part() - 6])
+				var next_part: String = str(["PART SEVEN", "PART EIGHT", "PART NINE"][_current_story_part() - 6])
 				var next_button := _front_button(cliffside_content,
 					"CONTINUE STORY  •  " + next_part,
 					_continue_next_chapter, 54.0)

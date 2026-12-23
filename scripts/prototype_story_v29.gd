@@ -367,7 +367,7 @@ func _title_continue(id: String) -> void:
 			_resume_adventure()
 		elif _arc_next_part() > 0:
 			_arc_begin_or_resume()
-		elif _completed_story_part() in [6, 7, 8]:
+		elif _current_story_part() in [6, 7, 8]:
 			_continue_next_chapter()
 		# If the chapter arc is complete, keep its existing campaign hub open.
 
@@ -429,8 +429,8 @@ func _show_love_campaign() -> void:
 	super._show_love_campaign()
 	var continuation := frontend_body.find_child("LoveContinuePartSeven", true, false) as Button
 	if continuation != null:
-		continuation.tooltip_text = _chapter_readiness(_completed_story_part() + 1)
-		continuation.text += " · Rec Lv %d" % ChapterReadiness.recommended(_completed_story_part() + 1, str(save_data.get("settings", {}).get("difficulty", "normal")))
+		continuation.tooltip_text = _chapter_readiness(_current_story_part() + 1)
+		continuation.text += " · Rec Lv %d" % ChapterReadiness.recommended(_current_story_part() + 1, str(save_data.get("settings", {}).get("difficulty", "normal")))
 	var back := frontend_body.find_child("LoveBackToCampaigns", true, false)
 	if is_instance_valid(back):
 		back.hide()
@@ -1432,7 +1432,7 @@ func _draw_interlude() -> void:
 	super._draw_interlude()
 	var cliffside := frontend_body.find_child("CliffsideContinueStory", true, false) as Button
 	if cliffside != null:
-		var part := _completed_story_part() + 1
+		var part := _current_story_part() + 1
 		var suggested := ChapterReadiness.recommended(part, str(save_data.get("settings", {}).get("difficulty", "normal")))
 		cliffside.tooltip_text = _chapter_readiness(part)
 		cliffside.set_meta("routine_story_label", "Part %d · Rec Lv %d" % [part, suggested])
@@ -1516,8 +1516,8 @@ func _bedtime_question() -> void:
 	if _is_cliffside_day() or _is_homestead_day() or (interlude_mode and current_interlude_id.begins_with("forest_trails_")):
 		var in_town := _is_cliffside_day()
 		var at_home := _is_homestead_day()
-		var part := _completed_story_part()
-		var subtitle := "Choose an ordinary morning or continue the story. No daily action, food or level requirement." if part < 17 else "Arc One is complete. Enjoy ordinary mornings or return to previously cleared chapters."
+		var part := _current_story_part()
+		var subtitle := "Choose an ordinary morning or continue the story. No daily action, food or level requirement." if part >= 6 and part < 17 else ("Arc One is complete. Enjoy ordinary mornings or return to previously cleared chapters." if part >= 17 else "Return to the current story or enjoy another ordinary morning.")
 		var title := "EVENING IN CLIFFSIDE" if in_town else ("EVENING AT THE CAVE HOMESTEAD" if at_home else "EVENING ON THE FOREST ROAD")
 		var content := _party_panel(title, subtitle)
 		_front_button(content, "AN ORDINARY DAY  •  Refresh activities", _ordinary_tomorrow, 52).name = "CliffsideOrdinaryTomorrow" if in_town else ("HomesteadOrdinaryTomorrow" if at_home else "ForestOrdinaryTomorrow")
@@ -1527,6 +1527,8 @@ func _bedtime_question() -> void:
 			next.tooltip_text = _chapter_readiness(part + 1)
 		elif part >= 9:
 			_arc_menu_button(content)
+		elif _has_resumable_interlude():
+			_front_button(content, "Resume Story", _resume_adventure, 52).name = "BedtimeResumeStory"
 		if not in_town and not at_home:
 			_front_button(content, "BACK TO ADVENTURE", _show_love_adventure, 48)
 		_front_button(content, "NOT YET  •  Back to activities", _draw_interlude, 46)
@@ -1552,10 +1554,10 @@ func _bedtime_question() -> void:
 				var authored_transition: bool = child.text.begins_with("AN EXCITING DAY")
 				if authored_transition:
 					child.name = "BedtimeContinueStory"
-				if child.name in ["BedtimeContinueStory", "ArcOneContinueStory"]:
+				if child.name in ["BedtimeContinueStory", "ArcOneContinueStory", "BedtimeResumeStory"]:
 					if child.tooltip_text.is_empty():
 						child.tooltip_text = child.text
-					var label := "Continue Story" if authored_transition else "Part %d" % (_completed_story_part() + 1)
+					var label := "Continue Story" if authored_transition or child.name == "BedtimeResumeStory" else "Part %d" % (_current_story_part() + 1)
 					child.text = "Exciting Day\n" + label
 					day_buttons.append(str(child.name))
 		RoutineScreens.paged(self, content.get_child(content.get_child_count() - 1) as Button, day_buttons)

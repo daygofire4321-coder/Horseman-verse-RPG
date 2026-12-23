@@ -70,12 +70,17 @@ func _case(view: SubViewport, game: Node, id: String, part: int, day: int, shape
 	view.size = shape
 	await _frames()
 	var fixture := Save.new_save()
+	# Alternate clean/legacy saves with previously cleared Arc One saves
+	# whose current story run is intentionally earlier. Unlocks must stay.
+	var historical := 17 if scenarios_tested % 2 == 1 else part
 	fixture["campaigns"] = {"love_beyond": {
-		"opening_parts_completed": part, "adventures": {"day": day - 1},
+		"opening_parts_completed": historical, "adventures": {"day": day - 1},
 		"household_food": {"food": 0, "hunger": 95},
 		"party": {"active": ["asmodeus", "haniel", ""]},
 		"interludes": {id: {"day": day, "actions_left": 0, "complete": true}}
 	}}
+	if historical != part:
+		fixture.campaigns.love_beyond["last_story_event"] = "end_part_%d" % part
 	game.save_data = fixture
 	game.selected_campaign = "love_beyond"
 	game.story_mode = id.begins_with("after_part_")
@@ -122,7 +127,7 @@ func _case(view: SubViewport, game: Node, id: String, part: int, day: int, shape
 	_click(view, ordinary)
 	await _frames()
 	_check(int(game.interlude_engine.state.day) == day + 1 and int(game.interlude_engine.state.actions_left) == 3 and not game.interlude_engine.state.complete, context + ": ordinary dawn advances and refreshes")
-	_check(game.event_index == original_cursor and game._completed_story_part() == part, context + ": ordinary dawn does not progress story")
+	_check(game.event_index == original_cursor and game._current_story_part() == part and game._completed_story_part() == historical, context + ": ordinary dawn preserves current story and historical unlocks")
 	_check(int(game.save_data.campaigns.love_beyond.household_food.food) == 0, context + ": no food required for dawn")
 	# Check the newly rendered bedtime menu, not just the original fixture.
 	if not await _open_bedtime(view, game):
@@ -137,8 +142,64 @@ func _case(view: SubViewport, game: Node, id: String, part: int, day: int, shape
 		await _frames()
 		var beat: Dictionary = game.story_events[game.event_index]
 		_check(beat.get("kind") == "title" and str(beat.get("part", "")) == TITLES[part + 1] and game.story_mode and not game.interlude_mode, context + ": actual bedtime button opens next chapter")
-		_check(game._completed_story_part() == part, context + ": next chapter not awarded early")
+		_check(game._current_story_part() == part and game._completed_story_part() == historical, context + ": starting chapter preserves current and historical progress")
 	scenarios_tested += 1
+
+func _restarted_arc_route(view: SubViewport, game: Node) -> void:
+	var fixture := Save.new_save()
+	fixture.campaigns["love_beyond"] = {"opening_parts_completed":17, "last_story_event":"end_part_9",
+		"economy":{"gold":73},"party":{"active":["asmodeus","haniel","alric"],"unlocked":["asmodeus","haniel","alric","azrael"]},
+		"arc1_story_flags":{"azrael_roster_unlocked":true},"adventures":{"day":6},
+		"interludes":{"homestead_haniel":{"day":7,"actions_left":0,"complete":false}}}
+	game.save_data = fixture
+	game.selected_campaign = "love_beyond"
+	game.call("_enter_homestead", "haniel")
+	await _frames()
+	_check(game._current_story_part() == 9 and game._love_cleared_through() == 17, "Earlier run and all historical chapter unlocks coexist")
+	if not await _open_bedtime(view, game):
+		return
+	var story := _node(game, "ArcOneContinueStory") as Button
+	if not _check_fit(view, story, "Mismatched save: Exciting Day Part 10"):
+		return
+	_click(view, story)
+	await _frames()
+	_check(game.story_events[game.event_index].get("arc_part") == 10, "Part 10 opens from the mismatched save")
+	# Exercise the actual end-of-chapter handoff on every later chapter.
+	for part in range(10, 18):
+		var found := -1
+		for i in game.story_events.size():
+			var beat: Dictionary = game.story_events[i]
+			if beat.get("arc_part") == part and beat.get("kind") == "arc_end":
+				found = i
+				break
+		if found < 0:
+			_check(false, "Missing authored completion for Part %d" % part)
+			return
+		game.event_index = found
+		game.call("_show_event")
+		await _frames()
+		_check(game._current_story_part() == part and game._completed_story_part() == 17, "Chapter %d completion advances current run without reducing unlocked chapters" % part)
+		_check(game.save_data.campaigns.love_beyond.economy.gold == 73, "Story completion preserves gold")
+		if part == 17:
+			break
+		var next: Button
+		for child in game.action_row.get_children():
+			if child is Button and child.text.begins_with("Continue to Part") and child.is_visible_in_tree():
+				next = child
+				break
+		if not _check_fit(view, next, "Continue from Part %d" % part):
+			return
+		_click(view, next)
+		await _frames()
+		_check(game.story_events[game.event_index].get("arc_part") == part + 1, "Normal story continuation starts next part")
+		# Part 11 opens an optional spar prompt at its title. Follow
+		# the normal noncombat choice before exercising its end screen.
+		var bypass := _node(game, "SecretBypass") as Button
+		if bypass != null and bypass.is_visible_in_tree():
+			_click(view, bypass)
+			await _frames()
+
+	_check(game._arc_next_part() == 0 and game._love_cleared_through() == 17, "Finale truly ends the current run")
 
 func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1" or OS.get_environment("XDG_DATA_HOME").is_empty():
@@ -165,6 +226,9 @@ func _run() -> void:
 				var day: int = [1, 7, 30][scenarios_tested % 3]
 				await _case(view, game, region + actor, part, day, shape)
 		print("BEDTIME MATRIX Part ", part, " · scenarios ", scenarios_tested)
+	view.size = SHAPES[0]
+	await _frames()
+	await _restarted_arc_route(view, game)
 	view.free()
 	print("ARC ONE DAY TRANSITIONS ", "PASS" if failures == 0 else "FAIL", ": ", scenarios_tested, " routine/chapter/POV combinations through finale.")
 	quit(0 if failures == 0 else 1)
