@@ -6,6 +6,10 @@ const CALYSTA := preload("res://assets/blades/practice/calysta.png")
 const CLOVER := preload("res://assets/blades/practice/clover.png")
 const CALYSTA_ACTIONS := preload("res://assets/blades/practice/calysta_action_atlas.png")
 const CLOVER_ACTIONS := preload("res://assets/blades/practice/clover_action_atlas.png")
+const CALYSTA_BLADE := preload("res://assets/blades/practice/calysta_blade.png")
+const CLOVER_BLADE := preload("res://assets/blades/practice/clover_blade.png")
+const CALYSTA_BLADE_ACTIONS := preload("res://assets/blades/practice/calysta_blade_action_atlas.png")
+const CLOVER_BLADE_ACTIONS := preload("res://assets/blades/practice/clover_blade_action_atlas.png")
 const FRAME_SIZE := Vector2(204, 204) # windup, lunge, guard, summon
 const GOLD := Color("#f6c055")
 const IVORY := Color("#fff2bf")
@@ -18,6 +22,8 @@ const ACTIVATE_TIME := 1.12
 var fighter: String
 var sprite: Texture2D
 var actions: Texture2D
+var blade_sprite: Texture2D
+var blade_actions: Texture2D
 var accent: Color
 var move: String
 var active: bool
@@ -30,6 +36,8 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 	fighter = who
 	sprite = CALYSTA if who == "calysta" else CLOVER
 	actions = CALYSTA_ACTIONS if who == "calysta" else CLOVER_ACTIONS
+	blade_sprite = CALYSTA_BLADE if who == "calysta" else CLOVER_BLADE
+	blade_actions = CALYSTA_BLADE_ACTIONS if who == "calysta" else CLOVER_BLADE_ACTIONS
 	accent = tint
 	move = cue
 	active = charged
@@ -43,6 +51,28 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 
 func _ready() -> void:
 	set_process(not reduced)
+	# Reduced motion shows a stationary action beat, then returns to the correct
+	# standing form without leaving a charged sword visible after the last turn.
+	if reduced and not move.is_empty():
+		get_tree().create_timer(_cue_length(move), false).timeout.connect(_settle_reduced_cue)
+
+
+func _settle_reduced_cue() -> void:
+	elapsed = _cue_length(move)
+	queue_redraw()
+
+
+static func _cue_length(action: String) -> float:
+	return STRIKE_TIME if action == "strike" else (GUARD_TIME if action == "guard" else ACTIVATE_TIME)
+
+
+func pose_texture(frame: int, progress: float) -> Texture2D:
+	# The final powered action retains its weapon until the animation settles;
+	# once the gauge expires, the standing pose is unarmed again.
+	var blade_mode := active or (empowered and not move.is_empty() and progress < 1.0)
+	if frame < 0:
+		return blade_sprite if blade_mode else sprite
+	return blade_actions if blade_mode else actions
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -52,7 +82,7 @@ func _process(delta: float) -> void:
 static func beat(who: String, action: String, time: float, still: bool) -> Dictionary:
 	var gold := who == "calysta"
 	var result := {"step": 0.0, "lift": 0.0, "lean": 0.0, "contact": 0.0, "progress": 1.0}
-	var length := STRIKE_TIME if action == "strike" else (GUARD_TIME if action == "guard" else ACTIVATE_TIME)
+	var length := _cue_length(action)
 	if action.is_empty() or time >= length:
 		return result
 	if still:
@@ -140,11 +170,11 @@ func _draw() -> void:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
 			_pose(player - Vector2(distance, 0), side, height, float(phase.lean) * 0.65,
 					Color(energy if empowered else STEEL, maxf(0.0, velocity * (0.31 - 0.064 * i))),
-					frame_at(move, progress - i * 0.048, false))
+					frame_at(move, progress - i * 0.048, false), progress - i * 0.048)
 	if move == "activate" and not gold and progress < 1.0:
 		var kindling := smoothstep(0.0, 0.29, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
 		_flames(player, side * 1.19, progress, kindling)
-	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame)
+	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame, progress)
 
 	if progress >= 1.0:
 		return
@@ -156,16 +186,17 @@ func _draw() -> void:
 		"activate":
 			_activation(player, side, progress, hit, gold)
 
-func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color, frame: int) -> void:
+func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color, frame: int, progress: float) -> void:
 	if tint.a < 0.005:
 		return
 	# Soft transforms accent movement without replacing the authored silhouettes.
 	draw_set_transform(at, tilt * (0.38 if frame >= 0 else 1.0))
 	var dest := Rect2(Vector2(-width * 0.50, -height * 0.985), Vector2(width, height))
+	var texture := pose_texture(frame, progress)
 	if frame < 0:
-		draw_texture_rect(sprite, dest, false, tint)
+		draw_texture_rect(texture, dest, false, tint)
 	else:
-		draw_texture_rect_region(actions, dest, Rect2(Vector2(float(frame) * FRAME_SIZE.x, 0), FRAME_SIZE), tint)
+		draw_texture_rect_region(texture, dest, Rect2(Vector2(float(frame) * FRAME_SIZE.x, 0), FRAME_SIZE), tint)
 	draw_set_transform(Vector2.ZERO)
 
 func _court(base: float, span: float) -> void:
