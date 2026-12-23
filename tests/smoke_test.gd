@@ -1560,11 +1560,13 @@ func _run_tests() -> void:
 				if str(entry.get("part", "")) == "PART NINE":
 					part_nine_start = i
 		story_view.get("save_data")["campaigns"]["love_beyond"]["opening_parts_completed"] = 7
+		story_view.get("save_data")["campaigns"]["love_beyond"]["last_story_event"] = "end_part_7"
 		story_view.call("_show_love_campaign")
 		story_view.call("_continue_next_chapter")
 		_expect(int(story_view.get("event_index")) == part_eight_start,
 			"Completed Part Seven resumes exactly at Part Eight")
 		story_view.get("save_data")["campaigns"]["love_beyond"]["opening_parts_completed"] = 8
+		story_view.get("save_data")["campaigns"]["love_beyond"]["last_story_event"] = "end_part_8"
 		story_view.call("_show_love_campaign")
 		story_view.call("_continue_next_chapter")
 		_expect(int(story_view.get("event_index")) == part_nine_start,

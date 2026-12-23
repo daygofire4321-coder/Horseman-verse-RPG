@@ -34,7 +34,20 @@ func run():
 		for pressed in [true,false]:
 			var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0;e.global_position=p;e.position=p;e.pressed=pressed;vp.push_input(e,true);await settle(2)
 		assert(lab.removed>0)
-		print("Actual tool pick and stroke fit ",resolution," scale ",lab.scale," removed ",lab.removed)
+		var before_zoom:int=lab.removed
+		var zoom:Button=lab.zoom_plus
+		point=zoom.get_global_transform()*(zoom.size*.5)
+		for pressed in [true,false]:
+			var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0;e.global_position=point;e.position=point;e.pressed=pressed;vp.push_input(e,true);await settle(2)
+		assert(lab.zoom_level==1 and lab.removed==before_zoom,"Actual zoom button doesn't carve")
+		var size_pick:OptionButton=lab.chisel_pick
+		assert(size_pick.item_count==5 and not size_pick.disabled)
+		# Select a different size using the actual option control.
+		size_pick.select(4);size_pick.item_selected.emit(4)
+		assert(lab.chisel_size==4 and lab.held_tool==0)
+		lab.zoom_label.pressed.emit();await settle()
+		assert(lab.zoom_level==0)
+		print("Actual tool pick, size selection, zoom and stroke fit ",resolution," scale ",lab.scale," removed ",lab.removed)
 		vp.free()
 	print("PASS volume layout")
 	quit()

@@ -20,15 +20,18 @@ const CHUNKS:=4
 const H:=.1
 const HALF:=1.4
 const BITE_SPACING:=13.0
-const ROUGH_RADIUS:=.27
-const DETAIL_RADIUS:=.21
-const ROUGH_DEPTH:=.34
-const DETAIL_DEPTH:=.26
+# Five distinct cutting profiles. All can cut into the actual sculpture.
+const CHISEL_NAMES:=["Heavy","Rough","Medium","Fine","Micro"]
+const CHISEL_RADII:=[.34,.27,.21,.15,.105]
+const CHISEL_DEPTHS:=[.42,.34,.24,.15,.085]
+const ZOOM_LEVELS:=[1.0,1.25,1.5,1.75,2.0]
+const CAMERA_SIZE:=4.2
+const RACK_IDS:=[0,2,3]
 const MODELS:=["rabbit","fox","sprout"]
 const NAMES:=["Woodland Rabbit","Curled Fox","Winged Sprout","Custom creature"]
 const Catalog=preload("res://sculpt_lab/modular_catalog.gd")
 const TOOLS:=["CARVE","SAND","POLISH","COMPLETE"]
-const TOOL_NAMES:=["Rough chisel","Detail chisel","Rasp","Polishing cloth"]
+const TOOL_NAMES:=["Chisel","Detail chisel","Rasp","Polishing cloth"]
 const TOOL_ICONS:=[preload("res://sculpt_lab/icons/rough.svg"),preload("res://sculpt_lab/icons/detail.svg"),preload("res://sculpt_lab/icons/rasp.svg"),preload("res://sculpt_lab/icons/cloth.svg")]
 const DIRS:=[Vector3i(1,0,0),Vector3i(-1,0,0),Vector3i(0,1,0),Vector3i(0,-1,0),Vector3i(0,0,1),Vector3i(0,0,-1)]
 # Cube corners and edges for a watertight surface-net mesh. Each chunk
@@ -39,6 +42,17 @@ const POS_AXES:=[Vector3i(1,0,0),Vector3i(0,1,0),Vector3i(0,0,1)]
 var scuffs:=PackedByteArray()
 var scuffed:=0
 var sanded_scuffs:=0
+var damaged:=0
+var target_count:=0
+var original_surface_count:=0
+var chisel_size:=1
+var chisel_pick:OptionButton
+var zoom_level:=0
+var zoom_label:Button
+var zoom_minus:Button
+var zoom_plus:Button
+var pan_mode:=false
+var pan_offset:=Vector2.ZERO
 var quality_label:Label
 var catalog:=Catalog.new()
 var custom_picks:Array[int]=[0,0,0,-1,-1]
@@ -61,6 +75,7 @@ var finish_arrays:Array=[]
 var finish_cell_map:Array=[]
 var finish_dirty:=false
 var target:=PackedByteArray()
+var sealed_voids:=PackedInt32Array()
 var present:=PackedByteArray()
 var surface:=PackedInt32Array()
 var done:=PackedByteArray()
@@ -187,6 +202,9 @@ func _build_ui()->void:
 	_button(bar,"◀ Rotate",func():rotate_by(-PI/4))
 	turn_btn=_button(bar,"Drag: TOOL",_toggle_rotate)
 	_button(bar,"Rotate ▶",func():rotate_by(PI/4))
+	zoom_minus=_button(bar,"−",_change_zoom.bind(-1));zoom_minus.name="SculptZoomOut";zoom_minus.tooltip_text="Zoom out"
+	zoom_label=_button(bar,"100%",_reset_zoom);zoom_label.name="SculptZoomReset";zoom_label.tooltip_text="Reset zoom and framing"
+	zoom_plus=_button(bar,"+",_change_zoom.bind(1));zoom_plus.name="SculptZoomIn";zoom_plus.tooltip_text="Zoom in"
 	orientation.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;left.add_child(orientation)
 	cards=VBoxContainer.new();cards.custom_minimum_size.x=340;cards.add_theme_constant_override("separation",10);content.add_child(cards)
 	title_label=_label(cards,"Winged Sprout",25);title_label.modulate=Color("#f5ce8c")
@@ -212,7 +230,7 @@ func _build_ui()->void:
 		collect_button=_button(cards,"Keep in figurine inventory",_collect_finished)
 		feedback_label=_label(cards,"",14);feedback_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_build_designer()
-	var footer:=_label(all,"Pick up a tool, then drag or tap the material. Rotate to inspect the real volume. Use the detail chisel near the gold outline to avoid tool marks.",15);footer.modulate=Color("#d6ba90");footer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var footer:=_label(all,"Pick up a tool, then drag or tap the material. Rotate to inspect the real volume. Use finer chisels near the outline. Zoom or pan to inspect detailed areas.",15);footer.modulate=Color("#d6ba90");footer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	if in_game:footer.hide()
 
 func _select_material(id:int)->void:
@@ -259,6 +277,7 @@ func _open_design()->void:
 	draft_picks=custom_picks.duplicate()
 	for i in design_options.size():design_options[i].select(draft_picks[i]+1 if i>=2 else draft_picks[i])
 	for b in rack_buttons:b.disabled=true
+	chisel_pick.disabled=true
 	cards.hide();design_panel.show();voxel.hide();smooth_model.show();guide.hide()
 	turn_btn.text="Drag: ROTATE"
 	_update_draft()
@@ -278,7 +297,7 @@ func _close_designer()->void:
 	editing_design=false;holding=false;input_kind=0;stroke_remainder=0
 	design_panel.hide();cards.show()
 	for b in rack_buttons:b.disabled=false
-	turn_btn.text="Drag: ROTATE" if rotation_mode else "Drag: TOOL"
+	_update_drag_label();_update_rack()
 
 func _cancel_design()->void:
 	if not editing_design:return
@@ -304,7 +323,7 @@ func _build_rack(parent:VBoxContainer)->void:
 	var stack:=VBoxContainer.new();stack.add_theme_constant_override("separation",3);tray.add_child(stack)
 	rack_label=_label(stack,"TOOLS ON THE BENCH · tap to pick one up",15);rack_label.modulate=Color("#f0cb8c")
 	var slots:=HBoxContainer.new();slots.add_theme_constant_override("separation",6);stack.add_child(slots)
-	for i in TOOL_NAMES.size():
+	for i in RACK_IDS:
 		var b:=Button.new();b.name="ToolRack"+str(i);b.text=TOOL_NAMES[i];b.icon=TOOL_ICONS[i]
 		b.expand_icon=true;b.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT;b.alignment=HORIZONTAL_ALIGNMENT_CENTER
 		b.custom_minimum_size.y=54;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -314,25 +333,58 @@ func _build_rack(parent:VBoxContainer)->void:
 		bg.content_margin_left=8;bg.content_margin_right=8;bg.content_margin_top=4;bg.content_margin_bottom=4
 		b.add_theme_stylebox_override("normal",bg)
 		var pressed:=bg.duplicate() as StyleBoxFlat;pressed.bg_color=Color("#6f4d31");pressed.border_color=Color("#f9d387");b.add_theme_stylebox_override("pressed",pressed)
-		b.tooltip_text=["Broad, shallow bites. Can leave tool marks on the intended shape.","Narrower bites for intricate areas.","Smooth the carved surface after all excess is removed.","Polish the smoothed sculpture to a shine."][i]
+		b.tooltip_text=["Pick up your selected chisel. Cutting inside the gold outline removes actual material.","","Smooth the carved surface after excess is removed.","Polish the smoothed sculpture to a shine."][i]
 		slots.add_child(b);rack_buttons.append(b);b.pressed.connect(_pick_tool.bind(i))
+		if i==0:
+			chisel_pick=OptionButton.new()
+			chisel_pick.name="ChiselSizeDropdown"
+			chisel_pick.custom_minimum_size.y=54
+			chisel_pick.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			chisel_pick.add_theme_font_size_override("font_size",15)
+			for name in CHISEL_NAMES:chisel_pick.add_item(name)
+			chisel_pick.select(chisel_size)
+			chisel_pick.tooltip_text="Chisel size: heavy removes stock fastest; micro gives finest control."
+			slots.add_child(chisel_pick)
+			chisel_pick.item_selected.connect(_select_chisel)
+
+func _select_chisel(id:int)->void:
+	if editing_design or capture_busy or id<0 or id>=CHISEL_NAMES.size():return
+	chisel_size=id
+	chisel_pick.select(id)
+	holding=false;input_kind=0;stroke_remainder=0
+	_set_brush(false)
+	_update_rack();_update_labels()
+	if in_game:checkpoint_requested.emit(snapshot())
 func _pick_tool(id:int)->void:
 	if editing_design or id<0 or id>=TOOL_NAMES.size():return
+	if id==1:
+		_select_chisel(3)
+		id=0
 	held_tool=-1 if held_tool==id else id
+	if held_tool>=0:
+		rotation_mode=false;pan_mode=false;_update_drag_label()
 	holding=false;input_kind=0;stroke_remainder=0.0
 	_set_brush(false)
 	_update_rack();_update_labels()
+func _held_name()->String:
+	if held_tool==0:return CHISEL_NAMES[chisel_size]+" chisel"
+	return TOOL_NAMES[held_tool] if held_tool>=0 else ""
+
 func _update_rack()->void:
 	if not is_instance_valid(rack_label):return
-	rack_label.text="TOOLS ON THE BENCH · tap to pick one up" if held_tool<0 else "IN HAND: "+TOOL_NAMES[held_tool].to_upper()+" · tap its empty slot to put it back"
-	for i in rack_buttons.size():
-		var b:=rack_buttons[i]
-		b.set_pressed_no_signal(i==held_tool)
-		b.icon=null if i==held_tool else TOOL_ICONS[i]
-		b.text=("IN HAND
-"+TOOL_NAMES[i]) if i==held_tool else TOOL_NAMES[i]
+	rack_label.text="TOOLS ON THE BENCH · choose a size and pick up a tool" if held_tool<0 else "IN HAND: "+_held_name().to_upper()
+	for j in rack_buttons.size():
+		var id:int=RACK_IDS[j]
+		var b:=rack_buttons[j]
+		b.set_pressed_no_signal(id==held_tool)
+		b.icon=null if id==held_tool else TOOL_ICONS[id]
+		b.text=("In hand" if id==held_tool else TOOL_NAMES[id])
+	if is_instance_valid(chisel_pick):
+		chisel_pick.disabled=editing_design or stage!=0
+		chisel_pick.select(chisel_size)
+
 func _tool_usable()->bool:
-	return (stage==0 and held_tool in [0,1]) or (stage==1 and held_tool==2) or (stage==2 and held_tool==3)
+	return (stage==0 and held_tool==0) or (stage==1 and held_tool==2) or (stage==2 and held_tool==3)
 
 func _responsive()->void:
 	is_compact=size.y>size.x
@@ -425,13 +477,22 @@ func _new_blank()->void:
 	done.resize(target.size());done.fill(0)
 	scuffs.resize(target.size());scuffs.fill(0);scuffed=0;sanded_scuffs=0
 	finish_arrays.clear();finish_cell_map.clear();finish_dirty=false
-	surface.clear();waste_count=0;removed=0;marked=0;stage=0;tap_count=0;carve_bites=0;stroke_remainder=0.0;holding=false;input_kind=0;held_tool=-1
+	surface.clear();waste_count=0;removed=0;marked=0;stage=0;tap_count=0;carve_bites=0;stroke_remainder=0.0;holding=false;input_kind=0;held_tool=-1;damaged=0;target_count=0
+	pan_mode=false;rotation_mode=false;zoom_level=0;pan_offset=Vector2.ZERO;_update_drag_label()
 	for i in target.size():
 		if target[i]==0:waste_count+=1
 		else:
+			target_count+=1
 			var c:=_coord(i)
 			for d:Vector3i in DIRS:
 				if not _at(c+d,target):surface.append(i);break
+	original_surface_count=surface.size()
+	# A few shapes contain enclosed sub-voxel cavities. They are part of
+	# the intended negative space, not inaccessible "waste" the player
+	# must destroy the outer sculpture to reach.
+	_find_sealed_voids()
+	for i in sealed_voids:
+		present[i]=0;removed+=1
 	var mesh:Mesh=custom_mesh if model==3 else load("res://sculpt_lab/models/"+MODELS[model]+".obj");smooth_model.mesh=mesh;guide.mesh=mesh
 	guide_visible=true;guide_btn.text="Golden outline: ON";guide.visible=true;voxel.visible=true;smooth_model.visible=false
 	title_label.text=NAMES[model] if model!=3 else catalog.names["head"][custom_picks[0]]+" / "+catalog.names["body"][custom_picks[1]]
@@ -445,6 +506,27 @@ func _new_blank()->void:
 	sculpt_mat.set_shader_parameter("medium",medium);sculpt_mat.set_shader_parameter("finish",0.0)
 	for i in chunk_meshes.size():dirty_chunks[i]=true
 	_rebuild_voxel();_update_rack();_update_labels()
+
+func _find_sealed_voids()->void:
+	sealed_voids.clear()
+	var outside:=PackedByteArray();outside.resize(target.size())
+	var queue:=PackedInt32Array()
+	for i in target.size():
+		if target[i]!=0:continue
+		var c:=_coord(i)
+		if c.x==0 or c.x==N-1 or c.y==0 or c.y==N-1 or c.z==0 or c.z==N-1:
+			outside[i]=1;queue.append(i)
+	var cursor:=0
+	while cursor<queue.size():
+		var c:=_coord(queue[cursor]);cursor+=1
+		for d:Vector3i in DIRS:
+			var n:=c+d
+			if n.x<0 or n.x>=N or n.y<0 or n.y>=N or n.z<0 or n.z>=N:continue
+			var j:=_idx(n.x,n.y,n.z)
+			if target[j]!=0 or outside[j]!=0:continue
+			outside[j]=1;queue.append(j)
+	for i in target.size():
+		if target[i]==0 and outside[i]==0:sealed_voids.append(i)
 
 func _chunk_id(c:Vector3i)->int:
 	return (c.x/CHUNK*CHUNKS+c.y/CHUNK)*CHUNKS+c.z/CHUNK
@@ -509,10 +591,65 @@ func _rebuild_voxel()->void:
 	dirty_chunks.clear();dirty=false
 
 func quality_score()->int:
-	# Unique visible rough-tool marks cost points; sanding recovers
-	# roughly half of their cost, never all of it. No time penalty.
-	var damage:=float(scuffed)-float(sanded_scuffs)*.45
-	return clampi(roundi(100.0-100.0*damage/maxf(1.0,surface.size()*.45)),0,100)
+	# Removing sculptural volume is permanent. Sanding only reduces
+	# superficial scuffs; a severed ear never grows back during polishing.
+	var missing_cost:=100.0*float(damaged)/maxf(1.0,target_count*.26)
+	var marks_cost:=100.0*(float(scuffed)-float(sanded_scuffs)*.45)/maxf(1.0,original_surface_count*.45)
+	return clampi(roundi(100.0-missing_cost-marks_cost),0,100)
+
+func _actual_surface()->void:
+	surface.clear()
+	for i in present.size():
+		if present[i]==0 or target[i]==0:continue
+		var c:=_coord(i)
+		for d:Vector3i in DIRS:
+			if not _at(c+d,present):surface.append(i);break
+
+func _damage_cell(i:int)->void:
+	if target[i]!=0:damaged+=1
+	else:removed+=1
+	present[i]=0
+	_mark_dirty(i)
+	dirty=true
+
+func _discard_detached_targets()->void:
+	# If a player cuts through a limb, disconnected chips cannot float
+	# next to the finished sculpture. Keep its largest solid component.
+	if damaged==0:return
+	var seen:=PackedByteArray();seen.resize(present.size())
+	var biggest:=PackedInt32Array()
+	for i in present.size():
+		if present[i]==0 or target[i]==0 or seen[i]!=0:continue
+		var q:=PackedInt32Array([i]);seen[i]=1;var cursor:=0
+		while cursor<q.size():
+			var c:=_coord(q[cursor]);cursor+=1
+			for d:Vector3i in DIRS:
+				var n:=c+d
+				if not _at(n,present):continue
+				var j:=_idx(n.x,n.y,n.z)
+				if target[j]==0 or seen[j]!=0:continue
+				seen[j]=1;q.append(j)
+		if q.size()>biggest.size():biggest=q
+	var keep:=PackedByteArray();keep.resize(present.size())
+	for i in biggest:keep[i]=1
+	for i in present.size():
+		if present[i]!=0 and target[i]!=0 and keep[i]==0:_damage_cell(i)
+
+func _carved_mesh()->ArrayMesh:
+	# Build the final sculpture from the actual carved volume instead of
+	# replacing a damaged piece with the pristine reference OBJ.
+	for i in chunk_meshes.size():dirty_chunks[i]=true
+	_rebuild_voxel()
+	var vertices:=PackedVector3Array();var normals:=PackedVector3Array();var colors:=PackedColorArray()
+	for chunk in chunk_meshes:
+		if chunk.mesh==null or chunk.mesh.get_surface_count()==0:continue
+		var a:Array=chunk.mesh.surface_get_arrays(0)
+		vertices.append_array(a[Mesh.ARRAY_VERTEX]);normals.append_array(a[Mesh.ARRAY_NORMAL]);colors.append_array(a[Mesh.ARRAY_COLOR])
+	var m:=ArrayMesh.new()
+	if not vertices.is_empty():
+		var a:=[];a.resize(Mesh.ARRAY_MAX);a[Mesh.ARRAY_VERTEX]=vertices;a[Mesh.ARRAY_NORMAL]=normals;a[Mesh.ARRAY_COLOR]=colors
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return m
 
 func _grade()->String:
 	var q:=quality_score()
@@ -520,15 +657,16 @@ func _grade()->String:
 
 func _finish_carving()->void:
 	stage=1;guide.visible=false;done.fill(0);marked=0;_set_brush(false)
-	# Our reference OBJ is the high-resolution version of the exact same
-	# target field. Transfer the actual tool marks onto its surface when
-	# sanding begins; smoothing does not erase a player's mistakes.
+	_discard_detached_targets()
+	_actual_surface()
+	if surface.is_empty():stage=3
+	# Keep the untouched high-resolution shape only when it is truly intact.
 	_prepare_finish_mesh()
 	voxel.visible=false;smooth_model.visible=true
 	_refresh_finish_mesh()
 
 func _prepare_finish_mesh()->void:
-	var source:Mesh=custom_mesh if model==3 else load("res://sculpt_lab/models/"+MODELS[model]+".obj")
+	var source:Mesh=_carved_mesh() if damaged>0 else (custom_mesh if model==3 else load("res://sculpt_lab/models/"+MODELS[model]+".obj"))
 	var skin:=PackedByteArray()
 	skin.resize(target.size())
 	for i in surface:skin[i]=1
@@ -564,14 +702,48 @@ func _refresh_finish_mesh()->void:
 	smooth_model.mesh=mesh;finish_dirty=false
 
 func rotate_by(v:float)->void:yaw_target+=v
+func _update_drag_label()->void:
+	if is_instance_valid(turn_btn):
+		turn_btn.text="Drag: PAN" if pan_mode else ("Drag: ROTATE" if rotation_mode else "Drag: TOOL")
+
 func _toggle_rotate()->void:
 	if editing_design:return
-	rotation_mode=not rotation_mode;turn_btn.text="Drag: ROTATE" if rotation_mode else "Drag: TOOL";_set_brush(false)
+	if not rotation_mode and not pan_mode:rotation_mode=true
+	elif rotation_mode:rotation_mode=false;pan_mode=true
+	else:pan_mode=false
+	holding=false;input_kind=0;stroke_remainder=0.0
+	_update_drag_label();_set_brush(false)
+
+func _change_zoom(delta:int)->void:
+	zoom_level=clampi(zoom_level+delta,0,ZOOM_LEVELS.size()-1)
+	if zoom_level==0:pan_offset=Vector2.ZERO
+	holding=false;input_kind=0;stroke_remainder=0.0
+	_update_camera();_set_brush(false)
+	if in_game and not editing_design:checkpoint_requested.emit(snapshot())
+
+func _reset_zoom()->void:
+	zoom_level=0;pan_offset=Vector2.ZERO
+	holding=false;input_kind=0;stroke_remainder=0.0
+	_update_camera();_set_brush(false)
+	if in_game and not editing_design:checkpoint_requested.emit(snapshot())
+
+func _pan(relative:Vector2)->void:
+	if zoom_level==0:return
+	var scale_factor:=camera.size/maxf(1.0,view.size.y)
+	pan_offset+=Vector2(-relative.x,relative.y)*scale_factor
+	pan_offset=pan_offset.clamp(Vector2(-1.5,-1.5),Vector2(1.5,1.5))
+	_update_camera()
+
 func _toggle_guide()->void:
 	guide_visible=not guide_visible;guide_btn.text="Golden outline: ON" if guide_visible else "Golden outline: OFF";guide.visible=stage==0 and guide_visible
 func _update_camera()->void:
 	camera.position=Vector3(sin(yaw)*6.7,2.1,cos(yaw)*6.7)
 	camera.look_at(Vector3(0,-.12,0))
+	camera.size=CAMERA_SIZE/float(ZOOM_LEVELS[zoom_level])
+	camera.position+=camera.global_basis.x*pan_offset.x+camera.global_basis.y*pan_offset.y
+	if is_instance_valid(zoom_label):
+		zoom_label.text="%d%%" % roundi(100.0*float(ZOOM_LEVELS[zoom_level]))
+		zoom_minus.disabled=zoom_level==0;zoom_plus.disabled=zoom_level==ZOOM_LEVELS.size()-1
 	orientation.text="ANGLE  %03d°  ·  Free rotation" % posmod(roundi(rad_to_deg(yaw)),360)
 func _process(delta:float)->void:
 	if not is_instance_valid(camera):return
@@ -591,19 +763,23 @@ func _spawn_chips(p:Vector3)->void:
 		chip_velocity[k]=Vector3(randf_range(-1,1),randf_range(.3,1.6),randf_range(-1,1));chip_life[k]=.6;c.visible=true
 
 func _surface_input(event:InputEvent)->void:
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		_change_zoom(1 if event.button_index==MOUSE_BUTTON_WHEEL_UP else -1)
+		container.accept_event();return
 	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		if event.pressed and holding:return
 		if not event.pressed and input_kind!=1:return
 		holding=event.pressed;input_kind=1 if holding else 0;last_pos=event.position;stroke_remainder=0.0
-		if holding and not rotation_mode and not editing_design:_stroke(event.position)
+		if holding and not rotation_mode and not pan_mode and not editing_design:_stroke(event.position)
 		elif not holding:
 			_set_brush(false)
-			if stage==0 and not rotation_mode and not editing_design:_drop_loose_waste()
+			if stage==0 and not rotation_mode and not pan_mode and not editing_design:_drop_loose_waste()
 		if not holding and in_game and not editing_design:checkpoint_requested.emit(snapshot())
 		container.accept_event()
 	elif event is InputEventMouseMotion:
 		if holding and input_kind==1:
 			if rotation_mode or editing_design:rotate_by(-event.relative.x*.012)
+			elif pan_mode:_pan(event.relative)
 			else:_stroke_between(last_pos,event.position)
 			last_pos=event.position
 		container.accept_event()
@@ -611,14 +787,15 @@ func _surface_input(event:InputEvent)->void:
 		if event.pressed and holding:return
 		if not event.pressed and input_kind!=2:return
 		holding=event.pressed;input_kind=2 if holding else 0;last_pos=event.position;stroke_remainder=0.0
-		if holding and not rotation_mode and not editing_design:_stroke(event.position)
+		if holding and not rotation_mode and not pan_mode and not editing_design:_stroke(event.position)
 		elif not holding:
 			_set_brush(false)
-			if stage==0 and not rotation_mode and not editing_design:_drop_loose_waste()
+			if stage==0 and not rotation_mode and not pan_mode and not editing_design:_drop_loose_waste()
 		if not holding and in_game and not editing_design:checkpoint_requested.emit(snapshot())
 		container.accept_event()
 	elif event is InputEventScreenDrag and holding and input_kind==2:
 		if rotation_mode or editing_design:rotate_by(-event.relative.x*.012)
+		elif pan_mode:_pan(event.relative)
 		else:_stroke_between(last_pos,event.position)
 		last_pos=event.position;container.accept_event()
 
@@ -631,7 +808,7 @@ func _drop_loose_waste()->void:
 	connected.resize(target.size())
 	var queue:=PackedInt32Array()
 	for i in target.size():
-		if target[i]!=0:
+		if target[i]!=0 and present[i]!=0:
 			connected[i]=1;queue.append(i)
 	var cursor:=0
 	while cursor<queue.size():
@@ -658,21 +835,19 @@ func _stroke(p:Vector2)->void:
 		_update_labels();return
 	var start:=camera.project_ray_origin(p)
 	var dir:=camera.project_ray_normal(p).normalized()
-	var detail:=held_tool==1
-	var radius:float=(DETAIL_RADIUS if detail else ROUGH_RADIUS) if stage==0 else .31
+	var detail:=chisel_size>=3
+	var radius:float=float(CHISEL_RADII[chisel_size]) if stage==0 else .31
 	var rr:=radius*radius
 	var hits:=0;var nearest:=999.0;var contact:=Vector3.ZERO
 	if stage==0:
-		# Find the closest remaining WASTE under the tool's projected disk.
-		# Track the front of each small projected column so uneven stock
-		# gets a consistent shallow bite, never a full-depth tunnel.
+		# Carve the nearest SOLID material in each projected column.
+		# The old code searched only disposable cells, so a huge chisel
+		# could never gouge the actual figure and even cut behind it.
 		var candidates:=PackedInt32Array()
 		var depths:=PackedFloat32Array()
 		var cut_depths:=PackedFloat32Array()
 		var column_ids:=PackedInt32Array()
 		var fronts:Dictionary={}
-		var skin_fronts:Dictionary={}
-		var skin_ids:Dictionary={}
 		var right:=camera.global_basis.x
 		var up:=camera.global_basis.y
 		for i in present.size():
@@ -681,31 +856,26 @@ func _stroke(p:Vector2)->void:
 			if (rel-dir*depth).length_squared()>rr:continue
 			var lateral:float=(rel-dir*depth).length_squared()/rr
 			var column:=floori((rel.dot(right)+radius)/.12)*32+floori((rel.dot(up)+radius)/.12)
-			if not detail and depth<float(skin_fronts.get(column,999.0)):
-				skin_fronts[column]=depth;skin_ids[column]=i
-			if target[i]!=0:continue
 			candidates.append(i);depths.append(depth);column_ids.append(column)
-			# A rounded cutting profile: deep in the center, feathered
-			# at the edge. Face the stock with a smooth scoop, not a cylinder.
-			cut_depths.append(lerpf(.055,DETAIL_DEPTH if detail else ROUGH_DEPTH,sqrt(maxf(0.0,1.0-lateral))))
+			cut_depths.append(lerpf(.025,float(CHISEL_DEPTHS[chisel_size]),sqrt(maxf(0.0,1.0-lateral))))
 			fronts[column]=minf(float(fronts.get(column,999.0)),depth)
 			if depth<nearest:nearest=depth;contact=positions[i]
-		if not detail:
-			var old_marks:=scuffed
-			for col in skin_ids:
-				var i:int=skin_ids[col]
-				if target[i]!=0 and scuffs[i]==0 and surface.has(i):
-					scuffs[i]=1;scuffed+=1;_mark_dirty(i);dirty=true
-					if float(skin_fronts[col])<nearest:nearest=skin_fronts[col];contact=positions[i]
-			# A mark-only pass still updates visible quality.
-			if scuffed!=old_marks:_update_labels()
+		var gouges:=PackedInt32Array()
 		for j in candidates.size():
 			if depths[j]>float(fronts[column_ids[j]])+cut_depths[j]:continue
 			var i:=candidates[j]
-			present[i]=0;hits+=1;_mark_dirty(i)
-		removed+=hits
-		if hits>0:
-			dirty=true;carve_bites+=1
+			if target[i]!=0:gouges.append(i)
+			_damage_cell(i);hits+=1
+		# Rough edge impacts can leave softer scuffs beside a real gouge.
+		if not detail:
+			for i in gouges:
+				var c:=_coord(i)
+				for d:Vector3i in DIRS:
+					var n:=c+d
+					if not _at(n,present) or not _at(n,target):continue
+					var j:=_idx(n.x,n.y,n.z)
+					if scuffs[j]==0:scuffs[j]=1;scuffed+=1;_mark_dirty(j)
+		if hits>0:carve_bites+=1
 
 	else:
 		for i in surface:
@@ -719,7 +889,7 @@ func _stroke(p:Vector2)->void:
 		marked+=hits
 	if nearest<999:
 		brush.position=contact;brush.scale=Vector3.ONE*(radius/.29);_set_brush(true)
-		tool_root.position=contact;tool_root.basis=camera.global_basis.scaled(Vector3.ONE*(.78 if stage==0 and detail else 1.0))
+		tool_root.position=contact;tool_root.basis=camera.global_basis.scaled(Vector3.ONE*(lerpf(.55,1.18,radius/.34) if stage==0 else 1.0))
 	if hits==0:return
 	tap_count+=1;_spawn_chips(contact)
 	if stage==0 and removed>=waste_count:
@@ -741,24 +911,27 @@ func _update_labels()->void:
 
 	var amount:=float(removed)/maxi(1,waste_count) if stage==0 else float(marked)/maxi(1,surface.size())
 	progress.value=100 if stage==3 else amount*100
-	help.text=["Pick up either chisel. Remove bulk stock with the rough tool or use the finer tip for careful details. The shape stays intact, but the rough tool can leave marks.","Pick up the rasp. Sweep it across the carved surface to smooth the grain.","Pick up the polishing cloth. Brush the animal to bring out its luster.","Finished! Rotate your sculpture. Every piece is worth keeping, even an amateur one."][stage]
-	if stage==0 and held_tool==0:help.text="Rough chisel: clear bulk stock. Touching exposed gold-outline material can leave permanent tool marks."
-	elif stage==0 and held_tool==1:help.text="Detail chisel: smaller, clean cuts. Use it near the outline to preserve quality."
-	elif stage<3 and held_tool>=0 and not _tool_usable():help.text=TOOL_NAMES[held_tool]+" is in hand, but this step needs "+("a chisel." if stage==0 else "the rasp." if stage==1 else "the polishing cloth.")
+	help.text=["Pick a chisel size. Use heavy cuts well away from the gold outline, and small cuts near details. Gouges remove real material permanently.","Pick up the rasp. Sweep it across the remaining carved surface. Scuffs can soften; missing material cannot return.","Pick up the polishing cloth. Brush the animal to bring out its luster.","Finished! Rotate your sculpture. Even rough pieces can be kept."][stage]
+	if stage==0 and held_tool==0:help.text=_held_name()+": "+("Use for bulk stock; a deep bite can remove ears, wings or limbs." if chisel_size<=1 else ("Use for controlled shaping." if chisel_size==2 else "Use near the outline. Even a fine chisel can overcut."))
+	elif stage<3 and held_tool>=0 and not _tool_usable():help.text=_held_name()+" is in hand, but this step needs "+("a chisel." if stage==0 else "the rasp." if stage==1 else "the polishing cloth.")
+	if stage==3 and surface.is_empty():help.text="The figure has been carved away. Start a fresh block to try again. No material was charged."
 	counter.text=("Removed %s / %s depth cells\nChisel bites: %s" % [removed,waste_count,carve_bites]) if stage==0 else ("Touched %s / %s surface cells" % [marked,surface.size()]) if stage<3 else "Sculpture complete · free inspection"
 	guide_btn.disabled=stage!=0
 	if in_game:guide_btn.visible=stage==0
 	if in_game and is_instance_valid(collect_button):
 		name_input.visible=stage==3
 		collect_button.visible=stage==3
-		collect_button.disabled=capture_busy or not allowed_materials[medium]
+		collect_button.disabled=capture_busy or not allowed_materials[medium] or surface.is_empty()
 		collect_button.text="Keep piece · "+material_costs[medium]
 		feedback_label.text=saved_message if not saved_message.is_empty() else ("Material is charged once when you keep the finished piece." if stage==3 else "Free practice until you keep the finished piece.")
-	quality_label.text=("%s  ·  %d / 100\n%d tool marks · %d softened" % [_grade(),quality_score(),scuffed,sanded_scuffs]) if stage==3 else ("Craftsmanship  %d / 100\n%d tool marks · %d softened" % [quality_score(),scuffed,sanded_scuffs])
+	quality_label.text=("%s  ·  %d / 100" % [_grade(),quality_score()] if stage==3 else "Craftsmanship  %d / 100" % quality_score())+"\n%d permanent cuts · %d marks" % [damaged,scuffed-sanded_scuffs]
+	quality_label.modulate=Color("#eea49a") if damaged>0 else Color("#eac688")
+	if is_instance_valid(chisel_pick):chisel_pick.disabled=editing_design or stage!=0
+
 
 
 func snapshot()->Dictionary:
-	return {"model":model,"parts":custom_picks.duplicate(),"medium":medium,"stage":stage,"present":Marshalls.raw_to_base64(present),"done":Marshalls.raw_to_base64(done),"scuffs":Marshalls.raw_to_base64(scuffs),"yaw":yaw,"bites":carve_bites,"name":name_input.text if is_instance_valid(name_input) else ""}
+	return {"model":model,"parts":custom_picks.duplicate(),"medium":medium,"stage":stage,"present":Marshalls.raw_to_base64(present),"done":Marshalls.raw_to_base64(done),"scuffs":Marshalls.raw_to_base64(scuffs),"yaw":yaw,"bites":carve_bites,"chisel_size":chisel_size,"zoom":zoom_level,"pan":[pan_offset.x,pan_offset.y],"name":name_input.text if is_instance_valid(name_input) else ""}
 
 func _restore_snapshot(s:Dictionary)->void:
 	var m:=int(s.get("model",2));var mat:=int(s.get("medium",0));var st:=int(s.get("stage",0))
@@ -776,17 +949,31 @@ func _restore_snapshot(s:Dictionary)->void:
 			typed.append(j)
 		custom_picks=typed;custom_mask=catalog.mask(typed);custom_mesh=catalog.mesh_for(typed)
 	_new_blank()
+	# Older in-progress blocks may still contain sealed void cells. Clear
+	# them safely; this is never damage to the intended sculpture.
+	for i in sealed_voids:p[i]=0
 	for i in p.size():
-		if p[i]>1 or d[i]>1 or marks[i]>2 or (target[i]!=0 and p[i]==0):return
+		if p[i]>1 or d[i]>1 or marks[i]>2:return
+		if d[i]!=0 and (p[i]==0 or target[i]==0):return
 		if target[i]==0 and p[i]!=0 and st>0:return
-	present=p;done=d;scuffs=marks;stage=st;removed=0;marked=0;scuffed=0;sanded_scuffs=0
+	present=p;done=d;scuffs=marks;stage=st;removed=0;marked=0;scuffed=0;sanded_scuffs=0;damaged=0
 	for i in p.size():
-		if not present[i]:removed+=1
+		if not present[i]:
+			if target[i]!=0:damaged+=1
+			else:removed+=1
 		if done[i]:marked+=1
 		if scuffs[i]:scuffed+=1
 		if scuffs[i]==2:sanded_scuffs+=1
-	carve_bites=maxi(0,int(s.get("bites",0)));yaw=float(s.get("yaw",.3));yaw_target=yaw;_update_camera()
+	carve_bites=maxi(0,int(s.get("bites",0)));yaw=float(s.get("yaw",.3));yaw_target=yaw
+	chisel_size=clampi(int(s.get("chisel_size",1)),0,CHISEL_NAMES.size()-1)
+	zoom_level=clampi(int(s.get("zoom",0)),0,ZOOM_LEVELS.size()-1)
+	var pan:Variant=s.get("pan",[])
+	if pan is Array and pan.size()==2 and is_finite(float(pan[0])) and is_finite(float(pan[1])) and zoom_level>0:
+		pan_offset=Vector2(float(pan[0]),float(pan[1])).clamp(Vector2(-1.5,-1.5),Vector2(1.5,1.5))
+	_update_camera()
 	if stage>0:
+		_actual_surface()
+		if surface.is_empty():stage=3
 		_prepare_finish_mesh();_refresh_finish_mesh();voxel.hide();smooth_model.show();guide.hide()
 		var ratio:=float(marked)/maxi(1,surface.size())
 		sculpt_mat.set_shader_parameter("finish",.42*ratio if stage==1 else .42+.58*ratio if stage==2 else 1.0)
@@ -794,7 +981,7 @@ func _restore_snapshot(s:Dictionary)->void:
 		for i in chunk_meshes.size():dirty_chunks[i]=true
 		_rebuild_voxel()
 	if is_instance_valid(name_input):name_input.text=str(s.get("name","")).left(30)
-	_update_labels()
+	_update_rack();_update_labels()
 
 func _ask_exit()->void:
 	if capture_busy:return
@@ -809,7 +996,7 @@ func report_save(message:String,success:bool)->void:
 	_update_labels()
 
 func _collect_finished()->void:
-	if not in_game or stage!=3 or capture_busy or not allowed_materials[medium]:return
+	if not in_game or stage!=3 or capture_busy or surface.is_empty() or not allowed_materials[medium]:return
 	capture_busy=true;saved_message="Rendering your inventory sprite…";_update_labels()
 	var png:String=await _render_sprite()
 	if png.is_empty():
