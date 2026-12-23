@@ -7,6 +7,7 @@ const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
 const Practice := preload("res://scripts/blades/weapon_practice.gd")
+const Techniques := preload("res://scripts/blades/techniques.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
@@ -44,6 +45,8 @@ var street_battle := false
 var street_reward_committed := false
 var practice_cue := ""
 var practice_cue_powered := false
+var training_actor := "calysta"
+var technique_menu := false
 var game: Control
 var generation := 0
 var stack: VBoxContainer
@@ -166,6 +169,7 @@ func _render() -> void:
 		"story": _story_view()
 		"chapters": _chapters_view()
 		"routines": _routine_view()
+		"training": _training_view()
 		"pick": _practice_picker()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
@@ -222,6 +226,7 @@ func _spacer(fill := false) -> void:
 func _go(target: String) -> void:
 	if target != "story": _vn_stop()
 	mode = target
+	technique_menu = false
 	preview_note = ""
 	_render()
 
@@ -468,6 +473,11 @@ func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
 		spec["player_sprite"] = "ch12_clover_claw"
 		spec["player_action_atlas"] = "ch12_clover_claw_action_atlas"
 		spec["enemy_variants"] = ["ch12_warehouse_criminal_2", "ch12_warehouse_criminal_3"]
+	# Chapter replay uses only knowledge appropriate to that chapter.
+	# The warehouse has a fixed, swordless outcome; the engine disables
+	# techniques there regardless of later training.
+	var chapter_cap := 12 if optional_street else maxi(0, SECTION_IDS.find(story_pages[page_index]["section"]))
+	spec["known_moves"] = Techniques.known(progress, str(spec.get("fighter", "")), chapter_cap)
 	var candidate := StoryBattle.new()
 	if not candidate.configure(spec, _battle_difficulty()):
 		return false
@@ -544,18 +554,28 @@ func _story_battle_view() -> void:
 			_button(box, "BladesStoryBattleContinue", "Collect reward" if street_battle else "Continue the story", _finish_story_battle)
 		else:
 			_button(box, "BladesStoryBattleRetry", "Retry encounter", _retry_story_battle)
+	elif technique_menu and not story_battle.known_moves.is_empty():
+		_move_buttons(box, story_battle, _story_battle_act)
 	else:
 		var commands := HBoxContainer.new()
 		box.add_child(commands)
 		_button(commands, "BladesStoryStrike", "Strike", _story_battle_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_button(commands, "BladesStoryGuard", "Guard", _story_battle_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if story_battle.allow_blade:
-			var activate := _button(box, "BladesStoryActivate", "Activate %s" % story_battle.partner, _story_battle_act.bind("activate"))
+			var other := HBoxContainer.new()
+			box.add_child(other)
+			var activate := _button(other, "BladesStoryActivate", "Activate %s" % story_battle.partner, _story_battle_act.bind("activate"))
+			activate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			activate.disabled = not story_battle.can_activate()
-	if street_battle:
-		_button(box, "BladesStoryBattleLeave", "Back to routines", _leave_story_battle)
-	else:
-		_button(box, "BladesStoryBattleLeave", "Return to checkpoint", _leave_story_battle)
+			if not story_battle.known_moves.is_empty():
+				_button(other, "BladesMoves", "Techniques", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var footer: Node = box
+	if technique_menu and not story_battle.finished() and not story_battle.known_moves.is_empty():
+		var buttons := HBoxContainer.new()
+		box.add_child(buttons)
+		footer = buttons
+		_button(footer, "BladesMovesBack", "Basic actions", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesStoryBattleLeave", "Back to routines" if street_battle else "Return to checkpoint", _leave_story_battle).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save_warning = _text(box, "", 13, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -568,6 +588,7 @@ func _story_battle_act(action: String) -> void:
 	if not story_battle.act(action).is_empty():
 		story_battle_cue = action
 		story_battle_was_powered = was_powered
+		technique_menu = false
 		_render()
 
 
@@ -825,11 +846,104 @@ func _routine_view() -> void:
 		if stolen:
 			savings = "The savings were stolen • Outings pause here."
 		_text(box, savings, 14, COLORS.quiet).name = "BladesSavings"
-	_button(box, "BladesNextDay", "Next day", _next_day)
-	_button(box, "BladesRoutineBack", "Back to Blades", _go.bind("menu"))
+	var footer := HBoxContainer.new()
+	box.add_child(footer)
+	_button(footer, "BladesTraining", "Training", _go.bind("training")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesNextDay", "Next day", _next_day).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesRoutineBack", "Back", _go.bind("menu")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
+
+func _training_view() -> void:
+	_spacer(true)
+	var box := _panel()
+	var short := get_viewport_rect().size.y < 390
+	_text(box, "TECHNIQUE TRAINING", 19 if _compact() else 28, COLORS.calysta)
+	var pick := HBoxContainer.new()
+	box.add_child(pick)
+	for who in ["calysta", "clover"]:
+		var button_id := "BladesTrain" + str(who).capitalize()
+		var b := _button(pick, button_id, who.capitalize(), _select_training.bind(who))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = who == training_actor
+	var state := Techniques.entry(progress, training_actor)
+	var learned := Techniques.known(progress, training_actor)
+	var names := PackedStringArray()
+	for id in learned:
+		names.append(str(Techniques.definition(id).name))
+	var actor_color: Color = COLORS.get(training_actor, COLORS.quiet)
+	_text(box, "Day %d • Learned %d/%d" % [progress.day, learned.size(), Techniques.PATHS[training_actor].size()], 14, actor_color)
+	var next := Techniques.next_move(progress, training_actor)
+	if not next.is_empty():
+		var locked := Techniques.completed_chapter(progress) < int(next.after)
+		var status := "Clear Chapter %d" % int(next.after) if locked else "%d/%d sessions" % [state.points, next.sessions]
+		_text(box, "%s • %s" % [next.name, status], 15 if short else 18, COLORS.paper)
+		var meter := ProgressBar.new()
+		meter.name = "BladesTrainingBar"
+		meter.show_percentage = false
+		meter.custom_minimum_size.y = 8
+		meter.max_value = int(next.sessions)
+		meter.value = int(state.points)
+		box.add_child(meter)
+		if not short:
+			_text(box, str(next.description) + " Cooldown %d turns." % int(next.cooldown), 14, COLORS.quiet)
+	else:
+		_text(box, "All current techniques mastered.", 16, COLORS.paper)
+	var detail := preview_note if not preview_note.is_empty() else ("Learned: " + ", ".join(names) if not names.is_empty() else "One session per character per day. No food or money cost.")
+	_text(box, detail, 13 if short else 15, COLORS.quiet)
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var train := _button(row, "BladesTrainSession", "Train today" if int(state.last_day) < int(progress.day) else "Trained today", _train_today)
+	train.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	train.disabled = not Techniques.can_train(progress, training_actor)
+	if not next.is_empty():
+		train.tooltip_text = str(next.description)
+	_button(row, "BladesTrainingBack", "Back", _go.bind("routines")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_warning = _text(box, "", 13, Color("#ffc2a8"))
+	save_warning.hide()
+	_spacer(true)
+
+
+func _select_training(who: String) -> void:
+	if who in Techniques.PATHS and mode == "training":
+		training_actor = who
+		preview_note = ""
+		_render()
+
+
+func _train_today() -> void:
+	if mode != "training" or not opening_passed(progress):
+		return
+	var data := progress.duplicate(true)
+	var note := Techniques.train(data, training_actor)
+	if not note.is_empty() and _commit(data):
+		preview_note = note
+		_render()
+
+
+func _toggle_techniques() -> void:
+	technique_menu = not technique_menu
+	_render()
+
+
+func _move_buttons(box: VBoxContainer, battle: RefCounted, activate: Callable) -> void:
+	# Two columns replace the ordinary commands instead of adding a tall
+	# scrolling list. Cooldown/form requirements are visible on touch.
+	var row: HBoxContainer
+	for i in battle.known_moves.size():
+		if i % 2 == 0:
+			row = HBoxContainer.new()
+			box.add_child(row)
+		var id: String = battle.known_moves[i]
+		var move := Techniques.definition(id)
+		var reason: String = battle.unavailable(id)
+		var title := str(move.name) + (" • " + reason if not reason.is_empty() else " • %d" % int(move.damage))
+		var b := _button(row, "BladesTechnique_" + id, title, activate.bind(id))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = not battle.can_use(id)
+		b.tooltip_text = str(move.description) + " Cooldown %d turns." % int(move.cooldown)
+
 
 func _do_deed() -> void:
 	if progress["deed_today"]:
@@ -869,7 +983,7 @@ func _practice_picker() -> void:
 func _begin_practice(fighter: String) -> void:
 	if not opening_passed(progress) or fighter not in ["calysta", "clover"]:
 		return
-	practice = Practice.new(fighter)
+	practice = Practice.new(fighter, Techniques.known(progress, fighter))
 	_go("practice")
 
 func _practice_view() -> void:
@@ -911,13 +1025,27 @@ func _practice_view() -> void:
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
 		_text(box, preview_note if preview_note != "" else "Strike +25  •  Successful guard +35", 15)
-		var commands := HBoxContainer.new()
-		box.add_child(commands)
-		_button(commands, "BladesStrike", "Strike", _practice_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_button(commands, "BladesGuard", "Guard", _practice_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var activate := _button(box, "BladesActivate", "Activate %s" % practice.partner, _practice_act.bind("activate"))
-		activate.disabled = not practice.can_activate()
-	_button(box, "BladesPracticeBack", "Back to practice selection", _go.bind("pick"))
+		if technique_menu and not practice.known_moves.is_empty():
+			_move_buttons(box, practice, _practice_act)
+		else:
+			var commands := HBoxContainer.new()
+			box.add_child(commands)
+			_button(commands, "BladesStrike", "Strike", _practice_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_button(commands, "BladesGuard", "Guard", _practice_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var other := HBoxContainer.new()
+			box.add_child(other)
+			var activate := _button(other, "BladesActivate", "Activate %s" % practice.partner, _practice_act.bind("activate"))
+			activate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			activate.disabled = not practice.can_activate()
+			if not practice.known_moves.is_empty():
+				_button(other, "BladesMoves", "Techniques", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var footer: Node = box
+	if technique_menu and not practice.finished() and not practice.known_moves.is_empty():
+		var buttons := HBoxContainer.new()
+		box.add_child(buttons)
+		footer = buttons
+		_button(footer, "BladesMovesBack", "Basic actions", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesPracticeBack", "Back to practice selection", _go.bind("pick")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_spacer(true)
 
 func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void:
@@ -935,6 +1063,7 @@ func _practice_act(move: String) -> void:
 		preview_note = note
 		practice_cue = move
 		practice_cue_powered = was_powered
+		technique_menu = false
 		_render()
 
 # Blades uses the same independent archive, with its own visual novel pager.

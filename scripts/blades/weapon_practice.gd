@@ -1,5 +1,6 @@
 extends RefCounted
 ## One practice encounter. Charge belongs to the fighter, never to their team.
+const Techniques := preload("res://scripts/blades/techniques.gd")
 const LIMIT := 100
 const MAX_HP := 100
 const MAX_TARGET_HP := 122
@@ -11,10 +12,13 @@ var turn := 0
 var hp := MAX_HP
 var target_hp := MAX_TARGET_HP
 var active_turns := 0
+var known_moves: Array = []
+var cooldowns: Dictionary = {}
 
-func _init(chosen: String) -> void:
+func _init(chosen: String, learned: Array = []) -> void:
 	fighter = chosen
 	partner = PARTNERS.get(chosen, "")
+	known_moves = Techniques.sanitize_known(chosen, learned)
 
 func finished() -> bool:
 	return hp == 0 or target_hp == 0
@@ -22,8 +26,15 @@ func finished() -> bool:
 func can_activate() -> bool:
 	return partner != "" and not finished() and gauge == LIMIT and active_turns == 0
 
+func unavailable(move: String) -> String:
+	return Techniques.unavailable(fighter, move, known_moves, cooldowns, active_turns > 0)
+
+func can_use(move: String) -> bool:
+	return not finished() and unavailable(move).is_empty()
+
 func act(move: String) -> String:
-	if finished() or partner == "" or move not in ["strike", "guard", "activate"]:
+	var technique := Techniques.definition(move)
+	if finished() or partner == "" or (move not in ["strike", "guard", "activate"] and not can_use(move)):
 		return ""
 	if move == "activate" and not can_activate():
 		return ""
@@ -37,6 +48,12 @@ func act(move: String) -> String:
 		gauge = 0
 		note = "%s answers! %s for the next 2 turns." % [partner,
 			"A protective ward holds" if fighter == "calysta" else "Your strikes burn stronger"]
+	elif not technique.is_empty():
+		damage = int(technique.damage)
+		target_hp = maxi(0, target_hp - damage)
+		note = "%s deals %d damage." % [technique.name, damage]
+		if active_turns == 0:
+			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
 		damage = 29 if fighter == "clover" and active_turns > 0 else 14
 		target_hp = maxi(0, target_hp - damage)
@@ -46,11 +63,15 @@ func act(move: String) -> String:
 	else:
 		note = "You brace for the counter."
 	if target_hp > 0:
-		var incoming := 3 if guarding or (fighter == "calysta" and active_turns > 0) else 8
+		var ratio := 0.375 if guarding or (fighter == "calysta" and active_turns > 0) else 1.0
+		if not technique.is_empty():
+			ratio = minf(ratio, float(technique.counter))
+		var incoming := maxi(1, ceili(8.0 * ratio))
 		hp = maxi(0, hp - incoming)
 		note += " Counter: %d HP." % incoming
 		if guarding and active_turns == 0:
 			gauge = mini(LIMIT, gauge + 35)
 	if not activated and active_turns > 0:
 		active_turns -= 1
+	Techniques.tick(cooldowns, move)
 	return note

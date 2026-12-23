@@ -150,7 +150,7 @@ func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 	var p: float = phase.progress
 	# Counterattacks use a separate recovery/approach beat. In reduced-motion
 	# mode hold the stationary pose; the UI still reports the exact damage.
-	if countered and not reduced and target_present and move != "guard":
+	if countered and not reduced and target_present and cue_kind(move) != "guard":
 		var reach := smoothstep(0.56, 0.72, p) * (1.0 - smoothstep(0.72, 0.99, p))
 		at.x -= side * 0.18 * reach
 		tilt -= reach * 0.10

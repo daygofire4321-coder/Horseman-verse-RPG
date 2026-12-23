@@ -1,6 +1,7 @@
 extends RefCounted
 ## Self-contained Blades encounter. The story controller owns checkpoint writes;
 ## this engine never touches any save, including practice and Love Beyond.
+const Techniques := preload("res://scripts/blades/techniques.gd")
 const LIMIT := 100
 const PARTNERS := {"clover": "Gram", "calysta": "Excalibur"}
 const MODES := {
@@ -32,6 +33,8 @@ var message := ""
 var result := ""
 var configured := false
 var allow_blade := true
+var known_moves: Array = []
+var cooldowns: Dictionary = {}
 
 ## The initial blade state is intentional for a canon scene where its wielder
 ## already drew the weapon. Like practice, summons last two subsequent turns.
@@ -62,6 +65,8 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	gauge = 0
 	allow_blade = data.get("allow_blade", true) != false
 	active_turns = 2 if allow_blade and data.get("initial_blade", false) == true else 0
+	known_moves = Techniques.sanitize_known(fighter, data.get("known_moves", [])) if allow_blade and outcome != "scripted_loss" else []
+	cooldowns.clear()
 	turn = 0
 	last_damage = 0
 	last_counter = 0
@@ -91,8 +96,18 @@ func can_activate() -> bool:
 	return configured and allow_blade and not finished() and gauge == LIMIT and active_turns == 0
 
 
+func unavailable(move: String) -> String:
+	var entry := Techniques.definition(move)
+	if bool(spec.get("always_blade", false)) and entry.get("form", "") == "normal":
+		return "Unarmed only"
+	return Techniques.unavailable(fighter, move, known_moves, cooldowns, active_turns > 0)
+
+func can_use(move: String) -> bool:
+	return not finished() and unavailable(move).is_empty()
+
 func act(move: String) -> String:
-	if finished() or move not in ["strike", "guard", "activate"]:
+	var technique := Techniques.definition(move)
+	if finished() or (move not in ["strike", "guard", "activate"] and not can_use(move)):
 		return ""
 	if move == "activate" and not can_activate():
 		return ""
@@ -107,6 +122,12 @@ func act(move: String) -> String:
 		active_turns = 2
 		gauge = 0
 		note = "%s answers. Blade mode: 2 turns." % partner
+	elif not technique.is_empty():
+		last_damage = mini(int(technique.damage), target_hp)
+		target_hp -= last_damage
+		note = "%s deals %d damage." % [technique.name, last_damage]
+		if allow_blade and not active_before:
+			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
 		var power := 29 if fighter == "clover" and active_before else 14
 		# The canon interrupt isn't an enemy the player can kill. Preserve
@@ -121,7 +142,10 @@ func act(move: String) -> String:
 		note = "You brace against the next attack."
 	if target_hp > 0:
 		var ward := fighter == "calysta" and active_turns > 0
-		last_counter = mini(hp, maxi(1, ceili(float(enemy_attack) * 0.375)) if guarding or ward else enemy_attack)
+		var ratio := 0.375 if guarding or ward else 1.0
+		if not technique.is_empty():
+			ratio = minf(ratio, float(technique.counter))
+		last_counter = mini(hp, maxi(1, ceili(float(enemy_attack) * ratio)))
 		hp -= last_counter
 		note += " %s counters: %d HP." % [enemy, last_counter]
 		if allow_blade and guarding and not active_before:
@@ -143,5 +167,6 @@ func act(move: String) -> String:
 		elif hp <= 0:
 			result = "retry"
 			note += " Retry this encounter to continue."
+	Techniques.tick(cooldowns, move)
 	message = note
 	return message

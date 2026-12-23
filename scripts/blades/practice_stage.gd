@@ -2,6 +2,11 @@ extends Control
 ## Draw-only choreography for the separate, no-save Blades practice drill.
 ## Positions are normalized to the stage, so the same cues work beside the
 ## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
+const Techniques := preload("res://scripts/blades/techniques.gd")
+const KICK_ATLAS := preload("res://assets/blades/practice/calysta_kick_atlas.png")
+const BREATH_ATLAS := preload("res://assets/blades/practice/clover_breath_atlas.png")
+const CLAW_IDLE := preload("res://assets/blades/practice/ch12_clover_claw.png")
+const CLAW_ATLAS := preload("res://assets/blades/practice/ch12_clover_claw_action_atlas.png")
 const CALYSTA := preload("res://assets/blades/practice/calysta.png")
 const CLOVER := preload("res://assets/blades/practice/clover.png")
 const CALYSTA_ACTIONS := preload("res://assets/blades/practice/calysta_action_atlas.png")
@@ -68,7 +73,17 @@ func _settle_reduced_cue() -> void:
 	queue_redraw()
 
 
+static func cue_kind(action: String) -> String:
+	return str(Techniques.definition(action).get("cue", action))
+
+
 static func _cue_length(action: String) -> float:
+	match action:
+		"dragon_breath": return 1.14
+		"black_flame_wave": return 1.08
+		"phoenix_shelter": return 1.10
+		"turning_kick", "claw_rush", "radiant_break": return 0.96
+		"street_counter", "calis_guidance": return 0.85
 	return STRIKE_TIME if action == "strike" else (GUARD_TIME if action == "guard" else ACTIVATE_TIME)
 
 
@@ -76,6 +91,13 @@ func pose_texture(frame: int, progress: float) -> Texture2D:
 	# The final powered action retains its weapon until the animation settles;
 	# once the gauge expires, the standing pose is unarmed again.
 	var blade_mode := active or (empowered and not move.is_empty() and progress < 1.0)
+	if progress < 1.0 and not blade_mode:
+		if move == "turning_kick" and frame >= 0:
+			return KICK_ATLAS
+		if move == "dragon_breath" and frame >= 0:
+			return BREATH_ATLAS
+		if move == "claw_rush":
+			return CLAW_IDLE if frame < 0 else CLAW_ATLAS
 	if frame < 0:
 		return blade_sprite if blade_mode else sprite
 	return blade_actions if blade_mode else actions
@@ -97,7 +119,25 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		return result
 	var p := clampf(time / length, 0.0, 1.0)
 	result.progress = p
-	if action == "strike":
+	if action == "dragon_breath":
+		# This is a ranged exhalation; don't slide the fighter into melee.
+		var inhale := smoothstep(0.0, 0.29, p) * (1.0 - smoothstep(0.32, 0.46, p))
+		var exhale := smoothstep(0.31, 0.46, p) * (1.0 - smoothstep(0.73, 0.98, p))
+		result.lean = -0.10 * inhale + 0.12 * exhale
+		result.step = -0.035 * inhale + 0.07 * exhale
+		result.contact = exhale
+		return result
+	if action in ["street_counter", "calis_guidance"]:
+		# Deflect first, then visibly close the distance to counter.
+		var brace := smoothstep(0.02, 0.24, p) * (1.0 - smoothstep(0.29, 0.43, p))
+		var thrust := smoothstep(0.35, 0.55, p) * (1.0 - smoothstep(0.64, 0.99, p))
+		result.step = -0.10 * brace + 0.87 * thrust
+		result.lean = -0.14 * brace + 0.18 * thrust
+		result.lift = 0.025 * thrust
+		result.contact = smoothstep(0.48, 0.53, p) * (1.0 - smoothstep(0.67, 0.99, p))
+		return result
+	var kind := cue_kind(action)
+	if kind == "strike":
 		if p < 0.28:
 			var load := smoothstep(0.0, 0.28, p)
 			result.step = -(0.09 if gold else 0.14) * load
@@ -112,7 +152,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 			result.step = (0.86 if gold else 0.92) * retreat
 			result.lean = (0.13 if gold else 0.20) * retreat
 		result.contact = smoothstep(0.46, 0.51, p) * (1.0 - smoothstep(0.63, 1.0, p))
-	elif action == "guard":
+	elif kind == "guard":
 		var brace := smoothstep(0.0, 0.40, p) * (1.0 - smoothstep(0.57, 1.0, p))
 		result.step = -0.085 * brace
 		result.lean = -0.15 * brace
@@ -125,9 +165,16 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 	return result
 
 static func frame_at(action: String, progress: float, still: bool) -> int:
-	if progress >= 1.0 or (still and action == "strike"):
+	var kind := cue_kind(action)
+	if progress >= 1.0 or (still and kind == "strike"):
 		return -1
-	match action:
+	if action == "dragon_breath":
+		return 1 if progress > 0.32 and progress < 0.85 else (0 if progress > 0.035 and progress < 0.94 else -1)
+	if action in ["street_counter", "calis_guidance"]:
+		if progress > 0.38 and progress < 0.73:
+			return 1
+		return 2 if progress > 0.10 and progress < 0.38 else -1
+	match kind:
 		"strike":
 			if progress >= 0.32 and progress < 0.69:
 				return 1
@@ -147,6 +194,7 @@ func _draw() -> void:
 	var side := minf(size.y * 0.76, size.x * 0.42)
 	var gold := fighter == "calysta"
 	var phase := beat(fighter, move, elapsed, reduced)
+	var kind := cue_kind(move)
 	var progress: float = phase.progress
 	var hit: float = phase.contact
 	var pose_frame := frame_at(move, progress, reduced)
@@ -161,16 +209,16 @@ func _draw() -> void:
 	_court(base, side)
 	_shadow(Vector2(player.x, base), side, 1.0 - float(phase.lift))
 	var dummy_alpha := 1.0 if target_present else 0.0
-	if not target_present and move == "strike" and not reduced:
+	if not target_present and kind == "strike" and not reduced:
 		dummy_alpha = 1.0 - smoothstep(0.54, 0.91, progress)
 	if dummy_alpha > 0.005:
 		_shadow(dummy, side, dummy_alpha)
-		var shove := hit * side * (0.17 if empowered else 0.10) if move == "strike" else 0.0
-		var counter := sin(smoothstep(0.04, 0.53, progress) * PI) if move == "guard" and not reduced else 0.0
+		var shove := hit * side * (0.17 if empowered else 0.10) if kind == "strike" else 0.0
+		var counter := sin(smoothstep(0.04, 0.53, progress) * PI) if kind == "guard" and not reduced else 0.0
 		_dummy(dummy + Vector2(shove - side * 0.11 * counter, 0), side, dummy_alpha, shove / side)
 	if active and progress >= 1.0:
 		_partner_idle(player, side, energy, gold)
-	if move == "strike" and progress < 1.0 and not reduced and progress > 0.26:
+	if kind == "strike" and move != "dragon_breath" and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
@@ -180,9 +228,14 @@ func _draw() -> void:
 	if move == "activate" and not gold and progress < 1.0:
 		var kindling := smoothstep(0.0, 0.29, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
 		_flames(player, side * 1.19, progress, kindling)
+	if move == "phoenix_shelter" and progress < 1.0:
+		_phoenix_wings(player, side, progress, hit)
 	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame, progress)
 
 	if progress >= 1.0:
+		return
+	if not Techniques.definition(move).is_empty():
+		_technique_fx(move, player, spot, side, progress, hit)
 		return
 	match move:
 		"strike":
@@ -191,6 +244,91 @@ func _draw() -> void:
 			_guard(player, side, progress, hit, gold)
 		"activate":
 			_activation(player, side, progress, hit, gold)
+
+## Each learned move has its own choreography and effect, emitted after the
+## accepted turn. Geometry scales with the stage, not the device resolution.
+func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float, hit: float) -> void:
+	var origin := at + Vector2(0.16, -0.48) * span
+	var charge := smoothstep(0.02, 0.30, p) * (1.0 - smoothstep(0.36, 0.53, p))
+	var travel := smoothstep(0.37, 0.62, p)
+	if hit < 0.015 and charge < 0.015:
+		return
+	match id:
+		"street_counter":
+			# Close-range strike-and-block: steel arc, compact two-hit shock.
+			if p < 0.40:
+				_guard(at, span, p, charge, false)
+			_crescent(spot, span * 0.29, -1.4, 1.36, span * 0.10, STEEL, Color.WHITE, hit)
+			_rays(spot, span * 0.35, 6, -2.0, 3.0, travel, STEEL, hit)
+		"dragon_breath":
+			# Exhale from the head (mouth aligned with authored sprite) in a
+			# long curling jet; separate target flames rise on impact.
+			var mouth := at + (Vector2(0.17, -0.75) if reduced else Vector2(0.39, -0.67)) * span
+			if hit < 0.05:
+				_flame_plume(mouth, span * 0.29, Vector2(0.72, -0.7), p, charge * 0.78, 4, 0.20)
+				return
+			var line := spot - mouth
+			var reach := line.length() * (0.66 + 0.34 * travel)
+			var aim := line.normalized()
+			_flame_plume(mouth, reach * 1.66, aim, p + 0.18, hit, 7, 0.13, 0.47)
+			_flames(spot + Vector2(0.0, 0.30) * span, span * 0.88, p + 0.4, hit * travel)
+		"black_flame_wave":
+			# Wide Gram slash; dark fire rolls along the cut instead of rays.
+			_flame_plume(origin, span * 0.65, Vector2(0.36, -1.0), p, charge * 0.84, 5, 0.3)
+			_crescent(spot, span * 0.49, -2.92, -2.90 + 3.72 * travel,
+				span * 0.19, FIRE_CORE, FIRE_EDGE, hit)
+			_flame_plume(spot - Vector2(0.42, -0.07) * span, span * 1.12,
+				Vector2(1.0, -0.31), p, hit, 7, 0.37, 0.82)
+			_flames(spot + Vector2(0, 0.30) * span, span * 0.96, p, hit * 0.86)
+		"claw_rush":
+			for i in 3:
+				var offset := Vector2(-0.04 + i * 0.09, -0.18 + i * 0.11) * span
+				_talon(spot + offset, Vector2(0.65, 0.52).normalized() * span * 0.79,
+					span * 0.09, clampf(travel * 1.5 - i * 0.13, 0.0, 1.0), FIRE_CORE, Color("#e5d8ff"), hit)
+			_rays(spot, span * 0.47, 8, -2.1, 3.0, travel, VIOLET, hit)
+		"turning_kick":
+			# Broad horizontal shock arc placed at the extended boot.
+			var foot := at + Vector2(0.43, -0.51) * span
+			_crescent(foot, span * 0.30, -1.56, 1.58, span * 0.085, STEEL, Color.WHITE, hit)
+			_rays(spot, span * 0.44, 8, -2.05, 3.2, travel, STEEL, hit)
+		"calis_guidance":
+			if p < 0.40:
+				_guard(at, span, p, charge, true)
+			_crescent(spot, span * 0.42, -1.5, 1.5, span * 0.075, GOLD, IVORY, hit)
+			_rays(spot, span * 0.35, 7, -2.2, 3.3, travel, GOLD, hit)
+		"radiant_break":
+			_rays(origin, span * 0.28, 7, -2.6, 4.8, 1.0 - charge, GOLD, charge)
+			_crescent(spot, span * 0.57, -2.95, -2.90 + 3.77 * travel,
+				span * 0.17, GOLD, IVORY, hit)
+			_crescent(spot + Vector2(0.04,-0.05) * span, span * 0.66, -2.76,
+				-2.71 + 3.60 * travel, span * 0.06, IVORY, GOLD, hit * 0.65)
+			_rays(spot, span * 0.58, 12, -3.1, 5.8, travel, GOLD, hit)
+			_diamond(spot, span * 0.10 * hit, Color(IVORY, hit))
+		"phoenix_shelter":
+			var bloom := maxf(charge * 0.5, hit)
+			_oval(at, Vector2(0.38, 0.08) * span, Color(GOLD, bloom), maxf(1.0, span * 0.014))
+			_crescent(spot, span * 0.29, -1.55, 1.55, span * 0.078, GOLD, IVORY, hit)
+			_rays(spot, span * 0.39, 8, -2.0, 3.6, travel, GOLD, hit)
+
+
+func _phoenix_wings(at: Vector2, span: float, p: float, hit: float) -> void:
+	# Draw behind her actual pose so the guardian silhouette never masks
+	# Calysta's eyes or blade. The separate front arc shows the counter.
+	var center := at + Vector2(0.0, -0.52) * span
+	var charge := smoothstep(0.02, 0.30, p) * (1.0 - smoothstep(0.36, 0.53, p))
+	var bloom := maxf(charge * 0.5, hit)
+	if bloom < 0.015:
+		return
+	for side in [-1.0, 1.0]:
+		for i in 5:
+			var feather := center + Vector2(side * (0.03 + i * 0.034), i * 0.033) * span
+			var axis := Vector2(side * (0.47 + i * 0.12), -0.94 + i * 0.13)
+			var length := span * (0.52 - i * 0.049) * (0.55 + 0.45 * bloom)
+			var shape := flame_shape(feather, axis, length, span * 0.14, p * 9.0 + i, side * 0.55)
+			draw_colored_polygon(shape, Color(GOLD, bloom * 0.86))
+			draw_colored_polygon(flame_shape(feather, axis, length * 0.86, span * 0.075,
+				p * 9.0 + i, side * 0.55), Color(IVORY, bloom * 0.83))
+
 
 func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color, frame: int, progress: float) -> void:
 	if tint.a < 0.005:
@@ -347,7 +485,7 @@ func _flames(at: Vector2, span: float, p: float, opacity: float) -> void:
 ## Sample both sides at the same axial height so the contour can't cross
 ## itself as it flickers; direction enables both fire jets and rising flames.
 static func flame_shape(foot: Vector2, axis: Vector2, length: float,
-		width: float, phase: float, curl: float) -> PackedVector2Array:
+		width: float, phase: float, curl: float, jet := false) -> PackedVector2Array:
 	var along := axis.normalized()
 	var across := along.orthogonal()
 	var left := PackedVector2Array()
@@ -358,6 +496,8 @@ static func flame_shape(foot: Vector2, axis: Vector2, length: float,
 		bend += curl * width * t * t
 		var bulb := pow(maxf(0.0, sin(PI * (0.32 + 0.68 * t))), 0.76)
 		var ripple := 0.86 + 0.14 * sin(phase * 1.14 + t * TAU * 1.2)
+		if jet:
+			bulb *= 0.12 + 0.88 * smoothstep(0.0, 0.36, t)
 		var half_width := width * bulb * ripple * 0.5 if i < 14 else 0.0
 		var center := foot + along * length * t + across * bend
 		left.append(center - across * half_width)
@@ -369,12 +509,13 @@ static func flame_shape(foot: Vector2, axis: Vector2, length: float,
 
 
 func _flame_plume(at: Vector2, span: float, direction: Vector2, clock: float,
-		opacity: float, count: int, spread: float) -> void:
+		opacity: float, count: int, spread: float, width_scale := 1.0) -> void:
 	if opacity < 0.015 or span < 2.0:
 		return
 	var axis := direction.normalized()
 	var across := axis.orthogonal()
 	var time := clock * 14.0
+	var jet := width_scale < 0.55
 	# A shared bed of fire joins all the roots. This prevents the result
 	# from resembling individually planted ribbons on the ground.
 	var bed := PackedVector2Array()
@@ -382,23 +523,24 @@ func _flame_plume(at: Vector2, span: float, direction: Vector2, clock: float,
 		var angle := float(i) / 24.0 * TAU
 		bed.append(at + across * cos(angle) * span * (spread * 0.51 + 0.07)
 			+ axis * (0.036 + sin(angle) * 0.060) * span)
-	draw_colored_polygon(bed, Color(FIRE_MID, opacity * 0.95))
+	if absf(axis.x) < 0.65:
+		draw_colored_polygon(bed, Color(FIRE_MID, opacity * 0.95))
 	# Broad overlapping tongues give the plume a solid black silhouette.
 	for i in count:
 		var lane := float(i) / maxf(1.0, float(count - 1)) * 2.0 - 1.0
 		var seed := float(i) * 2.39
 		var flicker := sin(time * (0.86 + 0.045 * i) + seed)
 		var curl := sin(time * 0.71 + seed * 1.4) * 0.58 + lane * 0.40
-		var foot := at + across * lane * span * spread * 0.5
-		foot += axis * span * (0.025 + 0.04 * absf(lane))
+		var foot := at + across * lane * span * spread * (0.12 if jet else 0.5)
+		foot += axis * span * (0.005 if jet else (0.025 + 0.04 * absf(lane)))
 		var length := span * (0.30 + 0.37 * (1.0 - absf(lane)) + flicker * 0.11)
 		length *= 0.55 + opacity * 0.45
-		var width := span * (0.22 + 0.045 * cos(seed))
-		var outline := flame_shape(foot, axis, length, width, time + seed, curl)
+		var width := span * (0.22 + 0.045 * cos(seed)) * width_scale
+		var outline := flame_shape(foot, axis, length, width, time + seed, curl, jet)
 		draw_colored_polygon(outline, Color(FIRE_EDGE, opacity * 0.90))
-		var body := flame_shape(foot, axis, length * 0.975, width * 0.90, time + seed, curl)
+		var body := flame_shape(foot, axis, length * 0.975, width * 0.90, time + seed, curl, jet)
 		draw_colored_polygon(body, Color(FIRE_MID, opacity))
-		var core := flame_shape(foot, axis, length * 0.92, width * 0.76, time + seed, curl)
+		var core := flame_shape(foot, axis, length * 0.92, width * 0.76, time + seed, curl, jet)
 		draw_colored_polygon(core, Color(FIRE_CORE, opacity))
 	# Little separated curls of burning ash rise and vanish instead of
 	# radial straight lines or diamond-shaped magic sparkles.
