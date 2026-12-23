@@ -78,6 +78,28 @@ func _test(size: Vector2i) -> void:
 	entry.pressed.emit()
 	await _frames()
 	_fits(view, game)
+	# Check every real town destination, including the late-game shops and pantry.
+	var routes: Array = _lookup(game, "MarketCatalogView").get("model").destinations
+	var town_visited: Dictionary = {}
+	for attempt in range(routes.size() + 1):
+		for route: Dictionary in routes:
+			var control := _lookup(game, str(route.id))
+			if control != null and control.is_visible_in_tree():
+				town_visited[str(route.id)] = true
+		var next_town := _lookup(game, "TownNext") as Button
+		if next_town == null or next_town.disabled:
+			break
+		_click(view, game, "TownNext")
+		await _frames()
+		_fits(view, game)
+	_check(town_visited.size() == routes.size(), "Every town destination is reachable, including the last page.")
+	for attempt in range(routes.size() + 1):
+		var previous_town := _lookup(game, "TownPrevious") as Button
+		if previous_town == null or previous_town.disabled:
+			break
+		_click(view, game, "TownPrevious")
+		await _frames()
+		_fits(view, game)
 	_click(view, game, "MarketMerchant_alric_smithy")
 	await _frames()
 	_fits(view, game)

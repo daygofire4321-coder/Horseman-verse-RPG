@@ -151,6 +151,10 @@ func _market() -> void:
 		blank.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		grid.hide()
 	var capacity := (4 if short else 10) if bool(model.get("homestead_map",false)) else (4 if short and stacked and destinations.size() > 6 else 8)
+	# A fourth 44px destination row plus paging can push Back beyond short screens.
+	# Keep the real town controls full-sized and page extra destinations instead.
+	if str(model.mode) == "market" and short and viewport.y < 350.0:
+		capacity = 2 if stacked else 6
 	var count := maxi(1, ceili(float(destinations.size()) / capacity))
 	var town_page := clampi(int(state.get("town_page", 0)), 0, count - 1)
 	for i in range(town_page * capacity, mini((town_page + 1) * capacity, destinations.size())):

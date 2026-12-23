@@ -76,12 +76,28 @@ func _test(size: Vector2i, homestead: bool) -> void:
 	_check(herbalist != null and herbalist.text == "Herbalist", "Herbalist is visible on the first town page")
 	var general := _node(game, "MarketSell") as Button
 	_check(general != null and general.text == "General Store", "General Store is visible on first town page")
-	var next := _node(game, "TownNext") as Button
-	if next != null:
+	# A growing town may require more than two pages. Verify all destinations,
+	# not a hard-coded assumption that the pantry and grocer share page two.
+	var destinations: Array = town.get("model").destinations
+	var visited: Dictionary = {}
+	for attempt in range(destinations.size() + 1):
+		for route: Dictionary in destinations:
+			var control := _node(game, str(route.id))
+			if control != null and control.is_visible_in_tree():
+				visited[str(route.id)] = true
+				_check(bounds.encloses(control.get_global_rect()), "Town route %s fits %s" % [route.id, size])
+		var next := _node(game, "TownNext") as Button
+		if next == null or next.disabled:
+			break
 		_click(view, next)
 		await _frames()
-		_check(_node(game, "HouseholdBuyRations") != null and _node(game, "MarketMerchant_grocer") != null, "Other destinations are reachable by page")
-		_click(view, _node(game, "TownPrevious") as Button)
+	_check(visited.size() == destinations.size(), "All town destinations are reachable by page")
+	_check(visited.has("HouseholdBuyRations") and visited.has("MarketMerchant_grocer"), "Pantry and provisioner remain reachable")
+	for attempt in range(destinations.size() + 1):
+		var previous := _node(game, "TownPrevious") as Button
+		if previous == null or previous.disabled:
+			break
+		_click(view, previous)
 		await _frames()
 	var forge := _node(game, "MarketMerchant_alric_smithy") as Button
 	_check(forge != null and forge.text == "Alric’s Forge", "Forge is directly selectable")
@@ -102,7 +118,7 @@ func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1" or OS.get_environment("XDG_DATA_HOME").is_empty():
 		quit(1)
 		return
-	for shape in [Vector2i(1280, 720), Vector2i(360, 740), Vector2i(740, 360), Vector2i(420, 380)]:
+	for shape in [Vector2i(1280, 720), Vector2i(360, 740), Vector2i(740, 360), Vector2i(818, 320), Vector2i(420, 380)]:
 		await _test(shape, false)
 		await _test(shape, true)
 	if failures == 0:
