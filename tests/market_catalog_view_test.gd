@@ -48,6 +48,15 @@ func _fits(view: SubViewport, game: Node) -> void:
 		return
 	_check(shop.find_children("*", "ScrollContainer", true, false).is_empty(), "No market scrollbar exists.")
 	var bounds := Rect2(Vector2.ZERO, Vector2(view.size)).grow(0.5)
+	var balance := _lookup(game, "MarketGoldBalance") as Label
+	_check(balance != null and balance.is_visible_in_tree(), "Gold balance is visible")
+	if balance != null:
+		var gold: int = int(game.get("save_data").campaigns.love_beyond.economy.gold)
+		_check(balance.text == "Gold: %d" % gold, "Displayed gold matches the actual wallet")
+		var required := balance.get_theme_font("font").get_string_size(balance.text, HORIZONTAL_ALIGNMENT_LEFT, -1, balance.get_theme_font_size("font_size")).x
+		_check(balance.size.x >= required and bounds.encloses(balance.get_global_rect()), "Entire gold balance fits in %s" % view.size)
+		var pause := game.find_child("OpenPauseMenu", true, false) as Control
+		_check(pause == null or not pause.get_global_rect().intersects(balance.get_global_rect()), "Pause does not obscure gold balance")
 	for child: Node in shop.find_children("*", "Button", true, false):
 		var control := child as Control
 		if control.is_visible_in_tree():
@@ -78,6 +87,28 @@ func _test(size: Vector2i) -> void:
 	entry.pressed.emit()
 	await _frames()
 	_fits(view, game)
+	# Check every real town destination, including the late-game shops and pantry.
+	var routes: Array = _lookup(game, "MarketCatalogView").get("model").destinations
+	var town_visited: Dictionary = {}
+	for attempt in range(routes.size() + 1):
+		for route: Dictionary in routes:
+			var control := _lookup(game, str(route.id))
+			if control != null and control.is_visible_in_tree():
+				town_visited[str(route.id)] = true
+		var next_town := _lookup(game, "TownNext") as Button
+		if next_town == null or next_town.disabled:
+			break
+		_click(view, game, "TownNext")
+		await _frames()
+		_fits(view, game)
+	_check(town_visited.size() == routes.size(), "Every town destination is reachable, including the last page.")
+	for attempt in range(routes.size() + 1):
+		var previous_town := _lookup(game, "TownPrevious") as Button
+		if previous_town == null or previous_town.disabled:
+			break
+		_click(view, game, "TownPrevious")
+		await _frames()
+		_fits(view, game)
 	_click(view, game, "MarketMerchant_alric_smithy")
 	await _frames()
 	_fits(view, game)

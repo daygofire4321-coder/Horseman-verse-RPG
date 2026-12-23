@@ -1,0 +1,1297 @@
+{
+  "events": [
+    {
+      "id": "clover_street_criminal",
+      "title": "Clean Up the Streets",
+      "kind": "combat",
+      "location": "alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A mugger corners a passerby beneath a flickering streetlight."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Hey, jackass. You picked the wrong neighborhood."
+        },
+        {
+          "speaker": "Gram",
+          "text": "A wolf preying on sheep. Show it what a dragon is."
+        }
+      ],
+      "battle": {
+        "enemy": "Street criminal",
+        "enemy_hp": 56,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_hoodie"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The passerby escapes. Clover collects what the criminal was carrying."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Another step toward getting Annie and Stephen out of here."
+        }
+      ]
+    },
+    {
+      "id": "clover_bus_stop",
+      "title": "Last Bus Home",
+      "kind": "combat",
+      "location": "adventure_bus_stop",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A man shoves a commuter against the bus shelter and demands her bag."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Some of us have places to be, buddy."
+        },
+        {
+          "speaker": "Gram",
+          "text": "Then cease your prattling."
+        }
+      ],
+      "battle": {
+        "enemy": "Bus stop bully",
+        "enemy_hp": 49,
+        "enemy_attack": 5,
+        "enemy_sprite": "adventure_brawler"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The commuter catches the next bus, unharmed."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Good. I've got other things to do tonight."
+        }
+      ]
+    },
+    {
+      "id": "clover_lost_toy",
+      "title": "The Missing Treasure",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "intro": [
+        {
+          "speaker": "Child",
+          "text": "I lost my little dinosaur! It was in my bag."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Hey, slow down. Where were you last?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "I fail to see the value of a tiny imitation reptile."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Search by the bench",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Clover finds the toy tucked beneath a bench."
+            },
+            {
+              "speaker": "Clover",
+              "text": "There he is. One prehistoric escape artist."
+            }
+          ]
+        },
+        {
+          "label": "Ask the shop clerk",
+          "reply": [
+            {
+              "speaker": "Clerk",
+              "text": "Someone brought a little toy in earlier."
+            },
+            {
+              "speaker": "Clover",
+              "text": "Looks like your buddy got tired of waiting."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Child",
+          "text": "Thank you!"
+        },
+        {
+          "speaker": "Gram",
+          "text": "Remarkable. The hatchling has its dragon again."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Guess I've got mine too. Unfortunately."
+        }
+      ]
+    },
+    {
+      "id": "clover_court",
+      "title": "An Unfair Game",
+      "kind": "combat",
+      "location": "ch06_parking",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Two older men have dragged a teenager away from a pickup game and refuse to let him go."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Really? Picking on somebody half your size?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "A most uninspiring pair of adversaries."
+        }
+      ],
+      "battle": {
+        "enemy": "Court aggressors",
+        "enemy_hp": 59,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_rival",
+        "enemy_variants": [
+          "adventure_brawler"
+        ]
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The teenager retrieves his ball and hurries home."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Try somewhere safer tomorrow, alright?"
+        }
+      ]
+    },
+    {
+      "id": "clover_closing",
+      "title": "The Closing Shift",
+      "kind": "combat",
+      "location": "grocery_register",
+      "intro": [
+        {
+          "speaker": "Clerk",
+          "text": "The store is closed! Please, just leave."
+        },
+        {
+          "speaker": "Narrator",
+          "text": "The robber lunges toward the terrified cashier."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Oh, good. I get to clock in twice."
+        }
+      ],
+      "battle": {
+        "enemy": "Register robber",
+        "enemy_hp": 54,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_hoodie"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The cashier locks the door and calls the authorities."
+        },
+        {
+          "speaker": "Gram",
+          "text": "You remain remarkably eager to defend other people's gold."
+        },
+        {
+          "speaker": "Clover",
+          "text": "I know what it feels like to work the late shift."
+        }
+      ]
+    },
+    {
+      "id": "clover_bicycle",
+      "title": "Wheels of Trouble",
+      "kind": "combat",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A cyclist wrestles with a thief trying to seize his bike. The thief turns on Clover."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Buy your own bike."
+        },
+        {
+          "speaker": "Gram",
+          "text": "Perhaps the fool would rather buy himself defeat."
+        }
+      ],
+      "battle": {
+        "enemy": "Bicycle thief",
+        "enemy_hp": 48,
+        "enemy_attack": 5,
+        "enemy_sprite": "adventure_lookout"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The rider wheels his bike away."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Get home before somebody else decides they want it."
+        }
+      ]
+    },
+    {
+      "id": "clover_meal",
+      "title": "A Meal Before Home",
+      "kind": "dialogue",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "An elderly man sits near the entrance to a closed shop, clutching an empty paper bag."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Haven’t eaten today?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "We cannot afford to feed every starving soul in this city."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Bring a sandwich",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Clover buys a simple sandwich."
+            },
+            {
+              "speaker": "Clover",
+              "text": "Here. Don’t worry about it."
+            }
+          ]
+        },
+        {
+          "label": "Point him to the community kitchen",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "I know a place that serves dinner nearby. Come on."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "He walks the man to the open kitchen."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Gram",
+          "text": "Your generosity appears selective."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Yeah. Some people are trying their best."
+        }
+      ]
+    },
+    {
+      "id": "clover_toll",
+      "title": "The Underpass Toll",
+      "kind": "combat",
+      "location": "ch05_alley_night",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A pair of thugs demand a fee from anyone crossing the underpass."
+        },
+        {
+          "speaker": "Clover",
+          "text": "So the sidewalk's yours now?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "Such arrogance from such insignificant creatures."
+        }
+      ],
+      "battle": {
+        "enemy": "Extortionists",
+        "enemy_hp": 61,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_gang",
+        "enemy_variants": [
+          "adventure_hoodie"
+        ]
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The trapped pedestrians pass freely."
+        },
+        {
+          "speaker": "Clover",
+          "text": "What do you know? Roads work without a toll booth."
+        }
+      ]
+    },
+    {
+      "id": "clover_pharmacy",
+      "title": "No Medicine Today",
+      "kind": "combat",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A robber grabs at a woman carrying a pharmacy bag."
+        },
+        {
+          "speaker": "Clover",
+          "text": "That's medicine, you moron."
+        },
+        {
+          "speaker": "Gram",
+          "text": "Consider the offender a sickness in need of removal."
+        }
+      ],
+      "battle": {
+        "enemy": "Pharmacy robber",
+        "enemy_hp": 57,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_trespasser"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The woman checks that her prescriptions are safe and leaves."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Hope whoever needs those feels better."
+        }
+      ]
+    },
+    {
+      "id": "clover_debt",
+      "title": "The Wrong Collection",
+      "kind": "combat",
+      "location": "ch08_alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A stranger claims a frightened shop worker owes him money, and threatens him when asked for proof."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Funny how your paperwork is always a raised fist."
+        },
+        {
+          "speaker": "Gram",
+          "text": "He appears insistent. Answer in his own language."
+        }
+      ],
+      "battle": {
+        "enemy": "False debt collector",
+        "enemy_hp": 60,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_gang"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The worker calls a relative for help getting home."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Don't pay another damn cent you don't actually owe."
+        }
+      ]
+    },
+    {
+      "id": "clover_groceries",
+      "title": "A Bag Too Heavy",
+      "kind": "dialogue",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A grocery bag bursts on the sidewalk. Cans roll beneath an older woman’s feet."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Of course, right before the rain."
+        },
+        {
+          "speaker": "Gram",
+          "text": "How will retrieving her provisions advance our objective?"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Help collect the cans",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "Stay there. I’ll get these."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "He gathers the groceries into an intact bag."
+            }
+          ]
+        },
+        {
+          "label": "Carry her groceries home",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "You live nearby, right? I can carry those."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "He delivers the bags to her front step."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Woman",
+          "text": "You’re a considerate young man."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Don’t let that get around. I’ve got a reputation."
+        }
+      ]
+    },
+    {
+      "id": "clover_parking",
+      "title": "Parking Lot Shake-Down",
+      "kind": "combat",
+      "location": "ch06_parking",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A customer asks for help after men threaten to damage his car."
+        },
+        {
+          "speaker": "Clover",
+          "text": "What's the matter? Couldn’t find legitimate work?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "Their enterprise shall meet its end."
+        }
+      ],
+      "battle": {
+        "enemy": "Parking lot hustlers",
+        "enemy_hp": 62,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_brawler",
+        "enemy_variants": [
+          "adventure_trespasser"
+        ]
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The customer drives off safely."
+        },
+        {
+          "speaker": "Clover",
+          "text": "And I thought groceries were expensive."
+        }
+      ]
+    },
+    {
+      "id": "clover_delivery",
+      "title": "Intercepted Delivery",
+      "kind": "combat",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "An exhausted delivery worker is attacked for his cash pouch."
+        },
+        {
+          "speaker": "Clover",
+          "text": "You want to take his pay, too?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "Let us separate the predator from the prey."
+        }
+      ],
+      "battle": {
+        "enemy": "Delivery attacker",
+        "enemy_hp": 51,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_rival"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The worker recovers his delivery earnings."
+        },
+        {
+          "speaker": "Clover",
+          "text": "That’s yours. Go finish your shift."
+        }
+      ]
+    },
+    {
+      "id": "clover_windows",
+      "title": "Glass on the Ground",
+      "kind": "combat",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A vandal smashes a shop window and turns on the owner who comes outside."
+        },
+        {
+          "speaker": "Clover",
+          "text": "You know somebody has to clean that up, right?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "He seems eager to add himself to the wreckage."
+        }
+      ],
+      "battle": {
+        "enemy": "Violent vandal",
+        "enemy_hp": 55,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_brawler"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The owner can finally close the shop and call for help."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Watch your step. Lot of glass around."
+        }
+      ]
+    },
+    {
+      "id": "clover_phone",
+      "title": "Borrowed Minutes",
+      "kind": "dialogue",
+      "location": "adventure_bus_stop",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A teenager sits on a curb, anxious because his phone has died."
+        },
+        {
+          "speaker": "Teenager",
+          "text": "I need to tell my mom I missed the bus."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Yeah, I get it."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Offer to make the call",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Clover helps him make the call and waits until his family arrives."
+            },
+            {
+              "speaker": "Clover",
+              "text": "There. No reason to freak out."
+            }
+          ]
+        },
+        {
+          "label": "Find a place with a charger",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "He shows the teenager to a nearby open shop."
+            },
+            {
+              "speaker": "Clerk",
+              "text": "We’ve got an outlet you can use."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Gram",
+          "text": "Are all your kin so concerned with their offspring returning to the nest?"
+        },
+        {
+          "speaker": "Clover",
+          "text": "The decent ones."
+        }
+      ]
+    },
+    {
+      "id": "clover_wallet",
+      "title": "An Empty Wallet",
+      "kind": "combat",
+      "location": "ch05_alley_night",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A thief snatches a wallet from a worker, then knocks him down when he protests."
+        },
+        {
+          "speaker": "Clover",
+          "text": "You really couldn't leave the guy his bus fare?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "Test the courage behind that little ambush."
+        }
+      ],
+      "battle": {
+        "enemy": "Wallet snatcher",
+        "enemy_hp": 50,
+        "enemy_attack": 5,
+        "enemy_sprite": "adventure_lookout"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The worker retrieves his wallet."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Next time, yell louder for help."
+        }
+      ]
+    },
+    {
+      "id": "clover_backdoor",
+      "title": "Back Door Brawl",
+      "kind": "combat",
+      "location": "alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Two criminals corner a restaurant worker behind the building after closing."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Man, you guys are predictable."
+        },
+        {
+          "speaker": "Gram",
+          "text": "Predictability is often the last luxury of the foolish."
+        }
+      ],
+      "battle": {
+        "enemy": "Back door marauders",
+        "enemy_hp": 64,
+        "enemy_attack": 8,
+        "enemy_sprite": "adventure_gang",
+        "enemy_variants": [
+          "adventure_brawler"
+        ]
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The employee gets inside and calls for assistance."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Lock up tight. You’ve done enough for one night."
+        }
+      ]
+    },
+    {
+      "id": "clover_backpack",
+      "title": "The Stolen Backpack",
+      "kind": "combat",
+      "location": "ch08_alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A student pleads for his backpack, but a thug holds it out of reach and strikes at Clover."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Seriously? You’re stealing homework now?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "It would appear his ambitions have found a new low."
+        }
+      ],
+      "battle": {
+        "enemy": "Bag thief",
+        "enemy_hp": 49,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_hoodie"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "Clover returns the backpack to its owner."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Hope your homework survived. Or not. Depends how much you like school."
+        }
+      ]
+    },
+    {
+      "id": "clover_broken_chain",
+      "title": "One More Mile",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A delivery cyclist struggles with a loose bicycle chain."
+        },
+        {
+          "speaker": "Cyclist",
+          "text": "I don’t know how I’ll finish my route."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Been a long day, huh?"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Help check the chain",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Clover helps free the jammed chain while the rider steadies the bike."
+            },
+            {
+              "speaker": "Cyclist",
+              "text": "That’ll get me to the repair shop."
+            }
+          ]
+        },
+        {
+          "label": "Walk to a repair shop",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "There’s a repair shop a few streets over."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "He walks alongside the cyclist until they reach the shop."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Gram",
+          "text": "You are remarkably familiar with labor beneath your station."
+        },
+        {
+          "speaker": "Clover",
+          "text": "It’s called having a job, Gram."
+        }
+      ]
+    },
+    {
+      "id": "clover_laundry",
+      "title": "The Laundry Money",
+      "kind": "combat",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A thief tries to tear a woman’s purse away as she leaves the laundromat."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Taking somebody’s laundry money? Classy."
+        },
+        {
+          "speaker": "Gram",
+          "text": "I doubt this one will provide much sport."
+        }
+      ],
+      "battle": {
+        "enemy": "Laundromat robber",
+        "enemy_hp": 53,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_trespasser"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The woman gets her purse back and heads home."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Keep your change. You'll probably need it next week."
+        }
+      ]
+    },
+    {
+      "id": "clover_arcade",
+      "title": "Closing Time at the Arcade",
+      "kind": "combat",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Two violent customers refuse to leave the closed arcade and threaten the lone attendant."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Game over, idiots. Time to go."
+        },
+        {
+          "speaker": "Gram",
+          "text": "They have yet to comprehend the rules of this game."
+        }
+      ],
+      "battle": {
+        "enemy": "Arcade troublemakers",
+        "enemy_hp": 58,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_rival",
+        "enemy_variants": [
+          "adventure_brawler"
+        ]
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The attendant secures the entrance."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Hey, at least somebody got a high score tonight."
+        }
+      ]
+    },
+    {
+      "id": "clover_vendor",
+      "title": "A Vendor’s Last Straw",
+      "kind": "combat",
+      "location": "ch08_alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A vendor’s cart has been overturned by a thug demanding protection money."
+        },
+        {
+          "speaker": "Vendor",
+          "text": "Please, that's my livelihood!"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Protection? Funny. You look like the problem."
+        }
+      ],
+      "battle": {
+        "enemy": "Violent extortionist",
+        "enemy_hp": 65,
+        "enemy_attack": 8,
+        "enemy_sprite": "adventure_gang"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The vendor steadies the cart and calls a friend."
+        },
+        {
+          "speaker": "Gram",
+          "text": "A meager livelihood, by the looks of it."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Still his."
+        }
+      ]
+    },
+    {
+      "id": "clover_umbrella",
+      "title": "Under the Same Rain",
+      "kind": "dialogue",
+      "location": "adventure_bus_stop",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Rain settles over the neighborhood. A young parent tries to shelter a child beneath a flimsy bag."
+        },
+        {
+          "speaker": "Gram",
+          "text": "Let nature chastise those unprepared for it."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Oh, shut up."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Share the umbrella",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "Where are you going? I’ve got room."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "He walks them to shelter."
+            }
+          ]
+        },
+        {
+          "label": "Help find cover nearby",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "Come on, that shop’s still open."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "He waits until they are under an awning."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Parent",
+          "text": "Thank you. You’ll get soaked!"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I've walked through worse. Keep the kid dry."
+        }
+      ]
+    },
+    {
+      "id": "clover_entrance",
+      "title": "A Door to Get Through",
+      "kind": "combat",
+      "location": "ch06_parking",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A man threatens a resident trying to enter her apartment building."
+        },
+        {
+          "speaker": "Resident",
+          "text": "I told him to leave me alone!"
+        },
+        {
+          "speaker": "Clover",
+          "text": "You heard her."
+        }
+      ],
+      "battle": {
+        "enemy": "Aggressive trespasser",
+        "enemy_hp": 58,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_trespasser"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The resident gets inside safely."
+        },
+        {
+          "speaker": "Gram",
+          "text": "You take offense easily at threats against those you scarcely know."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Some things hit a little close to home."
+        }
+      ]
+    },
+    {
+      "id": "clover_corner_shop",
+      "title": "Small Change, Big Trouble",
+      "kind": "combat",
+      "location": "grocery_register",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Two men grab a clerk and demand the till money."
+        },
+        {
+          "speaker": "Clerk",
+          "text": "I already gave you everything!"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Then I guess your business here is finished."
+        }
+      ],
+      "battle": {
+        "enemy": "Corner shop raiders",
+        "enemy_hp": 63,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_hoodie",
+        "enemy_variants": [
+          "adventure_gang"
+        ]
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The clerk closes the register and calls emergency services."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Get somebody to cover your shift tomorrow. You look beat."
+        }
+      ]
+    },
+    {
+      "id": "clover_quiet_lane",
+      "title": "The Quiet Lane",
+      "kind": "combat",
+      "location": "ch05_alley_night",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A pedestrian asks Clover for help because a stranger keeps blocking her path home."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Hey, she told you to get lost."
+        },
+        {
+          "speaker": "Gram",
+          "text": "He appears incapable of understanding words."
+        }
+      ],
+      "battle": {
+        "enemy": "Persistent pursuer",
+        "enemy_hp": 50,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_trespasser"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The pedestrian reaches a lit public street and phones a friend."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Stay where people can see you until your ride comes."
+        }
+      ]
+    },
+    {
+      "id": "clover_shoes",
+      "title": "Worn Out Soles",
+      "kind": "dialogue",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A worker outside a shop looks down at a damaged work shoe."
+        },
+        {
+          "speaker": "Worker",
+          "text": "I can’t get through another shift like this."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Yeah. That sucks."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Find a low-cost spare pair",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Clover helps him find an inexpensive pair at a secondhand shop."
+            },
+            {
+              "speaker": "Worker",
+              "text": "These will get me through the week."
+            }
+          ]
+        },
+        {
+          "label": "Ask about a workplace spare",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "Maybe the manager’s got a spare pair somewhere."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The worker asks his manager and receives a spare."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Gram",
+          "text": "A great deal of labor over footwear."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Until you have a twelve-hour shift in crap shoes, keep quiet."
+        }
+      ]
+    },
+    {
+      "id": "clover_music",
+      "title": "The Interrupted Song",
+      "kind": "combat",
+      "location": "adventure_park",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Men knock over a street musician’s case and threaten anyone who protests."
+        },
+        {
+          "speaker": "Clover",
+          "text": "What, the song wasn't to your taste?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "Allow them to hear a more fitting lamentation."
+        }
+      ],
+      "battle": {
+        "enemy": "Street performer attackers",
+        "enemy_hp": 60,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_rival",
+        "enemy_variants": [
+          "adventure_lookout"
+        ]
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The musician collects the instrument and scattered earnings."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Don't let these losers make you give up."
+        }
+      ]
+    },
+    {
+      "id": "clover_neighbors",
+      "title": "Running Out of Road",
+      "kind": "combat",
+      "location": "ch08_alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A woman cries for help as a thief strikes a neighbor who intervenes."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Aren't you tired of making everybody else’s life miserable?"
+        },
+        {
+          "speaker": "Gram",
+          "text": "I imagine exhaustion will soon be the least of his troubles."
+        }
+      ],
+      "battle": {
+        "enemy": "Violent purse thief",
+        "enemy_hp": 57,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_hoodie"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The neighbors recover the woman's bag and help each other."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Good. Look out for each other."
+        }
+      ]
+    },
+    {
+      "id": "clover_pickup",
+      "title": "A Late Pickup",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A young student waits near school, worried that an older sibling has not arrived."
+        },
+        {
+          "speaker": "Student",
+          "text": "I think they forgot me."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Sometimes people get stuck at work. Let’s make sure you're okay."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Get a staff member",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Clover finds a teacher who can contact the family."
+            },
+            {
+              "speaker": "Teacher",
+              "text": "I’ll wait with you until they arrive."
+            }
+          ]
+        },
+        {
+          "label": "Stay by the office",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "Let’s wait by the office. They’ll know where to find you."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "Clover stays until a staff member meets the student."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Gram",
+          "text": "You put a peculiar amount of care into another’s hatchling."
+        },
+        {
+          "speaker": "Clover",
+          "text": "You’d understand if you had a little brother or sister."
+        }
+      ]
+    }
+  ]
+}

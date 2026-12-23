@@ -1,0 +1,717 @@
+{
+  "sections": [
+    {
+      "id": "chapter_07",
+      "title": "Chapter seven: Stone jungle",
+      "lead": "vyrden",
+      "pages": [
+        {
+          "id": "ch07_arrival",
+          "speaker": "Narrator",
+          "text": "Vyrden stood among towers of stone and glass. Metal carriages streamed along black roads. These woods of iron and light could not have been further from the forests in which he had grown up.",
+          "location": "The stone jungle",
+          "art": "ch07_city_street",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Study the city",
+              "text": "To him, the towers looked like mountains built from stone and iron, not castles of any particular beauty."
+            }
+          ]
+        },
+        {
+          "id": "ch07_magic_desert",
+          "speaker": "Vyrden",
+          "text": "It feels like a desert. So little magic...",
+          "location": "Modern city",
+          "art": "ch07_city_street",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch07_two_wells",
+          "speaker": "Narrator",
+          "text": "Even here, dwindling embers of ancient magic remained. Two brilliant sources burned thousands of miles apart: one ominously dark, the other golden and radiant. Their awakening was stirring creatures that had slept for centuries.",
+          "location": "Modern city",
+          "art": "ch07_city_street"
+        },
+        {
+          "id": "ch07_reflection",
+          "speaker": "Narrator",
+          "text": "People stared at him. His reflection in the glass bore long brown hair, delicate features, pointed ears and the shimmering eyes of the fae. In this barren world, changing that appearance would be difficult.",
+          "location": "Modern city",
+          "art": "ch07_city_street",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch07_distance",
+          "speaker": "Vyrden",
+          "text": "There is too much ground for me to cover alone. A more efficient approach, then.",
+          "location": "Modern city",
+          "art": "ch07_city_street",
+          "portrait": "ch07_vyrden",
+          "action": "Call the faelings"
+        },
+        {
+          "id": "ch07_faelings",
+          "speaker": "Narrator",
+          "text": "Dark butterfly-like faelings swarmed from the ground at his command. They divided in two and took the crude shapes of sword-wielding knights, the best imitations he could devise from stories alone.",
+          "location": "Modern city",
+          "art": "ch07_constructs",
+          "inspect": [
+            {
+              "label": "Observe the constructs",
+              "text": "The faelings are manifestations of Vyrden’s magic. Two swarms become two imitation knights; the bodies can break back into butterflies."
+            }
+          ],
+          "art_fallback": "ch07_city_street",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch07_rules",
+          "speaker": "Narrator",
+          "text": "The old laws prevented the fae from directly meddling with souls that held no magic. His predecessors found ways to guide mortal events through others, and he intended to do the same.",
+          "location": "Modern city",
+          "art": "ch07_city_street"
+        },
+        {
+          "id": "ch07_orders",
+          "speaker": "Vyrden",
+          "text": "Find the two sources. Challenge them. Perhaps that will bring them to me.",
+          "location": "Modern city",
+          "art": "ch07_city_street",
+          "portrait": "ch07_vyrden",
+          "action": "Send the knights"
+        },
+        {
+          "id": "ch07_crowd",
+          "speaker": "Narrator",
+          "text": "The knights dispersed into black butterflies. Bystanders pointed strange glowing rectangles at him, but he saw no danger in their objects.",
+          "location": "Modern city",
+          "art": "ch07_city_street"
+        },
+        {
+          "id": "ch07_departure",
+          "speaker": "Vyrden",
+          "text": "Let them have their fun.",
+          "location": "Modern city",
+          "art": "ch07_city_street",
+          "portrait": "ch07_vyrden",
+          "action": "Vanish with the faelings"
+        },
+        {
+          "id": "ch07_above_city",
+          "speaker": "Narrator",
+          "text": "When the swarm cleared, he stood high above the stone jungle. Mortals longed to reach the heavens, yet he doubted any gods were waiting there. Whether or not anyone else cared for them, Vyrden did. He would see this tale through.",
+          "location": "Above the city",
+          "art": "ch07_city",
+          "checkpoint": true
+        }
+      ]
+    },
+    {
+      "id": "chapter_08",
+      "title": "Chapter eight: To be a beetle or a dragon",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "ch08_knife",
+          "speaker": "Narrator",
+          "text": "A knife struck Clover’s leg. Gram’s scales kept the bent blade out, but the pain was real. Clover lifted the desperate man by the neck and met his terrified eyes.",
+          "location": "Night alley",
+          "art": "ch08_alley",
+          "checkpoint": true
+        },
+        {
+          "id": "ch08_gram_prompt",
+          "speaker": "Gram",
+          "text": "What are you going to do now, Clover?",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_family_question",
+          "speaker": "Clover",
+          "text": "Do you have a family? Does your kid love you? I’ll know if you lie.",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_father",
+          "speaker": "Man",
+          "text": "A little girl... lives with her mom. I was stealing to make child support. So I could see her.",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_recognition",
+          "speaker": "Narrator",
+          "text": "Clover saw the tears in his eyes. He could imagine himself driven down the same road in another life, desperate to provide for Annie and Stephen.",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_mercy",
+          "speaker": "Clover",
+          "text": "Go home. Get a job. Be someone your daughter can count on. If you come back out here again, I’ll know.",
+          "location": "Night alley",
+          "art": "ch08_alley",
+          "action": "Let him go"
+        },
+        {
+          "id": "ch08_dragon_eyes",
+          "speaker": "Narrator",
+          "text": "For an instant, the man’s eyes reflected the blue gaze of a dragon. Clover released him. The man ran.",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_gram_doubt",
+          "speaker": "Gram",
+          "text": "Humans are creatures of habit. Are you sure she benefits from having him around?",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_for_the_child",
+          "speaker": "Clover",
+          "text": "I didn’t spare him for his sake. I did it for hers. Maybe he just needed a reason to change.",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_simple_goal",
+          "speaker": "Clover",
+          "text": "I just want to make a good life for my siblings. Earn enough money, clean up the streets. That’s all I need.",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_world_power",
+          "speaker": "Gram",
+          "text": "You have scarcely begun to explore the power I could grant you. You could tear this world down and make it anew!",
+          "location": "Night alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_happiness",
+          "speaker": "Clover",
+          "text": "That isn’t what I want. But if the world ever stood between those two and happiness... I’d take you up on it.",
+          "location": "Night alley",
+          "art": "ch08_alley",
+          "action": "Head home"
+        },
+        {
+          "id": "ch08_quiet_stairs",
+          "speaker": "Narrator",
+          "text": "His mother and Creg were shouting in the kitchen. Clover tried to slip up the stairs without being seen. Gram’s anger surged at the sight.",
+          "location": "Clover’s home",
+          "art": "ch08_stairs",
+          "checkpoint": true
+        },
+        {
+          "id": "ch08_hidden_strength",
+          "speaker": "Gram",
+          "text": "You have the power to make them fear you, and yet you hide like a mouse. Why let them stand in your way?",
+          "location": "Clover’s home",
+          "art": "ch08_stairs"
+        },
+        {
+          "id": "ch08_shut_up",
+          "speaker": "Clover",
+          "text": "Shut up! ...Crap.",
+          "location": "Clover’s home",
+          "art": "ch08_stairs"
+        },
+        {
+          "id": "ch08_creg_arrives",
+          "speaker": "Narrator",
+          "text": "The shouting stopped. Creg stormed over and threw Clover down part of the stairs by his hair. His mother did nothing. Clover could have fought back in an instant, but years of habit held him still.",
+          "location": "Clover’s home",
+          "art": "ch08_stairs"
+        },
+        {
+          "id": "ch08_respect",
+          "speaker": "Creg",
+          "text": "Do we have a problem, boy? I’m sick of that disrespect. Who do you think you are?",
+          "location": "Clover’s home",
+          "art": "ch08_stairs"
+        },
+        {
+          "id": "ch08_beetle_or_dragon",
+          "speaker": "Gram",
+          "text": "A mouse hides. A beetle blends into the scenery. A dragon roars so that all can hear. Don’t let this tiny man silence you.",
+          "location": "Clover’s home",
+          "art": "ch08_stairs"
+        },
+        {
+          "id": "ch08_his_own_anger",
+          "speaker": "Narrator",
+          "text": "The anger was not Gram’s. It was Clover’s. He thought of everything Creg had done to his family and the way he had always swallowed his anger. No more.",
+          "location": "Clover’s home",
+          "art": "ch08_stairs"
+        },
+        {
+          "id": "ch08_warning",
+          "speaker": "Narrator",
+          "text": "Clover breathed a brief jet of black flame, singeing Creg’s facial hair and forcing him to release his grip. For the first time, the drunk was afraid.",
+          "location": "Clover’s home",
+          "art": "ch08_stairs",
+          "action": "Stand your ground"
+        },
+        {
+          "id": "ch08_protect_family",
+          "speaker": "Clover",
+          "text": "I’m the one who keeps this house afloat. Don’t start with me again. And if you touch Annie or Stephen, next time won’t end like this.",
+          "location": "Clover’s home",
+          "art": "ch08_stairs",
+          "action": "Go upstairs"
+        },
+        {
+          "id": "ch08_old_maid",
+          "speaker": "Narrator",
+          "text": "Annie was teaching six-year-old Stephen Old Maid on Clover’s bedroom floor. His twelve-year-old sister was hiding her own fear to keep their little brother distracted. Clover ruffled both their heads.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Look at the cards",
+              "text": "Annie dealt with the chaos in the house by helping Stephen stay focused on the game. Clover wished she had never needed to."
+            }
+          ]
+        },
+        {
+          "id": "ch08_quiet",
+          "speaker": "Annie",
+          "text": "It’s quiet now...",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch08_crashing",
+          "speaker": "Stephen",
+          "text": "We heard yelling and crashing.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch08_talked",
+          "speaker": "Clover",
+          "text": "We talked it out. If he gets loud when I’m gone, tell him you’ll tell me about it.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch08_not_home",
+          "speaker": "Stephen",
+          "text": "You’re hardly ever home anyway.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch08_anxiety",
+          "speaker": "Narrator",
+          "text": "Clover caught Annie’s knowing look. He hated that she saw straight through his reassurance. Then another feeling came over him: a sudden anxiety that belonged to Gram.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch08_gram_alarm",
+          "speaker": "Gram",
+          "text": "The back of the house. Now!",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom",
+          "action": "Run into the yard"
+        },
+        {
+          "id": "ch08_intruder",
+          "speaker": "Narrator",
+          "text": "A black-clad swordsman stood in the shadowy backyard. Gram warned that this was no ordinary man, and far more dangerous than the foes Clover had faced before.",
+          "location": "Backyard",
+          "art": "ch08_yard",
+          "checkpoint": true
+        },
+        {
+          "id": "ch08_first_exchange",
+          "speaker": "Narrator",
+          "text": "Clover lunged. The figure was too fast; its blade found his abdomen. A torrent of black flame hurled the attacker into the alley, but when Clover followed, only ashes appeared to remain.",
+          "location": "Backyard",
+          "art": "ch08_yard",
+          "action": "Search the alley"
+        },
+        {
+          "id": "ch08_ambush",
+          "speaker": "Narrator",
+          "text": "The knight struck from behind. Clover stumbled, his right hand pinned by the sword. For the first time, he genuinely wondered if this would be the end.",
+          "location": "Back alley",
+          "art": "ch08_alley",
+          "checkpoint": true
+        },
+        {
+          "id": "ch08_manifest",
+          "speaker": "Gram",
+          "text": "I promised you power. Now bear witness. Do not bury your pain and fear. Let them carry you through the battle.",
+          "location": "Back alley",
+          "art": "ch08_alley",
+          "action": "Draw Gram",
+          "checkpoint": true,
+          "battle": {
+            "id": "ch08_faeling_knight",
+            "enemy": "Black Knight",
+            "label": "Drive back the black knight",
+            "outcome": "win",
+            "fighter": "clover",
+            "enemy_hp": 92,
+            "enemy_attack": 10,
+            "initial_blade": true,
+            "enemy_sprite": "ch08_black_knight",
+            "narrative": "Gram manifests in Clover’s left hand. He pulls free, confronts the construct, and wins with a blazing arc of black and red fire."
+          }
+        },
+        {
+          "id": "ch08_battle_end",
+          "speaker": "Narrator",
+          "text": "His necklace was gone. Gram’s black-and-silver blade filled his left hand. The night became a world of blue and gray, and the attacker seemed suddenly slower. Clover’s blazing sword arc scattered the knight into a cloud of black butterflies.",
+          "location": "Back alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_catch",
+          "speaker": "Gram",
+          "text": "Catch one. We need to know who sent that unnatural thing.",
+          "location": "Back alley",
+          "art": "ch08_alley",
+          "action": "Catch a faeling"
+        },
+        {
+          "id": "ch08_obsidian_wings",
+          "speaker": "Narrator",
+          "text": "Between his fingers, the strange butterfly writhed: a single soft black mass with obsidian wings, no recognizable head or exoskeleton. Gram returned to his necklace.",
+          "location": "Back alley",
+          "art": "ch08_alley",
+          "inspect": [
+            {
+              "label": "Examine the faeling",
+              "text": "Its body is unlike any insect Clover knows. It remains the only tangible clue to his attacker."
+            }
+          ]
+        },
+        {
+          "id": "ch08_fae_magic",
+          "speaker": "Gram",
+          "text": "Fae magic. Troublesome, as usual.",
+          "location": "Back alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch08_homework",
+          "speaker": "Clover",
+          "text": "I’ll put the little thing in a jar. Then I’ve got to help Annie with her homework.",
+          "location": "Back alley",
+          "art": "ch08_alley",
+          "action": "Return home"
+        }
+      ]
+    },
+    {
+      "id": "chapter_09",
+      "title": "Chapter nine: A fateful encounter",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch09_jar",
+          "speaker": "Narrator",
+          "text": "Calysta studied the jar on her bed. The captive black butterfly always moved to its eastern side. It could guide them to its source, but California was a very long way from the east coast.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Check the jar",
+              "text": "Cali believes the faeling naturally gravitates toward its creator. It points east, not to any specific building visible from here."
+            }
+          ]
+        },
+        {
+          "id": "ch09_three_thousand",
+          "speaker": "Calysta",
+          "text": "It’s three thousand miles to the east coast, Cali. What if it’s in Europe?",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch09_direction",
+          "speaker": "Cali",
+          "text": "Europe is northeast, for starters.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch09_sense_of_direction",
+          "speaker": "Calysta",
+          "text": "Maybe it’s got a terrible sense of direction. We did hit it pretty hard.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch09_outside",
+          "speaker": "Cali",
+          "text": "Calysta. Go outside.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "action": "Take the jar outside"
+        },
+        {
+          "id": "ch09_small_bird",
+          "speaker": "Narrator",
+          "text": "With no one watching in the backyard, Calysta’s ring warmed. Golden fire gathered into the familiar little bird.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "checkpoint": true
+        },
+        {
+          "id": "ch09_pet",
+          "speaker": "Calysta",
+          "text": "No offense, but you’re smaller than my bike.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch09_pug",
+          "speaker": "Cali",
+          "text": "And that rat you call a pet is an acceptable size? It is fat and snores.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch09_cute",
+          "speaker": "Calysta",
+          "text": "You leave Mr. Pugington the Third out of this! He’s cute!",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch09_concede",
+          "speaker": "Cali",
+          "text": "...In a very sad, pathetic way.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch09_great_wings",
+          "speaker": "Narrator",
+          "text": "The air cooled and frost coated the grass as Cali drew warmth from the world. A tower of radiant flame became an elephant-sized golden phoenix with an astonishing wingspan.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch09_plan",
+          "speaker": "Cali",
+          "text": "We can locate the source from the air. My flight is fast, but you’ll be safe while riding me.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch09_trust",
+          "speaker": "Calysta",
+          "text": "You’re made of fire... but I trust you. Alright, Cali. Onwards!",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "action": "Climb aboard"
+        },
+        {
+          "id": "ch09_onwards",
+          "speaker": "Narrator",
+          "text": "With one flap of her wings, Cali carried Calysta skyward. Golden embers trailed behind them as the world rushed past beneath their feet.",
+          "location": "Above the clouds",
+          "art": "ch09_phoenix",
+          "art_has_lead": true,
+          "art_fallback": "ch07_city",
+          "checkpoint": true
+        },
+        {
+          "id": "ch09_amazing",
+          "speaker": "Cali",
+          "text": "The view from the heavens is truly magnificent.",
+          "location": "Above the clouds",
+          "art": "ch09_phoenix",
+          "art_has_lead": true,
+          "art_fallback": "ch07_city"
+        },
+        {
+          "id": "ch09_admiration",
+          "speaker": "Calysta",
+          "text": "No... you’re amazing, Cali.",
+          "location": "Above the clouds",
+          "art": "ch09_phoenix",
+          "art_has_lead": true,
+          "art_fallback": "ch07_city"
+        },
+        {
+          "id": "ch09_bond",
+          "speaker": "Narrator",
+          "text": "The memory of Arthur’s first flight slipped through their bond, along with joy and longing. Calysta felt Cali’s happiness at her words, and drifted into sleep to the sound of a mental lullaby.",
+          "location": "Above the clouds",
+          "art": "ch09_phoenix",
+          "art_has_lead": true,
+          "art_fallback": "ch07_city"
+        },
+        {
+          "id": "ch09_arrive",
+          "speaker": "Narrator",
+          "text": "When Cali woke her, clouds hung above a sprawling city at night. The butterfly hovered in the middle of its jar. They were directly above its destination.",
+          "location": "City rooftops",
+          "art": "ch09_roofnight",
+          "checkpoint": true
+        },
+        {
+          "id": "ch09_descend",
+          "speaker": "Cali",
+          "text": "Your people really have built some enormous structures.",
+          "location": "City rooftops",
+          "art": "ch09_roofnight",
+          "action": "Descend into the alley"
+        },
+        {
+          "id": "ch09_tracking",
+          "speaker": "Narrator",
+          "text": "Cali dimmed her flames on approach and returned to ring form. Calysta climbed onto a roof and checked the faeling. It pointed north, and its direction kept changing rapidly.",
+          "location": "City rooftops",
+          "art": "ch09_roofnight",
+          "inspect": [
+            {
+              "label": "Follow the butterfly",
+              "text": "The source seems to be moving. Cali warns Calysta not to assume that whoever they find will be an ordinary person."
+            }
+          ]
+        },
+        {
+          "id": "ch09_shots",
+          "speaker": "Narrator",
+          "text": "Gunshots echoed from somewhere ahead. Three armed men surrounded a black-haired boy about her age. His hoodie was damaged, yet he barely reacted to their attacks.",
+          "location": "Above the alley",
+          "art": "ch09_roofnight",
+          "checkpoint": true
+        },
+        {
+          "id": "ch09_look_closer",
+          "speaker": "Cali",
+          "text": "Look closer. The men are backing away. He has been hit, yet he is hardly troubled by it.",
+          "location": "Above the alley",
+          "art": "ch09_roofnight"
+        },
+        {
+          "id": "ch09_save_him",
+          "speaker": "Narrator",
+          "text": "A black fireball disarmed one of the men. The boy moved to finish him with a clawed hand. Calysta jumped down, tackling the injured man out of danger while his companions fled.",
+          "location": "The alley",
+          "art": "ch09_meeting",
+          "action": "Save the wounded man",
+          "checkpoint": true,
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch09_nails",
+          "speaker": "Calysta",
+          "text": "Those nails are pretty intimidating. I can recommend a really good nail file.",
+          "location": "The alley",
+          "art": "ch09_meeting",
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch09_criminals",
+          "speaker": "Clover",
+          "text": "I’d rather file them down on the people who’ve been ruining this neighborhood my entire life.",
+          "location": "The alley",
+          "art": "ch09_meeting",
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch09_different",
+          "speaker": "Calysta",
+          "text": "You can’t just go around killing people. That makes you as much of a criminal as they are.",
+          "location": "The alley",
+          "art": "ch09_meeting",
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch09_streets",
+          "speaker": "Clover",
+          "text": "Tell that to the old ladies and kids who aren’t getting shot in the street every other day anymore.",
+          "location": "The alley",
+          "art": "ch09_meeting",
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch09_introduction",
+          "speaker": "Calysta",
+          "text": "I’m Calysta. I don’t want to fight. I just want to stop you from hurting people, and ask you a few questions.",
+          "location": "The alley",
+          "art": "ch09_meeting",
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch09_disappear",
+          "speaker": "Clover",
+          "text": "I’m Clover. And I don’t care.",
+          "location": "The alley",
+          "art": "ch09_meeting",
+          "action": "Evade the fireball",
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch09_escape",
+          "speaker": "Narrator",
+          "text": "Calysta pulled the wounded man away as Clover’s fireball burst against the wall. Dust filled the alley. When it cleared, Clover was gone.",
+          "location": "The alley",
+          "art": "ch08_alley"
+        },
+        {
+          "id": "ch09_call",
+          "speaker": "Calysta",
+          "text": "I’ll call the authorities. He’s still a criminal, but he deserves to live.",
+          "location": "The alley",
+          "art": "ch08_alley",
+          "action": "Call for help"
+        },
+        {
+          "id": "ch09_web_search",
+          "speaker": "Cali",
+          "text": "How are we to find one boy in such a vast place?",
+          "location": "City rooftops",
+          "art": "ch09_roofnight",
+          "checkpoint": true
+        },
+        {
+          "id": "ch09_connected",
+          "speaker": "Calysta",
+          "text": "Google, for starters. If I can’t find him online, I’ll ask around. The world isn’t smaller, just more connected.",
+          "location": "City rooftops",
+          "art": "ch09_roofnight"
+        },
+        {
+          "id": "ch09_avalon",
+          "speaker": "Cali",
+          "text": "I believe he may be like you. Someone who visited Avalon and came away with a mythic artifact.",
+          "location": "City rooftops",
+          "art": "ch09_roofnight"
+        },
+        {
+          "id": "ch09_selfish",
+          "speaker": "Calysta",
+          "text": "Like me? Then why is he using that power to take lives? ...Selfish.",
+          "location": "City rooftops",
+          "art": "ch09_roofnight",
+          "action": "Start searching"
+        }
+      ]
+    }
+  ]
+}

@@ -75,10 +75,22 @@ func _fit() -> void:
 		actor.custom_minimum_size=Vector2(36,36);actor.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		actor.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;actor.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		heading.add_child(actor)
+	# A clipped Label has a one-pixel minimum width. With the expanding
+	# title it used to shrink the wallet to an invisible sliver, sometimes
+	# under Pause. Keep the live balance untruncated on the safe left.
+	var balance := PanelContainer.new()
+	balance.name = "MarketGoldBadge"
+	balance.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	balance.add_theme_stylebox_override("panel", _box(Color("#30261b"), GOLD, 2, 5))
+	heading.add_child(balance)
+	var wallet := _label(balance, "Gold: %d" % int(model.wallet), 14 if mobile else 18, GOLD)
+	wallet.name = "MarketGoldBalance"
+	wallet.clip_text = false
+	wallet.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	wallet.tooltip_text = "Available gold"
+	wallet.accessibility_name = wallet.text
 	var title := _label(heading, STAR + "  " + str(model.title), 18 if mobile else 25, GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var wallet := _label(heading, "%d G" % int(model.wallet), 16 if mobile else 21, GOLD)
-	wallet.tooltip_text = "Available gold"
 	notice = _label(column, str(model.get("notice", "")), 12 if short else 14, GOLD)
 	notice.custom_minimum_size.y = 18 if short else 22
 	notice.tooltip_text = notice.text
@@ -151,6 +163,10 @@ func _market() -> void:
 		blank.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		grid.hide()
 	var capacity := (4 if short else 10) if bool(model.get("homestead_map",false)) else (4 if short and stacked and destinations.size() > 6 else 8)
+	# A fourth 44px destination row plus paging can push Back beyond short screens.
+	# Keep the real town controls full-sized and page extra destinations instead.
+	if str(model.mode) == "market" and short and viewport.y < 350.0:
+		capacity = 2 if stacked else 6
 	var count := maxi(1, ceili(float(destinations.size()) / capacity))
 	var town_page := clampi(int(state.get("town_page", 0)), 0, count - 1)
 	for i in range(town_page * capacity, mini((town_page + 1) * capacity, destinations.size())):

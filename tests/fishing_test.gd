@@ -123,8 +123,12 @@ func ui(size:Vector2i,touch:bool):
 		if next==null:break
 		await button(v,g,"TownNext")
 	await button(v,g,"TownFishingShop")
+	var gold_before:int=g.save_data.campaigns.love_beyond.economy.gold
+	check((g.find_child("MarketGoldBalance",true,false) as Label).text == "Gold: %d" % (gold_before), "Shop shows updated wallet")
 	await button(v,g,"MarketBuy_bait")
 	check(Fishing.read(Save.load_save()).bait==3,"Actual bait purchase")
+	var gold_after:int=g.save_data.campaigns.love_beyond.economy.gold
+	check((g.find_child("MarketGoldBalance",true,false) as Label).text == "Gold: %d" % (gold_after), "Shop shows updated wallet")
 	if size.x==1280:
 		var f:=Fishing.read(g.save_data);f.basket["tilapia"]=1;f.journal["tilapia"]=1;Fishing.put(g.save_data,f)
 		check(Save.write_save(g.save_data),"Stock sale fixture")

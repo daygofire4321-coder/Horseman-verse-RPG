@@ -39,6 +39,21 @@ func _run() -> void:
 	_check(Stage.frame_at("guard", 0.50, false) == 2 and Stage.frame_at("activate", 0.50, false) == 3,
 		"Guard and activation have dedicated sprites.")
 	_check(Stage.frame_at("strike", 0.59, true) == -1, "Reduced motion avoids freezing a displaced strike pose.")
+	# Curves must remain drawable as they sway, across both rising and
+	# horizontal attack flames at phone and desktop scales.
+	for direction in [Vector2.UP, Vector2(1.0, -0.29), Vector2(0.33, -1.0)]:
+		for span in [18.0, 93.0, 260.0]:
+			var original := Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.21, 0.0, 0.3)
+			var shifted := Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.21, 1.7, -0.8)
+			_check(original.size() == 29 and original != shifted,
+				"Flame contours are subdivided and actually flicker.")
+			_check(original == Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.21, 0.0, 0.3),
+				"Identical motion sample remains deterministic.")
+			for phase in range(0, 32):
+				var contour := Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.16,
+					phase * 0.71, sin(phase * 0.55) * 1.7)
+				_check(Geometry2D.triangulate_polygon(contour).size() >= 3,
+					"Every animated flame contour must triangulate.")
 	for who in ["clover", "calysta"]:
 		var windup := Stage.beat(who, "strike", 0.18, false)
 		var impact := Stage.beat(who, "strike", 0.46, false)
@@ -69,6 +84,15 @@ func _run() -> void:
 				break
 			_check(stage.get("fighter") == fighter.to_lower() and stage.get("sprite") != null, "Approved sprite for " + fighter)
 			_check(stage.is_processing() != reduce and stage.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Motion setting honored; stage doesn't intercept input.")
+			var base_path: String = "res://assets/blades/practice/" + str(fighter).to_lower()
+			_check(stage.call("pose_texture", -1, 1.0).resource_path == base_path + ".png" and
+				stage.call("pose_texture", 1, 0.5).resource_path == base_path + "_action_atlas.png",
+				"Uncharged practice still uses the original unarmed art: " + fighter)
+			var blade_idle := stage.get("blade_sprite") as Texture2D
+			var blade_atlas := stage.get("blade_actions") as Texture2D
+			_check(blade_idle != null and blade_idle.get_size() == Vector2(204, 204) and
+				blade_atlas != null and blade_atlas.get_size() == Vector2(816, 204),
+				"Blade idle and four weapon poses use the original anchored dimensions: " + fighter)
 			var atlas := stage.get("actions") as Texture2D
 			_check(atlas != null and atlas.get_width() == 816 and atlas.get_height() == 204,
 				"Four action frames are loaded for " + fighter)
@@ -83,6 +107,9 @@ func _run() -> void:
 				_check(stage != null and stage.get("move") == action.trim_prefix("Blades").to_lower(), "Distinct practice cue: " + action)
 			var practice = game.get("_blades_opening").get("practice")
 			_check(stage != null and stage.get("empowered"), "Partner activation uses the empowered cue.")
+			_check(stage.call("pose_texture", 3, 0.5).resource_path == base_path + "_blade_action_atlas.png" and
+				stage.call("pose_texture", -1, 1.0).resource_path == base_path + "_blade.png",
+				"Partner summons the visible weapon and retains it in idle Blade mode: " + fighter)
 			var hp := 75 if fighter == "Calysta" else 70
 			_check(practice.turn == 5 and practice.hp == hp and practice.target_hp == 94 and practice.active_turns == 2 and practice.gauge == 0,
 					"Strike/guard/activation retain the existing turn, HP and gauge rules.")
@@ -93,11 +120,19 @@ func _run() -> void:
 			stage = _read_stage(game)
 			_check(stage != null and not stage.get("active") and stage.get("empowered"),
 				"The last charged turn still plays the charged strike, after the HUD duration hits zero.")
+			_check(stage.call("pose_texture", 1, 0.5).resource_path == base_path + "_blade_action_atlas.png" and
+				stage.call("pose_texture", -1, 1.0).resource_path == base_path + ".png",
+				"Final weapon strike correctly returns to the normal form at rest: " + fighter)
 			for time in [0.15, 0.34, 0.46, 0.69, 0.89]:
 				if stage != null:
 					stage.set("elapsed", time)
 					stage.queue_redraw()
 					await process_frame
+			if reduce:
+				await create_timer(Stage.STRIKE_TIME + 0.05).timeout
+				_check(stage.get("elapsed") >= Stage.STRIKE_TIME, "Reduced motion settles the expired form.")
+			else:
+				_check(stage.call("pose_texture", -1, 1.0).resource_path == base_path + ".png", "Restored base art after Blade mode.")
 			for remaining_strike in 10:
 				if practice.finished():
 					break

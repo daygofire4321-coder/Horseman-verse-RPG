@@ -2,21 +2,25 @@ extends RefCounted
 ## Blades never opens or modifies Love Beyond's save file.
 const PATH := "user://paleverse_blades_v1.json"
 const VERSION := 1
+const Techniques := preload("res://scripts/blades/techniques.gd")
+const Adventures := preload("res://scripts/blades/adventures.gd")
 const Slots := preload("res://scripts/core/save_slots.gd")
 
 static func initial() -> Dictionary:
-	return {"version": VERSION, "checkpoint": "", "flags": {}, "day": 1, "deeds": 0, "deed_today": false}
+	return {"version": VERSION, "checkpoint": "", "flags": {}, "day": 1, "deeds": 0, "deed_today": false, "street_savings": 0, "street_today": false, "street_savings_lost": 0}
 
 static func _valid(value: Dictionary) -> bool:
 	if value.get("version") != VERSION or not value.get("checkpoint") is String:
 		return false
 	if not value.get("flags") is Dictionary or not value.get("deed_today") is bool:
 		return false
-	for key in ["day", "deeds"]:
-		var count: Variant = value.get(key)
+	if not value.get("street_today", false) is bool:
+		return false
+	for key in ["day", "deeds", "street_savings", "street_savings_lost"]:
+		var count: Variant = value.get(key, 0) if key.begins_with("street_") else value.get(key)
 		if (not count is int and not count is float) or count < 0 or count > 1000000 or count != floor(count):
 			return false
-	return value["day"] >= 1
+	return value["day"] >= 1 and Techniques.valid_training(value) and Adventures.valid_state(value)
 
 static func _find_path(slot: int = 0) -> String:
 	var primary := Slots.file_path(PATH, slot)

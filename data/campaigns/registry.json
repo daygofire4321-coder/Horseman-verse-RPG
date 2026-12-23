@@ -16,11 +16,11 @@
       "id": "blades",
       "title": "Blades of Courage and Ferocity",
       "short_title": "BLADES",
-      "subtitle": "Opening preview: Calysta and Clover.",
+      "subtitle": "Chapters 1–12: Calysta and Clover.",
       "status": "opening_preview",
       "accent": "midnight_blue",
       "save_key": "blades"
     }
   ],
-  "notes": "Campaigns are data-driven. Love Beyond and the Blades opening preview use separate local save files. Additional campaigns may be added without appending buttons to the root title menu."
+  "notes": "Campaigns are data-driven. Love Beyond and Blades use separate local save files. Additional campaigns may be added without appending buttons to the root title menu."
 }

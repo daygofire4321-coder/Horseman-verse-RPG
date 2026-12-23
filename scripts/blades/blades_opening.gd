@@ -1,5 +1,5 @@
 extends Control
-## Blades has its own small opener, local save, and non-story practice.
+## Blades has an independent campaign, local save, story encounters and practice.
 const Content := preload("res://scripts/core/content_store.gd")
 const Save := preload("res://scripts/blades/blades_save.gd")
 const VnArchive := preload("res://scripts/core/vn_archive.gd")
@@ -7,19 +7,24 @@ const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
 const Practice := preload("res://scripts/blades/weapon_practice.gd")
+const Techniques := preload("res://scripts/blades/techniques.gd")
+const Adventures := preload("res://scripts/blades/adventures.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
-const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store"]
-const COMPLETE := "opening_complete"
+const StoryBattle := preload("res://scripts/blades/story_battle.gd")
+const StoryBattleStage := preload("res://scripts/blades/story_battle_stage.gd")
+const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json"]
+const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12"]
+const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
+const CH12_COMPLETE := "chapter12_complete"
+# Game-scale values for the manuscript's two explicit cash deposits.
+const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
+const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
 	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
-const DEEDS := [
-	["Help carry the groceries", "Calysta helps carry a neighbor’s groceries to their door. A good afternoon doesn’t need a sword."],
-	["Tidy the school shortcut", "Calysta spends a little time picking up litter. The shortcut looks a little better on the way home."],
-	["Offer a hand at school", "Calysta helps set up a classroom before leaving. It’s a small job, but someone needed a hand."]
-]
+
 
 var story_pages: Array[Dictionary] = []
 var progress: Dictionary
@@ -31,8 +36,21 @@ var inspection := ""
 var story_text_page := 0
 var preview_note := ""
 var practice: Practice
+var chapter_list_page := 0
+var story_battle: StoryBattle
+var story_battle_spec: Dictionary = {}
+var story_battle_cue := ""
+var story_battle_was_powered := false
+var street_battle := false
+var adventure_actor := ""
+var adventure_event: Dictionary = {}
+var adventure_phase := ""
+var adventure_lines: Array = []
+var adventure_line := 0
 var practice_cue := ""
 var practice_cue_powered := false
+var training_actor := "calysta"
+var technique_menu := false
 var game: Control
 var generation := 0
 var stack: VBoxContainer
@@ -60,8 +78,14 @@ func _ready() -> void:
 	_render()
 
 func _load_story() -> void:
-	var sections: Variant = Content.read_dictionary(STORY_PATH).get("sections")
-	if not sections is Array or sections.size() != SECTION_IDS.size():
+	story_pages.clear()
+	var sections: Array = []
+	for path in STORY_FILES:
+		var group: Variant = Content.read_dictionary(path).get("sections")
+		if not group is Array:
+			return
+		sections.append_array(group)
+	if sections.size() != SECTION_IDS.size():
 		return
 	var seen := {}
 	for i in sections.size():
@@ -82,9 +106,23 @@ func _load_story() -> void:
 			var record: Dictionary = page.duplicate(true)
 			record["section"] = section["id"]
 			record["title"] = str(section.get("title", "Blades"))
-			record["lead"] = str(section.get("lead", ""))
-			record["checkpoint"] = j == 0 or page.get("checkpoint", false) == true
+			record["lead"] = str(page.get("lead", section.get("lead", "")))
+			record["checkpoint"] = j == 0 or page.get("checkpoint", false) == true or page.get("battle") is Dictionary or STORY_SAVINGS.has(page.id)
+			if not story_pages.is_empty() and story_pages.back().get("battle") is Dictionary:
+				record["checkpoint"] = true
 			story_pages.append(record)
+
+func _section_start(section_id: String) -> int:
+	for index in story_pages.size():
+		if story_pages[index]["section"] == section_id:
+			return index
+	return -1
+
+
+static func opening_passed(data: Dictionary) -> bool:
+	var key := str(data.get("checkpoint", ""))
+	return key in [COMPLETE, CH12_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
+
 
 func _checkpoint_index() -> int:
 	var key: String = progress["checkpoint"]
@@ -135,8 +173,11 @@ func _render() -> void:
 		"story": _story_view()
 		"chapters": _chapters_view()
 		"routines": _routine_view()
+		"training": _training_view()
+		"adventure": _adventure_view()
 		"pick": _practice_picker()
 		"practice": _practice_view()
+		"story_battle": _story_battle_view()
 		_: _menu_view()
 
 func _panel(width := 720.0) -> VBoxContainer:
@@ -190,43 +231,59 @@ func _spacer(fill := false) -> void:
 func _go(target: String) -> void:
 	if target != "story": _vn_stop()
 	mode = target
+	technique_menu = false
 	preview_note = ""
 	_render()
 
 func leave_scene_for_menu() -> void:
+	story_battle = null
+	story_battle_spec.clear()
+	street_battle = false
+	_clear_adventure()
 	_go("menu")
 
 func _menu_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "BLADES OF COURAGE AND FEROCITY", 21 if _compact() else 31, COLORS.calysta)
-	_text(box, "Opening preview • Calysta and Clover", 14 if _compact() else 18, COLORS.quiet)
-	var begun: bool = progress["checkpoint"] != ""
-	var complete: bool = progress["checkpoint"] == COMPLETE
+	_text(box, "Chapters 1–12 • Calysta and Clover", 14 if _compact() else 18, COLORS.quiet)
+	var key := str(progress["checkpoint"])
+	var begun := not key.is_empty()
+	var complete := key == CH12_COMPLETE
 	if complete:
-		_text(box, "Opening complete • Chapter Two", 16, COLORS.paper)
+		_text(box, "Chapter Twelve complete • More story to come", 15, COLORS.paper)
 	if Save.is_blocked():
 		_text(box, "The Blades save cannot be used. The original file won’t be replaced.", 15, Color("#ffc2a8"))
 	elif not complete:
-		var valid := not story_pages.is_empty() and (not begun or _checkpoint_index() >= 0)
-		var start := _button(box, "BladesContinue" if begun else "BladesBegin",
-			"Continue opening" if begun else "Begin the story", _open_story)
+		var valid := not story_pages.is_empty() and (not begun or key == COMPLETE or _checkpoint_index() >= 0)
+		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else "Continue story")
+		var start := _button(box, "BladesContinue" if begun else "BladesBegin", title, _open_story)
 		start.disabled = not valid
 		if not valid:
 			_text(box, "The story data or saved checkpoint is unavailable in this build.", 15, Color("#ffc2a8"))
-	_button(box, "BladesChapterSelect", "Chapter Select", _go.bind("chapters"))
-	if complete:
-		_button(box, "BladesRoutines", "Daily routine preview", _go.bind("routines"))
+	_button(box, "BladesChapterSelect", "Chapter Select", _enter_chapters)
+	if opening_passed(progress):
+		_button(box, "BladesRoutines", "Daily routines", _go.bind("routines"))
 		_button(box, "BladesPractice", "Weapon Partner Practice", _go.bind("pick"))
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
 
+
+func _enter_chapters() -> void:
+	chapter_list_page = 0
+	_go("chapters")
+
+
 func _cleared_sections() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if Save.is_blocked():
 		return result
-	var boundary := story_pages.size() if progress["checkpoint"] == COMPLETE else _checkpoint_index()
+	var boundary := _checkpoint_index()
+	if progress["checkpoint"] == COMPLETE:
+		boundary = _section_start("chapter_04")
+	elif progress["checkpoint"] == CH12_COMPLETE:
+		boundary = story_pages.size()
 	var start := 0
 	while start < boundary:
 		var section := str(story_pages[start]["section"])
@@ -243,15 +300,40 @@ func _cleared_sections() -> Array[Dictionary]:
 func _chapters_view() -> void:
 	_spacer(true)
 	var box := _panel()
-	_text(box, "CHAPTER SELECT", 23 if _compact() else 30, COLORS.calysta)
+	_text(box, "CHAPTER SELECT", 21 if _compact() else 30, COLORS.calysta)
 	var cleared := _cleared_sections()
-	_text(box, "Finish a chapter to unlock it here." if cleared.is_empty() else
-		"Replay only. Your progress doesn’t change.", 14, COLORS.quiet)
-	for entry in cleared:
+	var short := get_viewport_rect().size.y < 445
+	var capacity := 3 if short else 5
+	# At 320px landscape a navigation row needs the space of one chapter.
+	if get_viewport_rect().size.y <= 335 and cleared.size() > 3:
+		capacity = 2
+	var count := maxi(1, ceili(float(cleared.size()) / capacity))
+	chapter_list_page = clampi(chapter_list_page, 0, count - 1)
+	if not short or cleared.is_empty():
+		_text(box, "Finish a chapter to unlock it here." if cleared.is_empty() else "Replay only. Your progress doesn’t change.", 14, COLORS.quiet)
+	for i in range(chapter_list_page * capacity, mini((chapter_list_page + 1) * capacity, cleared.size())):
+		var entry: Dictionary = cleared[i]
 		_button(box, "BladesReplay_" + entry.id, entry.title, _open_replay.bind(entry.id))
-	_button(box, "BladesStoryGallery", "Story gallery", game._vn_open_archive.bind("blades",true))
-	_button(box, "BladesChaptersBack", "Back to Blades", _go.bind("menu"))
+	if count > 1:
+		var nav := HBoxContainer.new()
+		box.add_child(nav)
+		var prev := _button(nav, "BladesChaptersPrev", "‹ Prev", _chapter_page.bind(-1))
+		var next := _button(nav, "BladesChaptersNext", "Next ›", _chapter_page.bind(1))
+		prev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		prev.disabled = chapter_list_page == 0
+		next.disabled = chapter_list_page + 1 >= count
+		nav.move_child(_text(nav, "%d / %d" % [chapter_list_page + 1, count], 13, COLORS.quiet), 1)
+	var footer := HBoxContainer.new()
+	box.add_child(footer)
+	_button(footer, "BladesStoryGallery", "Story gallery", game._vn_open_archive.bind("blades",true)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesChaptersBack", "Back to Blades", _go.bind("menu")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_spacer(true)
+
+
+func _chapter_page(direction: int) -> void:
+	chapter_list_page += direction
+	_render()
 
 
 func _open_replay(section: String) -> void:
@@ -274,11 +356,13 @@ func leave_replay() -> void:
 		return
 	replaying = false
 	replay_end = -1
+	story_battle = null
+	story_battle_spec.clear()
 	_go("chapters")
 
 
 func resume_from_title() -> void:
-	if progress.get("checkpoint", "") not in ["", COMPLETE] and _checkpoint_index() >= 0:
+	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE] and _checkpoint_index() >= 0:
 		_open_story()
 
 
@@ -286,7 +370,13 @@ func _open_story() -> void:
 	replaying = false
 	if story_pages.is_empty():
 		return
+	story_battle = null
+	story_battle_spec.clear()
 	var index := _checkpoint_index()
+	if progress["checkpoint"] == COMPLETE:
+		index = _section_start("chapter_04")
+		if index < 0 or not _save_checkpoint(index):
+			return
 	if index < 0:
 		if progress["checkpoint"] != "" or not _save_checkpoint(0):
 			_warn_save()
@@ -297,9 +387,9 @@ func _open_story() -> void:
 	story_text_page = 0
 	_go("story")
 
-func _save_checkpoint(next: int) -> bool:
+func _save_checkpoint(next: int, opening_finish := false) -> bool:
 	var data := progress.duplicate(true)
-	var key: String = COMPLETE if next >= story_pages.size() else story_pages[next]["id"]
+	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if next >= story_pages.size() else story_pages[next]["id"])
 	data["checkpoint"] = key
 	var flags: Dictionary = data["flags"]
 	match key:
@@ -310,6 +400,24 @@ func _save_checkpoint(next: int) -> bool:
 			flags["gram_pendant_found"] = true
 			flags["clover_injured"] = true
 		COMPLETE: flags["grocery_store_resolved"] = true
+		CH12_COMPLETE: flags["chapter12_complete"] = true
+		"ch06_track_finish": flags["blades_streets_unlocked"] = true
+		SAVINGS_REVEAL:
+			if not bool(flags.get(SAVINGS_REVEAL, false)):
+				data["street_savings_lost"] = int(data.get("street_savings", 0))
+				data["street_savings"] = 0
+				flags[SAVINGS_REVEAL] = true
+	if STORY_SAVINGS.has(key) and not bool(flags.get("savings_credit_" + key, false)) and not bool(flags.get(SAVINGS_REVEAL, false)):
+		# Freeze legacy adventure XP before depositing story money: these
+		# canonical earnings are not completed daily adventure events.
+		var ledger: Dictionary = data.get("adventures", {}).duplicate(true)
+		ledger["clover"] = Adventures.completed(data, "clover")
+		data["adventures"] = ledger
+		data["street_savings"] = mini(1000000, int(data.get("street_savings", 0)) + int(STORY_SAVINGS[key]))
+		flags["savings_credit_" + key] = true
+	# General clear marker: old saves retain all prior flag values.
+	if next >= 0 and next < story_pages.size() and story_pages[next]["section"] in SECTION_IDS.slice(5):
+		flags["blades_streets_unlocked"] = true
 	return _commit(data)
 
 func _commit(data: Dictionary) -> bool:
@@ -332,16 +440,28 @@ func _advance_story() -> void:
 		story_text_page = 0
 		_render()
 		return
-	if primary == null or primary.disabled:
+	if primary == null or primary.disabled or mode != "story":
 		return
 	var current: Dictionary = story_pages[page_index]
 	VnArchive.mark_read("blades",_vn_key(current))
 	var action := str(current.get("action","Continue"))
 	if action != "Continue":
 		VnArchive.note("blades",_vn_key(current)+":choice","Choice",action)
+	if current.get("battle") is Dictionary:
+		_start_story_battle(current["battle"])
+		return
+	_advance_story_page()
+
+
+func _advance_story_page() -> void:
 	var next := page_index + 1
 	if replaying and next >= replay_end:
 		leave_replay()
+		return
+	# Keep the original opening completion boundary and legacy saves intact.
+	if not replaying and next == _section_start("chapter_04"):
+		if _save_checkpoint(next, true):
+			_go("menu")
 		return
 	if next >= story_pages.size():
 		if _save_checkpoint(next):
@@ -351,7 +471,179 @@ func _advance_story() -> void:
 		return
 	page_index = next
 	story_text_page = 0
-	_render()
+	_go("story")
+
+
+func _battle_difficulty() -> String:
+	return str(game.save_data.get("settings", {}).get("difficulty", "normal"))
+
+
+func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
+	var spec := data.duplicate(true)
+	if spec.get("initial_blade", false):
+		spec["always_blade"] = true
+	if spec.get("id") == "ch12_warehouse_fight":
+		spec["allow_blade"] = false
+		spec["player_sprite"] = "ch12_clover_claw"
+		spec["player_action_atlas"] = "ch12_clover_claw_action_atlas"
+		spec["enemy_variants"] = ["ch12_warehouse_criminal_2", "ch12_warehouse_criminal_3"]
+	# Chapter replay uses only knowledge appropriate to that chapter.
+	# The warehouse has a fixed, swordless outcome; the engine disables
+	# techniques there regardless of later training.
+	var chapter_cap := 12 if optional_street else maxi(0, SECTION_IDS.find(story_pages[page_index]["section"]))
+	spec["known_moves"] = Techniques.known(progress, str(spec.get("fighter", "")), chapter_cap)
+	spec["player_level"] = Adventures.level(progress, str(spec.get("fighter", "")))
+	var candidate := StoryBattle.new()
+	if not candidate.configure(spec, _battle_difficulty()):
+		return false
+	story_battle = candidate
+	story_battle_spec = spec
+	street_battle = optional_street
+	story_battle_cue = ""
+	story_battle_was_powered = false
+	_go("story_battle")
+	return true
+
+
+func _start_story_battle(data: Dictionary) -> void:
+	_vn_stop()
+	if not replaying and not _save_checkpoint(page_index):
+		return
+	if not _begin_encounter(data):
+		_warn_save()
+
+
+func _story_battle_background() -> Texture2D:
+	if street_battle:
+		return _art_texture("story", str(adventure_event.get("location", "alley")))
+	var page: Dictionary = story_pages[page_index]
+	return _art_texture("story", str(page.get("art_fallback", page.get("art", ""))))
+
+
+func _story_battle_view() -> void:
+	if story_battle == null:
+		_go("menu")
+		return
+	_spacer(true)
+	var box := _panel(870)
+	var accent: Color = COLORS.get(story_battle.fighter, COLORS.quiet)
+	var short := get_viewport_rect().size.y < 475
+	var header := box
+	var area: Control = box
+	if short:
+		var split := HBoxContainer.new()
+		split.add_theme_constant_override("separation", 7)
+		box.add_child(split)
+		header = VBoxContainer.new()
+		header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		header.add_theme_constant_override("separation", 3)
+		split.add_child(header)
+		area = split
+	var stage := StoryBattleStage.new()
+	stage.custom_minimum_size = Vector2(145, 95) if short else Vector2(0, 168 if _compact() else 245)
+	stage.setup_story(story_battle, accent, story_battle_cue, story_battle_was_powered, _story_battle_background())
+	story_battle_cue = ""
+	story_battle_was_powered = false
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area.add_child(stage)
+	_text(header, str(story_battle.spec.get("label", "Encounter")), 17 if _compact() else 24, accent)
+	_text(header, "%s Lv%d %d/%d HP  •  %s %d/%d HP" % [story_battle.fighter.capitalize(), story_battle.level, story_battle.hp, story_battle.max_hp, story_battle.enemy, story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
+	if story_battle.allow_blade:
+		var status := "%s gauge: %d%%" % [story_battle.partner, story_battle.gauge]
+		if story_battle.active_turns > 0:
+			status = "%s active • %d turns left" % [story_battle.partner, story_battle.active_turns]
+		_text(header, status, 14, accent)
+		var meter := ProgressBar.new()
+		meter.name = "BladesStoryGauge"
+		meter.custom_minimum_size.y = 8
+		meter.show_percentage = false
+		meter.value = story_battle.gauge
+		header.add_child(meter)
+	var message := story_battle.message if not story_battle.message.is_empty() else "Choose an action."
+	if story_battle.finished():
+		message = "The encounter reaches its story conclusion." if story_battle.result == "story_defeat" else ("Encounter complete." if story_battle.success() else "Defeated. Retry the encounter without changing story progress.")
+		if street_battle and story_battle.success():
+			message = "Enemies knocked out, still alive." if adventure_actor == "calysta" else "Enemies defeated."
+	_text(box, message, 13 if short else 15, COLORS.quiet)
+	if story_battle.finished():
+		if story_battle.success():
+			_button(box, "BladesStoryBattleContinue", "Continue" if street_battle else "Continue the story", _finish_story_battle)
+		else:
+			_button(box, "BladesStoryBattleRetry", "Retry encounter", _retry_story_battle)
+	elif technique_menu and not story_battle.known_moves.is_empty():
+		_move_buttons(box, story_battle, _story_battle_act)
+	else:
+		var commands := HBoxContainer.new()
+		box.add_child(commands)
+		_button(commands, "BladesStoryStrike", "Strike", _story_battle_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_button(commands, "BladesStoryGuard", "Guard", _story_battle_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if story_battle.allow_blade:
+			var other := HBoxContainer.new()
+			box.add_child(other)
+			var activate := _button(other, "BladesStoryActivate", "Activate %s" % story_battle.partner, _story_battle_act.bind("activate"))
+			activate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			activate.disabled = not story_battle.can_activate()
+			if not story_battle.known_moves.is_empty():
+				_button(other, "BladesMoves", "Techniques", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var footer: Node = box
+	if technique_menu and not story_battle.finished() and not story_battle.known_moves.is_empty():
+		var buttons := HBoxContainer.new()
+		box.add_child(buttons)
+		footer = buttons
+		_button(footer, "BladesMovesBack", "Basic actions", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesStoryBattleLeave", "Back to routines" if street_battle else "Return to checkpoint", _leave_story_battle).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_warning = _text(box, "", 13, Color("#ffc2a8"))
+	save_warning.hide()
+	_spacer(true)
+
+
+func _story_battle_act(action: String) -> void:
+	if mode != "story_battle" or story_battle == null:
+		return
+	var was_powered := story_battle.active_turns > 0
+	if not story_battle.act(action).is_empty():
+		story_battle_cue = action
+		story_battle_was_powered = was_powered
+		technique_menu = false
+		_render()
+
+
+func _retry_story_battle() -> void:
+	if story_battle == null or not story_battle.finished() or story_battle.success():
+		return
+	_begin_encounter(story_battle_spec, street_battle)
+
+
+func _finish_story_battle() -> void:
+	if story_battle == null or not story_battle.success():
+		return
+	if street_battle:
+		if adventure_event.is_empty() or adventure_event.get("kind") != "combat":
+			return
+		story_battle = null
+		story_battle_spec.clear()
+		street_battle = false
+		_adventure_resolution([])
+		return
+	# Next story page is a checkpoint; don't discard the fight on a write error.
+	_advance_story_page()
+	if mode != "story_battle":
+		story_battle = null
+		story_battle_spec.clear()
+
+
+func _leave_story_battle() -> void:
+	var optional_street := street_battle
+	story_battle = null
+	story_battle_spec.clear()
+	street_battle = false
+	if optional_street:
+		_leave_adventure()
+	else:
+		# Stay on the pre-fight page; nothing besides its checkpoint is saved.
+		story_text_page = 0
+		_go("story")
+
 
 func _art_texture(kind: String, key: String) -> Texture2D:
 	if key.is_empty() or not key.is_valid_identifier():
@@ -361,6 +653,40 @@ func _art_texture(kind: String, key: String) -> Texture2D:
 		if ResourceLoader.exists(path, "Texture2D"):
 			return load(path) as Texture2D
 	return null
+
+func _add_savings_counter(bar: HBoxContainer, _page: Dictionary) -> void:
+	var stolen := bool(progress.get("flags", {}).get(SAVINGS_REVEAL, false))
+	var amount := int(progress.get("street_savings", 0))
+	if replaying and stolen:
+		# Replay never mutates the live balance. The saved amount lost is
+		# the exact balance at discovery, not a historical chapter ledger.
+		var reveal_index := -1
+		for i in story_pages.size():
+			if story_pages[i]["id"] == SAVINGS_REVEAL:
+				reveal_index = i
+				break
+		stolen = reveal_index >= 0 and page_index >= reveal_index
+		amount = 0 if stolen else int(progress.get("street_savings_lost", 0))
+	var badge := PanelContainer.new()
+	badge.name = "BladesSavingsBadge"
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var skin := StyleBoxFlat.new()
+	skin.bg_color = Color("#421e2df0") if stolen else Color("#171a2ef2")
+	skin.border_color = Color("#f28181") if stolen else Color("#c6aa69")
+	skin.set_border_width_all(1)
+	skin.set_corner_radius_all(6)
+	skin.set_content_margin_all(5 if _compact() else 9)
+	badge.add_theme_stylebox_override("panel", skin)
+	bar.add_child(badge)
+	var caption := "Saved: $%d" % amount
+	var counter := _text(badge, caption, 13 if _compact() else 18, Color("#ffc1bd") if stolen else Color("#f5d48d"), true)
+	counter.name = "BladesStorySavings"
+	counter.autowrap_mode = TextServer.AUTOWRAP_OFF
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.tooltip_text = "Savings for Annie and Stephen." if not replaying else "Replay shows the recorded run balance, not a historical chapter-by-chapter ledger."
+	counter.accessibility_name = "Clover's savings: %d dollars%s" % [amount, ", stolen" if stolen else ""]
+
 
 func _story_view() -> void:
 	if page_index < 0 or page_index >= story_pages.size():
@@ -373,16 +699,35 @@ func _story_view() -> void:
 	stack.add_child(bar)
 	var title := _text(bar, page["title"] + ("  •  Replay" if replaying else ""), 17 if _compact() else 25, accent)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if lead == "clover":
+		_add_savings_counter(bar, page)
+		# Keep the counter clear of the global Pause button.
+		var pause_space := Control.new()
+		pause_space.custom_minimum_size.x = 56
+		bar.add_child(pause_space)
 	var plate := _art_texture("story", str(page.get("art", "")))
 	var lead_is_in_plate := plate != null and bool(page.get("art_has_lead", false))
 	if plate == null:
 		plate = _art_texture("story", str(page.get("art_fallback", "")))
 	var fit_action_plate := lead_is_in_plate
 	underlay.texture = _art_texture("story", str(page.get("art_fallback", ""))) if fit_action_plate else plate
+	var ultra_wide := get_viewport_rect().size.y <= 395 and get_viewport_rect().size.x >= 600
+	var scene_row: HBoxContainer
+	if ultra_wide:
+		scene_row = HBoxContainer.new()
+		scene_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scene_row.add_theme_constant_override("separation", 6)
+		stack.add_child(scene_row)
 	var stage := VBoxContainer.new()
 	stage.name = "BladesIllustrationStage"
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stack.add_child(stage)
+	if ultra_wide:
+		stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stage.size_flags_stretch_ratio = 0.75
+		stage.custom_minimum_size.x = minf(240, get_viewport_rect().size.x * 0.28)
+		scene_row.add_child(stage)
+	else:
+		stack.add_child(stage)
 	_text(stage, str(page.get("location", "")), 13 if _compact() else 17, accent)
 	if fit_action_plate:
 		# Preserve action art as a foreground illustration at every size.
@@ -422,11 +767,20 @@ func _story_view() -> void:
 		fit.call_deferred()
 		PortraitStage.breathe(cast)
 	var box := _panel(810)
+	if ultra_wide:
+		var reader := box.get_parent() as PanelContainer
+		reader.reparent(scene_row, false)
+		reader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reader.size_flags_stretch_ratio = 1.6
+		reader.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text(box, "Inspect" if inspection != "" else str(page.get("speaker", "")), 15 if _compact() else 19, accent)
-	paragraphs = _text(box, inspection if inspection != "" else str(page["text"]), 17 if _compact() else 22)
+	var story_copy := str(page["text"])
+	if not replaying and page["id"] == "ch12_savings_stolen" and int(progress.get("street_savings_lost", 0)) > 0:
+		story_copy += "\n\nStreet savings lost: $%d." % int(progress["street_savings_lost"])
+	paragraphs = _text(box, inspection if inspection != "" else story_copy, 17 if _compact() else 22)
 	paragraphs.name = "BladesStoryText"
 	paragraphs.clip_text = true
-	visible_lines = 3 if get_viewport_rect().size.y < 410 else (4 if _compact() else 5)
+	visible_lines = 2 if ultra_wide and get_viewport_rect().size.y <= 335 else (3 if get_viewport_rect().size.y < 410 else (4 if _compact() else 5))
 	paragraphs.max_lines_visible = visible_lines
 	StoryReaderUI.ensure_page_height(paragraphs, visible_lines)
 	pager = HBoxContainer.new()
@@ -456,8 +810,27 @@ func _story_view() -> void:
 	_vn_auto_button.tooltip_text = "Auto off → 4 seconds → 2 seconds → 1 second. Stops at choices and page breaks."
 	var skip_read := _button(tools,"BladesVNSkipRead","Skip read",_vn_skip_read)
 	skip_read.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skip_read.disabled = not inspection.is_empty() or not VnArchive.was_read("blades",_vn_key(page)) or caption!="Continue"
+	skip_read.disabled = not inspection.is_empty() or page.get("battle") is Dictionary or not VnArchive.was_read("blades",_vn_key(page)) or caption!="Continue"
 	_button(tools,"BladesVNHistory","History",game._vn_open_archive.bind("blades",false)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# On very short landscape screens, a second toolbar can hide Advance.
+	# Combine pagination and VN tools into one horizontal row so a
+	# two-line page on a very short screen does not add a separate toolbar.
+	if ultra_wide:
+		prior_text.text = "‹"
+		prior_text.tooltip_text = "Previous text page"
+		next_text.text = "›"
+		next_text.tooltip_text = "Next text page"
+		skip_read.text = "Skip read"
+		var compact_tools := HBoxContainer.new()
+		compact_tools.add_theme_constant_override("separation", 4)
+		box.add_child(compact_tools)
+		pager.reparent(compact_tools, false)
+		tools.reparent(compact_tools, false)
+		tools.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for child in box.find_children("Blades*", "Button", true, false):
+			var auxiliary := child as Button
+			auxiliary.custom_minimum_size.y = 34
+			auxiliary.add_theme_font_size_override("font_size", 13)
 	primary = _button(box, "BladesAdvance", caption, _advance_story)
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
@@ -468,7 +841,7 @@ func _story_view() -> void:
 func _dock_cast(area: Control, picture: TextureRect) -> void:
 	if not is_instance_valid(area) or not is_instance_valid(picture):
 		return
-	var width := minf(area.size.x * 0.44, 178.0 if _compact() else 326.0)
+	var width := minf(area.size.x * (0.88 if get_viewport_rect().size.y <= 395 and get_viewport_rect().size.x >= 600 else 0.44), 178.0 if _compact() else 326.0)
 	PortraitStage.dock(picture, width * 0.5, area.size.y, width, area.size.y)
 
 
@@ -498,42 +871,261 @@ func _page_controls(token: int) -> void:
 func _routine_view() -> void:
 	_spacer(true)
 	var box := _panel()
-	_text(box, "DAILY ROUTINES  •  PREVIEW", 20 if _compact() else 28, COLORS.calysta)
+	_text(box, "DAILY ROUTINES", 20 if _compact() else 28, COLORS.calysta)
 	var deeds := int(progress["deeds"])
 	var goal := "Community goal met" if deeds >= 3 else "Goal %d/3" % deeds
 	_text(box, "Day %d  •  Good deeds: %d  •  %s" % [progress["day"], deeds, goal], 14, COLORS.quiet).name = "BladesCommunityGoal"
-	var deed: Array = DEEDS[(int(progress["day"]) - 1) % DEEDS.size()]
 	if preview_note != "":
-		_text(box, preview_note, 15)
-	else:
-		_text(box, str(deed[0]) if not progress["deed_today"] else "Calysta has helped someone today.", 15)
-	var do_deed := _button(box, "BladesGoodDeeds", "Calysta  •  Do Good Deeds", _do_deed)
-	do_deed.disabled = progress["deed_today"]
-	do_deed.tooltip_text = "Complete three existing good-deed days for a community milestone. No money or combat reward."
-	var streets := _button(box, "BladesCleanStreets", "Clover  •  Clean Up the Streets (later)", Callable())
-	streets.disabled = true
-	streets.tooltip_text = "Clover’s savings and street outings begin later in the story."
-	_button(box, "BladesNextDay", "Next day", _next_day)
-	_button(box, "BladesRoutineBack", "Back to Blades", _go.bind("menu"))
+		_text(box, preview_note, 14)
+	var calysta := _button(box, "BladesGoodDeeds", "Calysta • Do Good Deeds", _start_adventure.bind("calysta"))
+	calysta.disabled = not Adventures.available(progress, "calysta")
+	calysta.tooltip_text = "Dialogue miniquests, occasional nonlethal combat. +25 XP per finished outing."
+	_text(box, Adventures.progress_text(progress, "calysta"), 13, COLORS.calysta).name = "BladesCalystaXP"
+	var unlocked := bool(progress["flags"].get("blades_streets_unlocked", false))
+	var stolen := bool(progress["flags"].get("ch12_savings_stolen", false))
+	var caption := "Clover • Clean Up the Streets (later)" if not unlocked else ("Clover • Clean Up the Streets" if not stolen else "Clover • Outings suspended")
+	var streets := _button(box, "BladesCleanStreets", caption, _start_adventure.bind("clover"))
+	streets.disabled = not Adventures.available(progress, "clover")
+	streets.tooltip_text = "Save money to move Annie and Stephen somewhere safer." if unlocked else "Clover’s street outings begin after Chapter Five."
+	var savings := "$%d saved for Annie & Stephen" % int(progress.get("street_savings", 0))
+	if stolen:
+		savings = "$0 • Savings stolen • Outings paused"
+	_text(box, Adventures.progress_text(progress, "clover") + ("  •  " + savings if unlocked else ""), 13, COLORS.clover).name = "BladesSavings"
+	var footer := HBoxContainer.new()
+	box.add_child(footer)
+	_button(footer, "BladesTraining", "Training", _go.bind("training")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesNextDay", "Next day", _next_day).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesRoutineBack", "Back", _go.bind("menu")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
 
-func _do_deed() -> void:
-	if progress["deed_today"]:
+
+func _clear_adventure() -> void:
+	adventure_actor = ""
+	adventure_event = {}
+	adventure_phase = ""
+	adventure_lines = []
+	adventure_line = 0
+
+
+func _start_adventure(who: String) -> void:
+	if mode != "routines" or not Adventures.available(progress, who):
+		return
+	var event := Adventures.next_event(progress, who)
+	if event.is_empty():
+		preview_note = "No adventures are available in this build."
+		_render()
+		return
+	adventure_actor = who
+	adventure_event = event.duplicate(true)
+	adventure_phase = "intro"
+	adventure_lines = adventure_event.intro.duplicate(true)
+	adventure_line = 0
+	_go("adventure")
+
+
+func _adventure_view() -> void:
+	if adventure_event.is_empty() or adventure_lines.is_empty():
+		_leave_adventure()
+		return
+	underlay.texture = _art_texture("story", str(adventure_event.location))
+	underlay.modulate = Color(0.71, 0.71, 0.77)
+	_spacer(true)
+	var box := _panel(860)
+	var short := get_viewport_rect().size.y < 390
+	var color: Color = COLORS.get(adventure_actor, COLORS.quiet)
+	_text(box, str(adventure_event.title), 20 if _compact() else 28, color)
+	var data: Dictionary = adventure_lines[adventure_line]
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var art := _art_texture("portraits", adventure_actor + "_neutral")
+	if art != null:
+		var portrait := TextureRect.new()
+		portrait.texture = art
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size = Vector2(70, 90) if short else Vector2(106 if _compact() else 150, 130 if _compact() else 160)
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(portrait)
+	var reader := VBoxContainer.new()
+	reader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reader.add_theme_constant_override("separation", 5)
+	row.add_child(reader)
+	_text(reader, str(data.speaker), 14 if short else 18, color)
+	_text(reader, str(data.text), 15 if _compact() else 18, COLORS.paper).name = "BladesAdventureText"
+	_text(reader, "%d / %d" % [adventure_line + 1, adventure_lines.size()], 12, COLORS.quiet)
+	var last := adventure_line >= adventure_lines.size() - 1
+	if not last:
+		_button(box, "BladesAdventureNext", "Continue", _adventure_next)
+	elif adventure_phase == "resolution":
+		_button(box, "BladesAdventureCollect", "Finish • +%d XP" % Adventures.XP_PER_EVENT, _collect_adventure)
+	elif adventure_event.kind == "combat":
+		_button(box, "BladesAdventureFight", "Intervene" if adventure_actor == "calysta" else "Confront", _adventure_fight)
+	else:
+		for i in adventure_event.choices.size():
+			var choice: Dictionary = adventure_event.choices[i]
+			_button(box, "BladesAdventureChoice%d" % i, str(choice.label), _adventure_choose.bind(i))
+	_button(box, "BladesAdventureBack", "Back to routines", _leave_adventure)
+	save_warning = _text(box, "", 13, Color("#ffc2a8"))
+	save_warning.hide()
+	_spacer(true)
+
+
+func _adventure_next() -> void:
+	if mode == "adventure" and adventure_line + 1 < adventure_lines.size():
+		adventure_line += 1
+		_render()
+
+
+func _adventure_choose(index: int) -> void:
+	if mode != "adventure" or adventure_phase != "intro" or adventure_event.get("kind") != "dialogue" or adventure_line + 1 != adventure_lines.size():
+		return
+	if index >= 0 and index < adventure_event.choices.size():
+		_adventure_resolution(adventure_event.choices[index].reply)
+
+
+func _adventure_fight() -> void:
+	if mode != "adventure" or adventure_phase != "intro" or adventure_event.get("kind") != "combat" or adventure_line + 1 != adventure_lines.size():
+		return
+	var spec: Dictionary = adventure_event.battle.duplicate(true)
+	spec["id"] = adventure_event.id
+	spec["label"] = adventure_event.title
+	spec["outcome"] = "win"
+	spec["fighter"] = adventure_actor
+	spec["daily_adventure"] = true
+	spec["nonlethal_ko"] = adventure_actor == "calysta"
+	if not _begin_encounter(spec, true):
+		_warn_save()
+
+
+func _adventure_resolution(reply: Array) -> void:
+	adventure_phase = "resolution"
+	adventure_lines = reply.duplicate(true)
+	adventure_lines.append_array(adventure_event.resolution)
+	adventure_line = 0
+	_go("adventure")
+
+
+func _collect_adventure() -> void:
+	if mode != "adventure" or adventure_phase != "resolution" or adventure_line + 1 != adventure_lines.size():
 		return
 	var data := progress.duplicate(true)
-	data["deed_today"] = true
-	data["deeds"] += 1
-	if _commit(data):
-		var deed: Array = DEEDS[(int(progress["day"]) - 1) % DEEDS.size()]
-		preview_note = deed[1]
+	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")))
+	if reward.is_empty() or not _commit(data):
+		return
+	var who := adventure_actor.capitalize()
+	_clear_adventure()
+	mode = "routines"
+	preview_note = "%s earned %d XP." % [who, reward.xp]
+	if int(reward.cash) > 0:
+		preview_note += " $%d saved." % int(reward.cash)
+	if bool(reward.leveled):
+		preview_note += " Level %d!" % int(reward.level)
+	_render()
+
+
+func _leave_adventure() -> void:
+	_clear_adventure()
+	_go("routines")
+
+
+func _training_view() -> void:
+	_spacer(true)
+	var box := _panel()
+	var short := get_viewport_rect().size.y < 390
+	_text(box, "TECHNIQUE TRAINING", 19 if _compact() else 28, COLORS.calysta)
+	var pick := HBoxContainer.new()
+	box.add_child(pick)
+	for who in ["calysta", "clover"]:
+		var button_id := "BladesTrain" + str(who).capitalize()
+		var b := _button(pick, button_id, who.capitalize(), _select_training.bind(who))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = who == training_actor
+	var state := Techniques.entry(progress, training_actor)
+	var learned := Techniques.known(progress, training_actor)
+	var names := PackedStringArray()
+	for id in learned:
+		names.append(str(Techniques.definition(id).name))
+	var actor_color: Color = COLORS.get(training_actor, COLORS.quiet)
+	_text(box, "Day %d • Learned %d/%d" % [progress.day, learned.size(), Techniques.PATHS[training_actor].size()], 14, actor_color)
+	var next := Techniques.next_move(progress, training_actor)
+	if not next.is_empty():
+		var locked := Techniques.completed_chapter(progress) < int(next.after)
+		var status := "Clear Chapter %d" % int(next.after) if locked else "%d/%d sessions" % [state.points, next.sessions]
+		_text(box, "%s • %s" % [next.name, status], 15 if short else 18, COLORS.paper)
+		var meter := ProgressBar.new()
+		meter.name = "BladesTrainingBar"
+		meter.show_percentage = false
+		meter.custom_minimum_size.y = 8
+		meter.max_value = int(next.sessions)
+		meter.value = int(state.points)
+		box.add_child(meter)
+		if not short:
+			_text(box, str(next.description) + " Cooldown %d turns." % int(next.cooldown), 14, COLORS.quiet)
+	else:
+		_text(box, "All current techniques mastered.", 16, COLORS.paper)
+	var detail := preview_note if not preview_note.is_empty() else ("Learned: " + ", ".join(names) if not names.is_empty() else "One session per character per day. No food or money cost.")
+	_text(box, detail, 13 if short else 15, COLORS.quiet)
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var train := _button(row, "BladesTrainSession", "Train today" if int(state.last_day) < int(progress.day) else "Trained today", _train_today)
+	train.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	train.disabled = not Techniques.can_train(progress, training_actor)
+	if not next.is_empty():
+		train.tooltip_text = str(next.description)
+	_button(row, "BladesTrainingBack", "Back", _go.bind("routines")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_warning = _text(box, "", 13, Color("#ffc2a8"))
+	save_warning.hide()
+	_spacer(true)
+
+
+func _select_training(who: String) -> void:
+	if who in Techniques.PATHS and mode == "training":
+		training_actor = who
+		preview_note = ""
 		_render()
+
+
+func _train_today() -> void:
+	if mode != "training" or not opening_passed(progress):
+		return
+	var data := progress.duplicate(true)
+	var note := Techniques.train(data, training_actor)
+	if not note.is_empty() and _commit(data):
+		preview_note = note
+		_render()
+
+
+func _toggle_techniques() -> void:
+	technique_menu = not technique_menu
+	_render()
+
+
+func _move_buttons(box: VBoxContainer, battle: RefCounted, activate: Callable) -> void:
+	# Two columns replace the ordinary commands instead of adding a tall
+	# scrolling list. Cooldown/form requirements are visible on touch.
+	var row: HBoxContainer
+	for i in battle.known_moves.size():
+		if i % 2 == 0:
+			row = HBoxContainer.new()
+			box.add_child(row)
+		var id: String = battle.known_moves[i]
+		var move := Techniques.definition(id)
+		var reason: String = battle.unavailable(id)
+		var title := str(move.name) + (" • " + reason if not reason.is_empty() else " • %d" % (int(move.damage) + int(battle.damage_bonus)))
+		var b := _button(row, "BladesTechnique_" + id, title, activate.bind(id))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = not battle.can_use(id)
+		b.tooltip_text = str(move.description) + " Cooldown %d turns." % int(move.cooldown)
+
+
 
 func _next_day() -> void:
 	var data := progress.duplicate(true)
 	data["day"] += 1
 	data["deed_today"] = false
+	data["street_today"] = false
 	if _commit(data):
 		_go("routines")
 
@@ -548,9 +1140,9 @@ func _practice_picker() -> void:
 	_spacer(true)
 
 func _begin_practice(fighter: String) -> void:
-	if progress.get("checkpoint") != COMPLETE or fighter not in ["calysta", "clover"]:
+	if not opening_passed(progress) or fighter not in ["calysta", "clover"]:
 		return
-	practice = Practice.new(fighter)
+	practice = Practice.new(fighter, Techniques.known(progress, fighter), Adventures.level(progress, fighter))
 	_go("practice")
 
 func _practice_view() -> void:
@@ -571,7 +1163,7 @@ func _practice_view() -> void:
 	else:
 		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
 	_text(header, "%s  •  %s" % [practice.fighter.capitalize(), practice.partner], 21 if _compact() else 28, accent)
-	_text(header, "HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.hp, Practice.MAX_HP,
+	_text(header, "Lv%d HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.level, practice.hp, practice.max_hp,
 		practice.target_hp, Practice.MAX_TARGET_HP, practice.turn], 15, COLORS.quiet)
 	var status := "Weapon gauge  %d%%" % practice.gauge
 	if practice.active_turns > 0:
@@ -592,13 +1184,27 @@ func _practice_view() -> void:
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
 		_text(box, preview_note if preview_note != "" else "Strike +25  •  Successful guard +35", 15)
-		var commands := HBoxContainer.new()
-		box.add_child(commands)
-		_button(commands, "BladesStrike", "Strike", _practice_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_button(commands, "BladesGuard", "Guard", _practice_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var activate := _button(box, "BladesActivate", "Activate %s" % practice.partner, _practice_act.bind("activate"))
-		activate.disabled = not practice.can_activate()
-	_button(box, "BladesPracticeBack", "Back to practice selection", _go.bind("pick"))
+		if technique_menu and not practice.known_moves.is_empty():
+			_move_buttons(box, practice, _practice_act)
+		else:
+			var commands := HBoxContainer.new()
+			box.add_child(commands)
+			_button(commands, "BladesStrike", "Strike", _practice_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_button(commands, "BladesGuard", "Guard", _practice_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var other := HBoxContainer.new()
+			box.add_child(other)
+			var activate := _button(other, "BladesActivate", "Activate %s" % practice.partner, _practice_act.bind("activate"))
+			activate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			activate.disabled = not practice.can_activate()
+			if not practice.known_moves.is_empty():
+				_button(other, "BladesMoves", "Techniques", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var footer: Node = box
+	if technique_menu and not practice.finished() and not practice.known_moves.is_empty():
+		var buttons := HBoxContainer.new()
+		box.add_child(buttons)
+		footer = buttons
+		_button(footer, "BladesMovesBack", "Basic actions", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesPracticeBack", "Back to practice selection", _go.bind("pick")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_spacer(true)
 
 func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void:
@@ -616,6 +1222,7 @@ func _practice_act(move: String) -> void:
 		preview_note = note
 		practice_cue = move
 		practice_cue_powered = was_powered
+		technique_menu = false
 		_render()
 
 # Blades uses the same independent archive, with its own visual novel pager.
@@ -635,7 +1242,7 @@ func _vn_safe(skip_pages := false) -> bool:
 		return false
 	var current: Dictionary=story_pages[page_index]
 	var next: Dictionary=story_pages[page_index+1]
-	return current.get("action","Continue")=="Continue" and current.get("inspect",[]).is_empty() and next.get("action","Continue")=="Continue" and next.get("inspect",[]).is_empty() and current["section"]==next["section"]
+	return not current.get("battle") is Dictionary and not next.get("battle") is Dictionary and current.get("action","Continue")=="Continue" and current.get("inspect",[]).is_empty() and next.get("action","Continue")=="Continue" and next.get("inspect",[]).is_empty() and current["section"]==next["section"]
 func _vn_toggle() -> void:
 	_vn_speed=(_vn_speed+1)%4
 	if is_instance_valid(_vn_auto_button): _vn_auto_button.text="Auto off" if _vn_speed==0 else "Auto %ds"%[0,4,2,1][_vn_speed]
