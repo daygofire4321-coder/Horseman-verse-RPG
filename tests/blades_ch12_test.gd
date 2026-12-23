@@ -16,6 +16,8 @@ var seen_fights: Dictionary = {}
 var love_bytes := ""
 var love_backup := ""
 var street_earned := 0
+var pre_theft := 0
+var checked_reveal := false
 var tested_reload := false
 var tested_retry := false
 var tested_street := false
@@ -136,6 +138,16 @@ func _validate_page(page: Dictionary) -> void:
 		var bust := opener.find_child("BladesPortrait", true, false) as TextureRect
 		_check(portrait_tex != null, "Portrait exists: " + id)
 		_check(bust != null and bust.size.x > 0 and bust.size.y > 0 and _fits(bust) and bust.texture != null and bust.texture.resource_path == portrait_tex.resource_path, "Explicit portrait is actually visible at %s: %s" % [view.size, id])
+	var counter := opener.find_child("BladesStorySavings", true, false) as Label
+	if page.get("lead") == "clover":
+		_check(_fits(counter), "Clover's savings counter fits: " + id)
+		var pause := _button("OpenPauseMenu")
+		if is_instance_valid(counter) and is_instance_valid(pause):
+			_check(not counter.get_global_rect().intersects(pause.get_global_rect()), "Savings is clear of Pause: " + id)
+		if not opener.get("replaying"):
+			_check(counter != null and counter.text == "Saved: $%d" % int(BladesSave.read().get("street_savings", 0)), "Counter matches actual saved money: " + id)
+	else:
+		_check(counter == null, "Other leads do not have Clover's savings counter")
 	var label := opener.find_child("BladesStoryText", true, false) as Label
 	_check(_fits(label) and label.get_visible_line_count() > 0, "Readable in viewport %s: %s" % [view.size, id])
 	var back := opener.find_child("BladesBackdrop", true, false) as TextureRect
@@ -361,6 +373,29 @@ func _story_path(replay := false) -> bool:
 		_validate_page(current)
 		if not replay:
 			seen_pages[id] = section
+			if id == "ch05_custody":
+				_check(int(BladesSave.read().get("street_savings", 0)) == 105, "Chapter five's documented savings deposit occurs once")
+			if id == "ch12_hidden_money":
+				pre_theft = int(BladesSave.read().get("street_savings", 0))
+				_check(pre_theft == street_earned + 35, "Dealer's story earnings increase savings before the reveal")
+				_check(not bool(BladesSave.read().get("flags", {}).get("ch12_savings_stolen", false)), "No premature theft")
+			if id == "ch12_savings_stolen":
+				_check(pre_theft > 0 and int(BladesSave.read().get("street_savings", -1)) == 0 and int(BladesSave.read().get("street_savings_lost", -1)) == pre_theft, "Exact reveal zeros all savings")
+				for shape in SHAPES:
+					view.size = shape
+					await _settle()
+					_validate_page(current)
+				# Cold reload the actual reveal checkpoint, without a second debit.
+				await _new_game(view.size)
+				if not await _click("BladesContinue"):
+					return false
+				_check(_current().get("id") == id, "Reload stays exactly at the theft")
+				_validate_page(_current())
+				_check(int(BladesSave.read().get("street_savings_lost", -1)) == pre_theft, "Reload preserves exact amount lost")
+				checked_reveal = true
+		elif id in ["ch12_hidden_money", "ch12_savings_stolen"]:
+			var counter := opener.find_child("BladesStorySavings", true, false) as Label
+			_check(counter != null and counter.text == "Saved: $%d" % (pre_theft if id == "ch12_hidden_money" else 0), "Replay shows the theft at the correct moment")
 		if not await _advance_text():
 			return false
 		if current.has("battle"):
@@ -445,7 +480,8 @@ func _run() -> void:
 	_check(tested_retry and tested_reload, "Ordinary defeat/retry and cold checkpoint reload covered")
 	_check(tested_street and street_earned > 0, "Optional street savings actually earned")
 	_check(int(BladesSave.read().get("street_savings", -1)) == 0, "Chapter twelve theft resets accrued savings")
-	_check(int(BladesSave.read().get("street_savings_lost", -1)) == street_earned, "Theft preserves the exact amount lost for story state")
+	_check(checked_reveal and int(BladesSave.read().get("street_savings_lost", -1)) == pre_theft, "Theft preserves the exact amount lost for story state")
+	_check(int(BladesSave.read().get("adventures", {}).get("clover", -1)) == 1, "Canon money never grants adventure XP")
 	_check(bool(BladesSave.read().get("flags", {}).get("ch12_savings_stolen", false)), "Theft recorded only once")
 	for section in SECTIONS.slice(3):
 		_check(seen_pages.values().has(section), "Visited entire new section: " + section)

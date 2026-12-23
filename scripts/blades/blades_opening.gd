@@ -17,6 +17,9 @@ const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res:
 const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12"]
 const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
 const CH12_COMPLETE := "chapter12_complete"
+# Game-scale values for the manuscript's two explicit cash deposits.
+const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
+const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
 	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
@@ -104,7 +107,7 @@ func _load_story() -> void:
 			record["section"] = section["id"]
 			record["title"] = str(section.get("title", "Blades"))
 			record["lead"] = str(page.get("lead", section.get("lead", "")))
-			record["checkpoint"] = j == 0 or page.get("checkpoint", false) == true or page.get("battle") is Dictionary
+			record["checkpoint"] = j == 0 or page.get("checkpoint", false) == true or page.get("battle") is Dictionary or STORY_SAVINGS.has(page.id)
 			if not story_pages.is_empty() and story_pages.back().get("battle") is Dictionary:
 				record["checkpoint"] = true
 			story_pages.append(record)
@@ -399,11 +402,19 @@ func _save_checkpoint(next: int, opening_finish := false) -> bool:
 		COMPLETE: flags["grocery_store_resolved"] = true
 		CH12_COMPLETE: flags["chapter12_complete"] = true
 		"ch06_track_finish": flags["blades_streets_unlocked"] = true
-		"ch12_savings_stolen":
-			if not bool(flags.get("ch12_savings_stolen", false)):
+		SAVINGS_REVEAL:
+			if not bool(flags.get(SAVINGS_REVEAL, false)):
 				data["street_savings_lost"] = int(data.get("street_savings", 0))
 				data["street_savings"] = 0
-				flags["ch12_savings_stolen"] = true
+				flags[SAVINGS_REVEAL] = true
+	if STORY_SAVINGS.has(key) and not bool(flags.get("savings_credit_" + key, false)) and not bool(flags.get(SAVINGS_REVEAL, false)):
+		# Freeze legacy adventure XP before depositing story money: these
+		# canonical earnings are not completed daily adventure events.
+		var ledger: Dictionary = data.get("adventures", {}).duplicate(true)
+		ledger["clover"] = Adventures.completed(data, "clover")
+		data["adventures"] = ledger
+		data["street_savings"] = mini(1000000, int(data.get("street_savings", 0)) + int(STORY_SAVINGS[key]))
+		flags["savings_credit_" + key] = true
 	# General clear marker: old saves retain all prior flag values.
 	if next >= 0 and next < story_pages.size() and story_pages[next]["section"] in SECTION_IDS.slice(5):
 		flags["blades_streets_unlocked"] = true
@@ -643,6 +654,40 @@ func _art_texture(kind: String, key: String) -> Texture2D:
 			return load(path) as Texture2D
 	return null
 
+func _add_savings_counter(bar: HBoxContainer, _page: Dictionary) -> void:
+	var stolen := bool(progress.get("flags", {}).get(SAVINGS_REVEAL, false))
+	var amount := int(progress.get("street_savings", 0))
+	if replaying and stolen:
+		# Replay never mutates the live balance. The saved amount lost is
+		# the exact balance at discovery, not a historical chapter ledger.
+		var reveal_index := -1
+		for i in story_pages.size():
+			if story_pages[i]["id"] == SAVINGS_REVEAL:
+				reveal_index = i
+				break
+		stolen = reveal_index >= 0 and page_index >= reveal_index
+		amount = 0 if stolen else int(progress.get("street_savings_lost", 0))
+	var badge := PanelContainer.new()
+	badge.name = "BladesSavingsBadge"
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var skin := StyleBoxFlat.new()
+	skin.bg_color = Color("#421e2df0") if stolen else Color("#171a2ef2")
+	skin.border_color = Color("#f28181") if stolen else Color("#c6aa69")
+	skin.set_border_width_all(1)
+	skin.set_corner_radius_all(6)
+	skin.set_content_margin_all(5 if _compact() else 9)
+	badge.add_theme_stylebox_override("panel", skin)
+	bar.add_child(badge)
+	var caption := "Saved: $%d" % amount
+	var counter := _text(badge, caption, 13 if _compact() else 18, Color("#ffc1bd") if stolen else Color("#f5d48d"), true)
+	counter.name = "BladesStorySavings"
+	counter.autowrap_mode = TextServer.AUTOWRAP_OFF
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.tooltip_text = "Savings for Annie and Stephen." if not replaying else "Replay shows the recorded run balance, not a historical chapter-by-chapter ledger."
+	counter.accessibility_name = "Clover's savings: %d dollars%s" % [amount, ", stolen" if stolen else ""]
+
+
 func _story_view() -> void:
 	if page_index < 0 or page_index >= story_pages.size():
 		_go("menu")
@@ -654,6 +699,12 @@ func _story_view() -> void:
 	stack.add_child(bar)
 	var title := _text(bar, page["title"] + ("  •  Replay" if replaying else ""), 17 if _compact() else 25, accent)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if lead == "clover":
+		_add_savings_counter(bar, page)
+		# Keep the counter clear of the global Pause button.
+		var pause_space := Control.new()
+		pause_space.custom_minimum_size.x = 56
+		bar.add_child(pause_space)
 	var plate := _art_texture("story", str(page.get("art", "")))
 	var lead_is_in_plate := plate != null and bool(page.get("art_has_lead", false))
 	if plate == null:
@@ -838,7 +889,7 @@ func _routine_view() -> void:
 	streets.tooltip_text = "Save money to move Annie and Stephen somewhere safer." if unlocked else "Clover’s street outings begin after Chapter Five."
 	var savings := "$%d saved for Annie & Stephen" % int(progress.get("street_savings", 0))
 	if stolen:
-		savings = "Savings stolen • Outings paused"
+		savings = "$0 • Savings stolen • Outings paused"
 	_text(box, Adventures.progress_text(progress, "clover") + ("  •  " + savings if unlocked else ""), 13, COLORS.clover).name = "BladesSavings"
 	var footer := HBoxContainer.new()
 	box.add_child(footer)
