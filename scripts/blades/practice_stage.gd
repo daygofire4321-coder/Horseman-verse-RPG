@@ -15,6 +15,12 @@ const GOLD := Color("#f6c055")
 const IVORY := Color("#fff2bf")
 const VIOLET := Color("#a46bff")
 const INK := Color("#190b2e")
+# Gram's flame has an almost-black body with restrained violet edge light.
+# Keep the effect readable against dark backgrounds without turning it into
+# purple lightning or making the bright edge the dominant color.
+const FIRE_CORE := Color("#08070e")
+const FIRE_MID := Color("#21112e")
+const FIRE_EDGE := Color("#9162bd")
 const STEEL := Color("#b4d7ed")
 const STRIKE_TIME := 0.84
 const GUARD_TIME := 0.65
@@ -230,6 +236,11 @@ func _court(base: float, span: float) -> void:
 
 func _partner_idle(at: Vector2, span: float, energy: Color, gold: bool) -> void:
 	var cycle := 0.0 if reduced else elapsed
+	if not gold:
+		# Low, continually changing tongues in Blade mode; no floating gems.
+		_flames(at + Vector2(-span * 0.16, -span * 0.015),
+			span * 0.66, cycle, 0.56)
+		return
 	_oval(at, Vector2(0.30, 0.073) * span, Color(energy, 0.72), 1.0)
 	for i in 5:
 		var t := fposmod(cycle * 0.47 + i * 0.21, 1.0)
@@ -244,8 +255,12 @@ func _strike(at: Vector2, spot: Vector2, span: float, p: float, hit: float, gold
 	if p < 0.41 and not reduced:
 		var charge := smoothstep(0.06, 0.36, p)
 		var hand := at + Vector2(0.17 if gold else -0.13, -0.45) * span
-		_rays(hand, span * 0.24, 5, -1.1, 2.0, 1.0 - charge, energy, charge * 0.77)
-		_diamond(hand, span * 0.06 * charge, Color(core, charge))
+		if not gold and empowered:
+			_flame_plume(hand, span * 0.57, Vector2(0.28, -1.0), p,
+				charge * 0.91, 5, 0.24)
+		else:
+			_rays(hand, span * 0.24, 5, -1.1, 2.0, 1.0 - charge, energy, charge * 0.77)
+			_diamond(hand, span * 0.06 * charge, Color(core, charge))
 		return
 	if hit < 0.01:
 		return
@@ -258,17 +273,25 @@ func _strike(at: Vector2, spot: Vector2, span: float, p: float, hit: float, gold
 				-2.90 + 3.49 * s, spacing * 0.075, GOLD, IVORY, hit * 0.61)
 		_rays(spot, spacing * 0.53, 9, -2.70, 4.80, smoothstep(0.48, 1, p), energy, hit)
 	else:
-		var s := smoothstep(0.43, 0.59, p)
-		var slash := Vector2(0.66, 0.54).normalized() * spacing
-		_talon(spot, slash, spacing * 0.12, s, INK, energy, hit)
-		_talon(spot + Vector2(span * 0.09, span * 0.03), Vector2(0.63, -0.52).normalized() * spacing * 0.80,
-			spacing * 0.085, maxf(0.0, s - 0.13), INK, core, hit)
 		if empowered:
-			_flames(spot + Vector2(0, span * 0.28), span, p, hit)
-		_rays(spot, spacing * 0.55, 10, -2.82, 3.12, smoothstep(0.48, 1, p), energy, hit)
+			# The blade sends a curling sheet outward, then the point of
+			# impact erupts upward. Separate ash fragments peel off the tips.
+			var sweep := smoothstep(0.44, 0.63, p)
+			var front := spot + Vector2(-0.47 + 0.26 * sweep, 0.10) * spacing
+			_flame_plume(front, spacing * 1.27, Vector2(1.0, -0.29),
+				p + 0.37, hit, 6, 0.36)
+			_flames(spot + Vector2(0.07, 0.34) * span, span * 1.36, p, hit * 0.88)
+		else:
+			var s := smoothstep(0.43, 0.59, p)
+			var slash := Vector2(0.66, 0.54).normalized() * spacing
+			_talon(spot, slash, spacing * 0.12, s, INK, energy, hit)
+			_talon(spot + Vector2(span * 0.09, span * 0.03), Vector2(0.63, -0.52).normalized() * spacing * 0.80,
+				spacing * 0.085, maxf(0.0, s - 0.13), INK, core, hit)
+			_rays(spot, spacing * 0.55, 10, -2.82, 3.12, smoothstep(0.48, 1, p), energy, hit)
 	var edge := hit * (0.42 if reduced else 1.0)
-	_diamond(spot, span * (0.095 if empowered else 0.060) * edge, Color(core, edge))
-	if not reduced:
+	if gold or not empowered:
+		_diamond(spot, span * (0.095 if empowered else 0.060) * edge, Color(core, edge))
+	if not reduced and (gold or not empowered):
 		var ground := spot + Vector2(0, span * 0.53)
 		_oval(ground, Vector2(0.21 + p * 0.30, 0.029 + p * 0.017) * span, Color(energy, hit * 0.54), 1.25)
 
@@ -293,9 +316,8 @@ func _guard(at: Vector2, span: float, p: float, hit: float, gold: bool) -> void:
 func _activation(at: Vector2, span: float, p: float, hit: float, gold: bool) -> void:
 	var center := at - Vector2(0, span * 0.44)
 	var warmup := smoothstep(0.0, 0.29, p) * (1.0 - smoothstep(0.72, 1.0, p))
-	var color := GOLD if gold else VIOLET
-	_oval(at, Vector2(0.23 + p * 0.36, 0.055 + p * 0.06) * span, Color(color, warmup * 0.86), 1.7)
 	if gold:
+		_oval(at, Vector2(0.23 + p * 0.36, 0.055 + p * 0.06) * span, Color(GOLD, warmup * 0.86), 1.7)
 		# Excalibur's ward climbs before it opens into a split sunburst. No
 		# fullscreen flash, no invented transformation or additional damage.
 		for i in 3:
@@ -310,30 +332,89 @@ func _activation(at: Vector2, span: float, p: float, hit: float, gold: bool) -> 
 		_rays(center, span * 0.62, 11, -3.66, 4.14, p, GOLD, hit)
 		_diamond(at + Vector2(0.44, -0.76) * span, span * 0.09 * hit, Color(IVORY, hit * 0.9))
 	else:
-		# Gram's charge rises as a low black fire with bright edges, not the
-		# golden ward effect with a hue swap.
-		var hand := at + Vector2(0.43, -0.74) * span
-		_diamond(hand, span * 0.071 * hit, Color(VIOLET, hit * 0.87))
-		for i in 4:
-			var lane := float(i) - 1.5
-			var head := center + Vector2(lane * span * (0.17 + p * 0.06), -span * (0.24 + 0.091 * (i % 2)))
-			var slash := Vector2(lane * span * 0.13, -span * 0.55)
-			_talon(head, slash, span * 0.06, smoothstep(0.21, 0.54, p), INK, VIOLET, hit * 0.8)
-		_rays(center, span * 0.47, 10, -2.92, 2.78, p, VIOLET, hit)
+		# A smaller lick climbs the actual sword side as the larger
+		# black fire rises behind Clover. The face remains readable.
+		var hand := at + Vector2(0.30, -0.37) * span
+		_flame_plume(hand, span * 0.90, Vector2(0.33, -1.0), p + 0.23,
+			hit * 0.90, 5, 0.24)
+
 
 func _flames(at: Vector2, span: float, p: float, opacity: float) -> void:
-	if opacity < 0.015:
+	_flame_plume(at, span, Vector2.UP, p, opacity, 9, 0.74)
+
+
+## A tongue is a gently curling, tapered ribbon, not a five-vertex spike.
+## Sample both sides at the same axial height so the contour can't cross
+## itself as it flickers; direction enables both fire jets and rising flames.
+static func flame_shape(foot: Vector2, axis: Vector2, length: float,
+		width: float, phase: float, curl: float) -> PackedVector2Array:
+	var along := axis.normalized()
+	var across := along.orthogonal()
+	var left := PackedVector2Array()
+	var right := PackedVector2Array()
+	for i in 15:
+		var t := float(i) / 14.0
+		var bend := (sin(t * TAU * 0.85 + phase) - sin(phase)) * width * 0.29 * t
+		bend += curl * width * t * t
+		var bulb := pow(maxf(0.0, sin(PI * (0.32 + 0.68 * t))), 0.76)
+		var ripple := 0.86 + 0.14 * sin(phase * 1.14 + t * TAU * 1.2)
+		var half_width := width * bulb * ripple * 0.5 if i < 14 else 0.0
+		var center := foot + along * length * t + across * bend
+		left.append(center - across * half_width)
+		if i < 14: # shared single tip, not a zero-length polygon edge
+			right.append(center + across * half_width)
+	right.reverse()
+	left.append_array(right)
+	return left
+
+
+func _flame_plume(at: Vector2, span: float, direction: Vector2, clock: float,
+		opacity: float, count: int, spread: float) -> void:
+	if opacity < 0.015 or span < 2.0:
 		return
-	for i in 7:
-		var lane := float(i) - 3.0
-		var sway := sin(p * TAU * 1.6 + i * 1.57)
-		var foot := at + Vector2(lane * span * 0.115, -absf(lane) * span * 0.018)
-		var height := span * (0.28 + 0.23 * (1.0 - absf(lane) / 3.5) + 0.11 * sway) * (0.68 + 0.32 * opacity)
-		var tip := foot + Vector2(span * (0.10 + 0.10 * sway), -height)
-		var outer := PackedVector2Array([foot + Vector2(-span * 0.052, 0), tip + Vector2(-span * 0.088, height * 0.42),
-			tip, tip + Vector2(span * 0.034, height * 0.51), foot + Vector2(span * 0.08, 0)])
-		draw_colored_polygon(outer, Color(INK, opacity * 0.94))
-		draw_polyline(outer, Color(VIOLET, opacity * (0.58 + (i % 3) * 0.13)), maxf(1.0, span * 0.014), true)
+	var axis := direction.normalized()
+	var across := axis.orthogonal()
+	var time := clock * 14.0
+	# A shared bed of fire joins all the roots. This prevents the result
+	# from resembling individually planted ribbons on the ground.
+	var bed := PackedVector2Array()
+	for i in 24:
+		var angle := float(i) / 24.0 * TAU
+		bed.append(at + across * cos(angle) * span * (spread * 0.51 + 0.07)
+			+ axis * (0.036 + sin(angle) * 0.060) * span)
+	draw_colored_polygon(bed, Color(FIRE_MID, opacity * 0.95))
+	# Broad overlapping tongues give the plume a solid black silhouette.
+	for i in count:
+		var lane := float(i) / maxf(1.0, float(count - 1)) * 2.0 - 1.0
+		var seed := float(i) * 2.39
+		var flicker := sin(time * (0.86 + 0.045 * i) + seed)
+		var curl := sin(time * 0.71 + seed * 1.4) * 0.58 + lane * 0.40
+		var foot := at + across * lane * span * spread * 0.5
+		foot += axis * span * (0.025 + 0.04 * absf(lane))
+		var length := span * (0.30 + 0.37 * (1.0 - absf(lane)) + flicker * 0.11)
+		length *= 0.55 + opacity * 0.45
+		var width := span * (0.22 + 0.045 * cos(seed))
+		var outline := flame_shape(foot, axis, length, width, time + seed, curl)
+		draw_colored_polygon(outline, Color(FIRE_EDGE, opacity * 0.90))
+		var body := flame_shape(foot, axis, length * 0.975, width * 0.90, time + seed, curl)
+		draw_colored_polygon(body, Color(FIRE_MID, opacity))
+		var core := flame_shape(foot, axis, length * 0.92, width * 0.76, time + seed, curl)
+		draw_colored_polygon(core, Color(FIRE_CORE, opacity))
+	# Little separated curls of burning ash rise and vanish instead of
+	# radial straight lines or diamond-shaped magic sparkles.
+	for i in count + 2:
+		var life := fposmod(clock * 1.75 + i * 0.38197, 1.0)
+		var fade := sin(life * PI) * opacity
+		if fade < 0.045:
+			continue
+		var lateral := sin(i * 2.41 + life * 3.3) * span * (spread * 0.55 + life * 0.10)
+		var foot := at + axis * span * (0.20 + life * 0.62) + across * lateral
+		var height := span * (0.058 + (i % 3) * 0.014) * (1.0 - life * 0.55)
+		var ash := flame_shape(foot, axis, height, height * 0.42, time + i, sin(i + life * 4.0))
+		draw_colored_polygon(ash, Color(FIRE_EDGE, fade * 0.77))
+		draw_colored_polygon(flame_shape(foot, axis, height * 0.83, height * 0.27,
+			time + i, sin(i + life * 4.0)), Color(FIRE_CORE, fade))
+
 
 func _talon(at: Vector2, slash: Vector2, thickness: float, reach: float, dark: Color, edge: Color, opacity: float) -> void:
 	if reach < 0.02 or opacity < 0.015:

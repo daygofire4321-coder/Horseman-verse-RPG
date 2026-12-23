@@ -39,6 +39,21 @@ func _run() -> void:
 	_check(Stage.frame_at("guard", 0.50, false) == 2 and Stage.frame_at("activate", 0.50, false) == 3,
 		"Guard and activation have dedicated sprites.")
 	_check(Stage.frame_at("strike", 0.59, true) == -1, "Reduced motion avoids freezing a displaced strike pose.")
+	# Curves must remain drawable as they sway, across both rising and
+	# horizontal attack flames at phone and desktop scales.
+	for direction in [Vector2.UP, Vector2(1.0, -0.29), Vector2(0.33, -1.0)]:
+		for span in [18.0, 93.0, 260.0]:
+			var original := Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.21, 0.0, 0.3)
+			var shifted := Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.21, 1.7, -0.8)
+			_check(original.size() == 29 and original != shifted,
+				"Flame contours are subdivided and actually flicker.")
+			_check(original == Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.21, 0.0, 0.3),
+				"Identical motion sample remains deterministic.")
+			for phase in range(0, 32):
+				var contour := Stage.flame_shape(Vector2.ZERO, direction, span, span * 0.16,
+					phase * 0.71, sin(phase * 0.55) * 1.7)
+				_check(Geometry2D.triangulate_polygon(contour).size() >= 3,
+					"Every animated flame contour must triangulate.")
 	for who in ["clover", "calysta"]:
 		var windup := Stage.beat(who, "strike", 0.18, false)
 		var impact := Stage.beat(who, "strike", 0.46, false)
