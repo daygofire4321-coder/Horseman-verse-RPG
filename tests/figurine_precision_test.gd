@@ -26,6 +26,26 @@ func run()->void:
 	await settle(10)
 	check(lab.chisel_pick.item_count==5,"Five user-selectable chisel sizes")
 	check(lab.quality_score()==100,"Brand new undamaged block has full quality")
+	# Rasp is usable from a fresh blank, but it removes far less
+	# material per stroke than a heavy chisel.
+	lab._new_blank();lab._select_chisel(0);lab._pick_tool(0)
+	var bulk_point:Vector2=lab.camera.unproject_position(Vector3(-.7,.5,1))
+	var initial:int=lab.removed
+	lab._stroke(bulk_point)
+	var heavy_removed:int=lab.removed-initial
+	lab._new_blank();await tap(v,lab.rack_buttons[1])
+	check(lab.held_tool==2 and lab._tool_usable(),"Rasp can be picked up during carving")
+	initial=lab.removed
+	lab._stroke(bulk_point)
+	var rasp_removed:int=lab.removed-initial
+	check(heavy_removed>rasp_removed and rasp_removed>0,"Rasp actually shaves stock, slower than heavy chisel")
+	print("Bulk stroke: heavy ",heavy_removed," vs rasp ",rasp_removed)
+	# It can be used at any time, including to protect exposed skin
+	# during repeated strokes. No pressure, scuffs, or target damage.
+	exposed(lab);lab._pick_tool(2)
+	var rasp_contact:Vector2=lab.camera.unproject_position(Vector3(0,-.15,0))
+	for j in 20:lab._stroke(rasp_contact)
+	check(lab.damaged==0 and lab.quality_score()==100 and lab.outline_pressure.count(0)==lab.target.size(),"Repeated rasp passes cannot gouge or build pressure")
 	var counts:Array[int]=[]
 	for i in range(5):
 		exposed(lab)
@@ -72,6 +92,11 @@ func run()->void:
 		lab.present[scrap]=1;lab.removed-=1
 		lab._stroke(lab.camera.unproject_position(lab.positions[scrap]))
 		check(lab.present[scrap]==0 and lab.damaged==0 and lab.quality_score()==100,"Heavy chisel can trim actual neighboring waste without gouging")
+		# Use the rasp on the same excess attached to the exposed form.
+		exposed(lab);lab.present[scrap]=1;lab.removed-=1;lab._pick_tool(2)
+		lab._stroke(lab.camera.unproject_position(lab.positions[scrap]))
+		check(lab.present[scrap]==0 and lab.damaged==0 and lab.quality_score()==100,"Rasp safely shaves an attached scrap")
+
 		lab._drop_loose_waste()
 		check(lab.stage==1 and lab.damaged==0 and lab.quality_score()==100,"Careful shaping finishes an intact masterwork")
 		# A nearly complete draft must not round up to 100% and strand
@@ -171,6 +196,16 @@ func run()->void:
 	var trimmed:Dictionary=lab.snapshot()
 	lab._restore_snapshot(trimmed)
 	check(lab.stage==1 and lab.removed==lab.waste_count and lab.damaged>=chipped,"Trimmed draft reopens at sanding with damage intact")
+	# Final trim accepts the rasp as well, and preserves any damage.
+	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
+	for j in 6:lab._stroke(center_point)
+	var damaged_before_rasp:int=lab.damaged
+	var score_before_rasp:int=lab.quality_score()
+	lab._pick_tool(2)
+	check(lab.final_trim_button.visible and not lab.final_trim_button.disabled,"Rasp enables final trim regardless of selected chisel")
+	await settle()
+	await tap(v,lab.final_trim_button)
+	check(lab.stage==1 and lab.damaged>=damaged_before_rasp and lab.quality_score()<=score_before_rasp,"Rasp trim advances without restoring damage")
 	# Intact work can still reach a perfect score.
 	exposed(lab);lab._select_chisel(3);lab._pick_tool(0)
 	await settle()

@@ -31,6 +31,8 @@ const CHISEL_FORCE:=[3,2,2,1,1]
 const CHISEL_CORE:=[.62,.62,.66,.72,.78]
 const FINAL_TRIM_FRACTION:=.02
 const DETAIL_REACH_FRACTION:=.15
+const RASP_CARVE_RADIUS:=.17
+const RASP_CARVE_DEPTH:=.055
 const ZOOM_LEVELS:=[1.0,1.25,1.5,1.75,2.0]
 const CAMERA_SIZE:=4.2
 const RACK_IDS:=[0,2,3]
@@ -237,7 +239,7 @@ func _build_ui()->void:
 	guide_btn=_button(guide_row,"Golden outline: ON",_toggle_guide)
 	final_trim_button=_button(guide_row,"Final trim",_final_trim)
 	final_trim_button.name="FinalDetailTrim"
-	final_trim_button.tooltip_text="Use a fine or micro chisel to clean the last tiny scraps. Existing mistakes remain."
+	final_trim_button.tooltip_text="Use the rasp or a fine/micro chisel to clean the last tiny scraps. Existing mistakes remain."
 	final_trim_button.hide()
 	_button(cards,"Mix 60 parts",_open_design)
 	_button(cards,"Start a fresh block",_reset_work)
@@ -246,7 +248,7 @@ func _build_ui()->void:
 		collect_button=_button(cards,"Keep in figurine inventory",_collect_finished)
 		feedback_label=_label(cards,"",14);feedback_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_build_designer()
-	var footer:=_label(all,"Pick up a tool, then drag or tap the material. Rotate to inspect the real volume. Use finer chisels near the outline. Zoom or pan to inspect detailed areas.",15);footer.modulate=Color("#d6ba90");footer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var footer:=_label(all,"Pick up a tool, then drag or tap the material. Rotate to inspect the real volume. Use the rasp near the outline. Zoom or pan to inspect detailed areas.",15);footer.modulate=Color("#d6ba90");footer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	if in_game:footer.hide()
 
 func _select_material(id:int)->void:
@@ -349,7 +351,7 @@ func _build_rack(parent:VBoxContainer)->void:
 		bg.content_margin_left=8;bg.content_margin_right=8;bg.content_margin_top=4;bg.content_margin_bottom=4
 		b.add_theme_stylebox_override("normal",bg)
 		var pressed:=bg.duplicate() as StyleBoxFlat;pressed.bg_color=Color("#6f4d31");pressed.border_color=Color("#f9d387");b.add_theme_stylebox_override("pressed",pressed)
-		b.tooltip_text=["Pick up your selected chisel. Cutting inside the gold outline removes actual material.","","Smooth the carved surface after excess is removed.","Polish the smoothed sculpture to a shine."][i]
+		b.tooltip_text=["Pick up your selected chisel. Cutting inside the gold outline removes actual material.","","Safely shave stock during carving, then smooth the carved surface during sanding.","Polish the smoothed sculpture to a shine."][i]
 		slots.add_child(b);rack_buttons.append(b);b.pressed.connect(_pick_tool.bind(i))
 		if i==0:
 			chisel_pick=OptionButton.new()
@@ -402,7 +404,7 @@ func _update_rack()->void:
 		chisel_pick.select(chisel_size)
 
 func _tool_usable()->bool:
-	return (stage==0 and held_tool==0) or (stage==1 and held_tool==2) or (stage==2 and held_tool==3)
+	return (stage==0 and held_tool in [0,2]) or (stage==1 and held_tool==2) or (stage==2 and held_tool==3)
 
 func _responsive()->void:
 	is_compact=size.y>size.x
@@ -469,7 +471,7 @@ func _stroke_between(a:Vector2,b:Vector2)->void:
 	if distance<.001:return
 	# Sample by actual distance travelled, not device event rate. Resting
 	# a finger against a block does not repeatedly drill through it.
-	var spacing:=BITE_SPACING if stage==0 else 18.0
+	var spacing:float=(18.0 if held_tool==2 else BITE_SPACING) if stage==0 else 18.0
 	var offset:=spacing-stroke_remainder
 	while offset<=distance:
 		if stage!=old_stage:break
@@ -856,8 +858,11 @@ func _can_final_trim()->bool:
 	# The final 2% is detailing rather than a search for invisible stock.
 	return stage==0 and waste_count>0 and removed<waste_count and waste_count-removed<=floori(waste_count*FINAL_TRIM_FRACTION)
 
+func _trim_tool_ready()->bool:
+	return held_tool==2 or (held_tool==0 and chisel_size>=3)
+
 func _final_trim()->void:
-	if not _can_final_trim() or held_tool!=0 or chisel_size<3 or editing_design or capture_busy:return
+	if not _can_final_trim() or not _trim_tool_ready() or editing_design or capture_busy:return
 	# Remove only remaining excess. Never replace missing target cells,
 	# erase scuffs, or raise a damaged sculpture's craftsmanship.
 	var center:=Vector3.ZERO;var count:=0
@@ -876,8 +881,9 @@ func _stroke(p:Vector2)->void:
 		_update_labels();return
 	var start:=camera.project_ray_origin(p)
 	var dir:=camera.project_ray_normal(p).normalized()
-	var detail:=chisel_size>=3
-	var radius:float=float(CHISEL_RADII[chisel_size]) if stage==0 else .31
+	var rasping:=stage==0 and held_tool==2
+	var detail:=rasping or chisel_size>=3
+	var radius:float=(RASP_CARVE_RADIUS if rasping else float(CHISEL_RADII[chisel_size])) if stage==0 else .31
 	var rr:=radius*radius
 	var hits:=0;var nearest:=999.0;var contact:=Vector3.ZERO
 	if stage==0:
@@ -904,7 +910,7 @@ func _stroke(p:Vector2)->void:
 			var column:=floori((rel.dot(right)+radius)/.12)*32+floori((rel.dot(up)+radius)/.12)
 			candidates.append(i);depths.append(depth);column_ids.append(column)
 			core_hits.append(1 if lateral<=core_sq else 0)
-			cut_depths.append(lerpf(.025,float(CHISEL_DEPTHS[chisel_size]),sqrt(maxf(0.0,1.0-lateral))))
+			cut_depths.append(lerpf(.015 if rasping else .025,RASP_CARVE_DEPTH if rasping else float(CHISEL_DEPTHS[chisel_size]),sqrt(maxf(0.0,1.0-lateral))))
 			if target[i]!=0:
 				target_fronts[column]=minf(float(target_fronts.get(column,999.0)),depth)
 			if depth<float(fronts.get(column,999.0)):
@@ -916,7 +922,7 @@ func _stroke(p:Vector2)->void:
 		# chisels can reach an exposed scrap along the guide in that final
 		# cleanup, without forcing the player to punch through the model.
 		var detail_fronts:Dictionary={}
-		if detail and waste_count-removed<=maxi(64,roundi(waste_count*DETAIL_REACH_FRACTION)):
+		if rasping or (detail and waste_count-removed<=maxi(64,roundi(waste_count*DETAIL_REACH_FRACTION))):
 			for j in candidates.size():
 				var i:=candidates[j]
 				var column:int=column_ids[j]
@@ -946,6 +952,9 @@ func _stroke(p:Vector2)->void:
 				_damage_cell(i);hits+=1
 				continue
 			brushed=true
+			# A rasp is a slow, safe stock-removal tool. It never cuts
+			# target cells or adds pressure, even on a fully exposed figure.
+			if rasping:continue
 			# Protection holds for peripheral grazes and for any target
 			# still behind waste. An exposed direct hit can build stress.
 			if core_hits[j]==0 or not bool(front_is_target[column]) or depth>front+H*.60 or detail_fronts.has(column):continue
@@ -962,8 +971,10 @@ func _stroke(p:Vector2)->void:
 			gouges.append(i)
 			_damage_cell(i);hits+=1
 		ongoing_contact=next_contact if holding else {}
-		if not gouges.is_empty():
-			carve_hint="Gouged %d cell%s. Use a smaller chisel near the line." % [gouges.size(),"" if gouges.size()==1 else "s"]
+		if rasping:
+			carve_hint="Rasp shaved excess safely." if hits>0 else ("Rasp protected the figure." if brushed else "")
+		elif not gouges.is_empty():
+			carve_hint="Gouged %d cell%s. Use the rasp near the line." % [gouges.size(),"" if gouges.size()==1 else "s"]
 		elif resisted:
 			carve_hint="Outline resisted. Repeated direct hits will chip it."
 		elif brushed:
@@ -992,7 +1003,7 @@ func _stroke(p:Vector2)->void:
 		marked+=hits
 	if nearest<999:
 		brush.position=contact;brush.scale=Vector3.ONE*(radius/.29);_set_brush(true)
-		tool_root.position=contact;tool_root.basis=camera.global_basis.scaled(Vector3.ONE*(lerpf(.55,1.18,radius/.34) if stage==0 else 1.0))
+		tool_root.position=contact;tool_root.basis=camera.global_basis.scaled(Vector3.ONE*(lerpf(.55,1.18,radius/.34) if stage==0 and not rasping else 1.0))
 	if stage==0 and is_instance_valid(brush):
 		var brush_mat:=brush.material_override as StandardMaterial3D
 		brush_mat.albedo_color=Color(1,.45,.31,.19) if carve_hint.begins_with("Gouged") else (Color(1,.69,.20,.16) if not carve_hint.is_empty() else Color(1,.86,.40,.13))
@@ -1021,19 +1032,20 @@ func _update_labels()->void:
 	# Godot rounds displayed percentages. Never show 100% while even
 	# one required cell remains. Completion advances the stage itself.
 	progress.value=100 if stage==3 else clampi(floori(amount*100.0),0,99)
-	help.text=["Pick a chisel size. Use heavy cuts well away from the gold outline, and small cuts near details. The outline resists light contact; repeated direct strikes break material away.","Pick up the rasp. Sweep it across the remaining carved surface. Scuffs can soften; missing material cannot return.","Pick up the polishing cloth. Brush the animal to bring out its luster.","Finished! Rotate your sculpture. Even rough pieces can be kept."][stage]
+	help.text=["Use chisels for fast shaping and the rasp to safely shave close to the gold outline. Repeated direct chisel hits can chip the figure.","Pick up the rasp. Sweep it across the remaining carved surface. Scuffs can soften; missing material cannot return.","Pick up the polishing cloth. Brush the animal to bring out its luster.","Finished! Rotate your sculpture. Even rough pieces can be kept."][stage]
 	if stage==0 and held_tool==0:
 		var needed:=ceili(float(OUTLINE_RESISTANCE)/float(CHISEL_FORCE[chisel_size]))
 		help.text=_held_name()+": "+("Clear bulk stock." if chisel_size<=1 else "Use for controlled details.")+" %d separate direct hits can chip the outline." % needed
-	elif stage<3 and held_tool>=0 and not _tool_usable():help.text=_held_name()+" is in hand, but this step needs "+("a chisel." if stage==0 else "the rasp." if stage==1 else "the polishing cloth.")
+	elif stage==0 and held_tool==2:help.text="Rasp: slowly shave excess stock without damaging the figure."
+	elif stage<3 and held_tool>=0 and not _tool_usable():help.text=_held_name()+" is in hand, but this step needs "+("a chisel or rasp." if stage==0 else "the rasp." if stage==1 else "the polishing cloth.")
 	if stage==0 and removed>=ceili(waste_count*(1.0-DETAIL_REACH_FRACTION)) and not _can_final_trim():
-		help.text="Use Fine or Micro to reach hidden scraps behind the outline. Avoid repeated direct hits."
+		help.text="Rasp: safely shave hidden scraps." if held_tool==2 else "Use the rasp or Fine/Micro to reach hidden scraps. Chisels can still damage the figure."
 	if _can_final_trim():
-		help.text="Choose Fine or Micro and pick up the chisel to trim the last scraps." if held_tool!=0 or chisel_size<3 else "Ready for final trim. Clean the remaining scraps or finish them by hand."
+		help.text="Pick up the rasp or a Fine/Micro chisel to trim the last scraps." if not _trim_tool_ready() else "Ready for final trim. Clean the remaining scraps or finish them by hand."
 	if stage==0 and not carve_hint.is_empty():help.text+="\n"+carve_hint
 	if is_instance_valid(final_trim_button):
 		final_trim_button.visible=_can_final_trim()
-		final_trim_button.disabled=held_tool!=0 or chisel_size<3 or editing_design or capture_busy
+		final_trim_button.disabled=not _trim_tool_ready() or editing_design or capture_busy
 	if stage==3 and surface.is_empty():help.text="The figure has been carved away. Start a fresh block to try again. No material was charged."
 	counter.text=("%s stock cells left · %s bites" % [maxi(0,waste_count-removed),carve_bites]) if stage==0 else ("Touched %s / %s surface cells" % [marked,surface.size()]) if stage<3 else "Sculpture complete · free inspection"
 	guide_btn.disabled=stage!=0

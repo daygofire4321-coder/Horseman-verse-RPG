@@ -47,6 +47,17 @@ func run():
 		assert(lab.chisel_size==4 and lab.held_tool==0)
 		lab.zoom_label.pressed.emit();await settle()
 		assert(lab.zoom_level==0)
+		# Test actual rasp pickup and shaving in all three viewports.
+		var rasp:Button=lab.rack_buttons[1]
+		point=rasp.get_global_transform()*(rasp.size*.5)
+		for pressed in [true,false]:
+			var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0;e.global_position=point;e.position=point;e.pressed=pressed;vp.push_input(e,true);await settle(2)
+		assert(lab.held_tool==2 and lab._tool_usable(),"Rasp works during carving")
+		var before_rasp:int=lab.removed
+		p=lab.container.get_global_transform()*lab.camera.unproject_position(Vector3(.7,.5,1))
+		for pressed in [true,false]:
+			var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0;e.global_position=p;e.position=p;e.pressed=pressed;vp.push_input(e,true);await settle(2)
+		assert(lab.removed>before_rasp and lab.damaged==0,"Actual rasp shaves safely")
 		var stock_removed:int=lab.removed
 		# Show the late detailing control in the real campaign layout.
 		lab.present=lab.target.duplicate();lab.present[0]=1;lab.removed=lab.waste_count-1
@@ -59,7 +70,7 @@ func run():
 		for pressed in [true,false]:
 			var e:=InputEventMouseButton.new();e.button_index=MOUSE_BUTTON_LEFT;e.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0;e.global_position=point;e.position=point;e.pressed=pressed;vp.push_input(e,true);await settle(2)
 		assert(lab.stage==1 and lab.quality_score()==100,"Final trim works in campaign layout")
-		print("Actual tool pick, zoom, stroke and final trim fit ",resolution," scale ",lab.scale," removed ",stock_removed)
+		print("Actual tool pick, zoom, chisel, rasp and final trim fit ",resolution," scale ",lab.scale," removed ",stock_removed)
 		vp.free()
 	print("PASS volume layout")
 	quit()
