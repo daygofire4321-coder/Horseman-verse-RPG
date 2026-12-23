@@ -4,6 +4,11 @@ extends "res://scripts/blades/practice_stage.gd"
 var scenery: Texture2D
 var enemy_texture: Texture2D
 var enemy_region := Rect2()
+var enemy_ko_texture: Texture2D
+var enemy_ko_region := Rect2()
+var enemy_ko_variants: Array[Texture2D] = []
+var enemy_ko_regions: Array[Rect2] = []
+var retain_knockout := false
 var enemy_variants: Array[Texture2D] = []
 var variant_regions: Array[Rect2] = []
 var enemy_flipped := false
@@ -28,6 +33,7 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	lead_hp_ratio = clampf(float(battle.hp) / maxf(1.0, battle.max_hp), 0.0, 1.0)
 	enemy_hp_ratio = clampf(float(battle.target_hp) / maxf(1.0, battle.max_target_hp), 0.0, 1.0)
 	enemy_flipped = bool(battle.spec.get("enemy_faces_right", false))
+	retain_knockout = fighter == "calysta" and bool(battle.spec.get("nonlethal_ko", false))
 	# The climax can supply an alternate, unarmed canon form without changing
 	# normal/practice sprites or the separate powered weapon form.
 	var alternate_idle := _load_story_texture(battle.spec.get("player_sprite", ""))
@@ -40,8 +46,15 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	enemy_texture = _load_story_texture(path)
 	if enemy_texture != null:
 		enemy_region = _region_for(path, enemy_texture)
+	if retain_knockout and not path.is_empty():
+		var ko_path := path.get_basename() + "_ko.png"
+		enemy_ko_texture = _load_story_texture(ko_path)
+		if enemy_ko_texture != null:
+			enemy_ko_region = _region_for(ko_path, enemy_ko_texture)
 	enemy_variants.clear()
 	variant_regions.clear()
+	enemy_ko_variants.clear()
+	enemy_ko_regions.clear()
 	var variants: Variant = battle.spec.get("enemy_variants", [])
 	if variants is Array:
 		for raw in variants.slice(0, 2):
@@ -50,6 +63,11 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 			if extra != null:
 				enemy_variants.append(extra)
 				variant_regions.append(_region_for(extra_path, extra))
+				if retain_knockout:
+					var ko_path := extra_path.get_basename() + "_ko.png"
+					var ko := _load_story_texture(ko_path)
+					enemy_ko_variants.append(ko)
+					enemy_ko_regions.append(_region_for(ko_path, ko) if ko != null else Rect2())
 
 
 static func _region_for(path: String, texture: Texture2D) -> Rect2:
@@ -145,9 +163,22 @@ func _court(base: float, span: float) -> void:
 	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("#54476e"), false)
 
 
+func keep_defeated_target() -> bool:
+	return retain_knockout
+
+
 func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 	var phase: Dictionary = beat(fighter, move, elapsed, reduced)
 	var p: float = phase.progress
+	if not target_present and retain_knockout and (reduced or p > 0.49):
+		var fall := 1.0 if reduced else smoothstep(0.49, 0.84, p)
+		var spread := minf(side * 0.32, maxf(0.0, size.x - at.x - side * 0.45))
+		for i in enemy_variants.size():
+			var shift := -spread if i == 0 else spread
+			_draw_knockout(at + Vector2(shift, -side * 0.08), side * 0.82, fall,
+				enemy_variants[i], variant_regions[i], enemy_ko_variants[i], enemy_ko_regions[i])
+		_draw_knockout(at, side, fall, enemy_texture, enemy_region, enemy_ko_texture, enemy_ko_region)
+		return
 	# Counterattacks use a separate recovery/approach beat. In reduced-motion
 	# mode hold the stationary pose; the UI still reports the exact damage.
 	if countered and not reduced and target_present and cue_kind(move) != "guard":
@@ -178,6 +209,33 @@ func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 		_draw_enemy(behind, side * 0.85, opacity * 0.92, tilt,
 			enemy_variants[i], variant_regions[i], p)
 	_draw_enemy(at, side, opacity, tilt, enemy_texture, enemy_region, p)
+
+
+## A hit tips the opponent down toward the floor; then the matched hand-
+## painted KO pose remains motionless, with no HP or legal target.
+func _draw_knockout(at: Vector2, side: float, fall: float, standing: Texture2D,
+		standing_region: Rect2, prone: Texture2D, prone_region: Rect2) -> void:
+	if fall >= 0.995 and prone != null:
+		var extent := prone_region.size
+		var fit := minf(side * 0.99 / extent.x, side * 0.37 / extent.y)
+		var width := extent.x * fit
+		var height := extent.y * fit
+		draw_texture_rect_region(prone, Rect2(at.x - width * 0.5, at.y - height, width, height), prone_region)
+		return
+	if standing == null:
+		# Rare missing-art fallback remains visibly grounded.
+		draw_rect(Rect2(at.x - side * 0.34, at.y - side * 0.18, side * 0.68, side * 0.18), Color("#171526"))
+		return
+	var extent := standing_region.size
+	var fit := minf(side * 0.94 / extent.y, side * 1.02 / extent.x)
+	var width := extent.x * fit
+	var height := extent.y * fit
+	var rotation := fall * PI * 0.5
+	var half_height := (absf(cos(rotation)) * height + absf(sin(rotation)) * width) * 0.5
+	draw_set_transform(at - Vector2(0, half_height), rotation,
+		Vector2(-1.0 if enemy_flipped else 1.0, 1.0))
+	draw_texture_rect_region(standing, Rect2(-width * 0.5, -height * 0.5, width, height), standing_region)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_enemy(at: Vector2, side: float, opacity: float, tilt: float,

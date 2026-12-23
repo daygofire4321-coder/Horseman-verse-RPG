@@ -1,0 +1,1566 @@
+{
+  "events": [
+    {
+      "id": "calysta_groceries",
+      "title": "A Helping Hand",
+      "kind": "dialogue",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A neighbor struggles with several heavy grocery bags."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hi! Would you like some help with those?"
+        },
+        {
+          "speaker": "Neighbor",
+          "text": "If you really don't mind, dear."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Carry the heavy bags",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "You take the little bag. I'll handle these. Which way are we going?"
+            },
+            {
+              "speaker": "Neighbor",
+              "text": "Just around the corner. Thank you!"
+            }
+          ]
+        },
+        {
+          "label": "Ask how she wants help",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Would you rather I carry them or walk beside you?"
+            },
+            {
+              "speaker": "Neighbor",
+              "text": "Carry two, please. I can manage the rest."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "Together, they get the groceries safely through the neighbor’s door."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "A small exertion, but a worthy undertaking."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It’s nice when helping fits into the walk home."
+        }
+      ]
+    },
+    {
+      "id": "calysta_shortcut",
+      "title": "Clean the School Shortcut",
+      "kind": "dialogue",
+      "location": "alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "The shortcut to school is littered again."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Okay, I did say I was coming back to clean this up."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Take care with the broken glass."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Collect litter safely",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta gathers safe litter into a bag and reports the sharp debris to an adult."
+            }
+          ]
+        },
+        {
+          "label": "Get a cleanup partner",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Want to help? We could get it done twice as fast."
+            },
+            {
+              "speaker": "Passerby",
+              "text": "Sure, I've got a spare bag."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The pathway is clear enough for pedestrians again."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "See? The grass can actually get some sun now!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_classroom",
+      "title": "Before the Bell",
+      "kind": "dialogue",
+      "location": "adventure_classroom",
+      "intro": [
+        {
+          "speaker": "Teacher",
+          "text": "I need these supplies on the desks before everyone arrives."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I’m early! I can help."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Your willingness to offer aid seems rather boundless."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Set up the materials",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta arranges the worksheets and pencils in neat piles."
+            }
+          ]
+        },
+        {
+          "label": "Sort with the teacher",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Tell me what belongs where so I don't mix things up."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The two organize the supplies and save time."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Teacher",
+          "text": "That would have taken me all morning."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "No problem! Now I can get to class."
+        }
+      ]
+    },
+    {
+      "id": "calysta_lost_wallet",
+      "title": "Someone’s Missing Wallet",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A wallet sits on a bench beside the pavement."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Someone's going to have a really annoying afternoon if they can't find this."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Then see it safely returned."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Bring it to lost property",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta leaves it with a nearby staffed lost-property desk."
+            }
+          ]
+        },
+        {
+          "label": "Ask a nearby employee",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Could you help me make sure it gets back to the owner?"
+            },
+            {
+              "speaker": "Employee",
+              "text": "Absolutely. We'll keep it safe."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The owner checks in shortly afterward and retrieves the wallet."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I hope their day gets better from here."
+        }
+      ]
+    },
+    {
+      "id": "calysta_cornered_student",
+      "title": "No One Gets Cornered",
+      "kind": "combat",
+      "location": "ch06_parking",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A hostile older teen has boxed a frightened student against the wall."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hey! Leave them alone. They said they want to go."
+        },
+        {
+          "speaker": "Aggressor",
+          "text": "Mind your business!"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "They are advancing. Protect the student."
+        }
+      ],
+      "battle": {
+        "enemy": "School aggressor",
+        "enemy_hp": 52,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_rival"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The aggressor lies unconscious. Calysta checks that they're breathing and calls for an adult."
+        },
+        {
+          "speaker": "Student",
+          "text": "You…you didn't have to do that."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Of course I did. Let’s get you somewhere safe."
+        }
+      ]
+    },
+    {
+      "id": "calysta_lost_dog",
+      "title": "Four Paws, One Problem",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A nervous little dog searches the pavement, its lead trailing."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hi there. You seem a little lost."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Best not to startle it."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Wait quietly",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta kneels at a safe distance until the owner calls from nearby."
+            }
+          ]
+        },
+        {
+          "label": "Alert a shopkeeper",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Is anyone looking for a dog?"
+            },
+            {
+              "speaker": "Shopkeeper",
+              "text": "Yes! I'll call the owner."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The dog is reunited with its relieved owner."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That worked! No heroic chasing required."
+        }
+      ]
+    },
+    {
+      "id": "calysta_study_noise",
+      "title": "Too Much Noise",
+      "kind": "dialogue",
+      "location": "adventure_classroom",
+      "intro": [
+        {
+          "speaker": "Student",
+          "text": "Everyone’s talking over each other. I can't think."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Yeah, that's a pretty awful feeling."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "An opportunity for kindness, perhaps."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Find a quieter seat",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Want to work somewhere quieter? I'll ask the teacher."
+            }
+          ]
+        },
+        {
+          "label": "Ask for a quieter classroom",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Could we all keep it down? Some people are trying to finish their work."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Student",
+          "text": "Thanks. I can actually concentrate now."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Good! I didn't like all the noise either."
+        }
+      ]
+    },
+    {
+      "id": "calysta_torn_bag",
+      "title": "Unwanted Confetti",
+      "kind": "dialogue",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A paper bag tears, scattering a shopper’s purchases."
+        },
+        {
+          "speaker": "Shopper",
+          "text": "Oh, of course. Today of all days."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hang on! I can help."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Gather the purchases",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta collects the scattered items and helps keep them together."
+            }
+          ]
+        },
+        {
+          "label": "Find a spare bag",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Would this spare bag work?"
+            },
+            {
+              "speaker": "Shopper",
+              "text": "That’s perfect!"
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The shopper repacks everything and leaves with a smile."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "You seem quite pleased."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Yeah! Their day just got a little less awful."
+        }
+      ]
+    },
+    {
+      "id": "calysta_snatched_purse",
+      "title": "Stop the Snatcher",
+      "kind": "combat",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A person snatches a purse. The owner falls as the thief shoves past them."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Wait! Put that down. Nobody else has to get hurt."
+        },
+        {
+          "speaker": "Thief",
+          "text": "Out of my way!"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "They are coming at you."
+        }
+      ],
+      "battle": {
+        "enemy": "Purse snatcher",
+        "enemy_hp": 55,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_hoodie"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The thief is knocked out; Calysta returns the purse, then gets emergency help for everyone."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "You can face consequences without anyone having to die."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Your conviction is admirable."
+        }
+      ]
+    },
+    {
+      "id": "calysta_directions",
+      "title": "A Little Lost",
+      "kind": "dialogue",
+      "location": "adventure_bus_stop",
+      "intro": [
+        {
+          "speaker": "Visitor",
+          "text": "Excuse me. Does this road lead toward the school?"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It does eventually! That's a rather complicated way to get there, though."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Perhaps you can spare them some confusion."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Explain the route",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Go to the next marked crossing. You'll see the school after that."
+            },
+            {
+              "speaker": "Visitor",
+              "text": "That makes much more sense."
+            }
+          ]
+        },
+        {
+          "label": "Walk partway together",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I'm headed that way anyway. Want me to show you?"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "Calysta accompanies the visitor to the correct turn."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The visitor finds the right street and thanks her."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "You’re welcome!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_library",
+      "title": "The Book Return Mountain",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Several piles of returned books crowd the school library counter."
+        },
+        {
+          "speaker": "Librarian",
+          "text": "I’m a little behind today."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Could I take care of some of that?"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Sort by shelf label",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta puts the returns into their clearly marked categories."
+            }
+          ]
+        },
+        {
+          "label": "Help the librarian",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Would it save you time if I bring the stacks to the right shelves?"
+            },
+            {
+              "speaker": "Librarian",
+              "text": "Yes, please!"
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The counter clears, leaving room for other students."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Is this what passes for conquest now?"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Of course. I just conquered a whole pile of books."
+        }
+      ]
+    },
+    {
+      "id": "calysta_lonely_lunch",
+      "title": "Room at the Table",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A student sits alone near the school corridor, picking at their lunch."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hi. Are you looking for some company, or would you rather be alone?"
+        },
+        {
+          "speaker": "Student",
+          "text": "Company would be nice, honestly."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Sit and listen",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta sits nearby and lets the student choose what to talk about."
+            }
+          ]
+        },
+        {
+          "label": "Offer a shared activity",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Want to tell me about something you like? I’ve got a bit of time."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Student",
+          "text": "That was a pretty good lunch break."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I'm glad. See you around!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_vandal",
+      "title": "Someone Else’s Work",
+      "kind": "combat",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "An angry vandal is destroying a school display while a staff member tries to intervene."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hey, people put a lot of work into that! Please stop."
+        },
+        {
+          "speaker": "Vandal",
+          "text": "You want to be next?"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "They have turned upon you. Stand firm."
+        }
+      ],
+      "battle": {
+        "enemy": "Vandal",
+        "enemy_hp": 57,
+        "enemy_attack": 6,
+        "enemy_sprite": "adventure_trespasser"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The vandal is knocked unconscious. Staff call for help while Calysta checks them from a safe distance."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I'm upset with them. That doesn't mean I want them dead."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "A distinction worth preserving."
+        }
+      ]
+    },
+    {
+      "id": "calysta_missing_notes",
+      "title": "Catch Up Together",
+      "kind": "dialogue",
+      "location": "adventure_classroom",
+      "intro": [
+        {
+          "speaker": "Classmate",
+          "text": "I missed yesterday and I’m so behind."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I have notes! They're a bit detailed, though."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "I had noticed."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Share the notes",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I'll let you borrow these. Let me know if anything is unclear."
+            }
+          ]
+        },
+        {
+          "label": "Explain the lesson",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta talks through the subject's main points at the classmate's pace."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Classmate",
+          "text": "That actually helped a lot."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Oh, awesome! Good luck with the assignment."
+        }
+      ]
+    },
+    {
+      "id": "calysta_access",
+      "title": "A Clear Crossing",
+      "kind": "dialogue",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A display sign blocks the clear part of the sidewalk."
+        },
+        {
+          "speaker": "Pedestrian",
+          "text": "I can't get around this easily."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hang on. We can ask someone to move it."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Ask the shop worker",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Would you mind relocating that stand so the sidewalk is accessible?"
+            },
+            {
+              "speaker": "Worker",
+              "text": "I hadn't realized. Of course."
+            }
+          ]
+        },
+        {
+          "label": "Speak with the pedestrian",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Do you want help getting past it while I contact the store?"
+            },
+            {
+              "speaker": "Pedestrian",
+              "text": "Thanks for asking."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The shop moves the obstacle and leaves a clear passage."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "One obstruction removed."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It needed moving even if nobody said anything."
+        }
+      ]
+    },
+    {
+      "id": "calysta_team_setup",
+      "title": "More Hands, Less Work",
+      "kind": "dialogue",
+      "location": "ch06_track",
+      "intro": [
+        {
+          "speaker": "Student athlete",
+          "text": "We’re supposed to put these cones away before the next class."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Do you have enough people?"
+        },
+        {
+          "speaker": "Student athlete",
+          "text": "Not even close."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Collect the cones",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta gathers the training cones from the field."
+            }
+          ]
+        },
+        {
+          "label": "Organize the storage",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "You collect them and I'll put them in order in the equipment bin."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The students finish before the next group arrives."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Good luck at your next meet!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_intimidation",
+      "title": "Not Your Scapegoat",
+      "kind": "combat",
+      "location": "alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Someone blocks a street musician’s way and demands the money they have collected."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That’s their money. They earned it. Let them pass, please."
+        },
+        {
+          "speaker": "Aggressor",
+          "text": "Then you can pay instead!"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "They are advancing. Stand between them."
+        }
+      ],
+      "battle": {
+        "enemy": "Street extortionist",
+        "enemy_hp": 60,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_lookout"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The extortionist falls unconscious. The musician calls for help."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Are you okay? And make sure they’re tended to, too."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Mercy need not mean submission."
+        }
+      ]
+    },
+    {
+      "id": "calysta_volunteer_queue",
+      "title": "Six Lists and No Pens",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A volunteer table is overwhelmed by arrivals and misplaced sign-up sheets."
+        },
+        {
+          "speaker": "Organizer",
+          "text": "I don't even know who’s already signed in."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I can sort the lists, if that’s helpful!"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Organize check-in",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta sets the finished lists aside and checks that everyone knows where to go."
+            }
+          ]
+        },
+        {
+          "label": "Find supplies",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I'll get some spare pens and help the people waiting first."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The line moves steadily and everyone makes it to their assignment."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Your precision serves you well."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "A checklist defeats chaos!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_food_drive",
+      "title": "A Box for the Food Drive",
+      "kind": "dialogue",
+      "location": "grocery_register",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A community food-drive box needs sorting before collection."
+        },
+        {
+          "speaker": "Volunteer",
+          "text": "Could you help separate these donations?"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Absolutely. What are the rules?"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Sort by type",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta follows the volunteer's guidelines to organize the unopened donations."
+            }
+          ]
+        },
+        {
+          "label": "Help with the inventory",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I can count the items while you check the labels."
+            },
+            {
+              "speaker": "Volunteer",
+              "text": "That would take a load off me."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The donations are ready to go to the collection point."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I hope somebody gets a good dinner out of all this."
+        }
+      ]
+    },
+    {
+      "id": "calysta_rain",
+      "title": "Shelter from the Weather",
+      "kind": "dialogue",
+      "location": "adventure_bus_stop",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A sudden rain shower catches a shopper with no shelter."
+        },
+        {
+          "speaker": "Shopper",
+          "text": "Of course I left my umbrella at home."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It’s not going to last forever. Do you need anything?"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Share the dry shelter",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "There's more room under the awning. Come over here."
+            }
+          ]
+        },
+        {
+          "label": "Locate nearby covered seating",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta helps the shopper find a covered place to sit while they wait."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The downpour eases, and the shopper leaves without being soaked."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I like the rain more when everyone can stay dry."
+        }
+      ]
+    },
+    {
+      "id": "calysta_posters",
+      "title": "Make the Sign Readable",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Teacher",
+          "text": "Nobody can read the event notices at this height."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Or that tiny font. Can I help fix it?"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Communication matters if you wish to reach everyone."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Rewrite the notice clearly",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta makes a clear, legible copy of the important details."
+            }
+          ]
+        },
+        {
+          "label": "Lower the announcement board",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "With permission, Calysta helps place the notice at a more accessible height."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "Students begin stopping to read the new announcement."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That's better! Now they know where to go."
+        }
+      ]
+    },
+    {
+      "id": "calysta_grocer",
+      "title": "The Frightened Cashier",
+      "kind": "combat",
+      "location": "grocery_register",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A furious customer shoves the checkout worker and reaches for them again."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Hey. Step back. You can be angry without hurting them."
+        },
+        {
+          "speaker": "Aggressor",
+          "text": "I'll do whatever I want!"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "They will not listen. Intervene."
+        }
+      ],
+      "battle": {
+        "enemy": "Violent customer",
+        "enemy_hp": 58,
+        "enemy_attack": 7,
+        "enemy_sprite": "adventure_brawler"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "Calysta knocks the aggressor out. The cashier calls for assistance."
+        },
+        {
+          "speaker": "Cashier",
+          "text": "Thank you. I was terrified."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Please make sure they get checked out, too, okay?"
+        }
+      ]
+    },
+    {
+      "id": "calysta_quiet_grief",
+      "title": "No Perfect Words",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A classmate sits on a bench, looking close to tears."
+        },
+        {
+          "speaker": "Classmate",
+          "text": "I just don’t want to talk to everyone today."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "You don't have to. I can sit here, if you'd like."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Keep quiet beside them",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta stays with them, without asking questions."
+            }
+          ]
+        },
+        {
+          "label": "Offer to find trusted help",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Would you like me to get someone you know, or should I just stay here?"
+            },
+            {
+              "speaker": "Classmate",
+              "text": "Could you ask my teacher to come over?"
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The classmate feels comfortable enough to take the next step."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Not every burden can be carried for another."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I know. But I can at least stay for a bit."
+        }
+      ]
+    },
+    {
+      "id": "calysta_loose_shoes",
+      "title": "A Shoelace Problem",
+      "kind": "dialogue",
+      "location": "ch06_track",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A younger runner has stopped, frustrated with a loose shoelace."
+        },
+        {
+          "speaker": "Runner",
+          "text": "I'm going to be late for practice!"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Better late than face-first on the track."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Offer help with the lace",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "With permission, Calysta helps fix the loose lace before the runner rejoins the group."
+            }
+          ]
+        },
+        {
+          "label": "Show them how to fix it",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Want me to show you a way to keep it from coming undone?"
+            },
+            {
+              "speaker": "Runner",
+              "text": "Yes, please."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The runner makes it safely to practice."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Go get 'em!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_community_garden",
+      "title": "The Forgotten Planter",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A community volunteer tends to a neglected planter beside the pavement."
+        },
+        {
+          "speaker": "Volunteer",
+          "text": "They left these plants to fend for themselves."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That's sad. Is there anything I can do?"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Help water the plants",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta waters the planter as the volunteer directs."
+            }
+          ]
+        },
+        {
+          "label": "Clear dead leaves",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta removes the loose debris and leaves the living plants undisturbed."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The planter looks much better by the time they finish."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "You seem pleased by such modest victories."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "They're little victories, but they still count!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_friend_in_danger",
+      "title": "It Ends Here",
+      "kind": "combat",
+      "location": "ch06_parking",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A belligerent person pursues a frightened passerby through the parking lot."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Stop following them! They don't want you near them."
+        },
+        {
+          "speaker": "Aggressor",
+          "text": "You can stop me if you think you're so tough."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "Let the innocent one get away."
+        }
+      ],
+      "battle": {
+        "enemy": "Belligerent pursuer",
+        "enemy_hp": 64,
+        "enemy_attack": 8,
+        "enemy_sprite": "adventure_gang"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The pursuer is unconscious. Calysta calls for help and stays with the frightened passerby."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Nobody needed to die today. Let's keep it that way."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "You have protected another."
+        }
+      ]
+    },
+    {
+      "id": "calysta_equipment",
+      "title": "The Missing Equipment",
+      "kind": "dialogue",
+      "location": "ch06_track",
+      "intro": [
+        {
+          "speaker": "Student athlete",
+          "text": "We can’t start practice. Someone misplaced the equipment bag."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Where did you last have it? Let's work from there."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "A rather sensible beginning."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Ask the last group",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta asks the previous class, who directs them toward the misplaced bag."
+            }
+          ]
+        },
+        {
+          "label": "Check the usual storage",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "With a staff member, Calysta checks the nearby equipment area and finds the bag."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The practice starts with all the necessary gear."
+        },
+        {
+          "speaker": "Student athlete",
+          "text": "That saved the whole class a lot of waiting."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Excellent!"
+        }
+      ]
+    },
+    {
+      "id": "calysta_apology",
+      "title": "Words Before Tempers",
+      "kind": "dialogue",
+      "location": "adventure_classroom",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Two students argue over a borrowed notebook. Neither seems to be listening."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Okay, wait. What actually happened?"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "You may have to let them speak one at a time."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Hear both sides separately",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "Calysta listens to each student's account; both realize it was a misunderstanding."
+            }
+          ]
+        },
+        {
+          "label": "Suggest a fair solution",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Can you agree on when it'll be returned? It seems like that's what started this."
+            },
+            {
+              "speaker": "Student",
+              "text": "Yeah, I should've just asked."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The students return the notebook and apologize to each other."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That was a lot easier once we started listening."
+        }
+      ]
+    },
+    {
+      "id": "calysta_handoff",
+      "title": "Someone Always Says Yes",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A club organizer asks Calysta to take on yet another stack of forms."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I already promised to help someone else, though."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "You are not required to solve every problem alone."
+        }
+      ],
+      "choices": [
+        {
+          "label": "Handle one task",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I can sort the first stack. Could someone else do the rest?"
+            },
+            {
+              "speaker": "Organizer",
+              "text": "Sure. I'll ask around."
+            }
+          ]
+        },
+        {
+          "label": "Recruit another volunteer",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I don't have time for that today, but I know someone who volunteered to help."
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The organizer finds another willing pair of hands."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The work gets done, and Calysta keeps her earlier promise."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Maybe saying yes to everything isn't the same as helping everyone."
+        }
+      ]
+    },
+    {
+      "id": "calysta_street_fight",
+      "title": "Break the Cycle",
+      "kind": "combat",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "An attacker keeps striking a fallen person and refuses to let bystanders intervene."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That's enough! Give them space."
+        },
+        {
+          "speaker": "Attacker",
+          "text": "You're asking for it!"
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "You have afforded them a chance to stop."
+        }
+      ],
+      "battle": {
+        "enemy": "Street aggressor",
+        "enemy_hp": 68,
+        "enemy_attack": 8,
+        "enemy_sprite": "adventure_brawler"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The attacker falls unconscious. Help is called for both people."
+        },
+        {
+          "speaker": "Excalibur",
+          "text": "You could have ended that man's life."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "And then someone else would have lost theirs. That's not the world I want."
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
 const Practice := preload("res://scripts/blades/weapon_practice.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Adventures := preload("res://scripts/blades/adventures.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
@@ -20,11 +21,7 @@ const COLORS := {
 	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
-const DEEDS := [
-	["Help carry the groceries", "Calysta helps carry a neighbor’s groceries to their door. A good afternoon doesn’t need a sword."],
-	["Tidy the school shortcut", "Calysta spends a little time picking up litter. The shortcut looks a little better on the way home."],
-	["Offer a hand at school", "Calysta helps set up a classroom before leaving. It’s a small job, but someone needed a hand."]
-]
+
 
 var story_pages: Array[Dictionary] = []
 var progress: Dictionary
@@ -42,7 +39,11 @@ var story_battle_spec: Dictionary = {}
 var story_battle_cue := ""
 var story_battle_was_powered := false
 var street_battle := false
-var street_reward_committed := false
+var adventure_actor := ""
+var adventure_event: Dictionary = {}
+var adventure_phase := ""
+var adventure_lines: Array = []
+var adventure_line := 0
 var practice_cue := ""
 var practice_cue_powered := false
 var training_actor := "calysta"
@@ -170,6 +171,7 @@ func _render() -> void:
 		"chapters": _chapters_view()
 		"routines": _routine_view()
 		"training": _training_view()
+		"adventure": _adventure_view()
 		"pick": _practice_picker()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
@@ -234,6 +236,7 @@ func leave_scene_for_menu() -> void:
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
+	_clear_adventure()
 	_go("menu")
 
 func _menu_view() -> void:
@@ -478,13 +481,13 @@ func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
 	# techniques there regardless of later training.
 	var chapter_cap := 12 if optional_street else maxi(0, SECTION_IDS.find(story_pages[page_index]["section"]))
 	spec["known_moves"] = Techniques.known(progress, str(spec.get("fighter", "")), chapter_cap)
+	spec["player_level"] = Adventures.level(progress, str(spec.get("fighter", "")))
 	var candidate := StoryBattle.new()
 	if not candidate.configure(spec, _battle_difficulty()):
 		return false
 	story_battle = candidate
 	story_battle_spec = spec
 	street_battle = optional_street
-	street_reward_committed = false
 	story_battle_cue = ""
 	story_battle_was_powered = false
 	_go("story_battle")
@@ -501,7 +504,7 @@ func _start_story_battle(data: Dictionary) -> void:
 
 func _story_battle_background() -> Texture2D:
 	if street_battle:
-		return _art_texture("story", "alley")
+		return _art_texture("story", str(adventure_event.get("location", "alley")))
 	var page: Dictionary = story_pages[page_index]
 	return _art_texture("story", str(page.get("art_fallback", page.get("art", ""))))
 
@@ -533,7 +536,7 @@ func _story_battle_view() -> void:
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	area.add_child(stage)
 	_text(header, str(story_battle.spec.get("label", "Encounter")), 17 if _compact() else 24, accent)
-	_text(header, "%s %d/%d HP  •  %s %d/%d HP" % [story_battle.fighter.capitalize(), story_battle.hp, story_battle.max_hp, story_battle.enemy, story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
+	_text(header, "%s Lv%d %d/%d HP  •  %s %d/%d HP" % [story_battle.fighter.capitalize(), story_battle.level, story_battle.hp, story_battle.max_hp, story_battle.enemy, story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
 	if story_battle.allow_blade:
 		var status := "%s gauge: %d%%" % [story_battle.partner, story_battle.gauge]
 		if story_battle.active_turns > 0:
@@ -548,10 +551,12 @@ func _story_battle_view() -> void:
 	var message := story_battle.message if not story_battle.message.is_empty() else "Choose an action."
 	if story_battle.finished():
 		message = "The encounter reaches its story conclusion." if story_battle.result == "story_defeat" else ("Encounter complete." if story_battle.success() else "Defeated. Retry the encounter without changing story progress.")
+		if street_battle and story_battle.success():
+			message = "Enemies knocked out, still alive." if adventure_actor == "calysta" else "Enemies defeated."
 	_text(box, message, 13 if short else 15, COLORS.quiet)
 	if story_battle.finished():
 		if story_battle.success():
-			_button(box, "BladesStoryBattleContinue", "Collect reward" if street_battle else "Continue the story", _finish_story_battle)
+			_button(box, "BladesStoryBattleContinue", "Continue" if street_battle else "Continue the story", _finish_story_battle)
 		else:
 			_button(box, "BladesStoryBattleRetry", "Retry encounter", _retry_story_battle)
 	elif technique_menu and not story_battle.known_moves.is_empty():
@@ -602,20 +607,12 @@ func _finish_story_battle() -> void:
 	if story_battle == null or not story_battle.success():
 		return
 	if street_battle:
-		if not street_reward_committed:
-			var data := progress.duplicate(true)
-			if bool(data.get("street_today", false)):
-				return
-			data["street_today"] = true
-			data["street_savings"] = mini(1000000, int(data.get("street_savings", 0)) + 35)
-			if not _commit(data):
-				return
-			street_reward_committed = true
+		if adventure_event.is_empty() or adventure_event.get("kind") != "combat":
+			return
 		story_battle = null
+		story_battle_spec.clear()
 		street_battle = false
-		mode = "routines"
-		preview_note = "Clover tucks $35 away for Annie and Stephen."
-		_render()
+		_adventure_resolution([])
 		return
 	# Next story page is a checkpoint; don't discard the fight on a write error.
 	_advance_story_page()
@@ -630,7 +627,7 @@ func _leave_story_battle() -> void:
 	story_battle_spec.clear()
 	street_battle = false
 	if optional_street:
-		_go("routines")
+		_leave_adventure()
 	else:
 		# Stay on the pre-fight page; nothing besides its checkpoint is saved.
 		story_text_page = 0
@@ -827,25 +824,22 @@ func _routine_view() -> void:
 	var deeds := int(progress["deeds"])
 	var goal := "Community goal met" if deeds >= 3 else "Goal %d/3" % deeds
 	_text(box, "Day %d  •  Good deeds: %d  •  %s" % [progress["day"], deeds, goal], 14, COLORS.quiet).name = "BladesCommunityGoal"
-	var deed: Array = DEEDS[(int(progress["day"]) - 1) % DEEDS.size()]
 	if preview_note != "":
-		_text(box, preview_note, 15)
-	else:
-		_text(box, str(deed[0]) if not progress["deed_today"] else "Calysta has helped someone today.", 15)
-	var do_deed := _button(box, "BladesGoodDeeds", "Calysta  •  Do Good Deeds", _do_deed)
-	do_deed.disabled = progress["deed_today"]
-	do_deed.tooltip_text = "Complete three existing good-deed days for a community milestone. No money or combat reward."
+		_text(box, preview_note, 14)
+	var calysta := _button(box, "BladesGoodDeeds", "Calysta • Do Good Deeds", _start_adventure.bind("calysta"))
+	calysta.disabled = not Adventures.available(progress, "calysta")
+	calysta.tooltip_text = "Dialogue miniquests, occasional nonlethal combat. +25 XP per finished outing."
+	_text(box, Adventures.progress_text(progress, "calysta"), 13, COLORS.calysta).name = "BladesCalystaXP"
 	var unlocked := bool(progress["flags"].get("blades_streets_unlocked", false))
 	var stolen := bool(progress["flags"].get("ch12_savings_stolen", false))
-	var caption := "Clover  •  Clean Up the Streets (later)" if not unlocked else ("Clover  •  Clean Up the Streets" if not stolen else "Clover  •  Outings suspended")
-	var streets := _button(box, "BladesCleanStreets", caption, _start_street_outing)
-	streets.disabled = not unlocked or stolen or bool(progress.get("street_today", false))
+	var caption := "Clover • Clean Up the Streets (later)" if not unlocked else ("Clover • Clean Up the Streets" if not stolen else "Clover • Outings suspended")
+	var streets := _button(box, "BladesCleanStreets", caption, _start_adventure.bind("clover"))
+	streets.disabled = not Adventures.available(progress, "clover")
 	streets.tooltip_text = "Save money to move Annie and Stephen somewhere safer." if unlocked else "Clover’s street outings begin after Chapter Five."
-	if unlocked:
-		var savings := "$%d saved for Annie & Stephen" % int(progress.get("street_savings", 0))
-		if stolen:
-			savings = "The savings were stolen • Outings pause here."
-		_text(box, savings, 14, COLORS.quiet).name = "BladesSavings"
+	var savings := "$%d saved for Annie & Stephen" % int(progress.get("street_savings", 0))
+	if stolen:
+		savings = "Savings stolen • Outings paused"
+	_text(box, Adventures.progress_text(progress, "clover") + ("  •  " + savings if unlocked else ""), 13, COLORS.clover).name = "BladesSavings"
 	var footer := HBoxContainer.new()
 	box.add_child(footer)
 	_button(footer, "BladesTraining", "Training", _go.bind("training")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -854,6 +848,136 @@ func _routine_view() -> void:
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
+
+
+func _clear_adventure() -> void:
+	adventure_actor = ""
+	adventure_event = {}
+	adventure_phase = ""
+	adventure_lines = []
+	adventure_line = 0
+
+
+func _start_adventure(who: String) -> void:
+	if mode != "routines" or not Adventures.available(progress, who):
+		return
+	var event := Adventures.next_event(progress, who)
+	if event.is_empty():
+		preview_note = "No adventures are available in this build."
+		_render()
+		return
+	adventure_actor = who
+	adventure_event = event.duplicate(true)
+	adventure_phase = "intro"
+	adventure_lines = adventure_event.intro.duplicate(true)
+	adventure_line = 0
+	_go("adventure")
+
+
+func _adventure_view() -> void:
+	if adventure_event.is_empty() or adventure_lines.is_empty():
+		_leave_adventure()
+		return
+	underlay.texture = _art_texture("story", str(adventure_event.location))
+	underlay.modulate = Color(0.71, 0.71, 0.77)
+	_spacer(true)
+	var box := _panel(860)
+	var short := get_viewport_rect().size.y < 390
+	var color: Color = COLORS.get(adventure_actor, COLORS.quiet)
+	_text(box, str(adventure_event.title), 20 if _compact() else 28, color)
+	var data: Dictionary = adventure_lines[adventure_line]
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	var art := _art_texture("portraits", adventure_actor + "_neutral")
+	if art != null:
+		var portrait := TextureRect.new()
+		portrait.texture = art
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size = Vector2(70, 90) if short else Vector2(106 if _compact() else 150, 130 if _compact() else 160)
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(portrait)
+	var reader := VBoxContainer.new()
+	reader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reader.add_theme_constant_override("separation", 5)
+	row.add_child(reader)
+	_text(reader, str(data.speaker), 14 if short else 18, color)
+	_text(reader, str(data.text), 15 if _compact() else 18, COLORS.paper).name = "BladesAdventureText"
+	_text(reader, "%d / %d" % [adventure_line + 1, adventure_lines.size()], 12, COLORS.quiet)
+	var last := adventure_line >= adventure_lines.size() - 1
+	if not last:
+		_button(box, "BladesAdventureNext", "Continue", _adventure_next)
+	elif adventure_phase == "resolution":
+		_button(box, "BladesAdventureCollect", "Finish • +%d XP" % Adventures.XP_PER_EVENT, _collect_adventure)
+	elif adventure_event.kind == "combat":
+		_button(box, "BladesAdventureFight", "Intervene" if adventure_actor == "calysta" else "Confront", _adventure_fight)
+	else:
+		for i in adventure_event.choices.size():
+			var choice: Dictionary = adventure_event.choices[i]
+			_button(box, "BladesAdventureChoice%d" % i, str(choice.label), _adventure_choose.bind(i))
+	_button(box, "BladesAdventureBack", "Back to routines", _leave_adventure)
+	save_warning = _text(box, "", 13, Color("#ffc2a8"))
+	save_warning.hide()
+	_spacer(true)
+
+
+func _adventure_next() -> void:
+	if mode == "adventure" and adventure_line + 1 < adventure_lines.size():
+		adventure_line += 1
+		_render()
+
+
+func _adventure_choose(index: int) -> void:
+	if mode != "adventure" or adventure_phase != "intro" or adventure_event.get("kind") != "dialogue" or adventure_line + 1 != adventure_lines.size():
+		return
+	if index >= 0 and index < adventure_event.choices.size():
+		_adventure_resolution(adventure_event.choices[index].reply)
+
+
+func _adventure_fight() -> void:
+	if mode != "adventure" or adventure_phase != "intro" or adventure_event.get("kind") != "combat" or adventure_line + 1 != adventure_lines.size():
+		return
+	var spec: Dictionary = adventure_event.battle.duplicate(true)
+	spec["id"] = adventure_event.id
+	spec["label"] = adventure_event.title
+	spec["outcome"] = "win"
+	spec["fighter"] = adventure_actor
+	spec["daily_adventure"] = true
+	spec["nonlethal_ko"] = adventure_actor == "calysta"
+	if not _begin_encounter(spec, true):
+		_warn_save()
+
+
+func _adventure_resolution(reply: Array) -> void:
+	adventure_phase = "resolution"
+	adventure_lines = reply.duplicate(true)
+	adventure_lines.append_array(adventure_event.resolution)
+	adventure_line = 0
+	_go("adventure")
+
+
+func _collect_adventure() -> void:
+	if mode != "adventure" or adventure_phase != "resolution" or adventure_line + 1 != adventure_lines.size():
+		return
+	var data := progress.duplicate(true)
+	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")))
+	if reward.is_empty() or not _commit(data):
+		return
+	var who := adventure_actor.capitalize()
+	_clear_adventure()
+	mode = "routines"
+	preview_note = "%s earned %d XP." % [who, reward.xp]
+	if int(reward.cash) > 0:
+		preview_note += " $%d saved." % int(reward.cash)
+	if bool(reward.leveled):
+		preview_note += " Level %d!" % int(reward.level)
+	_render()
+
+
+func _leave_adventure() -> void:
+	_clear_adventure()
+	_go("routines")
+
 
 func _training_view() -> void:
 	_spacer(true)
@@ -938,28 +1062,12 @@ func _move_buttons(box: VBoxContainer, battle: RefCounted, activate: Callable) -
 		var id: String = battle.known_moves[i]
 		var move := Techniques.definition(id)
 		var reason: String = battle.unavailable(id)
-		var title := str(move.name) + (" • " + reason if not reason.is_empty() else " • %d" % int(move.damage))
+		var title := str(move.name) + (" • " + reason if not reason.is_empty() else " • %d" % (int(move.damage) + int(battle.damage_bonus)))
 		var b := _button(row, "BladesTechnique_" + id, title, activate.bind(id))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = not battle.can_use(id)
 		b.tooltip_text = str(move.description) + " Cooldown %d turns." % int(move.cooldown)
 
-
-func _do_deed() -> void:
-	if progress["deed_today"]:
-		return
-	var data := progress.duplicate(true)
-	data["deed_today"] = true
-	data["deeds"] += 1
-	if _commit(data):
-		var deed: Array = DEEDS[(int(progress["day"]) - 1) % DEEDS.size()]
-		preview_note = deed[1]
-		_render()
-
-func _start_street_outing() -> void:
-	if mode != "routines" or not bool(progress["flags"].get("blades_streets_unlocked", false)) or bool(progress["flags"].get("ch12_savings_stolen", false)) or bool(progress.get("street_today", false)):
-		return
-	_begin_encounter({"id":"street_outing", "enemy":"Street criminal", "label":"Clean up the streets", "outcome":"win", "fighter":"clover", "enemy_hp":56, "enemy_attack":6, "enemy_sprite":"ch12_warehouse_criminal"}, true)
 
 
 func _next_day() -> void:
@@ -983,7 +1091,7 @@ func _practice_picker() -> void:
 func _begin_practice(fighter: String) -> void:
 	if not opening_passed(progress) or fighter not in ["calysta", "clover"]:
 		return
-	practice = Practice.new(fighter, Techniques.known(progress, fighter))
+	practice = Practice.new(fighter, Techniques.known(progress, fighter), Adventures.level(progress, fighter))
 	_go("practice")
 
 func _practice_view() -> void:
@@ -1004,7 +1112,7 @@ func _practice_view() -> void:
 	else:
 		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
 	_text(header, "%s  •  %s" % [practice.fighter.capitalize(), practice.partner], 21 if _compact() else 28, accent)
-	_text(header, "HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.hp, Practice.MAX_HP,
+	_text(header, "Lv%d HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.level, practice.hp, practice.max_hp,
 		practice.target_hp, Practice.MAX_TARGET_HP, practice.turn], 15, COLORS.quiet)
 	var status := "Weapon gauge  %d%%" % practice.gauge
 	if practice.active_turns > 0:

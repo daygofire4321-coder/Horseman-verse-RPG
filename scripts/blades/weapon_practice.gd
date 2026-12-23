@@ -1,6 +1,7 @@
 extends RefCounted
 ## One practice encounter. Charge belongs to the fighter, never to their team.
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
 const MAX_HP := 100
 const MAX_TARGET_HP := 122
@@ -10,15 +11,22 @@ var partner := ""
 var gauge := 0
 var turn := 0
 var hp := MAX_HP
+var max_hp := MAX_HP
+var level := 1
+var damage_bonus := 0
 var target_hp := MAX_TARGET_HP
 var active_turns := 0
 var known_moves: Array = []
 var cooldowns: Dictionary = {}
 
-func _init(chosen: String, learned: Array = []) -> void:
+func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 	fighter = chosen
 	partner = PARTNERS.get(chosen, "")
 	known_moves = Techniques.sanitize_known(chosen, learned)
+	level = clampi(player_level, 1, Adventures.MAX_LEVEL)
+	damage_bonus = level - 1
+	max_hp = MAX_HP + damage_bonus * 4
+	hp = max_hp
 
 func finished() -> bool:
 	return hp == 0 or target_hp == 0
@@ -49,13 +57,13 @@ func act(move: String) -> String:
 		note = "%s answers! %s for the next 2 turns." % [partner,
 			"A protective ward holds" if fighter == "calysta" else "Your strikes burn stronger"]
 	elif not technique.is_empty():
-		damage = int(technique.damage)
+		damage = int(technique.damage) + damage_bonus
 		target_hp = maxi(0, target_hp - damage)
 		note = "%s deals %d damage." % [technique.name, damage]
 		if active_turns == 0:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		damage = 29 if fighter == "clover" and active_turns > 0 else 14
+		damage = (29 if fighter == "clover" and active_turns > 0 else 14) + damage_bonus
 		target_hp = maxi(0, target_hp - damage)
 		note = "Strike deals %d damage." % damage
 		if active_turns == 0:

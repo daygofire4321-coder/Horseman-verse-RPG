@@ -3,6 +3,7 @@ extends RefCounted
 const PATH := "user://paleverse_blades_v1.json"
 const VERSION := 1
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Adventures := preload("res://scripts/blades/adventures.gd")
 const Slots := preload("res://scripts/core/save_slots.gd")
 
 static func initial() -> Dictionary:
@@ -19,7 +20,7 @@ static func _valid(value: Dictionary) -> bool:
 		var count: Variant = value.get(key, 0) if key.begins_with("street_") else value.get(key)
 		if (not count is int and not count is float) or count < 0 or count > 1000000 or count != floor(count):
 			return false
-	return value["day"] >= 1 and Techniques.valid_training(value)
+	return value["day"] >= 1 and Techniques.valid_training(value) and Adventures.valid_state(value)
 
 static func _find_path(slot: int = 0) -> String:
 	var primary := Slots.file_path(PATH, slot)

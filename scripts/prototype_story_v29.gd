@@ -618,7 +618,9 @@ func _pause_exit_description() -> Dictionary:
 		if (mode == "story" or (mode == "story_battle" and not _blades_opening.street_battle)) and not _blades_opening.replaying:
 			return {"action": "Exit to Checkpoint", "blades_menu": true,
 				"note": "Blades resumes at its last saved story checkpoint, not this exact line."}
-		if mode in ["practice", "pick"] or (mode == "story_battle" and _blades_opening.street_battle):
+		if mode == "adventure" or (mode == "story_battle" and _blades_opening.street_battle):
+			return {"action": "Return to Title", "note": "An unfinished outing restarts at its opening. Rewards are saved only when you finish it."}
+		if mode in ["practice", "pick"]:
 			return {"action": "Return to Title", "blades_menu": mode == "story",
 				"note": "This practice is not saved. Your Blades story progress stays as it was."}
 		return {"action": "Return to Title", "note": "Any completed routine is already saved in Blades."}

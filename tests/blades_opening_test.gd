@@ -49,6 +49,22 @@ func _press(game: Node, id: String) -> bool:
 	button.pressed.emit()
 	return true
 
+func _finish_good_deed(game: Node) -> void:
+	for i in 18:
+		if _button(game, "BladesAdventureNext") != null:
+			_press(game, "BladesAdventureNext")
+		elif _button(game, "BladesAdventureChoice0") != null:
+			_press(game, "BladesAdventureChoice0")
+		elif _button(game, "BladesAdventureCollect") != null:
+			_press(game, "BladesAdventureCollect")
+			await _settle()
+			return
+		else:
+			_check(false, "Expected a dialogue good-deed action")
+			return
+		await _settle()
+
+
 func _pause_back_to_blades(game: Node) -> void:
 	_press(game, "OpenPauseMenu")
 	_press(game, "PauseBladesMenu")
@@ -251,6 +267,7 @@ func _run() -> void:
 	_check(_on_screen(_button(game, "BladesRoutineBack"), view), "Routine fits short landscape")
 	_press(game, "BladesGoodDeeds")
 	await _settle()
+	await _finish_good_deed(game)
 	_check(BladesSave.read()["deeds"] == 1 and _button(game, "BladesGoodDeeds").disabled, "One good deed per day, saved atomically")
 	_press(game, "BladesNextDay")
 	await _settle()
@@ -258,6 +275,7 @@ func _run() -> void:
 	for i in range(2):
 		_press(game, "BladesGoodDeeds")
 		await _settle()
+		await _finish_good_deed(game)
 		if i == 0:
 			_press(game, "BladesNextDay")
 			await _settle()

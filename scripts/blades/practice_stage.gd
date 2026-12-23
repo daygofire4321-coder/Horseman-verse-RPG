@@ -185,6 +185,12 @@ static func frame_at(action: String, progress: float, still: bool) -> int:
 			return 3 if progress > 0.12 and progress < 0.94 else -1
 	return -1
 
+## Story encounters may keep a defeated human visibly unconscious; the
+## practice dummy and other targets retain their ordinary disappearance.
+func keep_defeated_target() -> bool:
+	return false
+
+
 func _draw() -> void:
 	if sprite == null or size.x < 10.0 or size.y < 10.0:
 		return
@@ -208,8 +214,9 @@ func _draw() -> void:
 	var energy := GOLD if gold else VIOLET
 	_court(base, side)
 	_shadow(Vector2(player.x, base), side, 1.0 - float(phase.lift))
-	var dummy_alpha := 1.0 if target_present else 0.0
-	if not target_present and kind == "strike" and not reduced:
+	var retained := not target_present and keep_defeated_target()
+	var dummy_alpha := 1.0 if target_present or retained else 0.0
+	if not target_present and not retained and kind == "strike" and not reduced:
 		dummy_alpha = 1.0 - smoothstep(0.54, 0.91, progress)
 	if dummy_alpha > 0.005:
 		_shadow(dummy, side, dummy_alpha)

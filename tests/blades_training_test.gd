@@ -145,6 +145,11 @@ func _run() -> void:
 	await settle()
 	await click("BladesRoutines")
 	await click("BladesCleanStreets")
+	for i in 12:
+		if game.find_child("BladesAdventureNext", true, false) == null:
+			break
+		await click("BladesAdventureNext")
+	await click("BladesAdventureFight")
 	await click("BladesMoves")
 	bounds(game, view.size)
 	await click("BladesTechnique_dragon_breath")

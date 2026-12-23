@@ -295,11 +295,25 @@ func _street_routine() -> bool:
 	var before := int(BladesSave.read().get("street_savings", 0))
 	if not await _click("BladesCleanStreets", true):
 		return false
+	for i in range(12):
+		if not _enabled("BladesAdventureNext"):
+			break
+		if not await _click("BladesAdventureNext"):
+			return false
+	if not await _click("BladesAdventureFight"):
+		return false
 	var battle = opener.get("story_battle")
 	if battle != null:
 		if not await _win_or_scripted():
 			return false
 		if not await _click("BladesStoryBattleContinue", true):
+			return false
+		for i in range(12):
+			if not _enabled("BladesAdventureNext"):
+				break
+			if not await _click("BladesAdventureNext"):
+				return false
+		if not await _click("BladesAdventureCollect"):
 			return false
 	var after := int(BladesSave.read().get("street_savings", 0))
 	_check(after > before, "Successful street outing awards savings")

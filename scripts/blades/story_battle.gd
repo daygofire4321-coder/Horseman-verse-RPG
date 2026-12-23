@@ -2,6 +2,7 @@ extends RefCounted
 ## Self-contained Blades encounter. The story controller owns checkpoint writes;
 ## this engine never touches any save, including practice and Love Beyond.
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
 const PARTNERS := {"clover": "Gram", "calysta": "Excalibur"}
 const MODES := {
@@ -19,6 +20,8 @@ var enemy := ""
 var outcome := "win"
 var narrative := ""
 var max_hp := 100
+var level := 1
+var damage_bonus := 0
 var hp := 100
 var max_target_hp := 1
 var target_hp := 1
@@ -56,8 +59,15 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	spec = data.duplicate(true)
 	difficulty = mode.to_lower() if MODES.has(mode.to_lower()) else "normal"
 	var scale: Vector2 = MODES[difficulty]
-	max_hp = maxi(1, _bounded_int(data.get("player_hp", 100), 1, 300))
+	level = _bounded_int(data.get("player_level", 1), 1, Adventures.MAX_LEVEL) if outcome == "win" else 1
+	damage_bonus = level - 1
+	max_hp = maxi(1, _bounded_int(data.get("player_hp", 100), 1, 300)) + 4 * damage_bonus
 	hp = max_hp
+	# Keep optional enemies relevant as the player grows; never scale a
+	# scripted story encounter to new daily stats.
+	if bool(data.get("daily_adventure", false)):
+		raw_hp += 4 * damage_bonus
+		raw_attack += int(float(damage_bonus) / 2.0)
 	max_target_hp = maxi(1, roundi(raw_hp * scale.x))
 	target_hp = max_target_hp
 	enemy_attack = maxi(1, roundi(raw_attack * scale.y))
@@ -123,13 +133,13 @@ func act(move: String) -> String:
 		gauge = 0
 		note = "%s answers. Blade mode: 2 turns." % partner
 	elif not technique.is_empty():
-		last_damage = mini(int(technique.damage), target_hp)
+		last_damage = mini(int(technique.damage) + damage_bonus, target_hp)
 		target_hp -= last_damage
 		note = "%s deals %d damage." % [technique.name, last_damage]
 		if allow_blade and not active_before:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		var power := 29 if fighter == "clover" and active_before else 14
+		var power := (29 if fighter == "clover" and active_before else 14) + damage_bonus
 		# The canon interrupt isn't an enemy the player can kill. Preserve
 		# the attack and its damage without allowing a contradictory victory.
 		last_damage = mini(power, target_hp - (1 if outcome == "scripted_loss" else 0))
