@@ -1,0 +1,18 @@
+{
+  "id": "tavia_guest",
+  "name": "Tavia (Guest)",
+  "series": "love_beyond",
+  "variant": "temporary_bounty_guest",
+  "level": 6,
+  "hp": 150,
+  "max_hp": 150,
+  "attack": 32,
+  "defense": 32,
+  "speed": 24,
+  "moves": [
+    {"id":"valoryn_cut","name":"Valoryn Cut","kind":"damage","power":23},
+    {"id":"crimson_dragon","name":"Crimson Dragon","kind":"damage","power":32,"pierce":4,"splash":10,"cooldown":2},
+    {"id":"vanguard_stance","name":"Vanguard Stance","kind":"guard","power":0,"ward_percent":68,"cooldown":1}
+  ],
+  "item_slot_details": [{},{},{}]
+}

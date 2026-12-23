@@ -1,0 +1,30 @@
+{
+  "id": "infernal_devotee_ally",
+  "name": "Infernal Devotee",
+  "series": "love_beyond",
+  "variant": "game_exclusive_recruit",
+  "max_hp": 104,
+  "moves": [
+    {
+      "id": "devotee_cleave",
+      "name": "Cleaver Strike",
+      "kind": "damage",
+      "power": 16
+    },
+    {
+      "id": "devotee_siphon",
+      "name": "Soul Siphon",
+      "kind": "damage",
+      "power": 18,
+      "life_steal_percent": 30,
+      "cooldown": 2,
+      "description": "Restore 30% of damage actually dealt to the attacker. Rests for two rounds."
+    },
+    {
+      "id": "devotee_guard",
+      "name": "Guard",
+      "kind": "guard",
+      "power": 0
+    }
+  ]
+}

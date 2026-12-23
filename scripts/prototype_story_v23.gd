@@ -8,16 +8,16 @@ const ARC_NAMES := ["A Weapon", "Beams and Tables", "Azazel", "Growth or Stagnat
 	"Heartbeat", "Kidnapped", "Home", "The Nature of Judgement"]
 const ARC_BASE := "res://assets/love_beyond/"
 const ARC_BACKDROPS := {
-	"palace_stair": "curated_chapters/part_07/01_heaven_approach.webp",
-	"homestead": "curated_chapters/part_09/06_cave_homestead.webp",
-	"forest": "story_001/forest_hunt.jpg",
+	"palace_stair": "curated_chapters/arc1_continuation/palace_stair.webp",
+	"homestead": "curated_chapters/arc1_continuation/homestead.webp",
+	"forest": "curated_chapters/arc1_continuation/forest_overlook.webp",
 	"cave_ledge": "curated_chapters/part_09/00_cave_outside.webp",
-	"cave": "story_001/cave_names.jpg",
-	"cliffside_streets": "story_002/cliffside_street.jpg",
+	"cave": "pixel_battles/forest_camp.png",
+	"cliffside_streets": "curated_chapters/arc1_continuation/cliffside_streets.webp",
 	"alric_home": "curated_chapters/part_08/00_alric_living_room.webp",
-	"sculpture_shop": "story_002/cliffside_shop.jpg",
+	"sculpture_shop": "curated_chapters/arc1_continuation/sculpture_shop.webp",
 	"michael_office": "curated_chapters/part_07/00_michael_office.webp",
-	"heaven_bridge": "curated_chapters/part_07/01_heaven_approach.webp",
+	"heaven_bridge": "curated_chapters/arc1_continuation/heaven_bridge.webp",
 }
 const ARC_TINTS := {
 	"azrael_chamber": Color(0.065, 0.052, 0.083), "ruined_tower_exterior": Color(0.068, 0.099, 0.11),
@@ -34,6 +34,14 @@ const ARC_PLACES := {
 	"father_chamber": "HEAVEN • FATHER’S RESTING CHAMBER",
 }
 
+const ARC_PORTRAIT_POSES := {
+	"azazel": ["dry_amusement", "concern", "focused"],
+	"azrael": ["stern", "tired", "gentle"],
+	"gabriel": ["grin", "serious"],
+	"father": ["resting", "awakened", "stern"],
+}
+
+
 var arc_entries: Dictionary = {}
 var arc_key_index: Dictionary = {}
 var arc_tints: Dictionary = {}
@@ -47,11 +55,14 @@ func _load_portrait_catalog() -> void:
 	if arc_portraits_loaded:
 		return
 	var characters: Dictionary = portrait_catalog.get("characters", {})
-	for id in ["azrael", "azazel", "gabriel", "father"]:
+	for id in ARC_PORTRAIT_POSES:
+		var expressions := {"neutral": id + "/neutral.webp"}
+		for pose in ARC_PORTRAIT_POSES[id]:
+			expressions[pose] = id + "/" + pose + ".webp"
 		characters[id] = {
 			"aliases": [id.to_upper()], "default": "neutral",
 			"default_side": "right" if id == "father" else "left",
-			"expressions": {"neutral": id + "/neutral.webp"},
+			"expressions": expressions,
 		}
 	portrait_catalog["characters"] = characters
 	arc_portraits_loaded = true
@@ -144,6 +155,8 @@ func _load_story_if_needed() -> void:
 				if line.size() > 5 and not str(line[5]).is_empty():
 					art_key = str(line[5])
 				beat["arc_art"] = art_key
+				if line.size() > 6:
+					beat["visual_clean_plate"] = bool(line[6])
 				_arc_add(beat, "%s/%d" % [prefix, i])
 		_arc_add({"kind": "arc_end", "arc_part": part, "background": scenes.back()["background"]}, "%d/end" % part)
 
@@ -183,7 +196,7 @@ func _arc_save_event(beat: Dictionary, force: bool = false) -> void:
 	var moved := _arc_checkpoint() != str(beat["arc_key"])
 	if force or new_flag or (bool(beat.get("arc_save", false)) and moved):
 		love["arc1_continuation_checkpoint"] = beat["arc_key"]
-		SaveStore.write_save(save_data)
+		_write_campaign_save(save_data)
 
 
 func _arc_apply_flag(love: Dictionary, flag: String) -> bool:
@@ -208,7 +221,7 @@ func _skip_story_dialogue() -> void:
 	var love := _arc_save_root()
 	while target < story_events.size():
 		var beat: Dictionary = story_events[target]
-		if str(beat["kind"]) != "line":
+		if _story_choice_pending(beat) or str(beat["kind"]) != "line":
 			break
 		_arc_apply_flag(love, str(beat.get("arc_flag", "")))
 		target += 1
@@ -240,9 +253,13 @@ func _arc_menu_button(parent: VBoxContainer) -> Button:
 	var part := _arc_next_part()
 	if parent == null or part == 0 or not arc_entries.has(part):
 		return null
-	var button := _front_button(parent, "CONTINUE STORY  •  PART %d: %s" % [part,
-		ARC_NAMES[part - 10].to_upper()], _arc_begin_or_resume, 52.0)
+	var resumes := _arc_checkpoint().begins_with("%d/" % part)
+	var verb := "Resume" if resumes else "Start"
+	var chapter := "Part %d: %s" % [part, ARC_NAMES[part - 10]]
+	var button := _front_button(parent, "%s %s" % [verb, chapter], _arc_begin_or_resume, 52.0)
 	button.name = "ArcOneContinueStory"
+	button.set_meta("routine_story_label", "%s Part %d  ›" % [verb, part])
+	button.tooltip_text = "%s %s. No food or daily actions needed." % [verb, chapter]
 	return button
 
 
@@ -286,7 +303,7 @@ func _bedtime_question() -> void:
 		super._bedtime_question()
 		return
 	var menu := _party_panel("EVENING AT THE CAVE HOMESTEAD",
-		"Rest, or continue the next authored chapter when you’re ready.")
+		"Another day is optional. Continue the story whenever you’re ready.")
 	_arc_menu_button(menu)
 	_front_button(menu, "AN ORDINARY DAY  •  Stay at the homestead", _ordinary_tomorrow, 51.0)
 	_front_button(menu, "NOT YET  •  Back to activities", _draw_interlude, 45.0)
@@ -400,11 +417,11 @@ func _arc_accept_interaction(key: String) -> void:
 func _arc_art(background: String, art_key: String = "") -> void:
 	# Prefer a dedicated stage, otherwise curated reuse or a neutral location card.
 	var stage := art_key if art_key != "" else background
-	var texture := OptionalArt.texture(ARC_BASE + "curated_chapters/arc1_continuation/" + stage + ".webp")
+	var texture := BackgroundPlatePolicy.texture("curated_chapters/arc1_continuation/" + stage + ".webp")
 	if texture == null and stage != background:
-		texture = OptionalArt.texture(ARC_BASE + "curated_chapters/arc1_continuation/" + background + ".webp")
+		texture = BackgroundPlatePolicy.texture("curated_chapters/arc1_continuation/" + background + ".webp")
 	if texture == null and ARC_BACKDROPS.has(background):
-		texture = OptionalArt.texture(ARC_BASE + str(ARC_BACKDROPS[background]))
+		texture = BackgroundPlatePolicy.texture(str(ARC_BACKDROPS[background]))
 	if texture == null:
 		if not arc_tints.has(background):
 			var image := Image.create(16, 9, false, Image.FORMAT_RGB8)

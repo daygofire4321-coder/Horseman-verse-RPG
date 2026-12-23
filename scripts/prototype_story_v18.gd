@@ -40,6 +40,7 @@ func _build_ui() -> void:
 	# Keep speaking faces away from the dialogue panel's central/lower area.
 	portrait_left = _new_speaking_portrait("LeftSpeakingPortrait", 0.01, 0.35, false)
 	portrait_right = _new_speaking_portrait("RightSpeakingPortrait", 0.65, 0.99, true)
+	get_viewport().size_changed.connect(_layout_signing_portraits)
 	dialogue_portrait_layer.hide()
 
 
@@ -149,9 +150,26 @@ func _set_speaking_visual(rect: TextureRect, id: String, expression: String, spe
 		rect.hide()
 		return
 	rect.texture = tex
+	rect.set_meta("signing_fit", expression.begins_with("sign_"))
+	_layout_signing_portrait(rect)
 	rect.show()
 	# Active speaker lights up; their companion remains present but muted.
 	rect.modulate = Color(1.0, 1.0, 1.0, 0.95) if speaking else Color(0.60, 0.68, 0.81, 0.60)
+
+
+func _layout_signing_portraits() -> void:
+	_layout_signing_portrait(portrait_left)
+	_layout_signing_portrait(portrait_right)
+
+
+func _layout_signing_portrait(rect: TextureRect) -> void:
+	if not is_instance_valid(rect):
+		return
+	# Short landscape dialogue retains its usual height (212 px in compact
+	# view). Fit signing art above it, keeping an extra 8 px for breathing room.
+	var height := get_viewport_rect().size.y
+	var signing := bool(rect.get_meta("signing_fit", false))
+	rect.anchor_bottom = clampf((height - 220.0) / height, 0.32, 0.67) if signing and height > 0.0 else 0.67
 
 
 func _present_speakers(left_id: String, right_id: String, expressions: Dictionary, active_id: String) -> void:
@@ -209,9 +227,27 @@ func _show_event() -> void:
 		_hide_speaking_portraits()
 		return
 	var state: Dictionary = _portrait_state_at(event_index)
-	_present_speakers(
-		str(state.get("left", "")), str(state.get("right", "")),
-		state.get("expressions", {}), str(state.get("active", "")))
+	var expressions: Dictionary = state.get("expressions", {})
+	var active := str(state.get("active", ""))
+	# Apply signing art only to the actual signed line, never to later narration,
+	# the listening portrait, or Haniel's internal thoughts.
+	if active == "haniel" and str(current.get("speaker", "")).strip_edges().to_upper() == "HANIEL [SIGNING]":
+		var named := str(current.get("portrait_expression", ""))
+		var pose := "sign_neutral"
+		if named in ["sad", "sign_sad"]:
+			pose = "sign_sad"
+		elif named == "sign_relieved":
+			pose = "sign_relieved"
+		elif named in ["smile", "sign_reassurance"]:
+			pose = "sign_reassurance"
+		elif named in ["mad", "sign_urgent"]:
+			pose = "sign_urgent"
+		expressions["haniel"] = pose
+	else:
+		# Explicit signing poses stored on prior authored lines must not carry over.
+		if str(expressions.get("haniel", "")).begins_with("sign_"):
+			expressions["haniel"] = _portrait_default("haniel")
+	_present_speakers(str(state.get("left", "")), str(state.get("right", "")), expressions, active)
 
 
 func _show_menu() -> void:
@@ -250,7 +286,8 @@ func _battle_panel(title_text: String) -> VBoxContainer:
 
 func _field_battler_sprite(parent: Control, id: String, index: int, enemy_side: bool, x: float, y: float) -> void:
 	_read_pixel_data()
-	var image_path := str(pixel_data.get("sprites", {}).get(id, ""))
+	var art_id := preload("res://scripts/core/episode_zero_forms.gd").base_form(id)
+	var image_path := str(pixel_data.get("sprites", {}).get(art_id, ""))
 	if id == "joren" and not enemy_side:
 		image_path = "joren_idle.png"
 	var path := AREA_ART_ROOT + image_path
@@ -317,7 +354,39 @@ func _field_hp_card(parent: Node, member: Dictionary, index: int, enemy_side: bo
 	_front_label(info, status, 11, UI_TEXT)
 
 
+func _compact_battlefield(content: VBoxContainer) -> void:
+	var stage := Control.new()
+	stage.name = "BattlefieldStage"
+	stage.custom_minimum_size.y = 266.0
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(stage)
+	var battlers := Control.new()
+	battlers.name = "FacingBattlers"
+	battlers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	battlers.size = Vector2(minf(620.0, get_viewport_rect().size.x - 82.0), 266.0)
+	stage.add_child(battlers)
+	for group in ["enemies", "allies"]:
+		var enemy: bool = group == "enemies"
+		var members: Array = party_battle.enemies if enemy else party_battle.allies
+		var lane := battlers.size.x / maxf(1.0, float(members.size()))
+		var top := 6.0 if enemy else 136.0
+		for i in range(members.size()):
+			var member: Dictionary = members[i]
+			var left := lane * i + (lane - 88.2) / 2.0
+			_field_battler_sprite(battlers, str(member["id"]), i, enemy, left, top)
+			var frame := battlers.get_child(battlers.get_child_count() - 1) as PanelContainer
+			frame.scale = Vector2(0.70, 0.70)
+			var caption := _front_label(battlers, "%s\n%d / %d HP" % [
+				str(member["name"]), int(member["hp"]), int(member["max_hp"])], 11, HUD_RED if enemy else UI_ICE)
+			caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			caption.position = Vector2(lane * i + 2.0, top + 88.0)
+			caption.size = Vector2(lane - 4.0, 40.0)
+
+
 func _battle_roster_row(content: VBoxContainer) -> void:
+	if _uses_compact_ui():
+		_compact_battlefield(content)
+		return
 	# A genuine opposing battlefield instead of tiny sprites embedded
 	# inside info cards. Enemies LEFT / allies RIGHT, with side HUDs.
 	var stage := Control.new()

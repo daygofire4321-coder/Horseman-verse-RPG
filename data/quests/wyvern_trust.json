@@ -1,0 +1,127 @@
+{
+  "id": "wyvern_trust",
+  "title": "A Wyvern’s Trust",
+  "milestones": [
+    {
+      "id": "warmth",
+      "feed": 1,
+      "stage": "egg",
+      "title": "Keeping warm",
+      "body": "Haniel falls asleep beneath her wing beside the egg. Asmodeus covers them both with a blanket.\n\nAsmodeus: I’m not staying up with it, you know."
+    },
+    {
+      "id": "hatching",
+      "feed": 3,
+      "stage": "hatchling",
+      "title": "A new little voice",
+      "body": "The shell cracks. A tiny green head emerges and noses Haniel’s palm.\n\nHaniel [signing]: Hello, {name}. You’re safe."
+    },
+    {
+      "id": "dinner",
+      "feed": 5,
+      "stage": "hatchling",
+      "title": "The great dinner theft",
+      "body": "{name} steals a piece of Asmodeus’s dinner.\n\nAsmodeus: That lizard had better learn what private property means.\nHaniel [signing]: It learned from you.",
+      "art": "dinner"
+    },
+    {
+      "id": "juvenile",
+      "feed": 7,
+      "stage": "juvenile",
+      "title": "Growing wings",
+      "body": "{name} stretches wings almost as wide as Haniel’s arms. She signs for it to wait before approaching visitors. It sits, then wags its tail at her."
+    },
+    {
+      "id": "flight",
+      "feed": 9,
+      "stage": "juvenile",
+      "title": "First flight",
+      "body": "{name} launches from a low boulder and lands rather heavily on Asmodeus.\n\nAsmodeus: Excellent. A flying problem.\nHaniel [signing]: Good landing!",
+      "art": "flight"
+    },
+    {
+      "id": "signs",
+      "feed": 11,
+      "stage": "juvenile",
+      "title": "A language of their own",
+      "body": "Haniel signs stop, stay, and come. {name} watches carefully, then obeys all three. Asmodeus tries the same signs. It pretends not to see him."
+    },
+    {
+      "id": "secret_feed",
+      "feed": 13,
+      "stage": "juvenile",
+      "title": "The secret snack",
+      "body": "Haniel catches Asmodeus slipping {name} a piece of meat.\n\nAsmodeus: It was looking at me. Don’t make this a thing.\nHaniel [signing]: Of course not.",
+      "art": "secret_feed"
+    },
+    {
+      "id": "guardian",
+      "feed": 14,
+      "stage": "adult",
+      "title": "Guardian of the Heavens",
+      "body": "A shadow falls as {name} lands between Haniel and a snapping branch. She rests a hand on its muzzle. It has learned to protect her, even without a command.\n\nHaniel [signing]: Thank you, little one."
+    }
+  ],
+  "visits": [
+    {
+      "id": "egg_tap",
+      "stage": "egg",
+      "title": "A faint tap",
+      "body": "Haniel holds her palm against the shell. Something taps back. She smiles."
+    },
+    {
+      "id": "egg_watch",
+      "stage": "egg",
+      "title": "Quiet company",
+      "body": "Asmodeus: It’s an egg, not a guest.\nHaniel [signing]: Then stop checking whether its blanket slipped."
+    },
+    {
+      "id": "hatchling_tail",
+      "stage": "hatchling",
+      "title": "A good toy",
+      "body": "{name} stalks Asmodeus’s tail. He lifts it out of reach. The hatchling chirps indignantly."
+    },
+    {
+      "id": "hatchling_attention",
+      "stage": "hatchling",
+      "title": "A jealous little thing",
+      "body": "When Haniel sits beside Asmodeus, {name} squeezes between them.\nAsmodeus: Of course. Competition."
+    },
+    {
+      "id": "juvenile_visitor",
+      "stage": "juvenile",
+      "title": "Gentle, please",
+      "body": "Haniel signs gentle. {name} lowers its head for a curious visitor to pat. It is trying very hard not to lick them."
+    },
+    {
+      "id": "juvenile_discovery",
+      "stage": "juvenile",
+      "title": "A curious gift",
+      "body": "{name} proudly deposits a pinecone on Haniel’s table. She accepts it as if it were a priceless treasure."
+    },
+    {
+      "id": "adult_hunt",
+      "stage": "adult",
+      "title": "Home from the hunt",
+      "body": "{name} circles the clearing, lands, and nudges Haniel’s hand. A successful hunt is never complete without coming home."
+    },
+    {
+      "id": "adult_rest",
+      "stage": "adult",
+      "title": "Two kinds of wings",
+      "body": "Haniel reads beneath one sheltering wyvern wing. Asmodeus sits on the other side, claiming it is merely a pleasant place to rest."
+    },
+    {
+      "id": "adult_family",
+      "stage": "adult",
+      "title": "One of the family",
+      "body": "{name} nudges Asmodeus until he scratches behind its horn.\nAsmodeus: Fine. You’re alright, you ridiculous thing.\nHaniel [signing]: I knew it."
+    },
+    {
+      "id": "adult_sunset",
+      "stage": "adult",
+      "title": "A sunset patrol",
+      "body": "The adult wyvern flies over the homestead, then returns to lie at Haniel’s feet. No one has to ask it to stay."
+    }
+  ]
+}

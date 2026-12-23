@@ -16,11 +16,11 @@
       "id": "blades",
       "title": "Blades of Courage and Ferocity",
       "short_title": "BLADES",
-      "subtitle": "A tale of courage, ferocity, and sacrifice.",
-      "status": "coming_soon",
+      "subtitle": "Opening preview: Calysta and Clover.",
+      "status": "opening_preview",
       "accent": "midnight_blue",
       "save_key": "blades"
     }
   ],
-  "notes": "Campaigns are data-driven. Only Love Beyond has gameplay at present; Blades is a disabled Coming Soon listing and must not initialize or write any campaign save. Additional campaigns may be added without appending buttons to the root title menu."
+  "notes": "Campaigns are data-driven. Love Beyond and the Blades opening preview use separate local save files. Additional campaigns may be added without appending buttons to the root title menu."
 }

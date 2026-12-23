@@ -17,13 +17,13 @@
           "michael"
         ],
         "lines": [
-          ["Narrator", "Beyond the doors lay a lavish room. Michael's brother stood bound in golden chains, his face covered by a leather blindfold. His hair was made of shadows, his wings of night."],
-          ["Michael", "Brother."],
-          ["Azrael", "Michael…"],
-          ["Michael", "Would you like to redeem yourself?"],
-          ["Michael", "Unlike Lucifer you are not irredeemable. I have a task only you or I can handle, and if you accomplish it, you may join Gabriel and the rest where we belong."],
-          ["Azrael", "Why?"],
-          ["Narrator", "Michael dispelled the chains. Azrael fell to the floor.", "", "", "chains"],
+          ["Narrator", "Beyond the doors lay a lavish room. Michael's brother stood bound in golden chains, his face covered by a leather blindfold. His hair was made of shadows, his wings of night.", "", "", "", "azrael_bound", true],
+          ["Michael", "Brother.", "", "", "", "", true],
+          ["Azrael", "Michael…", "", "", "", "", true],
+          ["Michael", "Would you like to redeem yourself?", "", "", "", "", true],
+          ["Michael", "Unlike Lucifer you are not irredeemable. I have a task only you or I can handle, and if you accomplish it, you may join Gabriel and the rest where we belong.", "", "", "", "", true],
+          ["Azrael", "Why?", "", "", "", "", true],
+          ["Narrator", "Michael dispelled the chains. Azrael fell to the floor.", "", "", "chains", "azrael_chamber"],
           ["Michael", "Because you are my brother, and I love you."],
           ["Narrator", "And he meant it. He loved all his siblings, all but the traitor who had damaged their family so deeply."],
           ["Azrael", "What do you want, Michael?"],
@@ -64,7 +64,7 @@
         ],
         "lines": [
           ["Narrator", "Haniel was sanding a wooden peg for her table, too absorbed to notice Asmodeus watching. He didn’t care about a table. It was her focused blue eyes that held him there."],
-          ["Joren", "Oi, Asmodeus, could we get your help over here?"]
+          ["Joren", "Oi, Asmodeus, could we get your help over here?", "neutral"]
         ]
       },
       {
@@ -78,12 +78,12 @@
           ["Asmodeus", "Sure thing."],
           ["Narrator", "The humans had been helping for over a week. Haniel was too weak to lift the beam, and Joren’s arm was still wounded. Asmodeus had recovered enough to help, though he dreaded what that healing might mean."],
           ["Asmodeus", "Where ya want it?"],
-          ["Joren", "Mrs Haniel wanted it there."],
+          ["Joren", "Mrs Haniel wanted it there.", "neutral"],
           ["Asmodeus", "Wouldn’t that be ‘Miss Haniel’?"],
           ["Joren", "Sure, keep thinking that."],
-          ["Narrator", "Asmodeus held the beam while Joren packed the hole with a quick-drying mineral, working one-handed as he did every day, whether Alric came or not."],
-          ["Asmodeus", "Shut up before I break your other arm."],
-          ["Narrator", "Haniel hurried past them and set her finished table in a spot only she seemed to understand. Asmodeus wondered what she had planned, and where he fit."]
+          ["Narrator", "Asmodeus held the beam while Joren packed the hole with a quick-drying mineral, working one-handed as he did every day, whether Alric came or not.", "", "", "", "beam_lift"],
+          ["Asmodeus", "Shut up before I break your other arm.", "", "", "", "homestead"],
+          ["Narrator", "Haniel hurried past them and set her finished table in a spot only she seemed to understand. Asmodeus wondered what she had planned, and where he fit.", "", "", "", "peg_table"]
         ],
         "interaction": "set_beam"
       },
@@ -98,10 +98,10 @@
           ["Joren", "You’re staring again, m’guy."],
           ["Asmodeus", "I’ll drop this on you."],
           ["Joren", "Sure ya will."],
-          ["Narrator", "Haniel patted the table to show it didn’t wobble. It did, a little."],
+          ["Narrator", "Haniel patted the table to show it didn’t wobble. It did, a little.", "", "", "", "peg_table"],
           ["Asmodeus", "We’re not gonna tell her it still wobbles."],
           ["Joren", "Well yeah, I don’t wanna be the one to break her heart."],
-          ["Joren", "Hey, that reminds me, Alric told me to ask you a favor from him."],
+          ["Joren", "Hey, that reminds me, Alric told me to ask you a favor from him.", "", "", "", "homestead"],
           ["Asmodeus", "For Luci’s sake, I didn’t wanna start owing humans favors."],
           ["Narrator", "Haniel shot him a scolding look."],
           ["Asmodeus", "Damn sorry woman! What’s the favor?"],
@@ -111,7 +111,7 @@
           ["Haniel (signing)", "We’ll take care of Toren.", "smile", "toren_care_promised"],
           ["Asmodeus", "Sure, whatever."],
           ["Narrator", "Joren left to tell Alric. Haniel smiled; then the brand on Asmodeus’s shoulder began to heat up.", "", "", "crimson"],
-          ["Asmodeus", "Happy now?"],
+          ["Asmodeus", "Happy now?", "pained"],
           ["Asmodeus", "I’ll be back, gotta go catch us some food."],
           ["Narrator", "He headed into the forest, knowing his guest was about to arrive."]
         ],
@@ -143,14 +143,14 @@
           "azazel"
         ],
         "lines": [
-          ["Narrator", "Haniel stopped behind the brush. Asmodeus was talking with a man with vibrant red hair and eyes, round glasses, and a clipboard."],
-          ["Azazel", "I doubt anyone will notice for some time. I’ve always done your paperwork anyway, Asmo."],
+          ["Narrator", "Haniel stopped behind the brush. Asmodeus was talking with a man with vibrant red hair and eyes, round glasses, and a clipboard.", "", "", "", "forest_overlook"],
+          ["Azazel", "I doubt anyone will notice for some time. I’ve always done your paperwork anyway, Asmo.", "dry_amusement"],
           ["Asmodeus", "Yeah, you were always better at all that than me. You are Hell’s strategist. I’ve always just been good at lying with people whose names I don’t remember."],
           ["Azazel", "Yet you’ve chosen to delay your return for someone I doubt you’ve touched. You’ve always been very flighty and eccentric, without a single commitment-minded bone in your body."],
           ["Asmodeus", "Yeah, I know, Az."],
           ["Azazel", "It’s very unlike you."],
           ["Narrator", "The man glanced toward the brush."],
-          ["Azazel", "I’ll keep this quiet, and if that fails, I’ll forge some strategic reason for it. I’ll say that you are keeping one of the archangels out of Heaven for us, something of the sort."],
+          ["Azazel", "I’ll keep this quiet, and if that fails, I’ll forge some strategic reason for it. I’ll say that you are keeping one of the archangels out of Heaven for us, something of the sort.", "focused"],
           ["Asmodeus", "Thank you, Azazel."],
           ["Azazel", "Yeah, no worries. Now go on. I’ll contact you when I have further updates."],
           ["Azazel", "I’ll continue lingering here for a moment. It’s more peaceful than Hell."],
@@ -165,13 +165,13 @@
           "haniel"
         ],
         "lines": [
-          ["Azazel", "You can come out of hiding now. He’s outside of earshot."],
+          ["Azazel", "You can come out of hiding now. He’s outside of earshot.", "dry_amusement"],
           ["Narrator", "Haniel came out, more embarrassed than frightened. He wasn’t a prince, but otherwise the closest thing to one."],
           ["Azazel", "It isn’t every day that I get to see an archangel. Tell me, what would your siblings do in your position?"],
           ["Narrator", "She drew her thumb across her throat. Her siblings would give an arm or a leg to kill the strategist of Hell."],
           ["Azazel", "Then why haven’t you?"],
           ["Narrator", "By Michael’s or Uriel’s standards, she should. But she couldn’t bring herself to."],
-          ["Azazel", "Whatever is affecting Asmodeus, causing this metamorphosis within him, is also affecting you."],
+          ["Azazel", "Whatever is affecting Asmodeus, causing this metamorphosis within him, is also affecting you.", "concern"],
           ["Azazel", "I am Azazel. Some call me the scapegoat, and so long as you are an ally of Asmo, you may call upon me for aid.", "", "azazel_offered_aid"],
           ["Narrator", "Azazel vanished in crimson flame. He reminded her of Uriel, but there was a warmth to him. It was clear he cared for Asmodeus.", "", "", "crimson"],
           ["Narrator", "She had once tried with everything she had to kill Asmodeus. Now they were building a life together. Michael had always protected her, but when you carry someone beneath your wing, you block the sunshine too."]
@@ -193,11 +193,11 @@
           ["Narrator", "Asmodeus wondered why Azazel had lingered. Inside the cave, Haniel slept beneath the hide blanket he’d made while she was incapacitated."],
           ["Narrator", "The brush rustled. His brand wasn’t warm, so it wasn’t one of his kin. He hoped for an excuse to let loose, until Haniel’s disapproving face came to mind."],
           ["Asmodeus", "Ugh, fine, you feathery pain in my ass. If it is, I’ll let them live."],
-          ["Narrator", "Asmodeus raised a wall of black ice around the bush.", "", "", "ice"],
+          ["Narrator", "Asmodeus raised a wall of black ice around the bush.", "", "", "ice", "ice_bush"],
           ["Asmodeus", "Come out."],
           ["Joren", "You’re a noisy bastard, aren’t ya, lizard man?"],
           ["Asmodeus", "Joren?"],
-          ["Narrator", "Asmodeus dismissed the ice. Joren staggered out, reeking of booze, and fell to one knee."],
+          ["Narrator", "Asmodeus dismissed the ice. Joren staggered out, reeking of booze, and fell to one knee.", "", "", "", "forest"],
           ["Asmodeus", "Damn, kid. Can’t just illegally drink a little, can ya?"],
           ["Joren", "Like you’re one to talk…"],
           ["Narrator", "After being sick, Joren took Asmodeus’s hand."],
@@ -233,9 +233,9 @@
           ["Asmodeus", "But he’s reliable, hardworking, and the smartest guy I know."],
           ["Asmodeus", "That wasn’t always him, kid. You’ll be growing throughout your whole life, and if you aren’t growing, you’re stagnating."],
           ["Joren", "Okay, Mom."],
-          ["Joren", "Can ya do me a favor, though…?"],
+          ["Joren", "Can ya do me a favor, though…?", "vulnerable"],
           ["Asmodeus", "Sure, kid."],
-          ["Joren", "Please don’t tell Alric or Mrs. Haniel about this…"],
+          ["Joren", "Please don’t tell Alric or Mrs. Haniel about this…", "vulnerable"],
           ["Narrator", "Asmodeus didn’t correct him. Joren had already fallen asleep."],
           ["Asmodeus", "You got it, kid."]
         ]
@@ -256,7 +256,7 @@
           ["Narrator", "Haniel walked through town with Toren. He didn’t know how to sign, and she still hadn’t figured out how to talk to him."],
           ["Toren", "I had a lot of fun. Joren even visited us this morning."],
           ["Narrator", "Joren had woken with such a headache that Haniel couldn’t sense any other feeling from him."],
-          ["Toren", "I hope he feels better. I’m glad Asmodeus is taking care of him."],
+          ["Toren", "I hope he feels better. I’m glad Asmodeus is taking care of him.", "concerned"],
           ["Narrator", "Haniel knocked on Alric’s door. Before his lessons, she wouldn’t have appreciated the workmanship."]
         ],
         "interaction": "return_toren"
@@ -314,8 +314,8 @@
           ["Asmodeus", "Oh, welcome back."],
           ["Narrator", "With both hands full, Haniel could only hold out the statue and smile."],
           ["Asmodeus", "I owned a lot of statues in my ring, yet this is the most interesting one I’ve seen… Why are the knees backwards?"],
-          ["Narrator", "Asmodeus set it gently on a shelf Haniel had built for practice.", "", "sculpture_on_shelf"],
-          ["Asmodeus", "Thank you, Haniel.", "smile"],
+          ["Narrator", "Asmodeus set it gently on a shelf Haniel had built for practice.", "", "sculpture_on_shelf", "", "sculpture_shelf", true],
+          ["Asmodeus", "Thank you, Haniel.", "smile", "", "", "cave"],
           ["Narrator", "His smile warmed her face. Had she caught something? She closed her eyes and took a steadying breath, the way Uriel had taught her."],
           ["Narrator", "When she opened them, a scythe rested against Asmodeus’s throat. Only a layer of black ice stopped it. Behind the blade were a familiar pair of yellow eyes.", "", "", "ice"]
         ],
@@ -337,11 +337,11 @@
         "lines": [
           ["Narrator", "Asmodeus hadn’t fully recovered. With Haniel in front of him and her gift behind him, he had little room to fight."],
           ["Asmodeus", "I’ve had better foreplay."],
-          ["Azrael", "I am Azrael. God’s judgment."],
+          ["Azrael", "I am Azrael. God’s judgment.", "stern"],
           ["Haniel (signing)", "Why do this?"],
           ["Azrael", "It is a matter of business."],
-          ["Narrator", "Asmodeus shaped his black ice into a spear. It was the same ice that had sealed Levistus. Then the weight of the world drove him to one knee. Haniel was forced down too.", "", "", "gravity"],
-          ["Azrael", "A good try, demon."],
+          ["Narrator", "Asmodeus shaped his black ice into a spear. It was the same ice that had sealed Levistus. Then the weight of the world drove him to one knee. Haniel was forced down too.", "", "", "gravity", "cave_gravity", true],
+          ["Azrael", "A good try, demon.", "", "", "", "cave"],
           ["Asmodeus", "Damn. Ya got me and my prisoner."],
           ["Narrator", "If this was the end, Asmodeus would at least try to spare her Heaven’s punishment for helping him."],
           ["Azrael", "I will be taking the demon to the other side of the mountain range. It will take time for me to complete the ritual required to return us to Heaven."],
@@ -387,20 +387,20 @@
           ["Azazel (memory)", "You may call upon me for aid."],
           ["Narrator", "Michael spoke over her; Uriel and Gabriel spoke for her. Now Haniel needed to be seen. She forced herself to shape the name. No sound came."],
           ["Haniel (thought)", "Azazel."],
-          ["Azazel", "I was called again so soon? You two certainly are troublesome.", "", "azazel_roster_unlocked"],
-          ["Haniel (signing)", "Azazel."],
+          ["Azazel", "I was called again so soon? You two certainly are troublesome.", "", "azazel_roster_unlocked", "", "azazel_arrives", true],
+          ["Haniel (signing)", "Azazel.", "", "", "", "cave"],
           ["Azazel", "I suppose you two have gotten yourselves into some sort of problem?"],
-          ["Haniel (signing)", "My brother Azrael came. He took Asmodeus away."],
+          ["Haniel (signing)", "My brother Azrael came. He took Asmodeus away.", "sign_urgent"],
           ["Haniel (signing)", "Azrael has been gone for a very long time. I thought he had fallen like…"],
           ["Azazel", "Like Lucifer. That would have been a reasonable conclusion."],
-          ["Azazel", "Are we certain Asmodeus is still alive?"],
+          ["Azazel", "Are we certain Asmodeus is still alive?", "concern"],
           ["Narrator", "Haniel nodded without hesitation."],
           ["Azazel", "Strange to keep a prince alive, regardless of the reason."],
           ["Narrator", "She remembered Azrael sneaking down to Earth to heal the wounded and sick whenever Heaven wasn’t watching."],
-          ["Haniel (signing)", "We’re going now."],
+          ["Haniel (signing)", "We’re going now.", "sign_urgent"],
           ["Azazel", "Alright. I was going to suggest calling for backup… But I trust you."],
           ["Haniel (signing)", "He said he would be on the other side of the mountain range."],
-          ["Azazel", "Yeah. I can sense him. It would be rather difficult not to feel him. Or you. Or Asmodeus, for that matter."],
+          ["Azazel", "Yeah. I can sense him. It would be rather difficult not to feel him. Or you. Or Asmodeus, for that matter.", "focused"],
           ["Narrator", "Azazel touched Haniel’s shoulder. She recoiled as crimson flames washed over her. When they cleared, the ruined tower stood nearby.", "", "", "crimson"]
         ]
       },
@@ -430,8 +430,8 @@
           ["Azrael", "You’re here earlier than expected, sister. Are you ready to return home?"],
           ["Narrator", "Haniel nodded, then drew her bow."],
           ["Azrael", "Then off to Heaven we go. I’m sure Gabriel and Uriel will be thrilled to see you."],
-          ["Narrator", "Haniel shook her head and aimed the arrow at Azrael."],
-          ["Azrael", "You would turn your bow upon your own kin?"],
+          ["Narrator", "Haniel shook her head and aimed the arrow at Azrael.", "", "", "", "tower_defiance", true],
+          ["Azrael", "You would turn your bow upon your own kin?", "tired", "", "", "ruined_tower_interior"],
           ["Azrael", "Is this demon truly worth all of this? Worth forsaking your place in Heaven?"],
           ["Narrator", "The words didn’t hurt as she had expected. Her home wasn’t waiting above the clouds. It was here."],
           ["Azrael", "Are you truly happy here? Happy enough to kill one of your own?"],
@@ -440,19 +440,19 @@
           ["Azazel", "She seems determined."],
           ["Azrael", "She certainly does. She is no longer the girl who merely spoke to me of dreams."],
           ["Azrael", "The stagnant girl frightened by the very thought of daring to dream."],
-          ["Azrael", "You’ve grown more in the fifty years I’ve been gone than in the eons we spent together, my dear little Haniel."],
+          ["Azrael", "You’ve grown more in the fifty years I’ve been gone than in the eons we spent together, my dear little Haniel.", "gentle"],
           ["Narrator", "Azrael lowered his scythe. The weight lifted and Asmodeus pushed himself upright, gasping.", "", "asmodeus_released"],
           ["Azrael", "I will do what I must to keep Michael from bothering you."],
           ["Narrator", "Haniel slowly lowered her bow."],
           ["Azazel", "You don’t seem like you ever truly intended to fight."],
           ["Azrael", "Fight Haniel? Never. I want nothing more than for as many people as possible to be happy."],
-          ["Narrator", "His scythe vanished. Haniel ran to embrace him from behind. She was so happy to see him again, and she hated that she’d had to draw a weapon on him."],
-          ["Azrael", "I missed you too."],
-          ["Azrael", "Keep growing, little sister.", "", "azrael_roster_unlocked"],
-          ["Narrator", "Black feathers swept through the tower. Azrael was gone. Asmodeus put a hand on Haniel’s shoulder.", "", "", "feathers"],
+          ["Narrator", "His scythe vanished. Haniel ran to embrace him from behind. She was so happy to see him again, and she hated that she’d had to draw a weapon on him.", "", "", "", "tower_embrace", true],
+          ["Azrael", "I missed you too.", "", "", "", "", true],
+          ["Azrael", "Keep growing, little sister.", "", "azrael_roster_unlocked", "", "", true],
+          ["Narrator", "Black feathers swept through the tower. Azrael was gone. Asmodeus put a hand on Haniel’s shoulder.", "", "", "feathers", "ruined_tower_interior"],
           ["Asmodeus", "You’ll see him again. Hopefully he doesn’t have to act like a prick next time."],
           ["Narrator", "Haniel laughed silently through her tears."],
-          ["Haniel (signing)", "Let’s go home.", "smile"]
+          ["Haniel (signing)", "Let’s go home.", "sign_relieved"]
         ]
       }
     ]
@@ -473,7 +473,7 @@
           ["Michael", "Is she embarrassed? Frightened? All will be forgiven."],
           ["Azrael", "She is home."],
           ["Michael", "Fantastic news. Has she returned to her tower? Perhaps I’ll pay her a visit."],
-          ["Azrael", "Her home is not here, Michael."],
+          ["Azrael", "Her home is not here, Michael.", "stern"],
           ["Azrael", "She has chosen. And what she chose wasn’t us. Wasn’t you."],
           ["Narrator", "Ivory flames flickered around Michael.", "", "", "white_fire"],
           ["Michael", "You are Judgment. You were created to fulfill that function.", "annoyed"],
@@ -484,8 +484,8 @@
           ["Azrael", "I will not."],
           ["Michael", "Now."],
           ["Azrael", "Make me."],
-          ["Narrator", "Michael’s sword came down wreathed in white fire. Azrael barely caught it with his scythe."],
-          ["Azrael", "Now, Michael… What did Samael tell you about losing your temper?"],
+          ["Narrator", "Michael’s sword came down wreathed in white fire. Azrael barely caught it with his scythe.", "", "", "", "office_clash", true],
+          ["Azrael", "Now, Michael… What did Samael tell you about losing your temper?", "", "", "", "michael_office"],
           ["Michael", "Do not speak his name!", "angry"],
           ["Narrator", "White flame hurled Azrael through the window. Glass and gold fell with him onto a bridge between Heaven’s towers.", "", "", "white_fire"]
         ]
@@ -503,8 +503,8 @@
           ["Narrator", "Michael caught the scythe with his sword. Azrael would never kill a sibling, but he meant to keep Haniel safe."],
           ["Michael", "I am the one who stayed! The one who never flew above his station! Not Lucifer! Not you!"],
           ["Michael", "You ignored Father’s orders to heal nobodies! You cured the old who would have met us here soon enough anyway!"],
-          ["Narrator", "White fire split the bridge. Both angels took flight as burning fragments fell into the clouds.", "", "", "white_fire", "bridge_broken"],
-          ["Azrael", "I am Judgment! And judgment is not merely imprisonment! Or execution!"],
+          ["Narrator", "White fire split the bridge. Both angels took flight as burning fragments fell into the clouds.", "", "", "white_fire", "bridge_fracture", true],
+          ["Azrael", "I am Judgment! And judgment is not merely imprisonment! Or execution!", "", "", "", "bridge_broken"],
           ["Narrator", "Their weapons clashed again. Azrael had never been a weapon to be aimed at someone simply because there was wickedness in their heart."],
           ["Azrael", "Judgment can mean aid! Freedom! Mercy! Judgment can take many forms!"],
           ["Michael", "What kindness nonsense."],
@@ -526,16 +526,16 @@
         "lines": [
           ["Narrator", "They slid to a stop in the great banquet hall. Uriel stared at them."],
           ["Uriel", "Azrael?", "concerned"],
-          ["Narrator", "Michael slammed Azrael into the banquet table. It shattered. Azrael rolled and kicked Michael into the chandelier.", "", "", "", "banquet_shattered"],
-          ["Uriel", "Gabriel!"],
+          ["Narrator", "Michael slammed Azrael into the banquet table. It shattered. Azrael rolled and kicked Michael into the chandelier.", "", "", "", "banquet_collision", true],
+          ["Uriel", "Gabriel!", "", "", "", "banquet_shattered"],
           ["Michael", "Leave him out of this!"],
           ["Narrator", "Michael sent Azrael through another wall. Azrael hit the ground hard, blood at his mouth."],
-          ["Azrael", "Your wrath is blinding you, Michael."],
+          ["Azrael", "Your wrath is blinding you, Michael.", "tired"],
           ["Michael", "Enough of your senseless talking!"],
           ["Narrator", "Michael charged again. Their weapons locked. For a moment, sadness broke through his rage."],
           ["Michael", "I love you, brother. I love you enough to give you another chance. To rejoin us."],
           ["Azrael", "Not enough to let any of us be free."],
-          ["Narrator", "Azrael closed his fingers. The wall behind them collapsed, revealing Father’s resting chamber.", "", "", "gravity"]
+          ["Narrator", "Azrael closed his fingers. The wall behind them collapsed, revealing Father’s resting chamber.", "", "", "gravity", "father_wall_reveal"]
         ]
       },
       {
@@ -546,9 +546,9 @@
           "michael"
         ],
         "lines": [
-          ["Michael", "You stupid bastard."],
-          ["Narrator", "Uriel’s staff touched Michael’s back. Gabriel stood at his side, shield raised and hand around Michael’s wrist."],
-          ["Uriel", "Release him, Michael."],
+          ["Michael", "You stupid bastard.", "", "", "", "father_wall_reveal"],
+          ["Narrator", "Uriel’s staff touched Michael’s back. Gabriel stood at his side, shield raised and hand around Michael’s wrist.", "", "", "", "father_intervention", true],
+          ["Uriel", "Release him, Michael.", "", "", "", "father_chamber"],
           ["Narrator", "Michael refused. Then a weak, ancient voice came from the chamber."]
         ]
       },
@@ -563,18 +563,18 @@
           ["Father", "Michael."],
           ["Michael", "Yes, Father."],
           ["Narrator", "Michael released Azrael. Behind the blue silk, Father looked impossibly thin. He had given his own strength to create them. Azrael’s anger faded."],
-          ["Azrael", "Hello, Father."],
-          ["Father", "Azrael… My boy…"],
+          ["Azrael", "Hello, Father.", "tired"],
+          ["Father", "Azrael… My boy…", "awakened"],
           ["Uriel", "Care to explain?"],
           ["Michael", "I have nothing to explain. Everything I do is for Heaven. For all of you!"],
           ["Azrael", "What part of trapping me beneath the earth was helping me?"],
           ["Michael", "I was saving you! Saving you from going the same way as Sam!"],
           ["Azrael", "That was not for you to decide!"],
-          ["Father", "Enough."],
+          ["Father", "Enough.", "stern"],
           ["Narrator", "Every angel fell silent. Father put his hands on the arms of his chair."],
           ["Father", "Everyone but Azrael… return to your rooms. I would like to speak with him personally."],
-          ["Narrator", "Father stood. He hadn’t stood in millennia. Not since Lucifer’s banishment."],
-          ["Michael", "Yes… Father."],
+          ["Narrator", "Father stood. He hadn’t stood in millennia. Not since Lucifer’s banishment.", "", "", "", "father_rises", true],
+          ["Michael", "Yes… Father.", "stunned", "", "", "father_chamber"],
           ["Narrator", "Michael left through the broken doorway. Azrael looked back at his father."]
         ]
       }

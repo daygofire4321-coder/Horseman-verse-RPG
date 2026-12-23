@@ -102,7 +102,7 @@ func _open_homestead_selector() -> void:
 	if _completed_story_part() < 9:
 		return
 	var content := _party_panel("THE CAVE HOMESTEAD",
-		"After Part Nine  •  Optional daily activities  •  No story advancement")
+		"Optional free time  •  Choose a character or start the next chapter.")
 	_display_curated_image(HOME_SCENE_IMAGE)
 	_front_label(content,
 		"Joren and Toren are teaching Asmodeus to grow food, while Alric guides Haniel through carpentry. Both can keep learning without rushing the next chapter.",
@@ -126,10 +126,9 @@ func _enter_homestead(character_id: String) -> void:
 	_enter_interlude("homestead_" + character_id)
 
 
-func _save_interlude() -> void:
+func _save_interlude() -> bool:
 	if not _is_homestead_day():
-		super._save_interlude()
-		return
+		return super._save_interlude()
 	# Homestead free time is a post-chapter sandbox like Cliffside.
 	# It must never overwrite the current manuscript cursor or create a
 	# stale checkpoint that could replay the Part Nine ending.
@@ -146,7 +145,7 @@ func _save_interlude() -> void:
 	love["progression"] = progress
 	campaigns["love_beyond"] = love
 	save_data["campaigns"] = campaigns
-	_inventory_persist()
+	return _inventory_persist()
 
 
 func _homestead_companion(parent: VBoxContainer, character_id: String, label_text: String) -> void:

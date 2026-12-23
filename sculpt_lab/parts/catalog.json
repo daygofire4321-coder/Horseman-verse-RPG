@@ -1,0 +1,72 @@
+{
+  "head": [
+    "Rabbit",
+    "Red Fox",
+    "Wolf",
+    "Bear",
+    "Wildcat",
+    "Otter",
+    "Deer",
+    "Goat",
+    "Boar",
+    "Horse",
+    "Badger",
+    "Lion",
+    "Tiger",
+    "Owl",
+    "Eagle",
+    "Turtle",
+    "Tree Frog",
+    "Lizard",
+    "Dragon",
+    "Wyvern"
+  ],
+  "body": [
+    "Sitting Rabbit",
+    "Lean Fox",
+    "Stalking Wolf",
+    "Stocky Bear",
+    "Crouching Cat",
+    "Playful Otter",
+    "Deer",
+    "Mountain Goat",
+    "Heavy Boar",
+    "Pony",
+    "Waddling Badger",
+    "Proud Lion",
+    "Tiger",
+    "Perched Owl",
+    "Ground Eagle",
+    "Tortoise",
+    "Squatting Frog",
+    "Crawling Lizard"
+  ],
+  "tail": [
+    "Rabbit Bob",
+    "Fox Brush",
+    "Wolf Tail",
+    "Otter Rudder",
+    "Cat Curl",
+    "Squirrel Plume",
+    "Lizard Whip",
+    "Dragon Spade"
+  ],
+  "wing": [
+    "Fledgling",
+    "Feathered",
+    "Eagle",
+    "Bat",
+    "Dragon",
+    "Butterfly"
+  ],
+  "crest": [
+    "Unicorn Horn",
+    "Ram Curls",
+    "Antlers",
+    "Short Twin Horns",
+    "Dragon Spines",
+    "Feather Crest",
+    "Crown Crest",
+    "Fin Crest"
+  ]
+}

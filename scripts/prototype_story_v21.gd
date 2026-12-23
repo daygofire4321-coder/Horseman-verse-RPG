@@ -180,7 +180,8 @@ func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	number.text = ("+%d" % delta) if delta > 0 else ("%d" % delta)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	number.position = Vector2(12, -14)
+	var overhead_hp := frame.has_meta(&"overhead_party_hp")
+	number.position = Vector2(12, 42 if overhead_hp else -14)
 	number.custom_minimum_size = Vector2(95, 34)
 	number.add_theme_font_size_override("font_size", 24)
 	number.add_theme_color_override("font_color",
@@ -200,7 +201,7 @@ func _combat_result_overlay(frame: PanelContainer, delta: int, is_enemy: bool) -
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(frame, "modulate", end_color, 0.36)
-	tween.tween_property(number, "position:y", -53.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(number, "position:y", 4.0 if overhead_hp else -53.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(number, "modulate:a", 0.0, 0.75)
 	tween.chain().tween_callback(number.queue_free)
 
@@ -238,7 +239,7 @@ func _combat_actor_lunge(id: String) -> void:
 		return
 	var start: float = frame.position.x
 	var motion := create_tween()
-	motion.tween_property(frame, "position:x", start - 28.0, 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	motion.tween_property(frame, "position:x", start - (10.0 if _uses_compact_ui() else 28.0), 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	motion.tween_property(frame, "position:x", start, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 

@@ -76,7 +76,7 @@ func _open_training_for(trainee: String) -> void:
 	_training_load()
 	var move: Dictionary = training_engine.next_move(trainee, _completed_story_part())
 	_set_area_background("forest_camp")
-	var content := _party_panel("TRAIN — " + trainee.to_upper(), _training_overview())
+	var content := _party_panel("TRAIN — " + (PartyEngine.display_name(trainee,save_data).to_upper() if trainee=="household_wyvern" else trainee.to_upper()), _training_overview())
 	var actions_left := int(interlude_engine.state.get("actions_left", 0))
 	_front_label(content, "DAY %d    •    %d / %d ACTIONS REMAINING" % [
 		int(interlude_engine.state.get("day", 1)),
@@ -175,7 +175,7 @@ func _show_character_sheet(id: String) -> void:
 		training_bar.max_value = amount
 		training_bar.value = clampi(int(target.get("progress", 0)), 0, amount)
 		training_bar.show_percentage = false
-		training_bar.custom_minimum_size = Vector2(640, 22)
+		training_bar.custom_minimum_size = Vector2(0 if _uses_compact_ui() else 640, 22)
 		content.add_child(training_bar)
 		if bool(target.get("locked", false)):
 			_front_label(content, "Training unlocks after Part %d." % int(target.get("unlock_after_part", 0)), 14, Color(0.97, 0.80, 0.61))

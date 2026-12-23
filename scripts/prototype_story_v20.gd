@@ -84,7 +84,7 @@ func _daily_action_detail(id: String) -> Dictionary:
 
 
 func _daily_style_button(button: Button, accent: Color, is_primary: bool = false) -> void:
-	button.custom_minimum_size.y = 41 if not is_primary else 47
+	button.custom_minimum_size.y = 48 if _uses_compact_ui() else (41 if not is_primary else 47)
 	button.add_theme_font_size_override("font_size", 13 if not is_primary else 15)
 	button.add_theme_color_override("font_color", DAILY_TEXT)
 	button.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -182,7 +182,7 @@ func _daily_nav_metadata(button: Button) -> Dictionary:
 		"Daily_Save":
 			return {"title":"SAVE & EXIT", "subtitle":"Return to the title without losing your activities.", "accent":DAILY_ROSE}
 		"Daily_VisitMarket":
-			return {"title":"VISIT THE MARKET", "subtitle":"Buy or sell in town. No daily action cost.", "accent":DAILY_GOLD}
+			return {"title":"GO TO TOWN", "subtitle":"Visit Cliffside. No daily action cost.", "accent":DAILY_GOLD}
 		"Daily_SwitchPOV", "HomesteadSwitchPOV":
 			return {"title":"SWITCH CHARACTER", "subtitle":"Spend ordinary days with the other protagonist.", "accent":DAILY_AQUA}
 		_:

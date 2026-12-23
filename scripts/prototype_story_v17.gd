@@ -1,13 +1,13 @@
 extends "res://scripts/prototype_story_v16.gd"
 ## Prototype 017 — curated chapter illustrations from the author's 1–6.zip.
 ##
-## Only Parts 1–5 use this optional art layer. Each authored story event
-## declares a "curated_image" path. Part Six deliberately retains its
-## original Cliffside images because the author supplied no replacements.
+## Story events may declare a "curated_image" path. Part Six story plates
+## stay separate from the two playable alley-wave backdrops.
 ## If the separate art ZIP hasn't been extracted, legacy story art works.
 
 const CURATED_STORY_ROOT := "res://assets/love_beyond/curated_chapters/"
 const PART_THREE_BEAR_FIGHT := "part_03/02_bear_confrontation.webp"
+const BackgroundPlatePolicy := preload("res://scripts/core/background_plate_policy.gd")
 const OptionalArt = preload("res://scripts/core/optional_art_loader.gd")
 
 var current_curated_image := ""
@@ -24,9 +24,9 @@ func _curated_image_for(index: int) -> String:
 		var path := str(event.get("curated_image", ""))
 		if path != "":
 			return path
-		# Campaign chapter boundary: prevent Part Five's picture from
-		# bleeding into Part Six, which keeps the author's existing assets.
-		if str(event.get("kind", "")) == "title":
+		# Never carry an illustration across a title, playable alley wave,
+		# or authored cut back to an existing legacy scene.
+		if str(event.get("kind", "")) in ["title", "alley_wave"] or bool(event.get("curated_reset", false)):
 			return ""
 		i -= 1
 	return ""
@@ -35,7 +35,7 @@ func _curated_image_for(index: int) -> String:
 func _display_curated_image(relative_path: String) -> bool:
 	if relative_path == "" or relative_path.begins_with("/") or ".." in relative_path:
 		return false
-	var image: Texture2D = OptionalArt.texture(CURATED_STORY_ROOT + relative_path)
+	var image: Texture2D = BackgroundPlatePolicy.texture("curated_chapters/" + relative_path)
 	if image == null:
 		return false
 	scene_image.texture = image

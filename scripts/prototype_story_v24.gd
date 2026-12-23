@@ -58,6 +58,12 @@ func _training_roster_footer() -> String:
 		interlude_engine.state.get("actions_left", 0))
 
 
+func _training_available_here() -> bool:
+	# The shared scene can retain a Love Beyond routine while Blades is open.
+	# A stale Love Beyond menu callback must not spend food or award training.
+	return selected_campaign != "blades" and super._training_available_here()
+
+
 func _open_training_menu() -> void:
 	if not _training_available_here():
 		return
@@ -69,13 +75,13 @@ func _open_training_menu() -> void:
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for id in party_engine.unlocked:
 		var character: Dictionary = ContentStore.load_character(id)
-		var label_name := str(character.get("name", id.capitalize()))
+		var label_name := PartyEngine.display_name(id,save_data)
 		var next: Dictionary = training_engine.next_move(id, _completed_story_part())
 		var status := "No techniques remaining"
 		if not next.is_empty():
 			status = "%s (%d/%d)" % [str(next.get("name", "")), int(next.get("progress", 0)), int(next.get("points_required", 30))]
 			if bool(next.get("locked", false)):
-				status += " • Unlocks after Part %d" % int(next.get("unlock_after_part", 0))
+				status += " • Technique opens after Part %d" % int(next.get("unlock_after_part", 0))
 		var choice := _front_button(panel, label_name + "  •  " + status,
 			Callable(self, "_open_training_for").bind(id), 48.0)
 		choice.name = "TrainSelect_" + id

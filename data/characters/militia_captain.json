@@ -1,0 +1,9 @@
+{
+  "id": "militia_captain",
+  "name": "Militia Captain",
+  "max_hp": 100,
+  "moves": [],
+  "ai": {
+    "damage": 19
+  }
+}

@@ -50,7 +50,7 @@ func _run() -> void:
 	var fixture: Dictionary = SaveStore.load_save()["campaigns"]["love_beyond"]
 	var game := _start_game()
 	var button := game.get("frontend_body").find_child("ArcOneContinueStory", true, false) as Button
-	_check(button != null and "PART 10" in button.text, "A real Part 9 save offers Part 10.")
+	_check(button != null and button.text.begins_with("Start Part 10"), "A real Part 9 save offers Part 10.")
 	game.call("_open_homestead_selector")
 	_check(game.get("frontend_body").find_child("ArcOneContinueStory", true, false) != null,
 		"Homestead selector also offers story continuation.")

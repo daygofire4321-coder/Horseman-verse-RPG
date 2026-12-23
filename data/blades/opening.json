@@ -1,0 +1,530 @@
+{
+  "sections": [
+    {
+      "id": "calysta_opening",
+      "title": "A sword to change the world",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "early_morning",
+          "speaker": "Narrator",
+          "text": "Ten minutes before her alarm, Calysta sat up and caught her fingers in her bedhead. She still ached from yesterday’s volunteer work.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Look at the chair",
+              "text": "She’d asked for it so she could read in it. Now it was buried under everything she meant to put away."
+            }
+          ]
+        },
+        {
+          "id": "morning_news",
+          "speaker": "News podcast",
+          "text": "No civilians were killed in yesterday’s grocery-store holdup. The people who held up the store were killed, but the circumstances remain unclear.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "second_chances",
+          "speaker": "Calysta",
+          "text": "I’m glad the shoppers made it out. I wonder if the people who did it could’ve turned their lives around if they’d been given the chance.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "goodbye_mom",
+          "speaker": "Calysta",
+          "text": "I’m leaving, Mom! I’ll be home around four!",
+          "location": "Calysta’s home",
+          "art": "calysta_home"
+        },
+        {
+          "id": "moms_warning",
+          "speaker": "Calysta’s mom",
+          "text": "Be safe and don’t get distracted.",
+          "location": "Calysta’s home",
+          "art": "calysta_home"
+        },
+        {
+          "id": "heading_to_school",
+          "speaker": "Narrator",
+          "text": "Calysta grabbed her backpack. None of the clubs were meeting today, but if she got to school early, a teacher might still need a hand.",
+          "location": "Calysta’s home",
+          "art": "calysta_home",
+          "action": "Leave for school"
+        },
+        {
+          "id": "the_bouncing_ball",
+          "speaker": "Narrator",
+          "text": "A little boy in a blue-striped shirt bounced a ball in the alley. Calysta made a mental note to come back after school and pick up the litter.",
+          "location": "School shortcut",
+          "art": "alley",
+          "checkpoint": true
+        },
+        {
+          "id": "reach_for_him",
+          "speaker": "Narrator",
+          "text": "Trash cans crashed in the next alley. A car came into view, moving straight toward the boy. Calysta knew it wouldn’t stop in time.",
+          "location": "School shortcut",
+          "art": "rescue_reach",
+          "action": "Reach for him",
+          "art_fallback": "alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "wake_in_glass",
+          "speaker": "Calysta",
+          "text": "So… I died. I hope that kid ended up safe…",
+          "location": "Glass grounds",
+          "art": "glass_grounds",
+          "checkpoint": true
+        },
+        {
+          "id": "impossible_grass",
+          "speaker": "Narrator",
+          "text": "A castle stood in the middle of a small world made of glass. The grass didn’t crack under her shoes; she couldn’t even feel it.",
+          "location": "Glass grounds",
+          "art": "glass_grounds",
+          "inspect": [
+            {
+              "label": "Touch the glass grass",
+              "text": "One step, then another, and not a blade of glass broke. If this was eternity, at least it was beautiful."
+            }
+          ]
+        },
+        {
+          "id": "first_voice",
+          "speaker": "A soft voice",
+          "text": "He won’t.",
+          "location": "Glass grounds",
+          "art": "glass_grounds"
+        },
+        {
+          "id": "not_yet",
+          "speaker": "Calysta",
+          "text": "Won’t? So it hasn’t happened yet?",
+          "location": "Glass grounds",
+          "art": "glass_grounds"
+        },
+        {
+          "id": "second_voice",
+          "speaker": "A stern voice",
+          "text": "Within you beats the heart of a king. You may still be able to save the boy.",
+          "location": "Glass grounds",
+          "art": "glass_grounds",
+          "action": "Enter the castle"
+        },
+        {
+          "id": "search_the_hall",
+          "speaker": "Narrator",
+          "text": "Weapons hung in the glittering great hall. Between the two sweeping staircases, a spiral stair led down. That was where the voices were coming from.",
+          "location": "Crystal castle",
+          "art": "glass_hall",
+          "checkpoint": true
+        },
+        {
+          "id": "the_choice_below",
+          "speaker": "Calysta",
+          "text": "I choose to do it! Whatever spares him!",
+          "location": "Crystal castle",
+          "art": "glass_hall",
+          "action": "Go downstairs"
+        },
+        {
+          "id": "the_narrow_bridge",
+          "speaker": "Narrator",
+          "text": "Stained-glass light swept across a deep pit. A narrow bridge led to a round stone platform, where an angel statue stood over two gray swords.",
+          "location": "Sword chamber",
+          "art": "sword_chamber",
+          "action": "Cross the bridge",
+          "checkpoint": true
+        },
+        {
+          "id": "both_blades",
+          "speaker": "Two voices",
+          "text": "Then choose, Calysta, She-bear Brenhinllys.",
+          "location": "Sword chamber",
+          "art": "sword_chamber",
+          "action": "Hear the swords",
+          "inspect": [
+            {
+              "label": "Inspect Clarent",
+              "text": "The sword on the right was gray, but Calysta sensed it had once been black and gold."
+            },
+            {
+              "label": "Inspect Excalibur",
+              "text": "The sword on the left was just as gray. Calysta could imagine the white and gold it had once held."
+            }
+          ]
+        },
+        {
+          "id": "clarent_speaks",
+          "speaker": "Clarent",
+          "text": "I was Arthur Pendragon’s sword of peace and protection. I seek to protect all within my domain and detest death.",
+          "location": "Sword chamber",
+          "art": "sword_chamber"
+        },
+        {
+          "id": "excalibur_speaks",
+          "speaker": "Excalibur",
+          "text": "I was Arthur Pendragon’s sword of conquest. I seek to change the world and mold it into one worth presiding over.",
+          "location": "Sword chamber",
+          "art": "sword_chamber"
+        },
+        {
+          "id": "take_excalibur",
+          "speaker": "Calysta",
+          "text": "I want to protect him. But with Excalibur, I might be able to safeguard everyone. Let’s change the world.",
+          "location": "Sword chamber",
+          "art": "sword_chamber",
+          "action": "Take Excalibur"
+        },
+        {
+          "id": "white_out",
+          "speaker": "Narrator",
+          "text": "Calysta drew the sword free. The chamber went white.",
+          "location": "Sword chamber",
+          "art": "sword_chamber"
+        },
+        {
+          "id": "back_mid_jump",
+          "speaker": "Calysta",
+          "text": "Excalibur, please!",
+          "location": "School shortcut",
+          "art": "rescue_boost",
+          "action": "Save the boy",
+          "checkpoint": true,
+          "art_fallback": "alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "safe_in_the_bin",
+          "speaker": "Narrator",
+          "text": "Warmth flooded her eyes and an unseen force sent her surging forward. She caught the boy. They landed in a trash can, filthy but safe.",
+          "location": "School shortcut",
+          "art": "rescue_bin",
+          "art_fallback": "alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "eww",
+          "speaker": "Boy",
+          "text": "Eww…",
+          "location": "School shortcut",
+          "art": "rescue_bin",
+          "art_fallback": "alley",
+          "art_has_lead": true,
+          "portrait": "alley_boy"
+        },
+        {
+          "id": "spaghetti",
+          "speaker": "Calysta",
+          "text": "Eww is right. Being the chosen heroine is less glorious than I thought. Did Arthur ever end up covered in week-old spaghetti?",
+          "location": "School shortcut",
+          "art": "rescue_bin",
+          "art_fallback": "alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "arthur_had_worse",
+          "speaker": "Excalibur",
+          "text": "Far worse.",
+          "location": "School shortcut",
+          "art": "rescue_bin",
+          "art_fallback": "alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "mother_thanks",
+          "speaker": "Boy’s mother",
+          "text": "Let’s get you two out of that trash bin… Thank you for saving my baby.",
+          "location": "School shortcut",
+          "art": "alley",
+          "portrait": "alley_boys_mother"
+        },
+        {
+          "id": "on_to_school",
+          "speaker": "Calysta",
+          "text": "It was the least I could do. I’m happy I could help! Now I’ve got to get to school.",
+          "location": "School shortcut",
+          "art": "alley",
+          "action": "Finish the opening"
+        }
+      ]
+    },
+    {
+      "id": "clover_dream",
+      "title": "Chapter one: A dream within a world of glass",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "clover_wakes_in_glass",
+          "speaker": "Narrator",
+          "text": "Clover woke on glass grass in the shadow of a crystal palace. His head didn’t hurt, which was odd after the blow his father had dealt him.",
+          "location": "Glass grounds",
+          "art": "glass_grounds",
+          "checkpoint": true
+        },
+        {
+          "id": "relics_on_the_ground",
+          "speaker": "Clover",
+          "text": "Bet Gramps would love this place. Seems like his forte.",
+          "location": "Glass grounds",
+          "art": "glass_grounds",
+          "inspect": [
+            {
+              "label": "Look at the relics",
+              "text": "Swords, shields, and old books lay among the glass trees. Their faded colors stood out against everything that glittered."
+            }
+          ]
+        },
+        {
+          "id": "a_different_life",
+          "speaker": "Clover",
+          "text": "I could’ve been born smart… or strong. If only I’d been born with…",
+          "location": "Glass grounds",
+          "art": "glass_grounds"
+        },
+        {
+          "id": "voice_of_power",
+          "speaker": "A low voice",
+          "text": "Power.",
+          "location": "Glass grounds",
+          "art": "glass_grounds",
+          "action": "Follow the voice"
+        },
+        {
+          "id": "tree_at_the_edge",
+          "speaker": "Narrator",
+          "text": "The feeling led Clover away from the palace, to a tree on the rim of the glass world. Beyond it lay a sea of white mist.",
+          "location": "Outer glass grove",
+          "art": "glass_tree",
+          "checkpoint": true
+        },
+        {
+          "id": "power_has_a_price",
+          "speaker": "A low voice",
+          "text": "I shall grant you power, but such a gift comes with a price. When all is said and done, it will be I who comes out triumphant.",
+          "location": "Outer glass grove",
+          "art": "glass_tree"
+        },
+        {
+          "id": "nothing_to_lose",
+          "speaker": "Clover",
+          "text": "I work two jobs to look after my brother and sister, and I’m a dropout at seventeen. I’m honestly not worried about your prices.",
+          "location": "Outer glass grove",
+          "art": "glass_tree"
+        },
+        {
+          "id": "gram_revealed",
+          "speaker": "A low voice",
+          "text": "Then look up. This blade is known as Gram. This is the gift I give to you.",
+          "location": "Outer glass grove",
+          "art": "glass_tree",
+          "action": "Look up"
+        },
+        {
+          "id": "silver_hilt",
+          "speaker": "Narrator",
+          "text": "A great black blade was buried high in the trunk. Its silver hilt glinted against the glass. Clover searched for footholds.",
+          "location": "Outer glass grove",
+          "art": "glass_tree",
+          "action": "Climb the tree"
+        },
+        {
+          "id": "pulling_gram",
+          "speaker": "Clover",
+          "text": "I don’t suppose this just means I’m unworthy…",
+          "location": "Outer glass grove",
+          "art": "gram_brace",
+          "art_fallback": "glass_tree",
+          "art_has_lead": true
+        },
+        {
+          "id": "only_strength",
+          "speaker": "Gram",
+          "text": "This task doesn’t require a pure heart or a fated destiny. Just strength.",
+          "location": "Outer glass grove",
+          "art": "gram_brace",
+          "action": "Pull Gram free",
+          "art_fallback": "glass_tree",
+          "art_has_lead": true
+        },
+        {
+          "id": "fall_from_the_tree",
+          "speaker": "Narrator",
+          "text": "The sword came loose at last. Its black blade deepened, its silver brightened, and Clover fell. Darkness came before he hit the ground.",
+          "location": "Outer glass grove",
+          "art": "gram_fall",
+          "art_fallback": "glass_tree",
+          "art_has_lead": true
+        },
+        {
+          "id": "before_the_bakery",
+          "speaker": "Clover",
+          "text": "It was just a dream. A lame dream. Still got an hour to sleep before work…",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom",
+          "action": "Finish Chapter One",
+          "checkpoint": true
+        }
+      ]
+    },
+    {
+      "id": "clover_store",
+      "title": "Chapter two: To dream of power",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "two_jobs",
+          "speaker": "Narrator",
+          "text": "Clover worked mornings at the bakery and afternoons at the grocery store. Annie needed school supplies, and Stephen was running out of shirts that fit.",
+          "location": "Employee lockers",
+          "art": "grocery_lockers",
+          "checkpoint": true
+        },
+        {
+          "id": "for_annie_and_stephen",
+          "speaker": "Clover",
+          "text": "Maybe I need a third job. At least the bakery’s warm and smells like cinnamon.",
+          "location": "Employee lockers",
+          "art": "grocery_lockers",
+          "action": "Take the register"
+        },
+        {
+          "id": "trouble_at_the_door",
+          "speaker": "Narrator",
+          "text": "As Clover scanned a customer’s groceries, a commotion reached the doors. Three men burst inside and threatened the people in the store.",
+          "location": "Grocery store",
+          "art": "grocery_register",
+          "checkpoint": true
+        },
+        {
+          "id": "the_girl",
+          "speaker": "Narrator",
+          "text": "Clover ducked behind his register. He thought about leaving until he heard a girl scream. She looked about Annie’s age.",
+          "location": "Grocery store",
+          "art": "grocery_register",
+          "portrait": "store_owners_daughter"
+        },
+        {
+          "id": "power_again",
+          "speaker": "Gram",
+          "text": "Power.",
+          "location": "Grocery store",
+          "art": "grocery_register"
+        },
+        {
+          "id": "find_the_pendant",
+          "speaker": "Narrator",
+          "text": "Something weighed down Clover’s hoodie pocket. A black pendant hung from a leather cord: a dragon curled around a familiar sword.",
+          "location": "Grocery store",
+          "art": "store_pendant",
+          "action": "Examine the pendant",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true
+        },
+        {
+          "id": "use_it_as_you_will",
+          "speaker": "Gram",
+          "text": "I offered you power. Use it as you will, but the price shall be paid.",
+          "location": "Grocery store",
+          "art": "store_pendant",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true
+        },
+        {
+          "id": "stand_up",
+          "speaker": "Narrator",
+          "text": "She screamed again. Clover didn’t know what the price was, or how a necklace could possibly help. He couldn’t leave her there.",
+          "location": "Grocery store",
+          "art": "grocery_register",
+          "action": "Stand up"
+        },
+        {
+          "id": "clover_advances",
+          "speaker": "Narrator",
+          "text": "Clover pressed forward despite the pain. The girl was safe, but one of the men was dead, and another came for him.",
+          "location": "Grocery store",
+          "art": "grocery_register",
+          "action": "Hold on"
+        },
+        {
+          "id": "clover_falls",
+          "speaker": "Narrator",
+          "text": "More pain, then the cold tile against his back. Clover could barely hear the footsteps drawing closer.",
+          "location": "Grocery store",
+          "art": "grocery_register"
+        },
+        {
+          "id": "the_roar",
+          "speaker": "Gram",
+          "text": "Are you truly satisfied with this? Get up and show me your roar!",
+          "location": "Grocery store",
+          "art": "grocery_register"
+        },
+        {
+          "id": "fire_breaks_free",
+          "speaker": "Clover",
+          "text": "Shut up!",
+          "location": "Grocery store",
+          "art": "store_black_flame",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true
+        },
+        {
+          "id": "smoke_and_silence",
+          "speaker": "Narrator",
+          "text": "His throat burned. When he opened his eyes, smoke hung in the air. The other man lay still. Clover turned away, sick to his stomach.",
+          "location": "Grocery store",
+          "art": "store_aftermath",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true
+        },
+        {
+          "id": "no_praise",
+          "speaker": "Gram",
+          "text": "Well done, hatchling. You might yet be a worthy hunter.",
+          "location": "Grocery store",
+          "art": "store_aftermath",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true
+        },
+        {
+          "id": "owner_offers_help",
+          "speaker": "Store owner",
+          "text": "I’ll make sure word of this doesn’t get out. I’ll do the talking when the police come in.",
+          "location": "Grocery store",
+          "art": "store_aftermath",
+          "action": "Take his hand",
+          "checkpoint": true,
+          "art_fallback": "grocery_register",
+          "art_has_lead": true,
+          "portrait": "store_owner"
+        },
+        {
+          "id": "why_help",
+          "speaker": "Clover",
+          "text": "Why would you do this for me…?",
+          "location": "Grocery store",
+          "art": "store_aftermath",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true
+        },
+        {
+          "id": "physician_handoff",
+          "speaker": "Store owner",
+          "text": "You saved my little girl. Let’s get you to my office. My physician is still here and can tend to you.",
+          "location": "Grocery store",
+          "art": "store_aftermath",
+          "action": "Finish Chapter Two",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true,
+          "portrait": "store_owner"
+        }
+      ]
+    }
+  ]
+}

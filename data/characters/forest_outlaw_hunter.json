@@ -1,0 +1,8 @@
+{
+  "id": "forest_outlaw_hunter",
+  "name": "Outlaw Hunter",
+  "max_hp": 38,
+  "ai": {
+    "damage": 9
+  }
+}

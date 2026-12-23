@@ -1,0 +1,30 @@
+{
+  "id": "michael",
+  "name": "Michael",
+  "max_hp": 100,
+  "moves": [
+    {
+      "id": "ivory_slash",
+      "name": "Ivory Slash",
+      "kind": "damage",
+      "power": 22
+    },
+    {
+      "id": "white_fire",
+      "name": "White Fire",
+      "kind": "damage",
+      "power": 32,
+      "cooldown": 2,
+      "splash": 8
+    },
+    {
+      "id": "heavenly_guard",
+      "name": "Heavenly Guard",
+      "kind": "guard",
+      "power": 0
+    }
+  ],
+  "ai": {
+    "damage": 19
+  }
+}

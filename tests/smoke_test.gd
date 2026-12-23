@@ -1064,13 +1064,13 @@ func _run_tests() -> void:
 
 
 	# Prototype 015 — real top-level campaign selector, reusable hierarchy,
-	# disabled Blades placeholder, title theme and old Love Beyond features.
+	# disabled Blades entry in the legacy scene, title theme and old features.
 	var campaign_register: Dictionary = ContentStore.read_dictionary("res://data/campaigns/registry.json")
 	var known_campaigns: Array = campaign_register.get("campaigns", [])
 	_expect(known_campaigns.size() == 2, "Campaign registry starts with two properly named campaigns")
 	_expect(str(known_campaigns[0].get("title", "")) == "Love Beyond Heaven or Hell", "Love Beyond campaign title matches the requested label")
 	_expect(str(known_campaigns[1].get("title", "")) == "Blades of Courage and Ferocity", "Blades has its own campaign entry")
-	_expect(str(known_campaigns[1].get("status", "")) == "coming_soon", "Blades is coming soon rather than playable")
+	_expect(str(known_campaigns[1].get("status", "")) == "opening_preview", "Registry labels Blades as an opening preview")
 	var campaign_scene: Resource = load("res://scenes/prototype_story_v15.tscn")
 	_expect(campaign_scene is PackedScene, "Polished campaign selector scene imports")
 	if campaign_scene is PackedScene:
@@ -1217,8 +1217,8 @@ func _run_tests() -> void:
 		jrpg.queue_free()
 
 
-	# Prototype 017 — author-curated story illustrations for Parts 1–5.
-	# Part Six has no supplied artwork and must retain its original images.
+	# Keep the original 22 plates and check the added cuts. Part Six
+	# still uses its original battlefield and fallback street/alley art.
 	var first_parts: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_opening_story.json")
 	var later_parts: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_parts_4_6.json")
 	var first_events: Array = first_parts.get("events", [])
@@ -1234,11 +1234,15 @@ func _run_tests() -> void:
 			curated_count += 1
 			if not curated_paths.has(art_path):
 				curated_paths.append(art_path)
-			_expect(art_path.begins_with("part_0"), "Curated chapter path is relative to art pack")
+			_expect(art_path.begins_with("part_0") or art_path == "arc1_continuation/cliffside_streets.webp", "Curated chapter path is relative to art pack")
 			_expect(art_path.ends_with(".webp"), "Curated chapter images are optimized WebP")
 			_expect(not art_path.contains(".."), "Curated chapter art paths cannot escape their folder")
-	_expect(curated_paths.size() == 22, "Exactly 22 supplied images from Parts One through Five are mapped")
-	_expect(curated_count >= 22, "Every supplied chapter image is attached to a story moment")
+	var new_plates := ["part_01/duel_impact.webp", "part_06/00_cliffside_lure.webp",
+		"part_06/01_cliffside_alric_braces.webp", "part_06/02_cliffside_aftermath.webp", "arc1_continuation/cliffside_streets.webp"]
+	_expect(curated_paths.size() == 22 + new_plates.size(), "Art includes the original 22 chapter plates plus five additions")
+	for new_path in new_plates:
+		_expect(curated_paths.has(new_path), "New story art is mapped: " + new_path)
+	_expect(curated_count >= 27, "Every chapter plate is attached to a story moment")
 	_expect(str(first_events[0].get("curated_image", "")) == "part_01/01_cave_truce.webp", "Chapter One begins with the new cave truce picture")
 	_expect(str(first_events[21].get("curated_image", "")) == "part_02/01_gather_branches.webp", "Chapter Two uses the forest branch gathering art")
 	_expect(str(first_events[60].get("curated_image", "")) == "part_03/02_bear_confrontation.webp", "Author's second bear image marks boss fight")
@@ -1247,8 +1251,10 @@ func _run_tests() -> void:
 	_expect(str(later_events[1].get("curated_image", "")) == "part_04/01_cave_care.webp", "Chapter Four starts in the recovery cave")
 	_expect(str(later_events[23].get("curated_image", "")) == "part_05/01_hiderack.webp", "Chapter Five opens at the hide-drying rack")
 	for part_six_index in range(40, later_events.size()):
-		_expect(not later_events[part_six_index].has("curated_image"), "Part Six event %d retains its original artwork" % part_six_index)
-	_expect(str(later_events[40].get("image", "")) == "cliffside_street.jpg", "Part Six title keeps existing Cliffside street art")
+		var has_plate: bool = later_events[part_six_index].has("curated_image")
+		_expect(has_plate == (part_six_index in [40, 48, 65, 85]),
+			"Part Six event %d uses the intended story plate or original fallback" % part_six_index)
+	_expect(str(later_events[40].get("image", "")) == "cliffside_street.jpg", "Part Six title retains the original street-art fallback")
 	_expect(str(later_events[52].get("image", "")) == "cliffside_alley.jpg", "Part Six alley remains unchanged")
 	_expect(str(later_events[66].get("image", "")) == "cliffside_alley.jpg", "Part Six first story fight is untouched")
 	_expect(str(later_events[73].get("image", "")) == "cliffside_alley_2.jpg", "Part Six second story fight is untouched")
@@ -1264,7 +1270,7 @@ func _run_tests() -> void:
 		_expect(str(curated_view.call("_curated_image_for", 6)) == "part_01/05_haniel_closeup.webp", "Illustration is retained between dialogue lines")
 		_expect(str(curated_view.call("_curated_image_for", 53)) == "part_03/02_bear_confrontation.webp", "Story changes to the author-supplied bear confrontation")
 		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 23)) == "part_05/01_hiderack.webp", "Merged Part Five image resolves correctly after Part Four interlude")
-		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 40)) == "", "Part Six title resets curated imagery to original art")
+		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 40)) == "arc1_continuation/cliffside_streets.webp", "Part Six title shows the new market street")
 		_expect(str(curated_view.call("_curated_image_for", first_events.size() + 61)) == "", "Part Six never accidentally inherits an image from Part Five")
 		curated_view.queue_free()
 
@@ -1273,12 +1279,24 @@ func _run_tests() -> void:
 	# resumable expression state and on-field opposing battlers.
 	var portrait_catalog: Dictionary = ContentStore.read_dictionary("res://data/portraits/love_beyond.json")
 	var portrait_characters: Dictionary = portrait_catalog.get("characters", {})
-	_expect(portrait_characters.size() == 7, "Portrait registry covers four original plus Michael, Uriel and Toren")
-	for portrait_id in ["asmodeus", "haniel", "alric", "joren"]:
-		var definition: Dictionary = portrait_characters.get(portrait_id, {})
-		_expect(definition.get("expressions", {}).size() == 4, "Exactly four user-named expressions available for " + portrait_id)
-	_expect(portrait_characters.get("joren", {}).get("expressions", {}).has("villainsmirk"), "Joren's distinctive expression name remains untouched")
-	_expect(portrait_characters.get("joren", {}).get("default", "") == "sheepish", "Joren uses his supplied sheepish image when a neutral portrait isn't present")
+	_expect(portrait_characters.size() == 8, "Portrait registry covers original cast and game-exclusive recruit")
+	var must_keep := {
+		"asmodeus": ["neutral", "mad", "sad", "smile"],
+		"haniel": ["neutral", "mad", "sad", "smile", "sign_neutral", "sign_reassurance", "sign_urgent"],
+		"alric": ["neutral", "angry", "sad", "smile"],
+		"joren": ["sheepish", "mad", "smile", "villainsmirk"],
+		"michael": ["neutral", "annoyed", "angry", "contemplative"],
+		"uriel": ["neutral", "concerned", "skeptical", "annoyed"],
+		"toren": ["neutral", "cheerful"],
+		"infernal_devotee_ally": ["neutral"]
+	}
+	var portrait_total := 0
+	for portrait_id in must_keep:
+		var expressions: Dictionary = portrait_characters.get(portrait_id, {}).get("expressions", {})
+		for pose in must_keep[portrait_id]:
+			_expect(expressions.has(pose), "%s keeps its original portrait key %s" % [portrait_id, pose])
+		portrait_total += expressions.size()
+	_expect(portrait_characters.get("joren", {}).get("default", "") == "sheepish", "Joren keeps his original dialogue default")
 	_expect(portrait_characters.get("haniel", {}).get("aliases", []).has("HANIEL [SIGNING]"), "Signing is recognized as Haniel")
 	var story_with_portraits: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_opening_story.json")
 	var story_with_portraits_later: Dictionary = ContentStore.read_dictionary("res://data/chapters/love_beyond_parts_4_6.json")
@@ -1435,10 +1453,10 @@ func _run_tests() -> void:
 		_expect(repaired_view.find_child("CampaignPageTitle", true, false) != null,
 			"Art Check displays an instructional panel")
 		var art_stats: Dictionary = repaired_view.call("_art_counts")
-		_expect(int(art_stats.get("chapters_total", 0)) == 22,
-			"Art Check knows all 22 optional curated backgrounds")
-		_expect(int(art_stats.get("portraits_total", 0)) == 26,
-			"Art Check knows all 26 speaking portraits across Parts 1–9")
+		_expect(int(art_stats.get("chapters_total", 0)) == 27,
+			"Art Check knows all 27 curated backgrounds for Parts 1–6")
+		_expect(int(art_stats.get("portraits_total", 0)) == portrait_total,
+			"Art Check counts every registered base portrait")
 		_expect(int(art_stats.get("chapters_found", 0)) >= 1 and
 			int(art_stats.get("portraits_found", 0)) >= 1,
 			"Art Check counts actual WebP assets discovered in the extracted folder")
@@ -1490,15 +1508,11 @@ func _run_tests() -> void:
 		"Alric's final response is present in full")
 	_expect(str(new_events[-1].get("id", "")) == "homestead_haniel",
 		"Part Nine concludes at an existing Haniel homestead profile rather than a missing scene")
-	_expect(portrait_characters.get("michael", {}).get("expressions", {}).size() == 4,
-		"Michael gets his four supplied portraits")
-	_expect(portrait_characters.get("uriel", {}).get("expressions", {}).size() == 4,
-		"Uriel gets all four supplied expressions")
-	_expect(portrait_characters.get("toren", {}).get("expressions", {}).size() == 2,
-		"Toren has his two supplied talking portraits")
 	var interlude_data: Dictionary = ContentStore.read_dictionary("res://data/interludes/love_beyond.json")
-	_expect(interlude_data.get("stages", []).size() == 6,
-		"New homestead profiles supplement the original four daily routines")
+	var daily_ids: Array = interlude_data.get("stages", []).map(func(stage): return str(stage["id"]))
+	for id in ["after_part_four", "after_part_five", "cliffside_asmodeus", "cliffside_haniel",
+			"homestead_asmodeus", "homestead_haniel", "forest_trails_asmodeus", "forest_trails_haniel"]:
+		_expect(daily_ids.has(id), "Original and new daily profiles remain available: " + id)
 	var scene19: Resource = load("res://scenes/prototype_story_v19.tscn")
 	_expect(scene19 is PackedScene, "Parts 7–9 main scene imports and script parses")
 	if scene19 is PackedScene:
@@ -1565,10 +1579,10 @@ func _run_tests() -> void:
 		_expect(bool(story_view.get("interlude_mode")),
 			"Chapter Nine automatically enters a playable daily-life scene")
 		var new_stats: Dictionary = story_view.call("_art_counts")
-		_expect(int(new_stats.get("chapters_total", 0)) == 36,
-			"Art check counts 22 existing plus 14 new chapter illustrations")
-		_expect(int(new_stats.get("portraits_total", 0)) == 26,
-			"Art check counts 16 existing plus 10 new character expressions")
+		_expect(int(new_stats.get("chapters_total", 0)) == 41,
+			"Art Check counts 27 Parts 1–6 images plus 14 Parts 7–9 illustrations")
+		_expect(int(new_stats.get("portraits_total", 0)) == portrait_total,
+			"Art Check counts each registered portrait for the Parts 1–9 build")
 		story_view.set("save_data", {"campaigns":{"love_beyond":{
 			"opening_parts_completed":9,
 			"progression":{"asmodeus":{"hp":90,"max_hp":100,"level":2,"xp":15},

@@ -57,11 +57,45 @@
       "legacy_background": "",
       "fallback": "cliffside_street.jpg",
       "mood": "Future equipment store; Alric in party gives a discount"
+    },
+    {
+      "id": "cliffside_herbalist",
+      "label": "Cliffside Herbalist",
+      "background": "cliffside_herbalist.webp",
+      "legacy_background": "market_street_bg.webp",
+      "fallback": "cliffside_street.jpg",
+      "mood": "Modest medicine shop"
+    },
+    {
+      "id": "cliffside_general_store",
+      "label": "Cliffside General Store",
+      "background": "cliffside_general_store.webp",
+      "legacy_background": "market_street_bg.webp",
+      "fallback": "cliffside_street.jpg",
+      "mood": "Loot and gear resale"
+    },
+    {
+      "id": "cliffside_guard_station",
+      "label": "Cliffside Guard Station",
+      "background": "cliffside_guard_station.webp",
+      "legacy_background": "market_street_bg.webp",
+      "fallback": "cliffside_street.jpg",
+      "mood": "Town militia quest station"
+    },
+    {
+      "id": "cliffside_storage",
+      "label": "Cliffside Storage Lane",
+      "background": "cliffside_storage.webp",
+      "legacy_background": "market_street_bg.webp",
+      "fallback": "cliffside_street.jpg",
+      "mood": "Quiet Deaths bounty hideout"
     }
   ],
   "sprites": {
     "asmodeus": "asmodeus.png",
     "wild_boar": "wild_boar.png",
+    "gray_wolf": "gray_wolf.png",
+    "forest_lynx": "forest_lynx.png",
     "haniel": "haniel.png",
     "joren": "joren_boss.png",
     "alric": "alric.png",
@@ -76,21 +110,30 @@
     "duck": "duck.png",
     "asmodeus_idle": "variants/asmodeus_idle.png",
     "haniel_idle": "variants/haniel_idle.png",
-    "explore_bandit_dagger": "variants/explore_bandit_dagger.png",
+    "explore_bandit_dagger": "bandit_knife.png",
     "explore_bandit_sword_shield": "variants/explore_bandit_sword_shield.png",
     "explore_bandit_heavy": "variants/explore_bandit_heavy.png",
     "explore_bandit_veteran": "variants/explore_bandit_veteran.png",
     "azrael": "variants/azrael.png",
     "azazel": "variants/azazel.png",
     "azrael_boss": "variants/azrael_boss.png",
+    "azrael_trial": "variants/azrael_boss.png",
+    "cliffside_wyvern": "bosses/wyvern_idle.webp",
     "michael_boss_damaged": "variants/michael_boss_damaged.png",
     "gabriel": "variants/gabriel.png",
     "uriel": "variants/uriel.png",
     "joren_idle": "joren_idle.png",
-    "bandit_dagger": "variants/explore_bandit_dagger.png",
+    "bandit_dagger": "bandit_knife.png",
     "bandit_shield": "variants/explore_bandit_sword_shield.png",
     "bandit_heavy": "variants/explore_bandit_heavy.png",
-    "bandit_veteran": "variants/explore_bandit_veteran.png"
+    "bandit_veteran": "variants/explore_bandit_veteran.png",
+    "infernal_devotee": "infernal_devotee.png",
+    "infernal_devotee_ally": "infernal_devotee.png",
+    "household_wyvern": "household_wyvern.png",
+    "tavia_guest": "tavia_guest.png",
+    "tavia_valoryn": "tavia_valoryn.png",
+    "false_vanguard_outlaw": "false_vanguard_outlaw.png",
+    "false_vanguard_commander": "false_vanguard_commander.png"
   },
   "routes": {
     "prologue": "thundercloud",

@@ -8,6 +8,7 @@ const Interlude = preload("res://scripts/core/interlude_engine.gd")
 const Party = preload("res://scripts/core/party_engine.gd")
 const Combat = preload("res://scripts/core/party_battle_engine.gd")
 const Alley = preload("res://scripts/core/alley_wave_engine.gd")
+const EpisodeZero := preload("res://scripts/core/episode_zero_duel.gd")
 const Duel = preload("res://scripts/core/duel_engine.gd")
 const Scene = preload("res://scenes/prototype_story_v24.tscn")
 const IDS := ["story", "normal", "hard", "nightmare"]
@@ -162,18 +163,30 @@ func _test_duels() -> void:
 				if mode["id"] == "nightmare":
 					print("NIGHTMARE HUNT P%d %s: %d swings / %d HP left" % [part, foe, moves, h.player_hp])
 		for actor in ["asmodeus", "haniel"]:
-			var duel := Duel.new()
+			var duel := EpisodeZero.new()
 			var enemy := "haniel" if actor == "asmodeus" else "asmodeus"
-			duel.setup(Store.load_character(actor), Store.load_character(enemy), Balance.first_duel_profile(mode))
+			duel.setup(Store.load_character(actor), Store.load_character(enemy), mode)
 			var outcome: Dictionary = {}
 			var turns := 0
 			while not bool(outcome.get("finished", false)) and turns < 20:
-				outcome = duel.take_turn("black_ice" if actor == "asmodeus" else "divine_arrow")
+				var signature := "obsidian_cataclysm" if actor == "asmodeus" else "heavenpiercer"
+				var heavy := "hellfire_crown" if actor == "asmodeus" else "seraphic_volley"
+				var action := "episode_zero_guard" if duel.charging() else (heavy if duel.can_use(heavy) else signature)
+				outcome = duel.take_turn(action)
 				turns += 1
 			_assert(bool(outcome.get("victory", false)), "First duel is winnable on %s as %s." % [mode["id"], actor])
 			cases += 1
 			if mode["id"] == "nightmare":
 				print("NIGHTMARE DUEL %s: %d turns / %d HP left" % [actor, turns, duel.player_hp])
+				duel.setup(Store.load_character(actor), Store.load_character(enemy), mode)
+				for attempt in 5:
+					if duel.ended:
+						break
+					var heavy := "hellfire_crown" if actor == "asmodeus" else "seraphic_volley"
+					var signature := "obsidian_cataclysm" if actor == "asmodeus" else "heavenpiercer"
+					duel.take_turn(heavy if duel.can_use(heavy) else signature)
+				_assert(duel.ended and not duel.won, "Ignoring the charged attack loses Nightmare as " + actor)
+
 
 
 func _test_patrols() -> void:

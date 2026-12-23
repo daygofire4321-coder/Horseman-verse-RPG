@@ -1,6 +1,42 @@
 # Horseman-verse-RPG
 
-## New on the playtest branch: Alric’s Smithy
+## Current main build — Love Beyond Arc One & Blades preview
+
+Open `project.godot` in Godot and press **F5**. Includes the complete Arc One story adaptation, Episode Zero and Full Power forms, the first three Blades sections as a separate campaign, secret encounters, optional bounties, expanded battle animation, Bond Ultimates, compact controls, and the full homestead.
+
+After Part Nine, choose **Homesteading** on the daily menu, then tap a numbered location on the growing homestead map for gardening, cooking, carpentry, 2D/3D figurines, decorating and fishing. The temporary **Love Beyond → Extras → Homestead Test Lab** provides direct minigame shortcuts with a disposable practice fixture; no story progress, unlocks or save files are changed. Save slots and Chapter Select remain separate from canonical progression. Existing saves are supported; back up important saves before testing. Desktop and simulated compact layouts were tested; physical Android still needs hands-on verification.
+
+See [homestead visual polish](docs/minigame_visual_polish.md), [fishing](docs/fishing.md), and [tropical recipes](docs/tropical_recipe_book.md).
+
+The sections below describe the earlier playtest history. Their old branch-switch instructions are retained for historical context; the current main build includes those features.
+
+## Playtest: Blades opening preview
+
+The campaign selector includes **Blades of Courage and Ferocity** on the `arc1-progression-balance` playtest branch. Play through the three opening sections, then try Calysta’s daily routine and the two personal Weapon Partner drills. [Blades setup and controls](docs/blades_opening.md).
+
+## Playtest: Combat sound and outing results
+
+On `arc1-progression-balance`, open **Audio Settings** on the campaign
+selector to adjust combat effects or preview Black Ice. While playing
+Love Beyond, adventure outings surface the rewards they actually granted.
+In multi-wave encounters, the current wave is shown and rewards remain
+pending until the last wave clears. [Android playtest options](docs/android_playtest.md).
+
+## F5: Prototype 029 — Arc One visual polish
+
+Fetch and pull `arc1-progression-balance`, then press **F5** in Godot. The art is bundled: new wildlife, Cliffside and Heaven story panels, Haniel signing, outing scenery, fighter poses and readable battle effects. [What changed and where to try it](docs/arc1_visual_polish_029.md). The six party fighters also have [idle and attack animation](docs/arc1_battle_animation.md).
+
+## F5: Prototype 028 — Arc One adventure expansion
+
+The playtest branch now includes **30 optional exploration events**, with three linked follow-ups, real battles and a checkpointed three-wave encampment. Use **Explore** in a daily routine, **Observe the Town** as Haniel in Cliffside, or revisit the **Forest Road** from Adventure after Part Six. [Playtest and save rules](docs/adventure_expansion_028.md) · [Arc One visual polish checklist](docs/arc1_visual_asset_checklist.md).
+
+## Previous playtest: field stories and compact controls
+
+Explore the forest, Cliffside, and the Cave Homestead for six optional encounters. Choices cost one action, never advance the story, and save alongside any reward. The existing hunt and outlaw routes are still available. [Exploration rules and mobile playtest notes](docs/field_stories.md).
+
+On mobile and narrow web windows, compact controls use larger touch targets, wrapped text, stacked commands, and two rows of battlers. The desktop battlefield is unchanged. Pull `arc1-progression-balance` and press **F5** to try the latest build.
+
+## Alric’s Smithy
 
 After Part Six, open **Cliffside Market → Alric’s Smithy**. Buy weapons, armor, or field supplies without spending a daily action. Alric’s active-party **Friends and Family** discount takes 20% off only at his own shop. Joren’s sling upgrade appears after Part Nine. [Stock and prices](docs/alric_smithy.md).
 

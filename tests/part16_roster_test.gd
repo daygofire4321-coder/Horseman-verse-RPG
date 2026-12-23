@@ -1,6 +1,8 @@
 extends SceneTree
 ## Isolate XDG_DATA_HOME and set PALEVERSE_ISOLATED_TEST=1.
 const Game = preload("res://scenes/prototype_story_v26.tscn")
+const Playtest = preload("res://scenes/prototype_story_v29.tscn")
+const Training = preload("res://scripts/core/training_engine.gd")
 const Save = preload("res://scripts/core/save_store.gd")
 const Party = preload("res://scripts/core/party_engine.gd")
 const Data = preload("res://scripts/core/content_store.gd")
@@ -161,6 +163,84 @@ func _trained_support() -> void:
 	game.free()
 
 
+func _playtest_picker_and_training_gate() -> void:
+	var save := Save.new_save()
+	var love := {
+		"opening_parts_completed": 15,
+		"arc1_story_flags": {},
+		"party": {"active": ["asmodeus", "haniel", ""], "unlocked": ["azazel", "azrael", "clover"]},
+	}
+	save["campaigns"]["love_beyond"] = love
+	Food.write(save, {"food": 8, "hunger": 30})
+	var game := Playtest.instantiate()
+	root.add_child(game)
+	game.set("save_data", save)
+	game.call("_show_love_campaign")
+	game.call("_enter_interlude", "homestead_haniel")
+	var body := game.get("frontend_body") as Control
+	var train := body.find_child("Daily_action_train", true, false) as Button
+	_check(train != null and not train.disabled, "Train opens from the published playtest's daily routine.")
+	if train != null:
+		train.pressed.emit()
+	for id in ["asmodeus", "haniel", "alric", "joren"]:
+		_check(body.find_child("TrainSelect_" + id, true, false) != null,
+			id + " is available, even if not in the active party.")
+	for id in ["azazel", "azrael", "clover"]:
+		_check(body.find_child("TrainSelect_" + id, true, false) == null,
+			id + " is not shown merely because a stale roster cache names them.")
+		game.call("_train_character", id)
+	_check(not love.has("training") and int(Food.read(save)["food"]) == 8,
+		"Locked and cross-campaign characters gain nothing and consume no food.")
+
+	var rules := Data.read_dictionary("res://data/training/love_beyond.json")
+	var trainer := Training.new()
+	trainer.begin(rules, save)
+	for id in ["azazel", "azrael"]:
+		_check(not trainer.can_train(id, 15) and not trainer.session(id, 15).get("ok", false),
+			"The training engine itself denies " + id + " even though the first move's part requirement is met.")
+	_check(trainer.state.is_empty(), "Denied training creates no progress entries.")
+
+	love["arc1_story_flags"]["azazel_roster_unlocked"] = true
+	game.call("_open_training_menu")
+	_check(body.find_child("TrainSelect_azazel", true, false) != null
+		and body.find_child("TrainSelect_azrael", true, false) == null,
+		"Only Azazel is trainable after the first recruitment beat.")
+	var picker := body.find_child("TrainSelect_azazel", true, false) as Button
+	if picker != null:
+		picker.pressed.emit()
+	var confirm := body.find_child("TrainConfirm", true, false) as Button
+	var token := int(game.get("training_menu_version"))
+	_check(confirm != null and not confirm.disabled, "An unlocked reserve can start a session.")
+	if confirm != null:
+		game.call("_open_campaign", "blades")
+		game.call("_train_character", "azazel", token)
+		_check(not love.has("training") and int(Food.read(save)["food"]) == 8,
+			"A stale Love Beyond training confirmation is rejected while playing Blades.")
+		game.call("_close_blades_opening")
+	game.call("_show_love_campaign")
+	game.call("_enter_interlude", "homestead_haniel")
+	game.call("_open_training_menu")
+	picker = body.find_child("TrainSelect_azazel", true, false) as Button
+	if picker != null:
+		picker.pressed.emit()
+	confirm = body.find_child("TrainConfirm", true, false) as Button
+	if confirm != null:
+		confirm.pressed.emit()
+	_check(int(love.get("training", {}).get("azazel", {}).get("points", 0)) == 10
+		and int(Food.read(save)["food"]) == 6, "A legitimate session spends exactly two food.")
+
+	love["arc1_story_flags"].clear()
+	love["opening_parts_completed"] = 16
+	game.call("_open_training_menu")
+	_check(body.find_child("TrainSelect_azazel", true, false) != null
+		and body.find_child("TrainSelect_azrael", true, false) != null,
+		"Legacy saves that completed Part 16 retain both recruited fighters.")
+	trainer.begin(rules, save)
+	_check(trainer.can_train("azazel", 16) and trainer.can_train("azrael", 16),
+		"The training engine honors the same legacy completion fallback.")
+	game.free()
+
+
 func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1":
 		printerr("Use an isolated XDG_DATA_HOME and PALEVERSE_ISOLATED_TEST=1.")
@@ -169,5 +249,6 @@ func _run() -> void:
 	_exact_and_legacy()
 	_skip_and_party()
 	_trained_support()
+	_playtest_picker_and_training_gate()
 	print("Part 16 roster unlock tests: %s" % ("PASS" if failures.is_empty() else "FAIL"))
 	quit(0 if failures.is_empty() else 1)

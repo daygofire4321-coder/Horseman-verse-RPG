@@ -45,3 +45,9 @@ At Part 9, the high-tier patrol starts at **350 total enemy HP and 73 raw damage
 - Run the existing smoke and Parts 10–17 continuation tests, then run `tests/arc1_balance_test.gd`.
 - Use Godot 4.7.2 and isolate save tests with a fresh `XDG_DATA_HOME` and `PALEVERSE_ISOLATED_TEST=1`.
 - The deterministic matrix covers **324** duels/hunts/patrols across difficulty, both leads, party sizes, and story milestones, plus real entry points for the difficulty menu, hunts/retreat, daily rest and patrol payouts. It verifies save compatibility, level thresholds and reserve-turn credit. This is engine testing; Windows feel, animation readability, and player preferences still need a human playtest.
+
+### December stress pass
+
+The integrated build added 64 trained, ungeared matchups at the Part 16 floor: all four difficulty modes, the hardest patrol from each POV, both leads plus each of the four companions in turn, and both Hungry (−2) and Well Fed (+2). All 16 rested Nightmare trials cleared with focused skills and healing. The original unfavorable untrained/wounded benchmark remains intentionally punishing.
+
+Twelve alternating Homestead routine saves/reloads preserved the story bookmark, gear, shared pantry, and training. The test also exposed two disk writes on a patrol victory: the first granted gold and lead EXP, the second companion EXP. Victory now commits all rewards together. The recovery backup retains the pre-victory state, not half of a payout.

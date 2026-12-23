@@ -10,7 +10,11 @@
     "alric",
     "joren",
     "azazel",
-    "azrael"
+    "azrael",
+    "uriel",
+    "michael",
+    "infernal_devotee_ally",
+    "household_wyvern"
   ],
   "characters": {
     "asmodeus": {
@@ -105,6 +109,58 @@
         "name": "Judgment",
         "description": "Azrael combines gravity and scythe strikes with angelic light and measured healing.",
         "implemented": false
+      }
+    },
+    "uriel": {
+      "role": "Lantern / Defense",
+      "unlock_story_flag": "secret_uriel",
+      "requires_unlock_flag": true,
+      "base_stats": {
+        "attack": 19,
+        "defense": 23,
+        "speed": 21
+      }
+    },
+    "michael": {
+      "role": "White Fire / Frontline",
+      "unlock_story_flag": "secret_michael",
+      "requires_unlock_flag": true,
+      "base_stats": {
+        "attack": 23,
+        "defense": 23,
+        "speed": 17
+      }
+    },
+    "infernal_devotee_ally": {
+      "role": "Demonic Cleaver / Life Drain",
+      "unlock_after_part": 6,
+      "unlock_story_flag": "bounty_devotee_recruited",
+      "requires_unlock_flag": true,
+      "base_stats": {
+        "attack": 20,
+        "defense": 21,
+        "speed": 18
+      },
+      "ability": {
+        "name": "Infernal Hunger",
+        "description": "Soul Siphon restores health from damage dealt to enemies; he no longer feeds on civilians.",
+        "implemented": true
+      }
+    },
+    "household_wyvern": {
+      "role": "Adult Wyvern / Frontline & Control",
+      "unlock_after_part": 9,
+      "unlock_story_flag": "wyvern_adult_fighter",
+      "requires_unlock_flag": true,
+      "base_stats": {
+        "attack": 22,
+        "defense": 23,
+        "speed": 19
+      },
+      "ability": {
+        "name": "Household Guardian",
+        "description": "Adult wyvern; fights as an optional party member. When fielded, Guardian of the Heavens spends both partners’ turns.",
+        "implemented": true
       }
     }
   },

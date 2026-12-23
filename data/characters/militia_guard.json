@@ -1,0 +1,9 @@
+{
+  "id": "militia_guard",
+  "name": "Cliffside Guard",
+  "max_hp": 100,
+  "moves": [],
+  "ai": {
+    "damage": 19
+  }
+}

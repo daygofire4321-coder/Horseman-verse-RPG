@@ -51,7 +51,7 @@ func _show_menu() -> void:
 	var entry := _front_button(content, "CLIFFSIDE FREE TIME  •  Explore or Patrol for Gold",
 		_cliffside_day_selector, 49.0)
 	entry.name = "CliffsideFreeTime"
-	var market := _front_button(content, "CLIFFSIDE MARKET  •  Buy & Sell",
+	var market := _front_button(content, "GO TO TOWN",
 		_open_market, 48.0)
 	market.name = "OpenCliffsideMarket"
 
@@ -66,7 +66,7 @@ func _cliffside_day_selector() -> void:
 	asmo.name = "ChooseCliffsideAsmodeus"
 	var haniel := _front_button(content, "HANIEL — PATROL", Callable(self, "_enter_cliffside_day").bind("haniel"), 52.0)
 	haniel.name = "ChooseCliffsideHaniel"
-	_front_button(content, "GO TO CLIFFSIDE MARKET", _open_market, 47.0)
+	_front_button(content, "GO TO TOWN", _open_market, 47.0)
 	_front_button(content, "BACK TO TITLE", _show_menu, 44.0)
 
 
@@ -80,10 +80,9 @@ func _enter_cliffside_day(character_id: String) -> void:
 	_enter_interlude("cliffside_" + character_id)
 
 
-func _save_interlude() -> void:
+func _save_interlude() -> bool:
 	if not _is_cliffside_day():
-		super._save_interlude()
-		return
+		return super._save_interlude()
 	# Optional free time after the current story finale must NEVER write
 	# a story-cursor checkpoint; the existing authored finale remains intact.
 	var campaigns: Dictionary = save_data.get("campaigns", {})
@@ -99,7 +98,7 @@ func _save_interlude() -> void:
 	lb["progression"] = progression
 	campaigns["love_beyond"] = lb
 	save_data["campaigns"] = campaigns
-	_inventory_persist()
+	return _inventory_persist()
 
 
 func _draw_interlude() -> void:
@@ -122,7 +121,7 @@ func _draw_interlude() -> void:
 		b.text = "GO TO BED  •  Ordinary tomorrow (story remains here)"
 	_front_label(content, "WALLET: %d GOLD  •  Outlaw wins: %d" % [
 		economy_engine.wallet(), int(economy_engine.state.get("outlaw_victories", 0))], 17, Color(0.94, 0.86, 0.61))
-	var market := _front_button(content, "VISIT THE MARKET  •  Buy and sell (free)",
+	var market := _front_button(content, "GO TO TOWN  •  Visit shops (free)",
 		Callable(self, "_open_market").bind("daily"), 44.0)
 	market.name = "Daily_VisitMarket"
 	var other := "haniel" if str(current_profile.get("pov", "")) == "asmodeus" else "asmodeus"
@@ -262,6 +261,10 @@ func _retreat_outlaw() -> void:
 		_finish_outlaw_encounter(true)
 
 
+func _award_outlaw_companion_xp(_amount: int) -> String:
+	return ""
+
+
 func _finish_outlaw_encounter(retreated: bool) -> void:
 	if not live_outlaw_active or live_outlaw_resolved or party_battle == null:
 		return
@@ -297,6 +300,7 @@ func _finish_outlaw_encounter(retreated: bool) -> void:
 		var xp_message: String = interlude_engine.earn_hunt_exp(xp_amount)
 		line = "%s — The outlaws flee. You earned %d gold and %s." % [
 			str(live_outlaw_scenario.get("title", "Cliffside Encounter")), gold, xp_message]
+		line += _award_outlaw_companion_xp(xp_amount)
 	elif retreated:
 		line = "Retreated from %s. Your wounds and used food remain; no gold or EXP was awarded." % str(live_outlaw_scenario.get("title", "the encounter"))
 	else:
@@ -484,6 +488,10 @@ func _market_sell(item_id: String) -> void:
 		economy_engine.write_to(save_data)
 		inventory_engine.write_to(save_data)
 		_commit_market_change(previous)
+	_market_after_sale()
+
+
+func _market_after_sale() -> void:
 	_market_menu()
 
 

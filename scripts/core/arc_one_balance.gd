@@ -44,6 +44,21 @@ static func profile_for(base: Dictionary, part: int, region: String, player_leve
 	return result
 
 
+static func adventure_wave_profile(base: Dictionary, encounter_id: String, wave: int, total: int) -> Dictionary:
+	var result := base.duplicate(true)
+	var change := 0
+	if encounter_id == "cliffside_wyvern":
+		change = 2
+	elif encounter_id == "bandit_encampment" and total >= 3:
+		if wave == 0:
+			change = -1
+		elif wave == total - 1 and str(base.get("id", "normal")) in ["story", "normal"]:
+			change = 1
+	if change != 0:
+		result["level_offset"] = int(result.get("level_offset", -1)) + change
+	return result
+
+
 static func first_duel_profile(base: Dictionary) -> Dictionary:
 	var result := base.duplicate(true)
 	var modes: Dictionary = config()["duel_modes"]
@@ -76,9 +91,12 @@ static func apply_floor(save: Dictionary, part: int) -> void:
 	var progress: Dictionary = love.get("progression", {})
 	var roster: Dictionary = DATA.read_dictionary(ROSTER_PATH).get("characters", {})
 	for id in roster:
-		if not ROSTER.entry_unlocked(roster[id], part, love.get("arc1_story_flags", {})):
+		if not ROSTER.entry_unlocked(roster[id], part, ROSTER.story_flags(love)):
 			continue
 		var previous: Dictionary = progress.get(id, {})
+		if id=="household_wyvern" and previous.is_empty():
+			previous = {"level":5,"xp":0,"hp":148,"max_hp":148}
+			progress[id]=previous
 		if previous.is_empty():
 			# Older imported saves may only have a location snapshot.
 			var stages: Dictionary = love.get("interludes", {})

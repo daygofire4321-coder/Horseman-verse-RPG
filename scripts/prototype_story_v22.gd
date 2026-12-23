@@ -40,51 +40,26 @@ func _start_hunt() -> void:
 	selected_profile = saved_profile
 
 
-func _finish_outlaw_encounter(retreated: bool) -> void:
-	var was_victory: bool = live_outlaw_active and not live_outlaw_resolved and \
-		party_battle != null and party_battle.finished and party_battle.victory and not retreated
-	var earned := maxi(0, int(live_outlaw_scenario.get("exp", 15))) if was_victory else 0
-	var participating: Array = []
-	if was_victory:
-		# Give every active fighter the encounter's EXP, even if they were
-		# knocked out during the fight. Reserve characters never gain EXP.
-		var recipients: Array = party_battle.allies
-		if party_battle.track_participation:
-			recipients = party_battle.allies + party_battle.reserves
-		for unit in recipients:
-			var member: Dictionary = unit
-			var id := str(member.get("id", ""))
-			if id != "" and id != live_outlaw_pov and (not party_battle.track_participation or party_battle.participated.has(id)):
-				participating.append({
-					"id":id, "max_hp":int(member.get("max_hp", 100)),
-					"level":int(member.get("level", 1))
-				})
-	super._finish_outlaw_encounter(retreated)
-	if not was_victory or participating.is_empty():
-		return
-	var campaigns: Dictionary = save_data.get("campaigns", {})
-	var love: Dictionary = campaigns.get("love_beyond", {})
+func _award_outlaw_companion_xp(earned: int) -> String:
+	# Called inside the winning transaction, before the settlement's only
+	# save write. Recovery cannot give gold and lead EXP but omit ally EXP.
+	var love: Dictionary = save_data["campaigns"]["love_beyond"]
 	var progression: Dictionary = love.get("progression", {})
+	var recipients: Array = party_battle.allies
+	if party_battle.track_participation:
+		recipients = party_battle.allies + party_battle.reserves
 	var announcements: Array[String] = []
-	for unit in participating:
-		var id: String = str(unit["id"])
+	for member in recipients:
+		var id := str(member.get("id", ""))
+		if id == "" or id == live_outlaw_pov or (party_battle.track_participation and not party_battle.participated.has(id)):
+			continue
 		var prior: Dictionary = progression.get(id, {})
-		# Fallback to the real character sheet's base maximum if the ally
-		# has never received EXP. HP has already been persisted by the parent.
-		var max_hp := int(unit.get("max_hp", 100))
-		var gained: Dictionary = CharacterLeveling.grant_xp(prior, earned, max_hp)
+		var gained: Dictionary = CharacterLeveling.grant_xp(prior, earned, int(member.get("max_hp", 100)))
 		progression[id] = gained["progress"]
-		var levels := int(gained.get("levels", 0))
-		if levels > 0:
-			announcements.append("%s +%d EXP — LEVEL UP!" % [id.capitalize(), earned])
-		else:
-			announcements.append("%s +%d EXP" % [id.capitalize(), earned])
+		var suffix := " — LEVEL UP!" if int(gained.get("levels", 0)) > 0 else ""
+		announcements.append("%s +%d EXP%s" % [id.capitalize(), earned, suffix])
 	love["progression"] = progression
-	campaigns["love_beyond"] = love
-	save_data["campaigns"] = campaigns
-	last_activity_text += "\nParty training: " + ", ".join(announcements) + "."
-	_save_interlude()
-	_draw_interlude()
+	return "\nParty training: " + ", ".join(announcements) + "." if not announcements.is_empty() else ""
 
 
 func _field_hp_card(parent: Node, member: Dictionary, index: int, enemy_side: bool) -> void:
@@ -147,5 +122,5 @@ func _choose_challenge_difficulty(difficulty_id: String) -> void:
 	selected_profile = _find_profile(difficulty_id)
 	SaveStore.set_difficulty(save_data, difficulty_id)
 	if not party_disable_disk_writes:
-		SaveStore.write_save(save_data)
+		_write_campaign_save(save_data)
 	_show_challenge_settings()

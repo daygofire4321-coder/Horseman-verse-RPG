@@ -110,7 +110,7 @@ func _record_part(part: int) -> void:
 	lb["last_story_event"] = "end_part_%d" % part
 	campaigns["love_beyond"] = lb
 	save_data["campaigns"] = campaigns
-	SaveStore.write_save(save_data)
+	_write_campaign_save(save_data)
 
 
 func _profile(id: String) -> Dictionary:
@@ -164,9 +164,9 @@ func _enter_interlude(id: String) -> void:
 	_draw_interlude()
 
 
-func _save_interlude() -> void:
+func _save_interlude() -> bool:
 	if interlude_engine == null:
-		return
+		return false
 	var campaigns: Dictionary = save_data.get("campaigns", {})
 	var lb: Dictionary = campaigns.get("love_beyond", {})
 	var states: Dictionary = lb.get("interludes", {})
@@ -181,7 +181,7 @@ func _save_interlude() -> void:
 		lb["interlude_checkpoint"] = {"id":current_interlude_id, "event_index":event_index}
 	campaigns["love_beyond"] = lb
 	save_data["campaigns"] = campaigns
-	SaveStore.write_save(save_data)
+	return _write_campaign_save(save_data)
 
 
 func _draw_interlude() -> void:

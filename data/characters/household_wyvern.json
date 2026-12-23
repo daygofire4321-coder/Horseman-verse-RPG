@@ -1,0 +1,33 @@
+{
+  "id": "household_wyvern",
+  "name": "Bramble",
+  "series": "love_beyond",
+  "variant": "game_exclusive_adult_companion",
+  "max_hp": 116,
+  "moves": [
+    {
+      "id": "wyvern_bite",
+      "name": "Rending Bite",
+      "kind": "damage",
+      "power": 18
+    },
+    {
+      "id": "wyvern_buffet",
+      "name": "Wing Buffet",
+      "kind": "damage",
+      "power": 16,
+      "weaken_percent": 20,
+      "cooldown": 1,
+      "description": "A sweeping gust knocks the target off balance; 20% less damage on its next attack."
+    },
+    {
+      "id": "wyvern_guard",
+      "name": "Wing Guard",
+      "kind": "guard",
+      "power": 0,
+      "ward_percent": 60,
+      "cooldown": 1,
+      "description": "Fold the wings into a protective posture."
+    }
+  ]
+}

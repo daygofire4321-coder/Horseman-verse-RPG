@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "campaign": "love_beyond",
+  "definitions": [
+    {
+      "id": "eclipse_heaven_hell",
+      "animation": "eclipse_heaven_hell",
+      "name": "Eclipse of Heaven and Hell",
+      "partners": [
+        "asmodeus",
+        "haniel"
+      ],
+      "unlock_after_part": 4,
+      "target": "all",
+      "power": 38,
+      "ward": 28,
+      "preview": "38 base damage to every foe; 28% ward on living allies for the next enemy phase."
+    },
+    {
+      "id": "infernal_conspiracy",
+      "animation": "infernal_conspiracy",
+      "name": "Infernal Conspiracy",
+      "partners": [
+        "asmodeus",
+        "azazel"
+      ],
+      "unlock_after_part": 16,
+      "target": "single",
+      "power": 64,
+      "pierce": 8,
+      "expose": 8,
+      "preview": "64 base damage to one foe, ignoring up to 8 armor. The target takes 8 extra damage from the next damaging hit."
+    },
+    {
+      "id": "judgment_and_mercy",
+      "animation": "judgment_and_mercy",
+      "name": "Judgment and Mercy",
+      "partners": [
+        "haniel",
+        "azrael"
+      ],
+      "unlock_after_part": 16,
+      "target": "all",
+      "power": 32,
+      "heal": 12,
+      "weaken_percent": 20,
+      "preview": "32 base damage to every foe; weakens their next attacks by 20% and heals living allies by 12 HP."
+    },
+    {
+      "id": "like_father_like_son",
+      "animation": "like_father_like_son",
+      "name": "Like Father, Like Son",
+      "partners": [
+        "joren",
+        "alric"
+      ],
+      "unlock_after_part": 9,
+      "target": "single",
+      "power": 61,
+      "weaken_percent": 30,
+      "preview": "61 base physical damage to one foe and 30% less damage on its next attack."
+    },
+    {
+      "id": "twin_cleavers_hell",
+      "animation": "twin_cleavers_hell",
+      "name": "Twin Cleavers of Hell",
+      "partners": [
+        "asmodeus",
+        "infernal_devotee_ally"
+      ],
+      "unlock_after_part": 6,
+      "requires_story_flag": "bounty_devotee_recruited",
+      "target": "single",
+      "power": 68,
+      "pierce": 5,
+      "weaken_percent": 20,
+      "preview": "68 base damage to one foe, ignoring up to 5 armor; weakens its next attack by 20%. Both partners spend their turns."
+    }
+  ]
+}

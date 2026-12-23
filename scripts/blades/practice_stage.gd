@@ -1,0 +1,386 @@
+extends Control
+## Draw-only choreography for the separate, no-save Blades practice drill.
+## Positions are normalized to the stage, so the same cues work beside the
+## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
+const CALYSTA := preload("res://assets/blades/practice/calysta.png")
+const CLOVER := preload("res://assets/blades/practice/clover.png")
+const CALYSTA_ACTIONS := preload("res://assets/blades/practice/calysta_action_atlas.png")
+const CLOVER_ACTIONS := preload("res://assets/blades/practice/clover_action_atlas.png")
+const FRAME_SIZE := Vector2(204, 204) # windup, lunge, guard, summon
+const GOLD := Color("#f6c055")
+const IVORY := Color("#fff2bf")
+const VIOLET := Color("#a46bff")
+const INK := Color("#190b2e")
+const STEEL := Color("#b4d7ed")
+const STRIKE_TIME := 0.84
+const GUARD_TIME := 0.65
+const ACTIVATE_TIME := 1.12
+var fighter: String
+var sprite: Texture2D
+var actions: Texture2D
+var accent: Color
+var move: String
+var active: bool
+var target_present: bool
+var empowered: bool
+var elapsed := 0.0
+var reduced := false
+
+func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: bool, was_powered := false) -> void:
+	fighter = who
+	sprite = CALYSTA if who == "calysta" else CLOVER
+	actions = CALYSTA_ACTIONS if who == "calysta" else CLOVER_ACTIONS
+	accent = tint
+	move = cue
+	active = charged
+	target_present = target_alive
+	empowered = was_powered or charged
+	reduced = bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
+	name = "BladesPracticeStage"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	clip_contents = true
+
+func _ready() -> void:
+	set_process(not reduced)
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	queue_redraw()
+
+## The impact hold is visible without slowing or taking control from the player.
+static func beat(who: String, action: String, time: float, still: bool) -> Dictionary:
+	var gold := who == "calysta"
+	var result := {"step": 0.0, "lift": 0.0, "lean": 0.0, "contact": 0.0, "progress": 1.0}
+	var length := STRIKE_TIME if action == "strike" else (GUARD_TIME if action == "guard" else ACTIVATE_TIME)
+	if action.is_empty() or time >= length:
+		return result
+	if still:
+		result.progress = 0.59
+		result.contact = 0.60
+		return result
+	var p := clampf(time / length, 0.0, 1.0)
+	result.progress = p
+	if action == "strike":
+		if p < 0.28:
+			var load := smoothstep(0.0, 0.28, p)
+			result.step = -(0.09 if gold else 0.14) * load
+			result.lean = -0.11 * load
+		elif p < 0.51:
+			var release := smoothstep(0.28, 0.51, p)
+			result.step = lerpf(-0.09 if gold else -0.14, 0.86 if gold else 0.92, release)
+			result.lift = (0.115 if gold else 0.035) * sin(release * PI)
+			result.lean = lerpf(-0.11, 0.13 if gold else 0.20, release)
+		else:
+			var retreat := 1.0 - smoothstep(0.61, 1.0, p)
+			result.step = (0.86 if gold else 0.92) * retreat
+			result.lean = (0.13 if gold else 0.20) * retreat
+		result.contact = smoothstep(0.46, 0.51, p) * (1.0 - smoothstep(0.63, 1.0, p))
+	elif action == "guard":
+		var brace := smoothstep(0.0, 0.40, p) * (1.0 - smoothstep(0.57, 1.0, p))
+		result.step = -0.085 * brace
+		result.lean = -0.15 * brace
+		result.contact = smoothstep(0.37, 0.44, p) * (1.0 - smoothstep(0.51, 1.0, p))
+	else:
+		var rise := smoothstep(0.14, 0.53, p) * (1.0 - smoothstep(0.63, 1.0, p))
+		result.lift = rise * (0.14 if gold else 0.055)
+		result.lean = rise * (-0.075 if gold else 0.085)
+		result.contact = smoothstep(0.23, 0.48, p) * (1.0 - smoothstep(0.58, 1.0, p))
+	return result
+
+static func frame_at(action: String, progress: float, still: bool) -> int:
+	if progress >= 1.0 or (still and action == "strike"):
+		return -1
+	match action:
+		"strike":
+			if progress >= 0.32 and progress < 0.69:
+				return 1
+			return 0 if progress > 0.035 and progress < 0.88 else -1
+		"guard":
+			return 2 if progress > 0.14 and progress < 0.86 else -1
+		"activate":
+			return 3 if progress > 0.12 and progress < 0.94 else -1
+	return -1
+
+func _draw() -> void:
+	if sprite == null or size.x < 10.0 or size.y < 10.0:
+		return
+	var base := size.y - clampf(size.y * 0.046, 5.0, 13.0)
+	var home := Vector2(size.x * 0.27, base)
+	var dummy := Vector2(size.x * 0.74, base)
+	var side := minf(size.y * 0.76, size.x * 0.42)
+	var gold := fighter == "calysta"
+	var phase := beat(fighter, move, elapsed, reduced)
+	var progress: float = phase.progress
+	var hit: float = phase.contact
+	var pose_frame := frame_at(move, progress, reduced)
+	var path := maxf(0.0, dummy.x - home.x - side * 0.28)
+	# Keep a long lunge where a wide stage allows it, without making the feet clip
+	# the panel when the narrow landscape layout has only 112 pixels available.
+	var player := home + Vector2(maxf(-side * 0.12, path * phase.step), -side * phase.lift)
+	var idle := 0.0 if reduced or progress < 1.0 else sin(elapsed * 3.1)
+	var height := side * (1.0 + idle * 0.011)
+	var spot := dummy - Vector2(side * 0.02, side * 0.53)
+	var energy := GOLD if gold else VIOLET
+	_court(base, side)
+	_shadow(Vector2(player.x, base), side, 1.0 - float(phase.lift))
+	var dummy_alpha := 1.0 if target_present else 0.0
+	if not target_present and move == "strike" and not reduced:
+		dummy_alpha = 1.0 - smoothstep(0.54, 0.91, progress)
+	if dummy_alpha > 0.005:
+		_shadow(dummy, side, dummy_alpha)
+		var shove := hit * side * (0.17 if empowered else 0.10) if move == "strike" else 0.0
+		var counter := sin(smoothstep(0.04, 0.53, progress) * PI) if move == "guard" and not reduced else 0.0
+		_dummy(dummy + Vector2(shove - side * 0.11 * counter, 0), side, dummy_alpha, shove / side)
+	if active and progress >= 1.0:
+		_partner_idle(player, side, energy, gold)
+	if move == "strike" and progress < 1.0 and not reduced and progress > 0.26:
+		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
+		for i in [3, 2, 1]:
+			var distance: float = i * minf(side * 0.085, path * 0.12)
+			_pose(player - Vector2(distance, 0), side, height, float(phase.lean) * 0.65,
+					Color(energy if empowered else STEEL, maxf(0.0, velocity * (0.31 - 0.064 * i))),
+					frame_at(move, progress - i * 0.048, false))
+	if move == "activate" and not gold and progress < 1.0:
+		var kindling := smoothstep(0.0, 0.29, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
+		_flames(player, side * 1.19, progress, kindling)
+	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame)
+
+	if progress >= 1.0:
+		return
+	match move:
+		"strike":
+			_strike(player, spot, side, progress, hit, gold)
+		"guard":
+			_guard(player, side, progress, hit, gold)
+		"activate":
+			_activation(player, side, progress, hit, gold)
+
+func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color, frame: int) -> void:
+	if tint.a < 0.005:
+		return
+	# Soft transforms accent movement without replacing the authored silhouettes.
+	draw_set_transform(at, tilt * (0.38 if frame >= 0 else 1.0))
+	var dest := Rect2(Vector2(-width * 0.50, -height * 0.985), Vector2(width, height))
+	if frame < 0:
+		draw_texture_rect(sprite, dest, false, tint)
+	else:
+		draw_texture_rect_region(actions, dest, Rect2(Vector2(float(frame) * FRAME_SIZE.x, 0), FRAME_SIZE), tint)
+	draw_set_transform(Vector2.ZERO)
+
+func _court(base: float, span: float) -> void:
+	var horizon := base - span * 0.22
+	for i in 12:
+		var band := horizon / 12.0
+		draw_rect(Rect2(0, i * band, size.x, band + 0.5),
+			Color("#111326").lerp(Color("#37304d"), i / 11.0))
+	var twin := size.x * 0.16
+	for i in 5:
+		var x := size.x * 0.18 + twin * i
+		var radius := minf(twin * 0.31, span * 0.26)
+		var lip := span * 0.25 + (i % 2) * span * 0.05
+		draw_circle(Vector2(x, lip), radius, Color("#433955"), true, -1, true)
+		draw_rect(Rect2(x - radius, lip, radius * 2, maxf(1.0, horizon - lip)), Color("#433955"))
+		draw_circle(Vector2(x, lip), radius * 0.82, Color("#27253a"), true, -1, true)
+		draw_rect(Rect2(x - radius * 0.82, lip, radius * 1.64, maxf(1.0, horizon - lip)), Color("#27253a"))
+	draw_rect(Rect2(0, horizon, size.x, size.y - horizon), Color("#211e32"))
+	for i in 7:
+		var stripe := (size.y - horizon) / 7.0
+		draw_rect(Rect2(0, horizon + i * stripe, size.x, stripe + 0.5),
+			Color("#252237").lerp(Color("#373047"), i / 6.0))
+	for i in range(-3, 4):
+		var offset := float(i) * size.x * 0.185
+		draw_line(Vector2(size.x * 0.5 + offset * 0.07, horizon), Vector2(size.x * 0.5 + offset, size.y),
+			Color("#4f4358"), 1, true)
+	for ratio in [0.15, 0.39, 0.72]:
+		var y: float = lerpf(horizon, size.y, ratio)
+		draw_line(Vector2(0, y), Vector2(size.x, y), Color("#4b4154"), 1, true)
+	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), Color("#54476e"), false)
+
+func _partner_idle(at: Vector2, span: float, energy: Color, gold: bool) -> void:
+	var cycle := 0.0 if reduced else elapsed
+	_oval(at, Vector2(0.30, 0.073) * span, Color(energy, 0.72), 1.0)
+	for i in 5:
+		var t := fposmod(cycle * 0.47 + i * 0.21, 1.0)
+		var point := at + Vector2(cos(t * TAU * 1.35 + i) * 0.30, -0.08 - t * 0.65) * span
+		_diamond(point, span * (0.013 + (i % 2) * 0.005), Color(energy, 0.80 * sin(t * PI)))
+	if gold:
+		draw_arc(at - Vector2(0, span * 0.43), span * 0.39, -2.72, -1.92, 10, Color(IVORY, 0.45), 1.0, true)
+
+func _strike(at: Vector2, spot: Vector2, span: float, p: float, hit: float, gold: bool) -> void:
+	var energy := (GOLD if gold else VIOLET) if empowered else (STEEL if gold else Color("#b4a3d3"))
+	var core := IVORY if gold else Color("#ecd7ff")
+	if p < 0.41 and not reduced:
+		var charge := smoothstep(0.06, 0.36, p)
+		var hand := at + Vector2(0.17 if gold else -0.13, -0.45) * span
+		_rays(hand, span * 0.24, 5, -1.1, 2.0, 1.0 - charge, energy, charge * 0.77)
+		_diamond(hand, span * 0.06 * charge, Color(core, charge))
+		return
+	if hit < 0.01:
+		return
+	var spacing := span * (1.0 if empowered else 0.82)
+	if gold:
+		var s := smoothstep(0.39, 0.57, p)
+		_crescent(spot, spacing * 0.47, -2.92, -2.90 + 3.67 * s, spacing * 0.14, energy, core, hit)
+		if empowered:
+			_crescent(spot + Vector2(span * 0.035, -span * 0.055), spacing * 0.60, -2.95,
+				-2.90 + 3.49 * s, spacing * 0.075, GOLD, IVORY, hit * 0.61)
+		_rays(spot, spacing * 0.53, 9, -2.70, 4.80, smoothstep(0.48, 1, p), energy, hit)
+	else:
+		var s := smoothstep(0.43, 0.59, p)
+		var slash := Vector2(0.66, 0.54).normalized() * spacing
+		_talon(spot, slash, spacing * 0.12, s, INK, energy, hit)
+		_talon(spot + Vector2(span * 0.09, span * 0.03), Vector2(0.63, -0.52).normalized() * spacing * 0.80,
+			spacing * 0.085, maxf(0.0, s - 0.13), INK, core, hit)
+		if empowered:
+			_flames(spot + Vector2(0, span * 0.28), span, p, hit)
+		_rays(spot, spacing * 0.55, 10, -2.82, 3.12, smoothstep(0.48, 1, p), energy, hit)
+	var edge := hit * (0.42 if reduced else 1.0)
+	_diamond(spot, span * (0.095 if empowered else 0.060) * edge, Color(core, edge))
+	if not reduced:
+		var ground := spot + Vector2(0, span * 0.53)
+		_oval(ground, Vector2(0.21 + p * 0.30, 0.029 + p * 0.017) * span, Color(energy, hit * 0.54), 1.25)
+
+func _guard(at: Vector2, span: float, p: float, hit: float, gold: bool) -> void:
+	var origin := at + Vector2(0.18, -0.43) * span
+	var energy := GOLD if gold and empowered else STEEL
+	if gold:
+		var arc_radius := span * (0.26 + p * 0.12)
+		draw_arc(origin, arc_radius, -1.17, 1.17, 20, Color(energy, minf(0.96, 0.55 + hit * 0.45)), maxf(1.0, span * 0.032), true)
+		draw_arc(origin, arc_radius + span * 0.036, -0.78, 0.78, 15, Color(IVORY, hit * 0.76), 1.6, true)
+		if empowered:
+			_diamond(origin + Vector2(arc_radius, 0), span * 0.045, Color(IVORY, hit))
+	else:
+		for i in 2:
+			var radius := span * (0.21 + i * 0.075 + p * 0.10)
+			var points := PackedVector2Array([origin + Vector2(radius * 0.18, -radius), origin + Vector2(radius, 0),
+				origin + Vector2(radius * 0.17, radius)])
+			draw_polyline(points, Color(INK, 0.8 + hit * 0.2), maxf(1.5, span * 0.046), true)
+			draw_polyline(points, Color(VIOLET if empowered else Color("#bbb3ce"), 0.45 + hit * 0.50), maxf(1.0, span * 0.016), true)
+	_rays(origin + Vector2(span * 0.31, 0), span * 0.35, 6, -1.10, 2.10, p, energy, hit)
+
+func _activation(at: Vector2, span: float, p: float, hit: float, gold: bool) -> void:
+	var center := at - Vector2(0, span * 0.44)
+	var warmup := smoothstep(0.0, 0.29, p) * (1.0 - smoothstep(0.72, 1.0, p))
+	var color := GOLD if gold else VIOLET
+	_oval(at, Vector2(0.23 + p * 0.36, 0.055 + p * 0.06) * span, Color(color, warmup * 0.86), 1.7)
+	if gold:
+		# Excalibur's ward climbs before it opens into a split sunburst. No
+		# fullscreen flash, no invented transformation or additional damage.
+		for i in 3:
+			var width := span * (0.23 + i * 0.08 + hit * 0.12)
+			var z := center + Vector2(0, span * (0.24 - i * 0.17 - p * 0.32))
+			_oval(z, Vector2(width, width * 0.21), Color(GOLD, warmup * (0.63 + i * 0.08)), 1.4)
+		for face in [-1.0, 1.0]:
+			var f: float = face
+			var crown := center + Vector2(f * span * 0.17, -span * 0.09)
+			_crescent(crown, span * 0.46, -2.40 if f < 0 else -1.60, -0.19 if f < 0 else 0.61,
+				span * 0.09, GOLD, IVORY, hit * 0.9)
+		_rays(center, span * 0.62, 11, -3.66, 4.14, p, GOLD, hit)
+		_diamond(at + Vector2(0.44, -0.76) * span, span * 0.09 * hit, Color(IVORY, hit * 0.9))
+	else:
+		# Gram's charge rises as a low black fire with bright edges, not the
+		# golden ward effect with a hue swap.
+		var hand := at + Vector2(0.43, -0.74) * span
+		_diamond(hand, span * 0.071 * hit, Color(VIOLET, hit * 0.87))
+		for i in 4:
+			var lane := float(i) - 1.5
+			var head := center + Vector2(lane * span * (0.17 + p * 0.06), -span * (0.24 + 0.091 * (i % 2)))
+			var slash := Vector2(lane * span * 0.13, -span * 0.55)
+			_talon(head, slash, span * 0.06, smoothstep(0.21, 0.54, p), INK, VIOLET, hit * 0.8)
+		_rays(center, span * 0.47, 10, -2.92, 2.78, p, VIOLET, hit)
+
+func _flames(at: Vector2, span: float, p: float, opacity: float) -> void:
+	if opacity < 0.015:
+		return
+	for i in 7:
+		var lane := float(i) - 3.0
+		var sway := sin(p * TAU * 1.6 + i * 1.57)
+		var foot := at + Vector2(lane * span * 0.115, -absf(lane) * span * 0.018)
+		var height := span * (0.28 + 0.23 * (1.0 - absf(lane) / 3.5) + 0.11 * sway) * (0.68 + 0.32 * opacity)
+		var tip := foot + Vector2(span * (0.10 + 0.10 * sway), -height)
+		var outer := PackedVector2Array([foot + Vector2(-span * 0.052, 0), tip + Vector2(-span * 0.088, height * 0.42),
+			tip, tip + Vector2(span * 0.034, height * 0.51), foot + Vector2(span * 0.08, 0)])
+		draw_colored_polygon(outer, Color(INK, opacity * 0.94))
+		draw_polyline(outer, Color(VIOLET, opacity * (0.58 + (i % 3) * 0.13)), maxf(1.0, span * 0.014), true)
+
+func _talon(at: Vector2, slash: Vector2, thickness: float, reach: float, dark: Color, edge: Color, opacity: float) -> void:
+	if reach < 0.02 or opacity < 0.015:
+		return
+	var start := at - slash * 0.5
+	var tip := start + slash * reach
+	var normal := slash.normalized().orthogonal()
+	var taper := start.lerp(tip, 0.48)
+	var cut := PackedVector2Array([start, taper + normal * thickness * 0.55, tip, taper - normal * thickness])
+	draw_colored_polygon(cut, Color(dark, opacity))
+	draw_polyline(PackedVector2Array([start, taper + normal * thickness * 0.55, tip]), Color(edge, opacity),
+		maxf(1.0, thickness * 0.19), true)
+
+func _crescent(at: Vector2, radius: float, start: float, end: float, width: float, edge: Color, core: Color, opacity: float) -> void:
+	if end - start < 0.04 or opacity < 0.015:
+		return
+	var inner := PackedVector2Array()
+	var outer := PackedVector2Array()
+	for i in 17:
+		var t := float(i) / 16.0
+		var dir := Vector2.from_angle(lerpf(start, end, t))
+		var taper := (0.04 + 0.96 * sin(t * PI)) * width
+		outer.append(at + dir * radius)
+		inner.append(at + dir * (radius - taper))
+	var polygon := outer.duplicate()
+	inner.reverse()
+	polygon.append_array(inner)
+	draw_colored_polygon(polygon, Color(edge, opacity * 0.85))
+	draw_polyline(outer, Color(core, opacity * 0.97), maxf(1.0, width * 0.14), true)
+
+func _rays(at: Vector2, radius: float, count: int, start: float, arc: float, travel: float, color: Color, opacity: float) -> void:
+	if opacity < 0.015:
+		return
+	for i in count:
+		var dir := Vector2.from_angle(start + arc * (i + 0.10 * (i % 3)) / float(count))
+		var gap := radius * (0.18 + travel * (0.48 + (i % 3) * 0.11))
+		var tail := at + dir * gap
+		var tip := tail + dir * radius * (0.15 + (i % 3) * 0.07) * (1.0 - travel * 0.56)
+		draw_line(tail, tip, Color(color, opacity * (0.52 + (i % 3) * 0.21)), maxf(1.0, radius * 0.026), true)
+		if i % 2 == 0:
+			_diamond(tip, radius * 0.038, Color(color.lightened(0.38), opacity * 0.84))
+
+func _diamond(at: Vector2, radius: float, color: Color) -> void:
+	if radius < 0.35 or color.a < 0.01:
+		return
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, -radius), at + Vector2(radius * 0.48, 0),
+		at + Vector2(0, radius), at + Vector2(-radius * 0.48, 0)]), color)
+
+func _oval(at: Vector2, radius: Vector2, color: Color, width: float) -> void:
+	if color.a < 0.01:
+		return
+	var oval := PackedVector2Array()
+	for i in 25:
+		var a := TAU * float(i) / 24.0
+		oval.append(at + Vector2(cos(a), sin(a)) * radius)
+	draw_polyline(oval, color, width, true)
+
+func _shadow(at: Vector2, side: float, opacity: float) -> void:
+	var oval := PackedVector2Array()
+	for index in 20:
+		var angle := TAU * float(index) / 20.0
+		oval.append(at + Vector2(cos(angle) * side * 0.29, sin(angle) * side * 0.047))
+	draw_colored_polygon(oval, Color(0, 0, 0, 0.57 * opacity))
+
+func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
+	draw_set_transform(at, tilt)
+	var wood := Color(Color("#80533f"), opacity)
+	var straw := Color(Color("#b98a64"), opacity)
+	var edge := Color(Color("#674338"), opacity)
+	draw_rect(Rect2(-side * 0.11, -side * 0.022, side * 0.22, side * 0.044), edge)
+	draw_rect(Rect2(-side * 0.049, -side * 0.57, side * 0.098, side * 0.57), wood)
+	var torso := Rect2(-side * 0.17, -side * 0.64, side * 0.34, side * 0.34)
+	draw_rect(torso.grow(maxf(1.0, side * 0.017)), edge)
+	draw_rect(torso, straw)
+	for i in 3:
+		var y: float = -side * (0.62 - i * 0.055)
+		draw_line(Vector2(-side * 0.155, y), Vector2(side * 0.155, y + side * 0.026), Color(Color("#624437"), opacity * 0.70), 1, true)
+	draw_circle(Vector2(0, -side * 0.73), side * 0.097, Color(Color("#c4996c"), opacity), true, -1, true)
+	draw_circle(torso.get_center(), side * 0.087, edge, false, maxf(1.0, side * 0.016), true)
+	draw_circle(torso.get_center(), side * 0.025, edge, true, -1, true)
+	draw_set_transform(Vector2.ZERO)
