@@ -1511,14 +1511,54 @@ func _open_field_routes(id: String) -> void:
 
 
 func _bedtime_question() -> void:
-	super._bedtime_question()
+	# The original Cliffside/forest bedtime menus predate Parts 7–17.
+	# Ordinary dawn is optional, not a prerequisite to the next chapter.
+	if _is_cliffside_day() or _is_homestead_day() or (interlude_mode and current_interlude_id.begins_with("forest_trails_")):
+		var in_town := _is_cliffside_day()
+		var at_home := _is_homestead_day()
+		var part := _completed_story_part()
+		var subtitle := "Choose an ordinary morning or continue the story. No daily action, food or level requirement." if part < 17 else "Arc One is complete. Enjoy ordinary mornings or return to previously cleared chapters."
+		var title := "EVENING IN CLIFFSIDE" if in_town else ("EVENING AT THE CAVE HOMESTEAD" if at_home else "EVENING ON THE FOREST ROAD")
+		var content := _party_panel(title, subtitle)
+		_front_button(content, "AN ORDINARY DAY  •  Refresh activities", _ordinary_tomorrow, 52).name = "CliffsideOrdinaryTomorrow" if in_town else ("HomesteadOrdinaryTomorrow" if at_home else "ForestOrdinaryTomorrow")
+		if part >= 6 and part < 9:
+			var next := _front_button(content, "Exciting Day • Continue Part %d" % (part + 1), _continue_next_chapter, 52)
+			next.name = "BedtimeContinueStory"
+			next.tooltip_text = _chapter_readiness(part + 1)
+		elif part >= 9:
+			_arc_menu_button(content)
+		if not in_town and not at_home:
+			_front_button(content, "BACK TO ADVENTURE", _show_love_adventure, 48)
+		_front_button(content, "NOT YET  •  Back to activities", _draw_interlude, 46)
+	else:
+		super._bedtime_question()
 	if frontend_body.get_child_count() == 0:
 		return
 	var screen := frontend_body.get_child(0)
 	var panel := screen.get_child(0) if screen is ScrollContainer else screen
 	var content := panel.get_child(0) as VBoxContainer
 	if content != null and content.get_child_count() > 0:
-		RoutineScreens.paged(self, content.get_child(content.get_child_count() - 1) as Button)
+		# Keep the story action on the fixed footer, even on a phone where
+		# ordinary-day controls may be the only item on the first page.
+		var day_buttons: Array = []
+		for child in content.get_children():
+			if child is Button:
+				if child.text.begins_with("AN ORDINARY DAY"):
+					if not str(child.name) in ["CliffsideOrdinaryTomorrow", "ForestOrdinaryTomorrow", "HomesteadOrdinaryTomorrow"]:
+						child.name = "BedtimeOrdinaryDay"
+					child.tooltip_text = child.text
+					child.text = "Ordinary Day"
+					day_buttons.append(str(child.name))
+				var authored_transition: bool = child.text.begins_with("AN EXCITING DAY")
+				if authored_transition:
+					child.name = "BedtimeContinueStory"
+				if child.name in ["BedtimeContinueStory", "ArcOneContinueStory"]:
+					if child.tooltip_text.is_empty():
+						child.tooltip_text = child.text
+					var label := "Continue Story" if authored_transition else "Part %d" % (_completed_story_part() + 1)
+					child.text = "Exciting Day\n" + label
+					day_buttons.append(str(child.name))
+		RoutineScreens.paged(self, content.get_child(content.get_child_count() - 1) as Button, day_buttons)
 
 
 func _open_training_menu() -> void:

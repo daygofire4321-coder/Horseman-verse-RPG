@@ -200,6 +200,72 @@ func _part_nine_handoff(size: Vector2i) -> void:
 		_check(game.get("event_index") == resume_index, "Resume preserves the existing bookmark.")
 	view.free()
 
+func _bedtime_from_day_seven(size: Vector2i) -> void:
+	var view := SubViewport.new()
+	view.size = size
+	root.add_child(view)
+	var game := Game.instantiate()
+	view.add_child(game)
+	game.selected_campaign = "love_beyond"
+	game.party_disable_disk_writes = true
+	var scenarios := [
+		["cliffside_asmodeus", 6, "CliffsideOrdinaryTomorrow", "BedtimeContinueStory", "PART SEVEN"],
+		["forest_trails_haniel", 7, "ForestOrdinaryTomorrow", "BedtimeContinueStory", "PART EIGHT"],
+		["cliffside_haniel", 8, "CliffsideOrdinaryTomorrow", "BedtimeContinueStory", "PART NINE"],
+		["homestead_asmodeus", 9, "HomesteadOrdinaryTomorrow", "ArcOneContinueStory", "PART TEN"],
+		["forest_trails_asmodeus", 16, "ForestOrdinaryTomorrow", "ArcOneContinueStory", "PART SEVENTEEN"],
+		["homestead_haniel", 17, "HomesteadOrdinaryTomorrow", "", ""],
+		["after_part_four", 4, "BedtimeOrdinaryDay", "BedtimeContinueStory", ""]
+	]
+	for row in scenarios:
+		var id: String = row[0]
+		var part: int = row[1]
+		var fixture := Save.new_save()
+		fixture["campaigns"] = {"love_beyond": {
+			"opening_parts_completed": part, "adventures": {"day": 6},
+			"household_food": {"food": 0, "hunger": 95},
+			"interludes": {id: {"day": 7, "actions_left": 0, "complete": true}}
+		}}
+		game.save_data = fixture
+		# Build the actual routine with day-seven counters and no resources.
+		game.call("_enter_interlude", id)
+		await _frames()
+		var routine: Dictionary = game.interlude_engine.snapshot()
+		_check(int(routine.day) == 7 and int(routine.actions_left) == 0, "Day seven fixture not overwritten")
+		var bedtime := _node(game, "Daily_Bedtime") as Button
+		if bedtime != null and not bedtime.is_visible_in_tree():
+			_click(view, _node(game, "RoutineManageTab"))
+			await _frames()
+			for i in range(10):
+				if bedtime.is_visible_in_tree():
+					break
+				var next := _node(game, "RoutineNextPage") as Button
+				if next == null or next.disabled:
+					break
+				_click(view, next)
+				await _frames()
+		_click(view, bedtime)
+		await _frames()
+		var ordinary := _node(game, row[2]) as Button
+		var story := _node(game, row[3]) as Button if not str(row[3]).is_empty() else null
+		var bounds := Rect2(Vector2.ZERO, Vector2(size)).grow(1)
+		_check(ordinary != null and ordinary.is_visible_in_tree() and bounds.encloses(ordinary.get_global_rect()), "%s: ordinary morning immediately visible on %s" % [id, size])
+		if str(row[3]).is_empty():
+			_check(_node(game, "ArcOneContinueStory") == null and _node(game, "BedtimeContinueStory") == null, "Completed Arc One has no invented chapter.")
+		else:
+			_check(story != null and story.is_visible_in_tree() and bounds.encloses(story.get_global_rect()) and not story.disabled, "%s: story immediately visible on %s" % [id, size])
+		if not str(row[4]).is_empty() and story != null:
+			_click(view, story)
+			await _frames()
+			var beat: Dictionary = game.story_events[game.event_index]
+			_check(str(beat.get("part", "")) == row[4] and beat.get("kind") == "title" and game.story_mode and not game.interlude_mode, "%s starts %s via the actual bedtime control" % [id, row[4]])
+			_check(int(game.save_data.campaigns.love_beyond.opening_parts_completed) == part and int(game.interlude_engine.state.day) == 7, "Optional exciting day does not prematurely award chapter progress or consume dawn")
+		elif str(row[3]).is_empty() and ordinary != null:
+			_click(view, ordinary)
+			await _frames()
+			_check(int(game.interlude_engine.state.day) == 8 and int(game.interlude_engine.state.actions_left) == 3, "Ordinary mornings continue past Day 7")
+	view.free()
+
 func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1":
 		quit(2)
@@ -208,5 +274,7 @@ func _run() -> void:
 		await _test(size)
 	for size in [Vector2i(1280,720), Vector2i(390,760), Vector2i(818,320)]:
 		await _part_nine_handoff(size)
-	print("Routine no-scroll UI and Part Nine handoff: ", "PASS" if failures == 0 else "FAIL")
+	for size in [Vector2i(1280,720), Vector2i(360,640), Vector2i(818,320)]:
+		await _bedtime_from_day_seven(size)
+	print("Routine no-scroll UI, Day Seven bedtime and Part Nine handoff: ", "PASS" if failures == 0 else "FAIL")
 	quit(0 if failures == 0 else 1)

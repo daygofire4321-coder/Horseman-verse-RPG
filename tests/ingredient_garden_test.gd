@@ -109,8 +109,10 @@ func ui(size:Vector2i,touch:bool):
 	check(g._market_view_key=="garden_shop","Actual town route")
 	# Test real purchase action handler (Catalog view has separate pointer regression).
 	var gold:int=g.save_data.campaigns.love_beyond.economy.gold
+	check((g.find_child("MarketGoldBalance",true,false) as Label).text == "Gold: %d" % (gold), "Shop shows updated wallet")
 	await button(v,g,"MarketBuy_taro")
 	check(G.owned(Save.load_save(),"taro")==1 and g.save_data.campaigns.love_beyond.economy.gold==gold-2,"Real Joren purchase")
+	check((g.find_child("MarketGoldBalance",true,false) as Label).text == "Gold: %d" % (gold-2), "Shop shows updated wallet")
 	print("Garden mouse/touch and town route ",size)
 	v.free()
 func run():

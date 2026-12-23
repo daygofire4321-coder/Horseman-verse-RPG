@@ -48,6 +48,15 @@ func _fits(view: SubViewport, game: Node) -> void:
 		return
 	_check(shop.find_children("*", "ScrollContainer", true, false).is_empty(), "No market scrollbar exists.")
 	var bounds := Rect2(Vector2.ZERO, Vector2(view.size)).grow(0.5)
+	var balance := _lookup(game, "MarketGoldBalance") as Label
+	_check(balance != null and balance.is_visible_in_tree(), "Gold balance is visible")
+	if balance != null:
+		var gold: int = int(game.get("save_data").campaigns.love_beyond.economy.gold)
+		_check(balance.text == "Gold: %d" % gold, "Displayed gold matches the actual wallet")
+		var required := balance.get_theme_font("font").get_string_size(balance.text, HORIZONTAL_ALIGNMENT_LEFT, -1, balance.get_theme_font_size("font_size")).x
+		_check(balance.size.x >= required and bounds.encloses(balance.get_global_rect()), "Entire gold balance fits in %s" % view.size)
+		var pause := game.find_child("OpenPauseMenu", true, false) as Control
+		_check(pause == null or not pause.get_global_rect().intersects(balance.get_global_rect()), "Pause does not obscure gold balance")
 	for child: Node in shop.find_children("*", "Button", true, false):
 		var control := child as Control
 		if control.is_visible_in_tree():
