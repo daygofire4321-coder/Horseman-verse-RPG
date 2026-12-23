@@ -24,6 +24,11 @@ const BITE_SPACING:=13.0
 const CHISEL_NAMES:=["Heavy","Rough","Medium","Fine","Micro"]
 const CHISEL_RADII:=[.34,.27,.21,.15,.105]
 const CHISEL_DEPTHS:=[.42,.34,.24,.15,.085]
+# The gold outline acts as a light guide/resistance, not invulnerability.
+# Only repeated direct impacts on exposed material can break through it.
+const OUTLINE_RESISTANCE:=6
+const CHISEL_FORCE:=[3,2,2,1,1]
+const CHISEL_CORE:=[.62,.62,.66,.72,.78]
 const ZOOM_LEVELS:=[1.0,1.25,1.5,1.75,2.0]
 const CAMERA_SIZE:=4.2
 const RACK_IDS:=[0,2,3]
@@ -40,6 +45,8 @@ const NET_CORNERS:=[Vector3i(0,0,0),Vector3i(0,0,1),Vector3i(0,1,0),Vector3i(0,1
 const NET_EDGES:=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]]
 const POS_AXES:=[Vector3i(1,0,0),Vector3i(0,1,0),Vector3i(0,0,1)]
 var scuffs:=PackedByteArray()
+var outline_pressure:=PackedByteArray()
+var carve_hint:=""
 var scuffed:=0
 var sanded_scuffs:=0
 var damaged:=0
@@ -350,6 +357,7 @@ func _build_rack(parent:VBoxContainer)->void:
 func _select_chisel(id:int)->void:
 	if editing_design or capture_busy or id<0 or id>=CHISEL_NAMES.size():return
 	chisel_size=id
+	carve_hint=""
 	chisel_pick.select(id)
 	holding=false;input_kind=0;stroke_remainder=0
 	_set_brush(false)
@@ -361,6 +369,7 @@ func _pick_tool(id:int)->void:
 		_select_chisel(3)
 		id=0
 	held_tool=-1 if held_tool==id else id
+	carve_hint=""
 	if held_tool>=0:
 		rotation_mode=false;pan_mode=false;_update_drag_label()
 	holding=false;input_kind=0;stroke_remainder=0.0
@@ -476,6 +485,7 @@ func _new_blank()->void:
 	present.resize(target.size());present.fill(1)
 	done.resize(target.size());done.fill(0)
 	scuffs.resize(target.size());scuffs.fill(0);scuffed=0;sanded_scuffs=0
+	outline_pressure.resize(target.size());outline_pressure.fill(0);carve_hint=""
 	finish_arrays.clear();finish_cell_map.clear();finish_dirty=false
 	surface.clear();waste_count=0;removed=0;marked=0;stage=0;tap_count=0;carve_bites=0;stroke_remainder=0.0;holding=false;input_kind=0;held_tool=-1;damaged=0;target_count=0
 	pan_mode=false;rotation_mode=false;zoom_level=0;pan_offset=Vector2.ZERO;_update_drag_label()
@@ -595,7 +605,7 @@ func quality_score()->int:
 	# superficial scuffs; a severed ear never grows back during polishing.
 	var missing_cost:=100.0*float(damaged)/maxf(1.0,target_count*.26)
 	var marks_cost:=100.0*(float(scuffed)-float(sanded_scuffs)*.45)/maxf(1.0,original_surface_count*.45)
-	return clampi(roundi(100.0-missing_cost-marks_cost),0,100)
+	return clampi(roundi(100.0-missing_cost-marks_cost),0,99 if damaged>0 else 100)
 
 func _actual_surface()->void:
 	surface.clear()
@@ -606,7 +616,9 @@ func _actual_surface()->void:
 			if not _at(c+d,present):surface.append(i);break
 
 func _damage_cell(i:int)->void:
-	if target[i]!=0:damaged+=1
+	if target[i]!=0:
+		damaged+=1
+		outline_pressure[i]=0
 	else:removed+=1
 	present[i]=0
 	_mark_dirty(i)
@@ -840,32 +852,86 @@ func _stroke(p:Vector2)->void:
 	var rr:=radius*radius
 	var hits:=0;var nearest:=999.0;var contact:=Vector3.ZERO
 	if stage==0:
-		# Carve the nearest SOLID material in each projected column.
-		# The old code searched only disposable cells, so a huge chisel
-		# could never gouge the actual figure and even cut behind it.
+		# Cut waste up to the outline. A shallow edge graze or a cut
+		# with waste in front is safe. Persist direct pressure only on
+		# the exposed outer layer; a single tap cannot gouge a figure.
+		carve_hint=""
 		var candidates:=PackedInt32Array()
 		var depths:=PackedFloat32Array()
 		var cut_depths:=PackedFloat32Array()
 		var column_ids:=PackedInt32Array()
+		var core_hits:=PackedByteArray()
 		var fronts:Dictionary={}
+		var target_fronts:Dictionary={}
+		var front_is_target:Dictionary={}
 		var right:=camera.global_basis.x
 		var up:=camera.global_basis.y
+		var core_sq:float=float(CHISEL_CORE[chisel_size])*float(CHISEL_CORE[chisel_size])
 		for i in present.size():
 			if present[i]==0:continue
 			var rel:=positions[i]-start;var depth:=rel.dot(dir)
-			if (rel-dir*depth).length_squared()>rr:continue
 			var lateral:float=(rel-dir*depth).length_squared()/rr
+			if lateral>1.0:continue
 			var column:=floori((rel.dot(right)+radius)/.12)*32+floori((rel.dot(up)+radius)/.12)
 			candidates.append(i);depths.append(depth);column_ids.append(column)
+			core_hits.append(1 if lateral<=core_sq else 0)
 			cut_depths.append(lerpf(.025,float(CHISEL_DEPTHS[chisel_size]),sqrt(maxf(0.0,1.0-lateral))))
-			fronts[column]=minf(float(fronts.get(column,999.0)),depth)
+			if target[i]!=0:
+				target_fronts[column]=minf(float(target_fronts.get(column,999.0)),depth)
+			if depth<float(fronts.get(column,999.0)):
+				fronts[column]=depth
+				front_is_target[column]=target[i]!=0
 			if depth<nearest:nearest=depth;contact=positions[i]
+		# A tiny amount of remaining scrap beneath the sculpture may be
+		# occluded by the model at every allowed camera angle. Fine/micro
+		# chisels can reach an exposed scrap along the guide in that final
+		# cleanup, without forcing the player to punch through the model.
+		var detail_fronts:Dictionary={}
+		if detail and waste_count-removed<=maxi(64,roundi(waste_count*.01)):
+			for j in candidates.size():
+				var i:=candidates[j]
+				var column:int=column_ids[j]
+				if target[i]!=0 or not bool(front_is_target[column]):continue
+				if depths[j]<=float(target_fronts.get(column,999.0))+H*.30:continue
+				var c:=_coord(i)
+				var exposed:=false
+				for d:Vector3i in DIRS:
+					if not _at(c+d,present):
+						exposed=true;break
+				if exposed:detail_fronts[column]=minf(float(detail_fronts.get(column,999.0)),depths[j])
 		var gouges:=PackedInt32Array()
+		var brushed:=false
+		var resisted:=false
 		for j in candidates.size():
-			if depths[j]>float(fronts[column_ids[j]])+cut_depths[j]:continue
+			var column:int=column_ids[j]
+			var front:float=fronts[column]
+			var depth:float=depths[j]
 			var i:=candidates[j]
-			if target[i]!=0:gouges.append(i)
+			var detail_trim:bool=target[i]==0 and detail_fronts.has(column) and depth<=float(detail_fronts[column])+cut_depths[j]
+			if depth>front+cut_depths[j] and not detail_trim:continue
+			if target[i]==0:
+				# No bulk-cutting waste through a surviving figure. The
+				# narrow final detailing exception is defined above.
+				if depth>float(target_fronts.get(column,999.0))+H*.30 and not detail_trim:continue
+				_damage_cell(i);hits+=1
+				continue
+			brushed=true
+			# Protection holds for peripheral grazes and for any target
+			# still behind waste. An exposed direct hit can build stress.
+			if core_hits[j]==0 or not bool(front_is_target[column]) or depth>front+H*.60 or detail_fronts.has(column):continue
+			outline_pressure[i]=mini(OUTLINE_RESISTANCE,outline_pressure[i]+int(CHISEL_FORCE[chisel_size]))
+			if outline_pressure[i]<OUTLINE_RESISTANCE:
+				resisted=true
+				continue
+			gouges.append(i)
 			_damage_cell(i);hits+=1
+		if not gouges.is_empty():
+			carve_hint="Gouged %d cell%s. Use a smaller chisel near the line." % [gouges.size(),"" if gouges.size()==1 else "s"]
+		elif resisted:
+			carve_hint="Outline resisted. Repeated direct hits will chip it."
+		elif brushed:
+			carve_hint="Fine trim protected the outline." if not detail_fronts.is_empty() else "Outline protected the figure from an edge or waste cut."
+
 		# Rough edge impacts can leave softer scuffs beside a real gouge.
 		if not detail:
 			for i in gouges:
@@ -890,7 +956,12 @@ func _stroke(p:Vector2)->void:
 	if nearest<999:
 		brush.position=contact;brush.scale=Vector3.ONE*(radius/.29);_set_brush(true)
 		tool_root.position=contact;tool_root.basis=camera.global_basis.scaled(Vector3.ONE*(lerpf(.55,1.18,radius/.34) if stage==0 else 1.0))
-	if hits==0:return
+	if stage==0 and is_instance_valid(brush):
+		var brush_mat:=brush.material_override as StandardMaterial3D
+		brush_mat.albedo_color=Color(1,.45,.31,.19) if carve_hint.begins_with("Gouged") else (Color(1,.69,.20,.16) if not carve_hint.is_empty() else Color(1,.86,.40,.13))
+	if hits==0:
+		if stage==0:_update_labels()
+		return
 	tap_count+=1;_spawn_chips(contact)
 	if stage==0 and removed>=waste_count:
 		_finish_carving()
@@ -911,9 +982,12 @@ func _update_labels()->void:
 
 	var amount:=float(removed)/maxi(1,waste_count) if stage==0 else float(marked)/maxi(1,surface.size())
 	progress.value=100 if stage==3 else amount*100
-	help.text=["Pick a chisel size. Use heavy cuts well away from the gold outline, and small cuts near details. Gouges remove real material permanently.","Pick up the rasp. Sweep it across the remaining carved surface. Scuffs can soften; missing material cannot return.","Pick up the polishing cloth. Brush the animal to bring out its luster.","Finished! Rotate your sculpture. Even rough pieces can be kept."][stage]
-	if stage==0 and held_tool==0:help.text=_held_name()+": "+("Use for bulk stock; a deep bite can remove ears, wings or limbs." if chisel_size<=1 else ("Use for controlled shaping." if chisel_size==2 else "Use near the outline. Even a fine chisel can overcut."))
+	help.text=["Pick a chisel size. Use heavy cuts well away from the gold outline, and small cuts near details. The outline resists light contact; repeated direct strikes break material away.","Pick up the rasp. Sweep it across the remaining carved surface. Scuffs can soften; missing material cannot return.","Pick up the polishing cloth. Brush the animal to bring out its luster.","Finished! Rotate your sculpture. Even rough pieces can be kept."][stage]
+	if stage==0 and held_tool==0:
+		var needed:=ceili(float(OUTLINE_RESISTANCE)/float(CHISEL_FORCE[chisel_size]))
+		help.text=_held_name()+": "+("Clear bulk stock." if chisel_size<=1 else "Use for controlled details.")+" %d fresh direct hits can chip the outline." % needed
 	elif stage<3 and held_tool>=0 and not _tool_usable():help.text=_held_name()+" is in hand, but this step needs "+("a chisel." if stage==0 else "the rasp." if stage==1 else "the polishing cloth.")
+	if stage==0 and not carve_hint.is_empty():help.text+="\n"+carve_hint
 	if stage==3 and surface.is_empty():help.text="The figure has been carved away. Start a fresh block to try again. No material was charged."
 	counter.text=("Removed %s / %s depth cells\nChisel bites: %s" % [removed,waste_count,carve_bites]) if stage==0 else ("Touched %s / %s surface cells" % [marked,surface.size()]) if stage<3 else "Sculpture complete · free inspection"
 	guide_btn.disabled=stage!=0
@@ -931,7 +1005,7 @@ func _update_labels()->void:
 
 
 func snapshot()->Dictionary:
-	return {"model":model,"parts":custom_picks.duplicate(),"medium":medium,"stage":stage,"present":Marshalls.raw_to_base64(present),"done":Marshalls.raw_to_base64(done),"scuffs":Marshalls.raw_to_base64(scuffs),"yaw":yaw,"bites":carve_bites,"chisel_size":chisel_size,"zoom":zoom_level,"pan":[pan_offset.x,pan_offset.y],"name":name_input.text if is_instance_valid(name_input) else ""}
+	return {"model":model,"parts":custom_picks.duplicate(),"medium":medium,"stage":stage,"present":Marshalls.raw_to_base64(present),"done":Marshalls.raw_to_base64(done),"scuffs":Marshalls.raw_to_base64(scuffs),"outline_pressure":Marshalls.raw_to_base64(outline_pressure),"yaw":yaw,"bites":carve_bites,"chisel_size":chisel_size,"zoom":zoom_level,"pan":[pan_offset.x,pan_offset.y],"name":name_input.text if is_instance_valid(name_input) else ""}
 
 func _restore_snapshot(s:Dictionary)->void:
 	var m:=int(s.get("model",2));var mat:=int(s.get("medium",0));var st:=int(s.get("stage",0))
@@ -956,7 +1030,14 @@ func _restore_snapshot(s:Dictionary)->void:
 		if p[i]>1 or d[i]>1 or marks[i]>2:return
 		if d[i]!=0 and (p[i]==0 or target[i]==0):return
 		if target[i]==0 and p[i]!=0 and st>0:return
+	var pressure:=Marshalls.base64_to_raw(str(s.get("outline_pressure","")))
 	present=p;done=d;scuffs=marks;stage=st;removed=0;marked=0;scuffed=0;sanded_scuffs=0;damaged=0
+	# Previous draft format has no resistance data. Default to a fresh
+	# guard without restoring or altering the already carved material.
+	if pressure.size()==p.size():
+		for i in pressure.size():
+			if target[i]!=0 and present[i]!=0:
+				outline_pressure[i]=mini(OUTLINE_RESISTANCE-1,int(pressure[i]))
 	for i in p.size():
 		if not present[i]:
 			if target[i]!=0:damaged+=1

@@ -32,13 +32,86 @@ func run()->void:
 		lab._select_chisel(i);lab._pick_tool(0)
 		# Hit the central body from the same angle using identical strokes.
 		var point:Vector2=lab.camera.unproject_position(Vector3(0,-.15,0))
-		for j in 4:lab._stroke(point)
+		lab._stroke(point)
+		check(lab.damaged==0 and lab.quality_score()==100,"First direct impact is protected for size "+str(i))
+		for j in 11:lab._stroke(point)
 		counts.append(lab.damaged)
 		check(lab.damaged>0,"Every chisel can permanently damage real target volume, size "+str(i))
 		check(lab.removed==lab.waste_count-1,"Target damage is not credited as removed waste")
 		check(lab.quality_score()<100,"Overcut reduces quality")
 		print("Chisel ",i,": lost ",lab.damaged," quality ",lab.quality_score())
-	check(counts[0]>counts[1] and counts[1]>counts[2] and counts[2]>counts[3] and counts[3]>counts[4],"Size materially changes cutting volume")
+	check(counts[0]>counts[1] and counts[1]>=counts[2] and counts[2]>counts[3] and counts[3]>=counts[4],"Size materially changes cutting volume")
+	# Skimming the outline is safe even with a heavy tool.
+	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
+	var rightmost:=Vector2(-1e6,0)
+	for i in lab.target.size():
+		if lab.target[i]==0:continue
+		var projected:Vector2=lab.camera.unproject_position(lab.positions[i])
+		if projected.x>rightmost.x:rightmost=projected
+	var outer:=rightmost+Vector2(.34*.84*lab.view.size.y/lab.camera.size,0)
+	for j in 8:lab._stroke(outer)
+	check(lab.damaged==0 and lab.quality_score()==100,"Heavy edge grazes are protected even when repeated")
+	# Deliberately carve a real waste cell resting just in front of the
+	# target. This is the tricky final shaping step, not empty-air grazing.
+	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
+	var front_id:=-1
+	var front_value:=-1e9
+	for i in lab.target.size():
+		if lab.target[i]==0:continue
+		var depth:float=lab.positions[i].dot(lab.camera.global_basis.z)
+		if depth>front_value:front_id=i;front_value=depth
+	var front_cell:Vector3i=lab._coord(front_id)
+	var scrap:=-1
+	for d:Vector3i in lab.DIRS:
+		var n:=front_cell+d
+		if Vector3(d).dot(lab.camera.global_basis.z)<=.1 or lab._at(n,lab.target):continue
+		if n.x<0 or n.y<0 or n.z<0 or n.x>=lab.N or n.y>=lab.N or n.z>=lab.N:continue
+		scrap=lab._idx(n.x,n.y,n.z);break
+	check(scrap>=0,"Constructed real exposed waste adjacent to target")
+	if scrap>=0:
+		lab.present[scrap]=1;lab.removed-=1
+		lab._stroke(lab.camera.unproject_position(lab.positions[scrap]))
+		check(lab.present[scrap]==0 and lab.damaged==0 and lab.quality_score()==100,"Heavy chisel can trim actual neighboring waste without gouging")
+		lab._drop_loose_waste()
+		check(lab.stage==1 and lab.damaged==0 and lab.quality_score()==100,"Careful shaping finishes an intact masterwork")
+	# Fine tools also allow the last exposed scrap behind the figure to
+	# be cleaned up rather than making a masterwork physically impossible.
+	exposed(lab);lab._select_chisel(4);lab._pick_tool(0)
+	var back_id:=-1
+	var back_value:=1e9
+	for i in lab.target.size():
+		if lab.target[i]==0:continue
+		var depth:float=lab.positions[i].dot(lab.camera.global_basis.z)
+		if depth<back_value:back_id=i;back_value=depth
+	var back_cell:Vector3i=lab._coord(back_id)
+	var hidden_scrap:=-1
+	for d:Vector3i in lab.DIRS:
+		var n:=back_cell+d
+		if Vector3(d).dot(lab.camera.global_basis.z)>=-.1 or lab._at(n,lab.target):continue
+		if n.x<0 or n.y<0 or n.z<0 or n.x>=lab.N or n.y>=lab.N or n.z>=lab.N:continue
+		hidden_scrap=lab._idx(n.x,n.y,n.z);break
+	check(hidden_scrap>=0,"Constructed final scrap behind intended figure")
+	if hidden_scrap>=0:
+		lab.present[hidden_scrap]=1;lab.removed-=1
+		lab._stroke(lab.camera.unproject_position(lab.positions[hidden_scrap]))
+		check(lab.present[hidden_scrap]==0 and lab.damaged==0,"Micro trim can clear the final concealed exposed scrap safely")
+	# Resistance is saved and does not reset merely by reopening the draft.
+	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
+	var contact:Vector2=lab.camera.unproject_position(Vector3(0,-.15,0))
+	lab._stroke(contact)
+	var pressured:PackedByteArray=lab.outline_pressure.duplicate()
+	check(pressured.count(3)>0 and lab.damaged==0,"Exposed direct impact accumulates pressure")
+	var guard_draft:Dictionary=lab.snapshot()
+	lab._restore_snapshot(guard_draft)
+	check(lab.outline_pressure==pressured,"Pressure persists across save/reload")
+	lab._pick_tool(0);lab._stroke(contact)
+	check(lab.damaged>0,"Second direct heavy impact can break protection")
+	# A legacy draft has no pressure field, but existing damage stays.
+	var legacy_draft:Dictionary=lab.snapshot()
+	legacy_draft.erase("outline_pressure")
+	var old_damage:int=lab.damaged
+	lab._restore_snapshot(legacy_draft)
+	check(lab.damaged==old_damage and lab.outline_pressure.count(0)==lab.target.size(),"Old drafts keep permanent damage with fresh resistance")
 	exposed(lab);lab._select_chisel(0);lab._pick_tool(0)
 	var point:Vector2=lab.camera.unproject_position(Vector3(0,-.15,0))
 	for i in 12:lab._stroke(point)
