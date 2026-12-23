@@ -33,6 +33,15 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/arc1_continuation_test.gd
 
+      - name: Verify every Arc One ordinary and exciting day transition
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 240s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/arc1_day_transition_test.gd 2>&1 | tee "$RUNNER_TEMP/day-transitions.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/day-transitions.log"
+
       - name: Run progression and Nightmare balance matrix (isolated save)
         env:
           PALEVERSE_ISOLATED_TEST: "1"
