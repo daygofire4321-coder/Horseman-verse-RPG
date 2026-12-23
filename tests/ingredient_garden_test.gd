@@ -80,12 +80,12 @@ func ui(size:Vector2i,touch:bool):
 	check(Save.write_save(fixture()),"save fixture")
 	var v:=SubViewport.new();v.size=size;root.add_child(v)
 	var g=Game.instantiate();v.add_child(g);g.selected_campaign="love_beyond";g._enter_homestead("asmodeus");await settle()
-	await button(v,g,"RoutineManageTab")
 	for attempt in 12:
-		var entry:=g.find_child("DailyIngredientGarden",true,false) as Button
+		var entry:=g.find_child("DailyHomesteading",true,false) as Button
 		if entry!=null and entry.is_visible_in_tree():break
 		await button(v,g,"RoutineNextPage")
-	await button(v,g,"DailyIngredientGarden");await settle()
+	await button(v,g,"DailyHomesteading")
+	await button(v,g,"HomesteadPin_Garden");await settle()
 	check(is_instance_valid(g._garden_canvas) and g._garden_canvas.is_visible_in_tree(),"Garden visible")
 	var point:Vector2=g._garden_canvas.get_global_transform()*g._garden_canvas.plot_rect(0).get_center()
 	await tap(v,point,touch)

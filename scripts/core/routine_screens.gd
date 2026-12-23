@@ -6,10 +6,10 @@ const GOLD := Color("#ddc490")
 const INK := Color(0.062, 0.094, 0.176, 0.95)
 const MUTED := Color("#c9d1e0")
 const GROUP_FIRST := ["Daily_action_explore", "Daily_action_explore_safely", "Daily_Hunt",
-	"Daily_action_train", "HouseholdShareMeal", "DailyWyvernCare", "Daily_action_rest", "Daily_VisitMarket"]
+	"Daily_action_train", "HouseholdShareMeal", "DailyWyvernCare", "Daily_action_rest", "Daily_VisitMarket", "DailyHomesteading"]
 const SHORT_WORDS := {
 	"Daily_Hunt": "Hunt", "HouseholdShareMeal": "Share a Meal",
-	"Daily_VisitMarket": "Go to Town", "Daily_NewOrdinaryDay": "New Day",
+	"Daily_VisitMarket": "Go to Town", "DailyHomesteading": "Homesteading", "Daily_NewOrdinaryDay": "New Day",
 	"Daily_Bedtime": "Go to Bed",
 	"Daily_SwitchPOV": "Switch Character", "HomesteadSwitchPOV": "Switch Character"
 }

@@ -104,7 +104,8 @@ func _drive_quest(size: Vector2i,station: bool) -> void:
 		_check(Care.read(game.save_data).name=="Pebble","Custom name saved/reloaded.")
 	game._enter_homestead("haniel")
 	await _frames()
-	await _tap(view,game,"DailyWyvernCare")
+	await _tap(view,game,"DailyHomesteading")
+	await _tap(view,game,"HomesteadPin_Wyvern")
 	if size.x==1280:
 		var old_disk := Save.load_save()
 		if FileAccess.file_exists(Save.BACKUP_PATH): DirAccess.remove_absolute(Save.BACKUP_PATH)

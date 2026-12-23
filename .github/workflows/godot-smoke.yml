@@ -312,7 +312,7 @@ jobs:
           PALEVERSE_ISOLATED_TEST: "1"
         run: |
           set -o pipefail
-          for suite in homestead_life carpentry figurine_studio figurine_collection figurine_volume_layout cooking ingredient_garden tropical_recipes meal_benefits fishing; do
+          for suite in homestead_life carpentry figurine_studio figurine_collection figurine_volume_layout cooking ingredient_garden tropical_recipes meal_benefits fishing homestead_navigation; do
             export XDG_DATA_HOME="$(mktemp -d)"
             export XDG_CONFIG_HOME="$(mktemp -d)"
             export XDG_CACHE_HOME="$(mktemp -d)"

@@ -85,10 +85,9 @@ func _run() -> void:
 			await tap(view,garden)
 			check(Projects.status(game.save_data)["garden"] == 1,"Actual Asmodeus gardening lesson counts toward project")
 		check(game.current_curated_image == Projects.BASE_ART or game.current_curated_image == "part_09/06_cave_homestead.webp","Unimproved view is original")
-		var manage := game.find_child("RoutineManageTab",true,false) as Button
-		await tap(view,manage)
-		var home := await show_page(view,game,"DailyHomeProjects","RoutineNextPage")
+		var home := await show_page(view,game,"DailyHomesteading","RoutineNextPage")
 		await tap(view,home)
+		await tap(view,game.find_child("HomesteadPin_Projects",true,false) as Button)
 		var actions: int = game.interlude_engine.state.actions_left
 		var cursor: int = game.event_index
 		for level in range(3):

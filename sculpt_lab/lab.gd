@@ -3,6 +3,7 @@ signal save_requested(payload:Dictionary)
 signal exit_requested(snapshot:Dictionary)
 signal checkpoint_requested(snapshot:Dictionary)
 var in_game:=false
+var practice_fixture:=false
 var allowed_materials:Array[bool]=[true,true,true]
 var allowed_parts:Array=[]
 var material_costs:Array[String]=["1 timber","4 gold","8 gold"]
@@ -166,7 +167,7 @@ func _build_ui()->void:
 	var all:=VBoxContainer.new();all.add_theme_constant_override("separation",10);outer.add_child(all)
 	var top:=HBoxContainer.new();all.add_child(top)
 	brand_label=_label(top,"LOVE BEYOND  /  SCULPTING LAB",24);brand_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	workshop_label=_label(top,"HANIEL’S WORKSHOP" if in_game else "PROTOTYPE • NO SAVE CHANGES",14);workshop_label.modulate=Color("#e5bf7b")
+	workshop_label=_label(top,"TEMPORARY TEST • NO SAVE CHANGES" if practice_fixture else ("HANIEL’S WORKSHOP" if in_game else "PROTOTYPE • NO SAVE CHANGES"),14);workshop_label.modulate=Color("#e5bf7b")
 	if in_game:
 		var exit_button:=_button(top,"Back to homestead",_ask_exit)
 		exit_button.size_flags_horizontal=Control.SIZE_SHRINK_END
@@ -335,7 +336,7 @@ func _tool_usable()->bool:
 
 func _responsive()->void:
 	is_compact=size.y>size.x
-	if is_instance_valid(brand_label):brand_label.text="LOVE BEYOND · SCULPT" if is_compact else "LOVE BEYOND  /  SCULPTING LAB"
+	if is_instance_valid(brand_label):brand_label.text=("TEST · SCULPT" if practice_fixture else "LOVE BEYOND · SCULPT") if is_compact else "LOVE BEYOND  /  SCULPTING LAB"
 	if is_instance_valid(workshop_label):workshop_label.visible=not is_compact
 	content.vertical=is_compact
 	cards.custom_minimum_size.x=0 if is_compact else 340

@@ -10,3 +10,9 @@ The current Love Beyond camp and cave illustrations establish a warm lantern-lit
 - Shared visual chrome: compact action buttons instead of oversized panels, larger interactive surfaces, operator portrait on wide screens. Touch regions are separate from decorative art and remain the original actual gameplay geometry.
 
 Physical Android remains untested; automated pointer simulations cover desktop, short landscape and portrait dimensions.
+
+## Navigation and temporary testing
+
+The daily routine now has one **Homesteading** route. The interactive map displays the homestead’s actual construction stage and labeled destinations, with numbered pins on phones and a matching accessible list. The optional wyvern pin appears once adopted. Back returns to the hub, then to the routine. Ordinary daily woodwork and gardening still provide timber and food.
+
+**Love Beyond → Extras → Homestead Test Lab** launches nine direct minigame shortcuts with a fresh disposable fixture. The original save and backup are preserved, including when exiting through Pause. Remove the test entry and fixture when development playtesting is complete.

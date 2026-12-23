@@ -121,10 +121,9 @@ func shape(size:Vector2i)->void:
 	garden=await find_page(view,g,"Daily_action_garden","RoutineNextPage")
 	await tap(view,garden)
 	check(Food.read(g.save_data).food==15 and Life.read(g.save_data).harvests==1,"Real harvest adds upgraded five")
-	var manage:=g.find_child("RoutineManageTab",true,false) as Button
-	await tap(view,manage)
-	var kitchen:=await find_page(view,g,"DailyKitchen","RoutineNextPage")
-	await tap(view,kitchen)
+	var home:=await find_page(view,g,"DailyHomesteading","RoutineNextPage")
+	await tap(view,home)
+	await tap(view,g.find_child("HomesteadPin_Kitchen",true,false) as Button)
 	if size.x==1280:
 		var before:=Save.load_save()
 		if FileAccess.file_exists(Save.BACKUP_PATH):DirAccess.remove_absolute(Save.BACKUP_PATH)

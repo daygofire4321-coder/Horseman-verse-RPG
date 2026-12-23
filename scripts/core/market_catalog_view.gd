@@ -134,7 +134,7 @@ func _market() -> void:
 		words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		words.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if workshop else Control.SIZE_EXPAND_FILL
 	var grid := GridContainer.new()
-	grid.columns = 1 if workshop and not mobile else 2
+	grid.columns = 3 if portrait and bool(model.get("homestead_map",false)) else (1 if workshop and not mobile else 2)
 	grid.add_theme_constant_override("h_separation", 5 if mobile else 9)
 	grid.add_theme_constant_override("v_separation", 5 if mobile else 9)
 	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if workshop else Control.SIZE_EXPAND_FILL
@@ -150,12 +150,12 @@ func _market() -> void:
 		blank.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		blank.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		grid.hide()
-	var capacity := 4 if short and stacked and destinations.size() > 6 else 8
+	var capacity := (4 if short else 10) if bool(model.get("homestead_map",false)) else (4 if short and stacked and destinations.size() > 6 else 8)
 	var count := maxi(1, ceili(float(destinations.size()) / capacity))
 	var town_page := clampi(int(state.get("town_page", 0)), 0, count - 1)
 	for i in range(town_page * capacity, mini((town_page + 1) * capacity, destinations.size())):
 		var entry: Dictionary = destinations[i]
-		var button := _button(grid, entry.label, entry.action, entry.id)
+		var button := _button(grid, str(entry.get("short_label",entry.label)) if portrait and bool(model.get("homestead_map",false)) else entry.label, entry.action, entry.id)
 		button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if workshop else Control.SIZE_EXPAND_FILL
 		button.tooltip_text = str(entry.get("hint", ""))
 		button.disabled = bool(entry.get("disabled", false))

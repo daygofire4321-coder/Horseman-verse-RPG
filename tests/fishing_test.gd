@@ -81,12 +81,12 @@ func ui(size:Vector2i,touch:bool):
 	var v:=SubViewport.new();v.size=size;root.add_child(v)
 	var g=Game.instantiate();v.add_child(g);g.selected_campaign="love_beyond";g._enter_homestead("asmodeus");await settle()
 	var actions:int=g.interlude_engine.state.actions_left
-	await button(v,g,"RoutineManageTab")
 	for i in 12:
-		var entry:=g.find_child("DailyFishing",true,false) as Button
+		var entry:=g.find_child("DailyHomesteading",true,false) as Button
 		if entry!=null and entry.is_visible_in_tree():break
 		await button(v,g,"RoutineNextPage")
-	await button(v,g,"DailyFishing")
+	await button(v,g,"DailyHomesteading")
+	await button(v,g,"HomesteadPin_Fishing")
 	await button(v,g,"FishSpot_river")
 	await button(v,g,"FishCast")
 	var canvas:Control=g._fish_canvas

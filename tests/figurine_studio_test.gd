@@ -143,8 +143,8 @@ func ui(size:Vector2i,touch:bool)->void:
 	var v:=SubViewport.new();v.size=size;root.add_child(v)
 	var g:=Game.instantiate();v.add_child(g);g.selected_campaign="love_beyond"
 	g._enter_homestead("haniel");await settle()
-	await button(v,node(g,"RoutineManageTab"))
-	await button(v,await find_page(v,g,"DailyFigurines","RoutineNextPage"))
+	await button(v,await find_page(v,g,"DailyHomesteading","RoutineNextPage"))
+	await button(v,node(g,"HomesteadPin_Figurines"))
 	await button(v,node(g,"FigureBuildStation"))
 	await button(v,node(g,"FigureDesign"))
 	await button(v,node(g,"FigureSlot_head"))

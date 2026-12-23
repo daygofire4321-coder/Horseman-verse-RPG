@@ -91,8 +91,8 @@ func run_shape(size:Vector2i,touch:bool)->void:
 	var view:=SubViewport.new();view.size=size;root.add_child(view)
 	var g:=Game.instantiate();view.add_child(g);g.selected_campaign="love_beyond"
 	g._enter_homestead("haniel");await settle()
-	await button(view,g.find_child("RoutineManageTab",true,false) as Button)
-	await button(view,await find_page(view,g,"DailyCarpentry","RoutineNextPage"))
+	await button(view,await find_page(view,g,"DailyHomesteading","RoutineNextPage"))
+	await button(view,g.find_child("HomesteadPin_Carpentry",true,false) as Button)
 	await button(view,g.find_child("CarpentryRecipes",true,false) as Button)
 	await button(view,g.find_child("CarpentryBuild_table",true,false) as Button)
 	check(Work.read(Save.load_save()).active.id=="table","Actual build begins and saves")

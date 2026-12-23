@@ -296,6 +296,8 @@ func _close_blades_opening() -> void:
 
 
 func _show_campaign_select() -> void:
+	if _home_test_active:_home_test_restore()
+	_home_hub_active=false
 	selected_campaign = ""
 	super._show_campaign_select()
 	var content := frontend_body.find_child("CampaignMenuContent", true, false)
@@ -310,6 +312,8 @@ func _clear_frontend() -> void:
 
 
 func _show_title_home() -> void:
+	if _home_test_active:_home_test_restore()
+	_home_hub_active=false
 	_devotee_banter_clear()
 	_vn_cancel_auto()
 	_clear_story_illustration()
@@ -420,6 +424,8 @@ func _arc_menu_button(parent: VBoxContainer) -> Button:
 
 
 func _show_love_campaign() -> void:
+	if _home_test_active:_home_test_restore()
+	_home_hub_active=false
 	super._show_love_campaign()
 	var continuation := frontend_body.find_child("LoveContinuePartSeven", true, false) as Button
 	if continuation != null:
@@ -514,7 +520,7 @@ func _story_title_skipped(beat: Dictionary) -> void:
 func _write_campaign_save(data: Dictionary) -> bool:
 	# All inherited Love Beyond campaign mutations use this gate. Replay
 	# receives a disposable copy and can't write to the live or backup file.
-	if _replay_part != 0:
+	if _replay_part != 0 or _home_test_active:
 		return true
 	var committed := super._write_campaign_save(data)
 	if committed and is_instance_valid(_unlock_scroll):
@@ -596,6 +602,7 @@ func _skip_story_dialogue() -> void:
 
 
 func _pause_exit_description() -> Dictionary:
+	if _home_test_active:return {"action":"Exit test","note":"Discard temporary minigame progress and return to Extras. Your campaign save is unchanged."}
 	if _bounty_battling:
 		if is_instance_valid(_bond_cinematic) or busy_animating:
 			return {"blocked":true,"action":"Exit","note":"Let the current action finish first."}
@@ -641,6 +648,8 @@ func _pause_exit_description() -> Dictionary:
 
 
 func _pause_exit() -> String:
+	if _home_test_active:
+		_home_test_exit();return ""
 	if _bounty_battling:
 		if _pause_exit_description().get("blocked", false):
 			return "Let the current action finish first."
@@ -693,7 +702,7 @@ var _team_refresh_routine := false
 
 
 func _pause_team_gate() -> Dictionary:
-	if _replay_part != 0:
+	if _home_test_active or _replay_part != 0:
 		return {}
 	if is_instance_valid(_blades_opening) or not (selected_campaign == "love_beyond" or interlude_mode or story_mode or party_battle_active or battle_demo):
 		return {}
@@ -1416,6 +1425,8 @@ func _daily_add_action_card(grid: GridContainer, button: Button, id: String, num
 
 
 func _draw_interlude() -> void:
+	if _home_test_active and not _home_test_launching:
+		_home_test_exit();return
 	super._draw_interlude()
 	var cliffside := frontend_body.find_child("CliffsideContinueStory", true, false) as Button
 	if cliffside != null:
@@ -1458,31 +1469,22 @@ func _draw_interlude() -> void:
 		_home_projects_background()
 		if _home_projects_available():
 			var daily_home := scroller.get_child(0).get_child(0) as VBoxContainer
-			var project_status := HomeProjects.status(save_data)
-			var home_button := _front_button(daily_home, "HOME PROJECTS  •  %d/%d completed" % [project_status.stage,project_status.total], _show_home_projects, 46)
-			home_button.name = "DailyHomeProjects"
-			home_button.tooltip_text = "Optional improvements funded by shared gold and prepared timber. No daily action used."
+			var home_button:=_front_button(daily_home,"HOMESTEADING",_homestead_hub,46)
+			home_button.name="DailyHomesteading"
+			home_button.tooltip_text="Visit the illustrated homestead to cook, garden, fish, build, sculpt and decorate. No daily action used."
+			_button_polish_icon(home_button,"market")
 			var garden_status := HomeLife.garden(save_data)
 			var garden_button := frontend_body.find_child("Daily_action_garden",true,false) as Button
 			if garden_button != null:
 				garden_button.disabled = not interlude_engine.can_spend_action() or garden_status.kind=="wait"
 				garden_button.tooltip_text = str(garden_status.summary)+" · "+str(garden_status.notice)
-			var kitchen := _front_button(daily_home,"KITCHEN  •  Cook a meal",_show_home_kitchen,46)
-			kitchen.name="DailyKitchen"
-			_front_button(daily_home,"INGREDIENT GARDEN & ORCHARD",_garden_overview,46).name="DailyIngredientGarden"
-			_front_button(daily_home,"FISHING",_fishing_menu,46).name="DailyFishing"
-			var new_moments := HomeLife.moments(save_data).filter(func(m):return not m.seen).size()
-			var moments_button := _front_button(daily_home,"HOME MOMENTS  •  %d new" % new_moments,_show_home_moments,46)
-			moments_button.name="DailyHomeMoments"
-			_front_button(daily_home,"CARPENTRY & DECOR",_carpentry_menu,46).name="DailyCarpentry"
-			_front_button(daily_home,"FIGURINE STATION",_figure_station,46).name="DailyFigurines"
 	var quiet_area := _field_area()
 	if _bond_context_valid(quiet_area) and not BondConversations.choices(save_data, quiet_area, _love_cleared_through()).is_empty():
 		var daily := scroller.get_child(0).get_child(0) as VBoxContainer
 		var moments := _front_button(daily, "QUIET MOMENTS  •  Free conversations", _show_bond_moments.bind(quiet_area), 46)
 		moments.name = "DailyQuietMoments"
 		moments.tooltip_text = "Optional character conversations. No food or daily actions used."
-	if _replay_part == 0 and selected_campaign == "love_beyond" and WyvernCare.read(save_data).adopted:
+	if _replay_part == 0 and selected_campaign == "love_beyond" and WyvernCare.read(save_data).adopted and not _is_homestead_day():
 		var daily_wyvern := scroller.get_child(0).get_child(0) as VBoxContainer
 		var companion := WyvernCare.read(save_data)
 		var care_button := _front_button(daily_wyvern, "WYVERN CARE  •  " + str(companion.name), _wyvern_care, 46)
@@ -1639,7 +1641,7 @@ func _market_menu() -> void:
 
 func _market_close() -> void:
 	if market_origin == "daily" and _is_homestead_day():
-		_draw_interlude()
+		_homestead_return()
 	else:
 		super._market_close()
 
@@ -1757,6 +1759,8 @@ func _market_item(id: String, definition: Dictionary, price: int, group: String,
 
 
 func _render_market_view(key: String, background: String, data: Dictionary) -> void:
+	if _home_test_active:
+		data["subtitle"]="TEMPORARY TEST • No campaign progress saved"
 	var focus_id := ""
 	var focused := get_viewport().gui_get_focus_owner()
 	if is_instance_valid(focused):
@@ -3022,6 +3026,8 @@ func _inspect_enemy(index: int) -> void:
 	_front_button(row, "Back", _party_battle_draw, 42).name = "InspectBack"
 
 func _show_love_extras() -> void:
+	if _home_test_active:_home_test_restore()
+	_home_hub_active=false
 	super._show_love_extras()
 	var content := frontend_body.find_child("CampaignMenuContent", true, false) as VBoxContainer
 	if content == null:
@@ -3030,6 +3036,7 @@ func _show_love_extras() -> void:
 	choice.name = "LoveBestiary"
 	_front_button(content, "STORY GALLERY", _vn_open_archive.bind("love_beyond", true), 45).name = "LoveStoryGallery"
 	_front_button(content, "SPECIAL BOUNTIES", _special_bounty_archive, 44).name = "SpecialBountyArchive"
+	_front_button(content, "HOMESTEAD TEST LAB (TEMPORARY)", _home_test_shortcuts, 44).name="LoveHomesteadTestLab"
 	if _completed_story_part() >= 16 and _bond_context_valid("extras"):
 		_front_button(content, "BOND MOMENTS  •  What if?", _show_bond_moments.bind("extras"), 45).name = "LoveBonusBondMoments"
 
@@ -3471,7 +3478,7 @@ func _show_home_projects() -> void:
 		build.name = "HomeProjectContribute"
 		build.disabled = not bool(s["ready"])
 		build.tooltip_text = "One-time contribution. Lessons are not consumed; listed timber is spent."
-	_front_button(content, "BACK TO DAILY ROUTINE", _draw_interlude, 44).name = "HomeProjectsBack"
+	_front_button(content, "BACK TO HOMESTEAD", _homestead_return, 44).name = "HomeProjectsBack"
 
 func _commit_home_project(expected: int) -> void:
 	if not _home_projects_available():
@@ -4286,7 +4293,7 @@ Shared food: %d. " % [r.name,str(r.stage).capitalize(),r.feeds,WyvernCare.ADULT,
 		routes.append(_bounty_route("Care scene","WyvernEvent",_wyvern_event.bind(str(pending[0]))))
 	else:
 		routes.append(_bounty_route("Spend time together","WyvernVisit",_wyvern_visit, not WyvernCare.visit_available(save_data)))
-	_wyvern_scene("care","Wyvern Care",words,str(r.stage),routes,_draw_interlude,"One feeding per shared day · No action cost")
+	_wyvern_scene("care","Wyvern Care",words,str(r.stage),routes,_homestead_return,"One feeding per shared day · No action cost")
 
 func _wyvern_feed(confirmed: bool) -> void:
 	if not _wyvern_context() or not interlude_mode: return
@@ -4772,7 +4779,7 @@ func _show_home_kitchen() -> void:
 	_economy_load()
 	_render_market_view("home_kitchen","forest_camp",{"mode":"quest","title":"HOMESTEAD KITCHEN","wallet":economy_engine.wallet(),"notice":_home_life_notice,
 		"body":body,"town_art":_polish_texture(CARPENTRY_ART+"cave.webp"),"destinations":routes,
-		"subtitle":"Cook once per shared day · no daily action","back_label":"Back to daily routine","back_id":"HomeKitchenBack","back":_draw_interlude})
+		"subtitle":"Cook once per shared day · no daily action","back_label":"Back to homestead","back_id":"HomeKitchenBack","back":_homestead_return})
 	scene_image.texture=_polish_texture(CARPENTRY_ART+"cave.webp")
 
 func _home_cooking_switch()->void:
@@ -4904,7 +4911,7 @@ func _show_home_moments()->void:
 	for row: Dictionary in rows:
 		var label:=str(row.title)+(" · Rewatch" if row.seen else " · New")
 		_front_button(panel,label,_home_moment.bind(str(row.id)),44).name="HomeMoment_"+str(row.id)
-	_front_button(panel,"Back to daily routine",_draw_interlude,44).name="HomeMomentsBack"
+	_front_button(panel,"Back to homestead",_homestead_return,44).name="HomeMomentsBack"
 
 func _home_moment(id: String)->void:
 	if not _home_projects_available():return
@@ -4974,6 +4981,7 @@ var _carpentry_notice:=""
 var _carpentry_selected:=""
 var _carpentry_page:=0
 var _carpentry_return_to_figures:=false
+var _carpentry_from_hub:=false
 
 func _carpentry_can_work()->bool:
 	return _home_projects_available() and current_profile.get("pov")=="haniel"
@@ -5004,7 +5012,7 @@ func _carpentry_menu()->void:
 	routes.append(_bounty_route("Decorate the cave","CarpentryDecorate",_carpentry_open_room))
 	routes.append(_bounty_route("Figurine station","CarpentrySculpt",_figure_station))
 	_carpentry_scene("menu","CARPENTRY & DECOR",
-		"%d prepared timber · %d/6 furniture pieces\nHaniel prepares timber during Woodwork. Build something for home, or simply practice on scrap. No timer." % [timber,r.owned.size()],routes,_draw_interlude)
+		"%d prepared timber · %d/6 furniture pieces\nHaniel prepares timber during Woodwork. Build something for home, or simply practice on scrap. No timer." % [timber,r.owned.size()],routes,_homestead_return)
 
 func _carpentry_switch()->void:
 	if not _home_projects_available():return
@@ -5119,10 +5127,12 @@ func _carpentry_room_factory()->Control:
 	return canvas
 
 func _carpentry_open_room()->void:
+	_carpentry_from_hub=false
 	_carpentry_return_to_figures=false
 	_carpentry_decorate()
 
 func _figure_view_cave()->void:
+	_carpentry_from_hub=false
 	_carpentry_return_to_figures=true
 	_carpentry_decorate()
 
@@ -5141,7 +5151,7 @@ func _carpentry_decorate()->void:
 		for slot:String in Carpentry.SLOTS:
 			routes.append(_bounty_route(str(Carpentry.SLOTS[slot]),"DecorSlot_"+slot,_carpentry_place.bind(slot)))
 	var words:="Nothing built yet. Visit Haniel's workbench." if owned.is_empty() else ("Store mode: tap a spot to remove its furniture." if _carpentry_selected.is_empty() else "Selected: %s · %s. Tap a spot to place or move it." % [Carpentry.RECIPES[_carpentry_selected].name,Carpentry.FINISHES[r.owned[_carpentry_selected]]])
-	_carpentry_scene("decor","DECORATE THE CAVE",words,routes,_figure_station if _carpentry_return_to_figures else _carpentry_menu,"cave.webp",_carpentry_room_factory)
+	_carpentry_scene("decor","DECORATE THE CAVE",words,routes,_homestead_return if _carpentry_from_hub or _home_test_active else (_figure_station if _carpentry_return_to_figures else _carpentry_menu),"cave.webp",_carpentry_room_factory)
 
 func _carpentry_cycle(delta:int)->void:
 	if not _home_projects_available():return
@@ -5209,7 +5219,7 @@ func _figure_station()->void:
 		routes.append(_bounty_route("3D sculpting workshop","FigureVolume",_figure_volume_open,not r.active.is_empty()))
 		routes.append(_bounty_route("Figurine inventory","FigureCollection",_figure_gallery.bind(0),r.collection.is_empty()))
 		routes.append(_bounty_route("View cave display","FigureViewDecor",_figure_view_cave))
-	_figure_scene("station","FIGURINE STATION",body,routes,_draw_interlude)
+	_figure_scene("station","FIGURINE STATION",body,routes,_homestead_return)
 
 func _figure_volume_open()->void:
 	if not _figure_context() or is_instance_valid(_volume_layer):return
@@ -5224,6 +5234,7 @@ func _figure_volume_open()->void:
 	var shade:=ColorRect.new();shade.color=Color("#111622");shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);_volume_frame.add_child(shade)
 	_volume_lab=VolumeScene.instantiate()
 	_volume_lab.in_game=true
+	_volume_lab.practice_fixture=_home_test_active
 	_volume_lab.model=0
 	_volume_lab.initial_snapshot=r.get("volume_draft",{}).duplicate(true)
 	var available:Array[bool]=[]
@@ -5268,13 +5279,14 @@ func _figure_volume_exit(snapshot:Dictionary)->void:
 		_volume_lab.report_save("Could not save. Try again before leaving.",false);return
 	_volume_layer.queue_free();_volume_layer=null;_volume_lab=null;_volume_frame=null
 	if is_instance_valid(_pause_overlay):_pause_overlay.trigger.visible=_volume_pause_visible
-	_figure_station()
+	if _home_test_active:_home_test_exit()
+	else:_figure_station()
 
 func _figure_volume_save(payload:Dictionary)->void:
 	if not _figure_context() or not is_instance_valid(_volume_lab):return
 	var candidate:=Figurines.complete_volume(save_data,str(payload.name),str(payload.material),payload.parts,int(payload.quality),str(payload.sprite_png),int(payload.preset))
 	if not candidate.is_empty() and _home_commit(candidate):
-		_volume_lab.report_save("Saved to figurine inventory. Value: "+str(Figurines.price(Figurines.read(save_data).collection.back()))+" gold.",true)
+		_volume_lab.report_save(("Test inventory only. Value: " if _home_test_active else "Saved to figurine inventory. Value: ")+str(Figurines.price(Figurines.read(save_data).collection.back()))+" gold.",true)
 	else:_volume_lab.report_save("Not enough material, or save failed. No material was charged; your sculpture is still here.",false)
 
 func _figure_build()->void:
@@ -5617,7 +5629,7 @@ func _garden_overview()->void:
 		if r.copper_can:routes.append(_bounty_route("Water all · copper can","GardenWaterAll",_garden_water_all))
 	routes.append(_bounty_route("Ingredient basket","GardenPantry",_garden_pantry))
 	routes.append(_bounty_route("Go to town","GardenTown",_open_market.bind("daily")))
-	_garden_scene("ingredient_garden","ASMODEUS’S GARDEN","Choose a bed or orchard plot. Water once per day to grow it through the next dawn. Skipped days pause growth; plants never wither. The normal garden still supplies ordinary food.",routes,_draw_interlude)
+	_garden_scene("ingredient_garden","ASMODEUS’S GARDEN","Choose a bed or orchard plot. Water once per day to grow it through the next dawn. Skipped days pause growth; plants never wither. The normal garden still supplies ordinary food.",routes,_homestead_return)
 
 func _garden_pantry()->void:
 	if not _home_projects_available():return
@@ -5797,7 +5809,7 @@ func _fishing_menu()->void:
 		for id:String in Fishing.SPOTS:routes.append(_bounty_route(str(Fishing.SPOTS[id].name),"FishSpot_"+id,_fishing_water.bind(id)))
 	routes.append(_bounty_route("Catch basket & journal","FishBasket",_fishing_basket.bind(0)))
 	routes.append(_bounty_route("Supplies in town","FishTown",_open_market.bind("daily")))
-	_fishing_screen("fishing_menu","FISHING","%d/%d fish landed today · %d/%d in basket\nChoose a fishing spot. Relax or chase rare catches. No daily action is spent." % [r.caught_today,Fishing.DAILY_LIMIT,Fishing.basket_size(r),Fishing.BASKET_LIMIT],routes,_draw_interlude)
+	_fishing_screen("fishing_menu","FISHING","%d/%d fish landed today · %d/%d in basket\nChoose a fishing spot. Relax or chase rare catches. No daily action is spent." % [r.caught_today,Fishing.DAILY_LIMIT,Fishing.basket_size(r),Fishing.BASKET_LIMIT],routes,_homestead_return)
 func _fishing_screen(key:String,title:String,body:String,routes:Array,back:Callable,preview:bool=false)->void:
 	_economy_load()
 	var model:Dictionary={"mode":"quest","title":title,"wallet":economy_engine.wallet(),"notice":_fish_notice,"body":body,"destinations":routes,"subtitle":"Fishing · no daily action",
@@ -5881,3 +5893,117 @@ func _fishing_journal_factory()->Control:
 	var canvas:=preload("res://scripts/core/fishing_journal.gd").new()
 	canvas.setup(save_data,_fish_page)
 	return canvas
+
+# Homestead navigation and isolated temporary test access.
+const HomesteadMapSurface:=preload("res://scripts/core/homestead_map.gd")
+const HomeTestFixture:=preload("res://scripts/core/homestead_test_fixture.gd")
+var _home_hub_active:=false
+var _home_hub_routes:Array=[]
+var _home_test_active:=false
+var _home_test_launching:=false
+var _home_test_original:Dictionary={}
+var _home_test_cursor:=0
+var _home_test_previous_disk_gate:=false
+const HOME_TEST_ENTRIES:=[
+	["kitchen","Cooking","asmodeus"],
+	["garden","Ingredient Garden","asmodeus"],
+	["fishing","Fishing","asmodeus"],
+	["carpentry","Carpentry","haniel"],
+	["carve","2D Figurine Carving","haniel"],
+	["volume","3D Sculpting Workshop","haniel"],
+	["decor","Cave Decorating","haniel"],
+	["shelf","Figurine Shelf Display","haniel"],
+	["wyvern","Wyvern Care","haniel"]
+]
+func _homestead_destination(id:String,label:String,short:String,anchor:Vector2,action:Callable,hint:String)->Dictionary:
+	return {"id":id,"label":label,"short":short,"anchor":anchor,"action":action,"hint":hint}
+func _homestead_hub()->void:
+	if not _home_projects_available():return
+	_home_hub_active=true
+	_home_hub_routes=[
+		_homestead_destination("Decor","Decorate the cave","Decor",Vector2(.13,.31),_homestead_decor,"Arrange furniture and display your creations."),
+		_homestead_destination("Carpentry","Carpentry & furniture","Woodwork",Vector2(.24,.70),_carpentry_menu,"Haniel's workbench."),
+		_homestead_destination("Figurines","Figurine station","Sculpt",Vector2(.34,.46),_figure_station,"Design, carve, sculpt and collect figurines."),
+		_homestead_destination("Kitchen","Kitchen","Kitchen",Vector2(.48,.29),_show_home_kitchen,"Cook and share meals."),
+		_homestead_destination("Projects","Home projects","Projects",Vector2(.65,.17),_show_home_projects,"Improve the household and see it change."),
+		_homestead_destination("Garden","Garden & orchard","Garden",Vector2(.86,.54),_garden_overview,"Grow, water and harvest ingredients."),
+		_homestead_destination("Fishing","Fishing spots","Fishing",Vector2(.80,.86),_fishing_menu,"Walk down to the water."),
+		_homestead_destination("Moments","Home moments","Moments",Vector2(.45,.85),_show_home_moments,"Quiet optional household scenes.")
+	]
+	if WyvernCare.read(save_data).adopted and WyvernCare.available(save_data):
+		_home_hub_routes.append(_homestead_destination("Wyvern","Wyvern care","Wyvern",Vector2(.64,.63),_wyvern_care,"Care for "+str(WyvernCare.read(save_data).name)+"."))
+	var routes:Array=[]
+	for i in _home_hub_routes.size():
+		var entry:Dictionary=_home_hub_routes[i]
+		var r:=_bounty_route(str(i+1)+" · "+str(entry.label),"Homestead_"+str(entry.id),entry.action)
+		r["hint"]=entry.hint;r["short_label"]=str(i+1)+" "+str(entry.short);routes.append(r)
+	var status:=HomeProjects.status(save_data)
+	_economy_load()
+	_render_market_view("homestead_hub","forest_camp",{"mode":"quest","title":"THE HOMESTEAD","wallet":economy_engine.wallet(),
+		"notice":"%d/%d home projects complete" % [status.stage,status.total],
+		"body":"Tap a marked place in your growing home, or choose a destination.",
+		"destinations":routes,"subtitle":"No daily action cost to visit a location.","back_label":"Back to daily routine","back_id":"HomesteadHubBack",
+		"back":_homestead_hub_back,"preview_factory":_homestead_map_factory,"workshop":true,"homestead_map":true})
+	_home_projects_background()
+func _homestead_decor()->void:
+	_carpentry_from_hub=true;_carpentry_return_to_figures=false;_carpentry_decorate()
+func _homestead_map_factory()->Control:
+	var map:=HomesteadMapSurface.new();map.name="HomesteadLocationMap"
+	map.configure(_polish_texture(CURATED_STORY_ROOT+HomeProjects.art(save_data)),_home_hub_routes)
+	return map
+func _homestead_hub_back()->void:
+	_home_hub_active=false
+	if _home_test_active:_home_test_exit()
+	else:_draw_interlude()
+func _homestead_return()->void:
+	if _home_test_active:
+		_home_test_exit()
+	elif _home_hub_active and _home_projects_available():
+		_homestead_hub()
+	else:
+		_draw_interlude()
+
+func _home_test_shortcuts()->void:
+	if _home_test_active:_home_test_restore()
+	_home_hub_active=false
+	var panel:=_title_panel("HOMESTEAD TEST LAB","Temporary shortcuts • disposable test supplies and progress")
+	_front_label(panel,"Open a real minigame with a fresh practice fixture. Returning discards all test changes. Your campaign save and unlocks stay untouched.",15,UI_ICE).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	for row in HOME_TEST_ENTRIES:
+		_front_button(panel,str(row[1]),_home_test_start.bind(str(row[0])),44).name="HomeTest_"+str(row[0])
+	_front_button(panel,"BACK TO EXTRAS",_show_love_extras,44).name="HomeTestBack"
+func _home_test_start(id:String)->void:
+	if selected_campaign!="love_beyond" or _home_test_active or _replay_part!=0:return
+	var row:Array=[]
+	for item in HOME_TEST_ENTRIES:
+		if item[0]==id:row=item;break
+	if row.is_empty():return
+	_home_test_original=save_data
+	_home_test_cursor=event_index
+	_home_test_previous_disk_gate=party_disable_disk_writes
+	_home_test_active=true;_home_test_launching=true
+	party_disable_disk_writes=true
+	save_data=HomeTestFixture.build()
+	party_engine=null;inventory_engine=null;economy_engine=null;training_engine=null
+	_enter_homestead(str(row[2]))
+	_home_test_launching=false
+	match id:
+		"kitchen":_home_cooking_begin("root_stew")
+		"garden":_garden_overview()
+		"fishing":_fishing_water("river")
+		"carpentry":_carpentry_start("bench")
+		"carve":_figure_start()
+		"volume":_figure_volume_open()
+		"decor":_carpentry_open_room()
+		"shelf":_figure_shelf(1)
+		"wyvern":_wyvern_care()
+func _home_test_restore()->void:
+	if not _home_test_active:return
+	_home_test_active=false;_home_test_launching=false;_home_hub_active=false
+	save_data=_home_test_original;_home_test_original={}
+	event_index=_home_test_cursor;party_disable_disk_writes=_home_test_previous_disk_gate
+	party_engine=null;inventory_engine=null;economy_engine=null;training_engine=null;interlude_engine=null
+	interlude_mode=false;story_mode=false;current_interlude_id="";current_profile={}
+	last_activity_text="";_home_life_notice="";_carpentry_notice="";_figure_notice="";_fish_notice="";_garden_notice="";_cooking_notice="";_wyvern_notice=""
+func _home_test_exit()->void:
+	_home_test_restore()
+	_home_test_shortcuts()
