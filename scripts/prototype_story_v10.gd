@@ -115,7 +115,7 @@ func _render_party_overview() -> void:
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slots.add_child(column)
 		var id := str(party_engine.active[i])
-		var title_text := "SLOT %d\n%s" % [i + 1, "EMPTY" if id == "" else id.to_upper()]
+		var title_text := "SLOT %d\n%s" % [i + 1, "EMPTY" if id == "" else (PartyEngine.display_name(id,save_data).to_upper() if id=="household_wyvern" else id.to_upper())]
 		var open_action: Callable = Callable(self, "_edit_party_slot").bind(i) if id == "" else Callable(self, "_show_character_sheet").bind(id)
 		var card := _front_button(column, title_text, open_action, 78.0)
 		card.name = "PartySlot_%d" % i
@@ -127,9 +127,9 @@ func _render_party_overview() -> void:
 		var id := str(raw_id)
 		var member: Dictionary = party_config.get("characters", {}).get(id, {})
 		var available: bool = party_engine.is_unlocked(id)
-		var label_text := id.to_upper()
+		var label_text := PartyEngine.display_name(id,save_data).to_upper() if id=="household_wyvern" else id.to_upper()
 		if not available:
-			label_text += "  •  UNLOCK AFTER PART %d" % int(member.get("unlock_after_part", 6))
+			label_text += "  •  RAISE TO ADULTHOOD" if id=="household_wyvern" else "  •  UNLOCK AFTER PART %d" % int(member.get("unlock_after_part", 6))
 		elif party_engine.active.has(id):
 			label_text += "  •  ACTIVE"
 		else:
@@ -150,7 +150,8 @@ func _edit_party_slot(index: int) -> void:
 		var id := str(raw_id)
 		var available: bool = party_engine.is_unlocked(id)
 		var entry: Dictionary = party_config.get("characters", {}).get(id, {})
-		var label_text := id.to_upper() if available else "%s  •  UNLOCKS AFTER PART %d" % [id.to_upper(), int(entry.get("unlock_after_part", 6))]
+		var base_name := PartyEngine.display_name(id,save_data).to_upper() if id=="household_wyvern" else id.to_upper()
+		var label_text := base_name if available else (base_name+"  •  RAISE TO ADULTHOOD" if id=="household_wyvern" else "%s  •  UNLOCKS AFTER PART %d" % [base_name, int(entry.get("unlock_after_part", 6))])
 		var choice := _front_button(content, label_text, Callable(self, "_assign_party_member").bind(index, id), 51.0)
 		choice.name = "PartyPick_" + id
 		choice.disabled = not available

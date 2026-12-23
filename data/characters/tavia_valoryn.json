@@ -1,0 +1,10 @@
+{
+  "id": "tavia_valoryn",
+  "name": "Tavia Valoryn",
+  "series": "love_beyond",
+  "max_hp": 190,
+  "ai": {
+    "damage": 19
+  },
+  "boss_rule": "tavia_duel"
+}

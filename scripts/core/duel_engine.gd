@@ -45,7 +45,7 @@ func setup(player_data: Dictionary, enemy_data: Dictionary, difficulty: Dictiona
 		if bool(difficulty.get("balanced_hunt", false)):
 			optional_hunt_armor = int(balanced["defense"])
 			household_damage_bonus = int(difficulty.get("household_damage_bonus", 0))
-			optional_hunt_defense = floori(float(player_level_bonus) / 2.0)
+			optional_hunt_defense = floori(float(player_level_bonus) / 2.0) + clampi(int(difficulty.get("household_defense_bonus",0)),0,2)
 			player_level_bonus *= 2
 			enemy_ai["damage_vs_guard"] = ceili(float(enemy_ai["damage"]) * 0.45)
 			enemy["ai"] = enemy_ai

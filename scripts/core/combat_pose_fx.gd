@@ -14,8 +14,8 @@ const RED := Color("#ff624e")
 const GREEN := Color("#8bffce")
 
 const Forms := preload("res://scripts/core/episode_zero_forms.gd")
-const FIGHTERS := ["asmodeus", "haniel", "alric", "joren", "azazel", "azrael"]
-const IDLE_HOLD := [0.82, 1.10, 1.32, 0.91, 1.19, 1.36]
+const FIGHTERS := ["asmodeus", "haniel", "alric", "joren", "azazel", "azrael", "uriel", "michael", "infernal_devotee_ally", "household_wyvern", "tavia_guest"]
+const IDLE_HOLD := [0.82, 1.10, 1.32, 0.91, 1.19, 1.36, 1.06, 1.13, 1.23, 1.02, 1.16]
 const WINDUP_SECONDS := 0.105
 const STRIKE_SECONDS := 0.15
 const RECOVERY_SECONDS := 0.13
@@ -26,12 +26,22 @@ const IDLE_BASE_META := &"party_idle_base"
 static var _offset_shader: Shader
 
 
+const Profile := preload("res://scripts/core/love_technique_profiles.gd")
+const POSE_TWEEN := &"love_pose_tween"
 const MoveGlyph := preload("res://scripts/core/combat_move_burst.gd")
 
 
 # Per-move marks keep visually similar techniques readable by shape and timing,
 # including a ward versus a true heal, or a stone versus a knife.
 const STYLES := {
+	"tavia_guest":{"valoryn_cut":["scythe",RED],"crimson_dragon":["crimson",RED],"vanguard_stance":["ward",RED]},
+	"household_wyvern": {"wyvern_bite":["claw",Color("#e0c89c")],"wyvern_buffet":["restraint",ICE],
+		"wyvern_guard":["brace",GREEN],"wyvern_dive":["scythe",Color("#e0c89c")],"wyvern_protect":["ward",GREEN],"wyvern_gale":["scythe",ICE]},
+	"infernal_devotee_ally": {"devotee_cleave":["heavy",RED], "devotee_siphon":["dread",PURPLE],
+		"devotee_guard":["brace",RED], "devotee_sunder":["expose",RED], "devotee_ember":["ember",RED],
+		"devotee_resolve":["ward",RED], "devotee_reap":["dread",PURPLE], "devotee_breaker":["expose",RED], "devotee_tempest":["scythe",RED]},
+	"uriel": {"lantern_ray": ["piercing_arrow", Color("#fff2a6")], "lantern_disruption": ["gravity", Color("#ffd96b")], "lantern_ward": ["grace", ICE]},
+	"michael": {"ivory_slash": ["scythe", Color("#fff4dd")], "white_fire": ["ember", Color("#fff4dd")], "heavenly_guard": ["ward", Color("#fff4dd")]},
 	"asmodeus": {"attack": ["impact", PALE], "black_ice": ["ice", ICE], "ice_guard": ["ice_ward", ICE],
 		"black_ice_lance": ["ice_lance", ICE], "ice_aegis": ["ice_ward", ICE],
 		"hellfire_ember": ["ember", RED], "dread_grasp": ["dread", Color("#c785ef")]},
@@ -40,17 +50,21 @@ const STYLES := {
 	"alric": {"hammer": ["hammer", PALE], "hammer_guard": ["brace", PALE],
 		"heavy_swing": ["heavy", Color("#efb874")], "brace_breaker": ["expose", PALE]},
 	"joren": {"knife": ["knife", PALE], "sling_attack": ["sling", PALE], "sling_quick_shot": ["quick_sling", PALE],
-		"pocket_sand": ["grit", Color("#dcb980")], "ricochet": ["ricochet", PALE]},
+		"pocket_sand": ["grit", Color("#dcb980")], "ricochet": ["ricochet", PALE],
+		"precision_stone": ["quick_sling", Color("#f5c58c")]},
 	"azazel": {"attack": ["impact", RED], "crimson_flame": ["crimson", RED], "crimson_seal": ["crimson", Color("#ff8a70")],
 		"open_the_line": ["feint", RED], "scapegoats_cover": ["smoke", Color("#cfa5ed")]},
 	"azrael": {"attack": ["scythe", PURPLE], "measured_cut": ["scythe", PURPLE],
 		"gravity_well": ["gravity", PURPLE], "judgment_arc": ["judgment", PURPLE],
-		"merciful_restraint": ["restraint", PALE], "grace_for_the_wounded": ["grace", ICE]}
+		"merciful_restraint": ["restraint", PALE], "grace_for_the_wounded": ["grace", ICE],
+		"angelic_mend": ["grace", Color("#b4e3ff")]}
 }
 
 
 static func cue(actor: String, move_id: String, kind: String, move: Dictionary) -> Array:
 	var alternate: Array = []
+	if move_id == "secret_guard":
+		return ["brace", PALE] if actor in ["alric", "joren"] else ["ward", ICE]
 	match move_id:
 		"obsidian_cataclysm": alternate = ["ice_lance", Color("#acbaff")]
 		"hellfire_crown": alternate = ["ember", Color("#ff8a60")]
@@ -69,6 +83,10 @@ static func cue(actor: String, move_id: String, kind: String, move: Dictionary) 
 
 
 static func _texture(actor: String, pose: String) -> Texture2D:
+	if actor in ["uriel", "michael"] and pose in ["attack", "idle_base"]:
+		var secret_path := "res://assets/sprites/secret/%s_%s.png" % [actor, "idle" if pose == "idle_base" else pose]
+		if ResourceLoader.exists(secret_path, "Texture2D"):
+			return load(secret_path) as Texture2D
 	var path := ROOT + Forms.base_form(actor) + "_" + pose + ".png"
 	# Imported textures also resolve in exported games where original PNGs
 	# need not be present. Keep the optional-art fallback for loose packs.
@@ -89,6 +107,8 @@ static func start_idle(frame: Control, actor: String) -> void:
 	SpriteFacing.pose(sprite, base)
 	start_guard_motion(frame, actor)
 	var alternate := _texture(actor, "idle_alt")
+	if alternate == null:
+		alternate = _motion_frame(actor, ["idle_02"])
 	_start_idle(sprite, base, alternate, FIGHTERS.find(Forms.base_form(actor)))
 
 
@@ -114,6 +134,10 @@ static func _start_idle(sprite: TextureRect, base: Texture2D, alternate: Texture
 	cycle.tween_interval(IDLE_HOLD[phase])
 	cycle.tween_callback(func(): SpriteFacing.pose(sprite, alternate))
 	cycle.tween_interval(0.76 + 0.08 * (phase % 3))
+	var third := _motion_frame(str(sprite.name).trim_prefix("BattlerSprite_"), ["idle_02"])
+	if third != null and third != alternate:
+		cycle.tween_callback(func(): SpriteFacing.pose(sprite, third))
+		cycle.tween_interval(0.34 + 0.04 * (phase % 3))
 	cycle.tween_callback(func(): SpriteFacing.pose(sprite, base))
 
 
@@ -129,51 +153,122 @@ static func _stop_idle(sprite: TextureRect) -> void:
 	sprite.remove_meta(IDLE_BASE_META)
 
 
-static func show_pose(frame: Control, actor: String, move_id: String, kind: String, move: Dictionary) -> float:
+static func _motion_frame(actor: String, poses: Array) -> Texture2D:
+	var id := Forms.base_form(actor)
+	for pose in poses:
+		var loaded := Profile.texture(Profile.POSES + id + "_" + str(pose) + ".png")
+		if loaded != null:
+			return loaded
+	return null
+
+
+static func show_pose(frame: Control, actor: String, move_id: String, kind: String, move: Dictionary, launch := -1.0, contact := -1.0) -> float:
 	if frame == null or not FIGHTERS.has(Forms.base_form(actor)):
 		return 0.0
 	var sprite := frame.get_node_or_null("BattlerSprite_" + actor) as TextureRect
-	if sprite == null:
+	if sprite == null or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return 0.0
-	var warding := kind == "guard" or int(move.get("ward_percent", 0)) > 0
-	var special := ""
 	var original := Forms.base_form(actor)
-	if original == "asmodeus" and move_id in ["hellfire_ember", "hellfire_crown"]:
-		special = "hellfire_"
-	elif original == "haniel" and kind == "heal":
-		special = "healing_"
-	if special.is_empty() and not warding and kind != "damage":
-		return 0.0
-	# Keep an ice/crimson or ordinary weapon windup off incompatible moves.
-	if special.is_empty() and not warding and ((original == "asmodeus" and "ice" not in move_id and move_id != "obsidian_cataclysm") or (
-			actor == "azazel" and "crimson" not in move_id) or (actor == "joren" and move_id == "knife")):
-		return 0.0
-	var braced := warding or (actor == "azrael" and move_id == "gravity_well") or (actor == "joren" and "sand" in move_id)
-	var strike := _texture(actor, special + ("guard" if braced else "attack"))
+	var profile := Profile.get_move(original, move_id)
+	var role := str(profile[2]) if not profile.is_empty() else ("guard" if kind == "guard" else "attack")
+	var windup_delay := maxf(0.06, launch if launch >= 0.0 else (float(profile[1]) if not profile.is_empty() else WINDUP_SECONDS))
+	var warding := kind == "guard" or int(move.get("ward_percent", 0)) > 0
+	var special := "hellfire_" if original == "asmodeus" and role == "fire" else ("healing_" if original == "haniel" and kind == "heal" else "")
+	var strike: Texture2D
+	var prepare: Texture2D
+	if not special.is_empty():
+		strike = _texture(actor, special + "attack")
+		prepare = _texture(actor, special + "windup")
 	if strike == null:
-		return 0.0
-	var animate_idle := sprite.has_meta(IDLE_LOOP_META)
+		var keys := [role, "guard"] if warding else [role]
+		if role in ["attack", "bow", "hammer", "sling", "scythe", "cleaver_sweep", "ice", "cast"]:
+			keys.append_array(["release", "attack"])
+		elif role == "breaker":
+			keys.append_array(["hammer", "release", "attack"])
+		elif role in ["restraint", "gravity", "heal"]:
+			keys.append("guard")
+		strike = _motion_frame(actor, keys)
+	if strike == null:
+		# Never borrow a drawn sling for a knife, or a frozen gauntlet for a fist.
+		var plain := (original == "joren" and role == "knife") or (original in ["asmodeus", "azazel"] and role in ["melee", "feint", "cast"])
+		if not plain:
+			strike = _texture(actor, "guard" if warding or role in ["gravity", "sand", "heal"] else "attack")
+	if strike == null:
+		return windup_delay
+	if prepare == null:
+		prepare = _motion_frame(actor, [role + "_ready", "ready", "windup"])
+	if prepare == null and not warding:
+		prepare = _texture(actor, "windup")
+	var follow := _motion_frame(actor, [role + "_follow", "recover", "recovery"])
+	if sprite.has_meta(POSE_TWEEN):
+		var old := sprite.get_meta(POSE_TWEEN) as Tween
+		if old != null:
+			old.kill()
+	var base: Texture2D = sprite.get_meta(&"love_pose_base", sprite.get_meta(IDLE_BASE_META, sprite.texture))
+	var resume_idle := sprite.has_meta(IDLE_LOOP_META) or not warding
 	_stop_idle(sprite)
-	var base := sprite.texture
-	var alternate := _texture(actor, "idle_alt") if animate_idle else null
-	var windup := _texture(actor, special + "windup") if not braced else null
+	sprite.set_meta(&"love_pose_base", base)
 	var timing := sprite.create_tween()
-	if windup != null:
-		SpriteFacing.pose(sprite, windup)
-		timing.tween_interval(WINDUP_SECONDS)
-		timing.tween_callback(func(): SpriteFacing.pose(sprite, strike))
+	sprite.set_meta(POSE_TWEEN, timing)
+	SpriteFacing.pose(sprite, prepare if prepare != null else base)
+	var close_action := role in ["melee", "hammer", "breaker", "knife", "scythe", "cleaver_sweep", "restraint", "feint"]
+	var release_at := maxf(windup_delay, contact - 0.055) if contact >= 0.0 and close_action else windup_delay
+	var drive := _motion_frame(actor, [role + "_drive", "drive"] if role in ["hammer", "breaker", "scythe", "cleaver_sweep"] else [role + "_drive"])
+	if drive != null and close_action:
+		timing.tween_interval(release_at * 0.66)
+		timing.tween_callback(func(): SpriteFacing.pose(sprite, drive))
+		timing.tween_interval(release_at * 0.34)
 	else:
-		SpriteFacing.pose(sprite, strike)
-	timing.tween_interval(STRIKE_SECONDS if windup != null else 0.32)
-	timing.tween_callback(func(): SpriteFacing.pose(sprite, base))
-	if alternate != null:
-		timing.tween_interval(RECOVERY_SECONDS)
-		timing.tween_callback(_start_idle.bind(sprite, base, alternate, FIGHTERS.find(Forms.base_form(actor))))
-	return WINDUP_SECONDS if windup != null else 0.0
+		timing.tween_interval(release_at)
+	timing.tween_callback(func(): SpriteFacing.pose(sprite, strike))
+	timing.tween_interval(0.145 if warding else 0.13)
+	timing.tween_callback(func(): SpriteFacing.pose(sprite, follow if follow != null else base))
+	timing.tween_interval(float(profile[4]) if not profile.is_empty() else RECOVERY_SECONDS)
+	timing.tween_callback(func():
+		sprite.remove_meta(POSE_TWEEN)
+		sprite.remove_meta(&"love_pose_base")
+		SpriteFacing.pose(sprite, base)
+		if not resume_idle:
+			return
+		var idle := _texture(actor, "idle_alt")
+		_start_idle(sprite, base, idle if idle != null else _motion_frame(actor, ["idle_02"]), FIGHTERS.find(original)))
+	return windup_delay
+
+
+static func _painted_beat(frame: Control, family: String, beat: String, when: float, duration: float, emphasis: float, facing: float, origin := Vector2(0.5, 0.46)) -> void:
+	if not is_instance_valid(frame) or family.is_empty() or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
+		return
+	var layer := frame.get_node_or_null("BattlerEffects")
+	var texture := Profile.texture(Profile.EFFECTS + family + "/" + beat + ".png")
+	if layer == null or texture == null:
+		return
+	var effect := TextureRect.new()
+	effect.name = "LovePainted_" + beat
+	effect.texture = texture
+	effect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	effect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	effect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effect.flip_h = facing < 0.0
+	effect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	effect.z_index = 3
+	var span := minf(clampf(frame.size.y, 78.0, 160.0) * emphasis, frame.get_viewport_rect().size.x * 0.43)
+	effect.size = Vector2(span, span)
+	effect.position = frame.size * origin - effect.size * 0.5
+	effect.modulate.a = 0.0
+	effect.pivot_offset = effect.size * 0.5
+	effect.scale = Vector2.ONE * (0.70 if beat == "charge" else 0.85)
+	layer.add_child(effect)
+	var timeline := effect.create_tween()
+	if when > 0.0:
+		timeline.tween_interval(when)
+	timeline.tween_property(effect, "modulate:a", 0.72 if beat == "charge" else 0.90, minf(duration * 0.32, 0.06))
+	timeline.parallel().tween_property(effect, "scale", Vector2.ONE, duration * 0.37).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	timeline.tween_property(effect, "modulate:a", 0.0, duration * 0.63).set_ease(Tween.EASE_IN)
+	timeline.tween_callback(effect.queue_free)
 
 
 # Party travel/recoil moves pixels only; the normal click regions stay fixed.
-const CLOSE_RANGE := ["impact", "hammer", "heavy", "expose", "knife", "scythe", "judgment", "restraint"]
+const CLOSE_RANGE := ["impact", "hammer", "heavy", "expose", "knife", "scythe", "judgment", "restraint", "claw"]
 
 
 static func _party_sprite(frame: Control) -> TextureRect:
@@ -227,8 +322,8 @@ void vertex() {
 		material.shader = _offset_shader
 		sprite.material = material
 		material.set_shader_parameter("stance_phase", float(phase + 1) * 1.81)
-		material.set_shader_parameter("stance_weight", [6.0, 3.3, 5.8, 6.1, 4.5, 3.2][phase] if phase >= 0 else 0.0)
-		material.set_shader_parameter("stance_lift", [4.2, 6.5, 3.4, 4.4, 5.0, 6.2][phase] if phase >= 0 else 0.0)
+		material.set_shader_parameter("stance_weight", [6.0, 3.3, 5.8, 6.1, 4.5, 3.2, 3.6, 4.5, 5.3, 3.8][clampi(phase,0,9)] if phase >= 0 else 0.0)
+		material.set_shader_parameter("stance_lift", [4.2, 6.5, 3.4, 4.4, 5.0, 6.2, 5.2, 4.1, 4.3, 6.0][clampi(phase,0,9)] if phase >= 0 else 0.0)
 	material.set_shader_parameter("party_pixels", offset)
 
 
@@ -336,7 +431,14 @@ static func _party_attack_motion(frame: Control, target: Control, style: String,
 	elif style in ["ice", "ice_lance", "gravity", "dread"]:
 		prep.y = 4.0
 		contact = Vector2(dir * 13.0, -7.0 if actor == "azrael" else 1.0)
-	elif style in ["heal", "mercy", "grace", "ward", "ice_ward", "brace", "smoke", "feint"]:
+	elif style == "feint":
+		prep = Vector2(-dir * 12.0, -2.0)
+		contact = Vector2(dir * 18.0, 6.0) + _approach(frame, target, 25.0, 0.21)
+		settle = 0.19
+	elif style == "grit":
+		prep = Vector2(dir * 10.0, 6.0)
+		contact = Vector2(-dir * 18.0, -7.0)
+	elif style in ["heal", "mercy", "grace", "ward", "ice_ward", "brace", "smoke"]:
 		prep = Vector2(0.0, 4.0)
 		contact = Vector2(0.0, -7.0)
 	_party_advance(sprite, prep, contact, maxf(hit, 0.09), 0.0, settle)
@@ -347,6 +449,23 @@ static func _party_start_recoil(sprite: TextureRect, weight: float) -> void:
 		(sprite.get_meta(&"party_recoil_tween") as Tween).kill()
 	var motion := sprite.create_tween()
 	sprite.set_meta(&"party_recoil_tween", motion)
+	var actor := str(sprite.name).trim_prefix("BattlerSprite_")
+	var hit_frame := _motion_frame(actor, ["hit"])
+	if hit_frame != null and not sprite.has_meta(POSE_TWEEN) and sprite.has_meta(IDLE_BASE_META):
+		var base: Texture2D = sprite.get_meta(IDLE_BASE_META)
+		_stop_idle(sprite)
+		sprite.set_meta(&"love_pose_base", base)
+		SpriteFacing.pose(sprite, hit_frame)
+		var reaction := sprite.create_tween()
+		sprite.set_meta(POSE_TWEEN, reaction)
+		reaction.tween_interval(0.115)
+		reaction.tween_callback(func():
+			if sprite.has_meta(POSE_TWEEN) and sprite.get_meta(POSE_TWEEN) == reaction:
+				sprite.remove_meta(POSE_TWEEN)
+				sprite.remove_meta(&"love_pose_base")
+				SpriteFacing.pose(sprite, base)
+				var idle := _texture(actor, "idle_alt")
+				_start_idle(sprite, base, idle if idle != null else _motion_frame(actor, ["idle_02"]), FIGHTERS.find(Forms.base_form(actor))))
 	var away := -SpriteFacing.direction(sprite)
 	var recoil := Vector2(away * 17.0 * weight, -5.0 * weight)
 	var pose := func(value: Vector2): _put_motion(sprite, &"party_recoil", value)
@@ -399,6 +518,8 @@ static func party_enemy_reply(frame: Control, target: Control, id: String, delay
 				prep = Vector2(-dir * 6.0, 5.0)
 				contact = Vector2(dir * 17.0, -9.0)
 		EnemyMotion.counter_frames(sprite, delay, COUNTER_HIT)
+		if id == "forest_outlaw_hunter":
+			_travel(frame, target, "quick_sling", Color("#dfbea0"), delay + COUNTER_HIT - MoveTrail.duration("quick_sling"), Vector2(0.31, 0.43))
 		_party_advance(sprite, prep, contact, COUNTER_HIT, delay, settle, true)
 	enemy_impact(target, id, delay, COUNTER_HIT)
 	_party_hit_recoil(target, delay + COUNTER_HIT, 0.92)
@@ -408,7 +529,7 @@ static func _center(frame: Control) -> Vector2:
 	return frame.get_global_transform() * (frame.size * Vector2(0.5, 0.46))
 
 
-static func _travel(from: Control, target: Control, style: String, tint: Color, after: float, origin_ratio: Vector2 = Vector2(-1, -1)) -> float:
+static func _travel(from: Control, target: Control, style: String, tint: Color, after: float, origin_ratio: Vector2 = Vector2(-1, -1), family := "", salvos := 1) -> float:
 	var flight := MoveTrail.duration(style)
 	if from == null or target == null or from == target or flight <= 0.0 or bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
 		return 0.0
@@ -426,6 +547,8 @@ static func _travel(from: Control, target: Control, style: String, tint: Color, 
 	trail.name = "CombatMoveTrail"
 	trail.style = style
 	trail.tint = tint
+	trail.painted = Profile.texture(Profile.EFFECTS + family + "/travel.png") if not family.is_empty() else null
+	trail.salvos = salvos
 	trail.destination = space * _center(target)
 	trail.origin = space * launch - length.normalized() * (11.0 if origin_ratio.x < 0.0 else 0.0)
 	trail.visible = false
@@ -532,30 +655,37 @@ static func _windup(frame: Control, style: String, tint: Color, launch: float, f
 
 
 static func play(actor_frame: Control, recipient_frame: Control, actor: String, move_id: String, kind: String, move: Dictionary, spill: Control = null) -> Vector2:
-	var delay := show_pose(actor_frame, actor, move_id, kind, move)
+	var profile := Profile.get_move(Forms.base_form(actor), move_id)
+	var reduced := bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
+	var delay := (0.06 if reduced else (float(profile[1]) if not profile.is_empty() else 0.105))
+	var family := str(profile[0]) if not profile.is_empty() else ""
+	var emphasis := float(profile[3]) if not profile.is_empty() else 1.0
 	var target := recipient_frame if recipient_frame != null else actor_frame
 	var art := cue(actor, move_id, kind, move)
 	var style := str(art[0])
 	var tint: Color = art[1]
 	var direction := _facing(actor_frame, target)
 	# A readable anticipation even on fighters without a compatible pose sheet.
-	delay = maxf(delay, 0.12 if style in CLOSE_RANGE else 0.105)
+	delay = maxf(delay, 0.08) if not reduced else delay
 	var launch := _launch_origin(style, direction)
 	_windup(actor_frame, style, tint, delay, direction, 0.0, launch)
-	var hit_time := delay + _travel(actor_frame, target, style, tint, delay, launch)
+	var hit_time := delay + _travel(actor_frame, target, style, tint, delay, launch, family, 3 if move_id == "seraphic_volley" else 1)
 	if CLOSE_RANGE.has(style):
 		hit_time = maxf(0.245 if style in ["hammer", "heavy", "judgment"] else 0.21, hit_time)
 	elif style in ["ice", "gravity", "dread"]:
 		hit_time = maxf(0.15, hit_time)
 	_party_attack_motion(actor_frame, target, style, actor, hit_time, tint)
-	var signature := move_id in ["obsidian_cataclysm", "hellfire_crown", "heavenpiercer", "seraphic_volley"]
-	_impact(target, style, tint, hit_time, false, "", 1.42 if signature else 1.0, move_id, direction)
+	show_pose(actor_frame, actor, move_id, kind, move, delay, hit_time)
+	_painted_beat(actor_frame, family, "charge", 0.0, delay + 0.04, emphasis * 0.80, direction, launch)
+	_painted_beat(target, family, "impact", hit_time, 0.30, emphasis * 1.26, direction)
+	_impact(target, style, tint, hit_time, false, "", emphasis, move_id, direction)
 	if kind == "damage":
 		_party_hit_recoil(target, hit_time, 1.25 if CLOSE_RANGE.has(style) else 0.82)
 	if spill != null and target != null and spill != target:
 		var spill_delay := hit_time + 0.065
 		if style == "ricochet":
-			spill_delay += _travel(target, spill, style, tint, spill_delay)
+			spill_delay += _travel(target, spill, style, tint, spill_delay, Vector2(-1, -1), family)
+		_painted_beat(spill, family, "impact", spill_delay, 0.23, emphasis * 0.86, _facing(target, spill))
 		_impact(spill, style, tint, spill_delay, true, "", 1.0, move_id, _facing(target, spill))
 		_party_hit_recoil(spill, spill_delay, 0.64)
 		return Vector2(hit_time, spill_delay)
@@ -605,7 +735,7 @@ static func enemy_impact(target: Control, id: String, windup: float, contact: fl
 		"gray_wolf", "forest_lynx", "grizzly_bear": art = ["claw", Color("#f8ae91")]
 		"wild_boar", "bandit_shield": art = ["charge", Color("#e9b184")]
 		"bandit_heavy", "bandit_club": art = ["heavy", Color("#e9b184")]
-		"bandit_thug", "bandit_dagger", "bandit_veteran": art = ["knife", Color("#f8ae91")]
+		"bandit_thug", "bandit_dagger", "bandit_veteran", "forest_outlaw_hunter": art = ["knife", Color("#f8ae91")]
 		_: art = ["impact", Color("#f8ae91")]
 	_impact(target, art[0], art[1], windup + contact, true, "EnemyMoveImpact", 1.0, "", -1.0)
 

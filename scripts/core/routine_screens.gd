@@ -6,10 +6,10 @@ const GOLD := Color("#ddc490")
 const INK := Color(0.062, 0.094, 0.176, 0.95)
 const MUTED := Color("#c9d1e0")
 const GROUP_FIRST := ["Daily_action_explore", "Daily_action_explore_safely", "Daily_Hunt",
-	"Daily_action_train", "HouseholdShareMeal", "Daily_action_rest", "Daily_VisitMarket"]
+	"Daily_action_train", "HouseholdShareMeal", "DailyWyvernCare", "Daily_action_rest", "Daily_VisitMarket"]
 const SHORT_WORDS := {
 	"Daily_Hunt": "Hunt", "HouseholdShareMeal": "Share a Meal",
-	"Daily_VisitMarket": "Shop", "Daily_NewOrdinaryDay": "New Day",
+	"Daily_VisitMarket": "Go to Town", "Daily_NewOrdinaryDay": "New Day",
 	"Daily_Bedtime": "Go to Bed",
 	"Daily_SwitchPOV": "Switch Character", "HomesteadSwitchPOV": "Switch Character"
 }
@@ -218,7 +218,7 @@ func _build_daily(state: Dictionary, lead: String, location: String, maximum: in
 		resource_text += "%s  •  Lv %d  •  %d/%d HP\n" % [entry["name"], entry["level"], entry["hp"], entry["max_hp"]]
 	if resource_text.is_empty():
 		resource_text = "%s  •  Lv %d  •  %d/%d HP\n" % [lead, state.get("level", 1), state.get("hp", 0), state.get("max_hp", 100)]
-	resource_text += "\n%d EXP   •   %d Supplies\n%d Gold   •   %d Food" % [state.get("xp", 0), state.get("supplies", 0), gold, ledger.get("food", 0)]
+	resource_text += "\n%d EXP   •   %d Supplies\n%d Gold   •   %d/%d Food" % [state.get("xp", 0), state.get("supplies", 0), gold, ledger.get("food", 0),ledger.get("capacity",99)]
 	if not household_status.is_empty():
 		resource_text += "\n" + household_status
 	status.text = stat_state
@@ -298,6 +298,7 @@ func _build_daily(state: Dictionary, lead: String, location: String, maximum: in
 				"Daily_action_care": "Care for Haniel", "Daily_action_woodwork": "Woodwork",
 				"Daily_action_garden": "Garden", "Daily_action_reflect": "Reflect"
 			}.get(id, str(detail.get("title", "")).to_lower().capitalize()))
+			if detail.has("compact_title"): compact_name = str(detail.compact_title)
 			var fee := str(detail["cost"]).to_lower().capitalize()
 			if id == "Daily_Hunt":
 				fee = "No daily action" if optional_homestead else "Free"

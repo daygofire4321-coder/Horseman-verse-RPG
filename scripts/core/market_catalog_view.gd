@@ -68,6 +68,13 @@ func _fit() -> void:
 		child.queue_free()
 	column = _stack(self, 4 if short else 8)
 	var heading := _row(column, 4)
+	var actor_path:=str(model.get("workshop_actor",""))
+	if not actor_path.is_empty() and not short and not portrait:
+		var actor:=TextureRect.new()
+		actor.texture=load(actor_path) if ResourceLoader.exists(actor_path,"Texture2D") else null
+		actor.custom_minimum_size=Vector2(36,36);actor.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		actor.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;actor.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		heading.add_child(actor)
 	var title := _label(heading, STAR + "  " + str(model.title), 18 if mobile else 25, GOLD)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var wallet := _label(heading, "%d G" % int(model.wallet), 16 if mobile else 21, GOLD)
@@ -75,7 +82,7 @@ func _fit() -> void:
 	notice = _label(column, str(model.get("notice", "")), 12 if short else 14, GOLD)
 	notice.custom_minimum_size.y = 18 if short else 22
 	notice.tooltip_text = notice.text
-	if str(model.mode) == "market":
+	if str(model.mode) in ["market", "station", "quest"]:
 		_market()
 	else:
 		_catalog(viewport)
@@ -86,20 +93,88 @@ func _fit() -> void:
 
 
 func _market() -> void:
+	# Keep the town image visible with a compact, extensible destination deck.
+	var viewport := get_viewport_rect().size
+	var stacked := portrait or viewport.x < 600.0
+	var layout: BoxContainer = _stack(column, 5) if stacked else _row(column, gutter)
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var art:Control
+	var factory:Callable=model.get("preview_factory",Callable())
+	var workshop:=bool(model.get("workshop",false)) and factory.is_valid()
+	if factory.is_valid():
+		art=factory.call()
+	else:
+		var texture:=TextureRect.new()
+		texture.name="TownIllustration"
+		texture.texture=model.get("portrait",model.get("town_art")) as Texture2D
+		texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		texture.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		art=texture
+	art.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	art.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	art.size_flags_stretch_ratio=2.25 if workshop else 1.5
+	if stacked:
+		art.custom_minimum_size.y=66 if short else 104
+	if str(model.mode)=="quest" and short and stacked:
+		art.custom_minimum_size.y=48
+		art.size_flags_stretch_ratio=0.5
+	if factory.is_valid() and stacked:
+		art.custom_minimum_size.y=140 if short else 180
+		art.size_flags_stretch_ratio=1.4
+	layout.add_child(art)
+	var routes := _stack(layout, 4)
+	routes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	routes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if str(model.mode) == "quest":
+		var words := _label(routes, str(model.get("body", "")), 14 if mobile else 18, SOFT)
+		words.name = "BountyDialogue"
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.clip_text = false
+		words.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		words.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if workshop else Control.SIZE_EXPAND_FILL
 	var grid := GridContainer.new()
-	grid.columns = 3 if short else 2
-	grid.add_theme_constant_override("h_separation", 6 if mobile else 12)
-	grid.add_theme_constant_override("v_separation", 6 if mobile else 12)
-	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(grid)
-	for entry: Dictionary in model.destinations:
+	grid.columns = 1 if workshop and not mobile else 2
+	grid.add_theme_constant_override("h_separation", 5 if mobile else 9)
+	grid.add_theme_constant_override("v_separation", 5 if mobile else 9)
+	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if workshop else Control.SIZE_EXPAND_FILL
+	routes.add_child(grid)
+	var destinations: Array = model.destinations
+	if str(model.mode) == "station" and destinations.is_empty():
+		var board := _label(routes, "Quest Board", 19 if mobile else 25, GOLD)
+		board.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var blank := _label(routes, str(model.get("empty", "No requests posted yet.")), 14 if mobile else 18, SOFT)
+		blank.name = "GuardStationEmptyBoard"
+		blank.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		blank.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		blank.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		blank.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		grid.hide()
+	var capacity := 4 if short and stacked and destinations.size() > 6 else 8
+	var count := maxi(1, ceili(float(destinations.size()) / capacity))
+	var town_page := clampi(int(state.get("town_page", 0)), 0, count - 1)
+	for i in range(town_page * capacity, mini((town_page + 1) * capacity, destinations.size())):
+		var entry: Dictionary = destinations[i]
 		var button := _button(grid, entry.label, entry.action, entry.id)
-		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if workshop else Control.SIZE_EXPAND_FILL
 		button.tooltip_text = str(entry.get("hint", ""))
 		button.disabled = bool(entry.get("disabled", false))
+	if count > 1:
+		var nav := _row(routes, 4)
+		var prev := _button(nav, "‹ Prev", _town_page.bind(town_page - 1), "TownPrevious")
+		var next := _button(nav, "Next ›", _town_page.bind(town_page + 1), "TownNext")
+		prev.disabled = town_page == 0
+		next.disabled = town_page == count - 1
+	if workshop and not stacked:
+		var spacer:=Control.new();spacer.size_flags_vertical=Control.SIZE_EXPAND_FILL;routes.add_child(spacer)
 	if not short:
 		_label(column, str(model.subtitle), 14, SOFT)
-	_button(column, "Back", model.back, "MarketBack")
+	_button(column, "Back to Town" if str(model.mode) == "station" else str(model.get("back_label", "Back")), model.back, str(model.get("back_id","MarketBack")))
+
+
+func _town_page(index: int) -> void:
+	state["town_page"] = index
+	_fit()
 
 
 func _catalog(viewport: Vector2) -> void:
@@ -213,7 +288,7 @@ func _catalog(viewport: Vector2) -> void:
 			prev.custom_minimum_size.y = 36
 			next.custom_minimum_size.y = 36
 	var bottom := _row(column, gutter)
-	_button(bottom, "Market", model.back, "MarketBack")
+	_button(bottom, "Town", model.back, str(model.get("back_id","MarketBack")))
 	purchase = _button(bottom, "Purchase", _commit_selection, "MarketCommit")
 	purchase.size_flags_stretch_ratio = 2.0
 	_choose_item(selected)
@@ -317,7 +392,8 @@ func _button(parent: Node, caption: String, action: Callable, id: String) -> But
 	button.add_theme_stylebox_override("pressed", _box(Color("#40313a"), GOLD, 5, 6))
 	button.add_theme_stylebox_override("hover", _box(Color("#343747"), GOLD, 5, 6))
 	button.add_theme_stylebox_override("disabled", _box(Color("#1c1e2a"), Color("#514237"), 5, 6))
-	button.pressed.connect(action)
+	if action.is_valid():
+		button.pressed.connect(action)
 	parent.add_child(button)
 	return button
 

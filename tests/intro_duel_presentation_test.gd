@@ -96,8 +96,8 @@ func _exercise(size: Vector2i, hero: String) -> void:
 	_click(view, row.get_child(1))
 	_expect(int(model.enemy_hp) == int(expected["enemy_hp"]) and int(model.player_hp) == int(expected["player_hp"]),
 		"Running the visual battle uses the Episode Zero encounter rules.")
-	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_idle.png"),
-		"The wind-up starts in idle before the cast frame.")
+	_expect(left.texture != null and left.texture.resource_path.ends_with(hero_id + "_ready.png"),
+		"The wind-up starts in the authored anticipation frame before the cast.")
 	var wait_pose := Time.get_ticks_msec() + 500
 	while left.texture != null and not left.texture.resource_path.ends_with(hero_id + "_cast.png") and Time.get_ticks_msec() < wait_pose:
 		await process_frame
@@ -105,13 +105,16 @@ func _exercise(size: Vector2i, hero: String) -> void:
 		"The selected signature move uses its new cast pose from the live scene.")
 	_expect(stage.find_child("IntroDuelImpact", true, false) != null, "The impact is staged during the windup.")
 	var reply_seen := false
+	var recovery_seen := false
 	var receiver_skid := false
 	var reply_deadline := Time.get_ticks_msec() + 1400
 	while game.get("busy_animating") and Time.get_ticks_msec() < reply_deadline:
 		reply_seen = reply_seen or (right.texture != null and right.texture.resource_path.ends_with(enemy_id + "_cast.png"))
+		recovery_seen = recovery_seen or (left.texture != null and left.texture.resource_path.ends_with(hero_id + "_recover.png"))
 		receiver_skid = receiver_skid or (right.has_meta(&"intro_recoil") and right.position.x >= 7.0)
 		await process_frame
 	_expect(reply_seen, "The opponent's real response switches to its own attack frame.")
+	_expect(recovery_seen, "The fighter follows through in an authored recovery frame before returning idle.")
 	_expect(receiver_skid, "The target visibly staggers away from the hit.")
 	_expect((left.material as ShaderMaterial).get_shader_parameter("is_wing") == (hero_id == "haniel"),
 		"Each lead uses different idle deformation without changing their reference art.")

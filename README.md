@@ -1,5 +1,15 @@
 # Horseman-verse-RPG
 
+## Current main build — Love Beyond Arc One & Blades preview
+
+Open `project.godot` in Godot and press **F5**. Includes the complete Arc One story adaptation, Episode Zero and Full Power forms, the first three Blades sections as a separate campaign, secret encounters, optional bounties, expanded battle animation, Bond Ultimates, compact controls, and the full homestead.
+
+After Part Nine, open **Homestead → Manage** for gardening, cooking, furniture, 2D/3D figurines and fishing. Save slots and Chapter Select remain separate from canonical progression. Existing saves are supported; back up important saves before testing. Desktop and simulated compact layouts were tested; physical Android still needs hands-on verification.
+
+See [homestead visual polish](docs/minigame_visual_polish.md), [fishing](docs/fishing.md), and [tropical recipes](docs/tropical_recipe_book.md).
+
+The sections below describe the earlier playtest history. Their old branch-switch instructions are retained for historical context; the current main build includes those features.
+
 ## Playtest: Blades opening preview
 
 The campaign selector includes **Blades of Courage and Ferocity** on the `arc1-progression-balance` playtest branch. Play through the three opening sections, then try Calysta’s daily routine and the two personal Weapon Partner drills. [Blades setup and controls](docs/blades_opening.md).

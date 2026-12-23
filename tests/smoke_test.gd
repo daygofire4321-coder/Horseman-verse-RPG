@@ -1279,7 +1279,7 @@ func _run_tests() -> void:
 	# resumable expression state and on-field opposing battlers.
 	var portrait_catalog: Dictionary = ContentStore.read_dictionary("res://data/portraits/love_beyond.json")
 	var portrait_characters: Dictionary = portrait_catalog.get("characters", {})
-	_expect(portrait_characters.size() == 7, "Portrait registry covers four original plus Michael, Uriel and Toren")
+	_expect(portrait_characters.size() == 8, "Portrait registry covers original cast and game-exclusive recruit")
 	var must_keep := {
 		"asmodeus": ["neutral", "mad", "sad", "smile"],
 		"haniel": ["neutral", "mad", "sad", "smile", "sign_neutral", "sign_reassurance", "sign_urgent"],
@@ -1287,7 +1287,8 @@ func _run_tests() -> void:
 		"joren": ["sheepish", "mad", "smile", "villainsmirk"],
 		"michael": ["neutral", "annoyed", "angry", "contemplative"],
 		"uriel": ["neutral", "concerned", "skeptical", "annoyed"],
-		"toren": ["neutral", "cheerful"]
+		"toren": ["neutral", "cheerful"],
+		"infernal_devotee_ally": ["neutral"]
 	}
 	var portrait_total := 0
 	for portrait_id in must_keep:

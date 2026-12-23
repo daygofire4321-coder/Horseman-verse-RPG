@@ -4,6 +4,7 @@ extends RefCounted
 
 const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
 const ART := "res://assets/love_beyond/pixel_battles/enemy_actions/"
+const MOTION := "res://assets/love_beyond/pixel_battles/motion/"
 static var _shader: Shader
 
 static func configure(sprite: TextureRect, id: String, slot: int = 0, direction: float = -1.0, story_stage: bool = false) -> void:
@@ -56,7 +57,7 @@ void vertex() {
 	material.set_shader_parameter("facing", direction)
 	sprite.set_meta(&"sprite_actor_id", id)
 	sprite.set_meta(&"enemy_motion_style", "pounce" if id in ["gray_wolf", "forest_lynx"] else (
-		"charge" if animal else ("ranged" if id in ["joren", "haniel"] else "strike")))
+		"charge" if animal else ("ranged" if id in ["joren", "haniel", "forest_outlaw_hunter"] else "strike")))
 	if story_stage:
 		match id:
 			"grizzly_bear": sprite.set_meta(&"enemy_motion_style", "bear")
@@ -228,7 +229,21 @@ static func _story_attack_frames(sprite: TextureRect, delay: float, healing: boo
 	if impact == null:
 		return false
 	var windup := _load_frame(folder + ("_healing_windup.png" if id == "haniel" and healing else "_windup.png"))
-	_animate_frames(sprite, baseline, windup if windup != null else baseline, impact, baseline, delay, 0.09)
+	if not healing:
+		var fresh := _load_frame(MOTION + id + "_ready.png")
+		if fresh != null:
+			windup = fresh
+		if style == "guard":
+			fresh = _load_frame(MOTION + id + "_guard.png")
+		elif not (id == "joren" and style != "ranged"):
+			fresh = _load_frame(MOTION + id + "_release.png")
+		else:
+			fresh = null
+		if fresh != null:
+			impact = fresh
+	var settle := _load_frame(MOTION + id + "_recover.png")
+	_animate_frames(sprite, baseline, windup if windup != null else baseline, impact,
+		settle if settle != null else baseline, delay, 0.09)
 	return true
 
 
@@ -242,7 +257,21 @@ static func counter_frames(sprite: TextureRect, delay: float, contact: float) ->
 	var windup := _load_frame(stem + "_windup.png")
 	var impact := _load_frame(stem + "_attack.png")
 	var recover := _load_frame(stem + "_recover.png")
+	var added := MOTION + "enemy_" + id
+	var incoming_ready := _load_frame(added + "_windup.png")
+	var incoming_attack := _load_frame(added + "_attack.png")
+	if id == "tavia_valoryn" and not bool(sprite.get_meta(&"tavia_signature",true)):
+		incoming_attack = _load_frame(MOTION+"tavia_guest_attack.png")
+	var incoming_recover := _load_frame(added + "_recover.png")
+	if incoming_ready != null:
+		windup = incoming_ready
+	if incoming_attack != null:
+		impact = incoming_attack
+	if incoming_recover != null:
+		recover = incoming_recover
 	if id in ["azrael_trial", "azrael_boss"]:
+		if _load_frame(MOTION + "azrael_attack.png") != null:
+			return # Secret window plays authored frames on the hit clock.
 		# Reuse his existing angelic brace without swapping in a different foe.
 		windup = baseline
 		impact = _load_frame("res://assets/love_beyond/pixel_battles/actions/azrael_guard.png")

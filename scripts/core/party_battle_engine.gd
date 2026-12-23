@@ -3,7 +3,7 @@ extends RefCounted
 ## The original scripted duel, bear rescue and Cliffside waves remain untouched.
 const ContentStore = preload("res://scripts/core/content_store.gd")
 const EncounterBalance = preload("res://scripts/core/encounter_balance.gd")
-const BOSS_RULES := ["wyvern_dive", "azrael_gravity"]
+const BOSS_RULES := ["wyvern_dive", "azrael_gravity", "demon_feast", "tavia_duel", "false_vanguard"]
 const BOSS_GUARD := {
 	"id": "boss_guard", "name": "Guard", "kind": "guard", "power": 0,
 	"description": "Brace for the next enemy phase. Blocks gravity slow and softens a wyvern dive."
@@ -16,6 +16,8 @@ var order: Array[String] = []
 var cursor := 0
 var round_number := 1
 var finished := false
+var secret_rule := ""
+var secret_round_goal := 0
 var victory := false
 var last_log := "The party faces a pair of wild creatures."
 # Presentation-only attacker/target slot pairs, never persisted.
@@ -24,7 +26,11 @@ var enemy_damage_scale := 1.0
 var level_scaling_enabled := false
 var track_participation := false
 var household_damage_bonus := 0
+var household_defense_bonus := 0
+var household_speed_bonus := 0
+var household_slow_resistance := 0
 var trained_tactics := false
+const TacticalIntel = preload("res://scripts/core/tactical_intel.gd")
 var participated: Dictionary = {}
 
 # Opt-in to the data-driven rules at battle setup. These fields, except the
@@ -48,6 +54,8 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 	order.clear()
 	cursor = 0
 	round_number = 1
+	secret_rule = str(difficulty.get("secret_rule", ""))
+	secret_round_goal = int(difficulty.get("secret_round_goal", 0))
 	finished = false
 	victory = false
 	enemy_damage_scale = maxf(0.0, float(difficulty.get("enemy_damage_multiplier", 1.0)))
@@ -55,6 +63,9 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 	track_participation = bool(difficulty.get("track_participation", false))
 	participated.clear()
 	household_damage_bonus = int(difficulty.get("household_damage_bonus", 0))
+	household_defense_bonus = clampi(int(difficulty.get("household_defense_bonus",0)),0,2)
+	household_speed_bonus = clampi(int(difficulty.get("household_speed_bonus",0)),0,2)
+	household_slow_resistance = clampi(int(difficulty.get("household_slow_resistance",0)),0,25)
 	trained_tactics = bool(difficulty.get("trained_tactics", false))
 	bond_enabled = bool(difficulty.get("bond_enabled", false))
 	bond_definitions = []
@@ -99,7 +110,7 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 	enemy_damage_scale *= float(budget.get("damage", 1.0))
 	var hp_scale := maxf(0.1, float(difficulty.get("enemy_hp_multiplier", 1.0)))
 	for raw_id in enemy_ids:
-		var creature: Dictionary = ContentStore.load_character(str(raw_id))
+		var creature: Dictionary = raw_id if raw_id is Dictionary else ContentStore.load_character(str(raw_id))
 		if creature.is_empty():
 			continue
 		var hp := maxi(1, int(roundf(float(creature.get("max_hp", 50)) * hp_scale)))
@@ -119,7 +130,24 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 		var rule := str(creature.get("boss_rule", ""))
 		if rule in BOSS_RULES:
 			foe["boss_rule"] = rule
+		if bool(difficulty.get("tactical_matchups", false)) and secret_rule.is_empty():
+			var tactics := TacticalIntel.profile(str(foe["id"]))
+			if not tactics.is_empty():
+				foe["tactical_profile"] = tactics
 		enemies.append(foe)
+	# Companion gauge is local to the encounter. Small solo fights cannot
+	# be used to grind it; only practice is intentionally pre-charged.
+	var threat := 0
+	var boss := false
+	for foe in enemies:
+		threat += int(foe.get("max_hp", 0))
+		boss = boss or not str(foe.get("boss_rule","")).is_empty()
+	for bond: Dictionary in bond_definitions:
+		if bond.get("companion", false) or str(bond.get("id","")) == "guardian_of_the_heavens":
+			bond["charge_allowed"] = threat >= 150 or boss or bool(difficulty.get("bond_practice",false))
+			if not bond["charge_allowed"]:
+				bond_gauges[bond["id"]] = 0
+	_guardian_field_mode()
 	if allies.is_empty() or enemies.is_empty():
 		finished = true
 		victory = enemies.is_empty() and not allies.is_empty()
@@ -182,10 +210,20 @@ func _begin_round() -> void:
 
 func effective_speed(member: Dictionary) -> int:
 	var value := int(member.get("speed", 0))
+	if _household_member(member):value+=household_speed_bonus
 	if int(member.get("boss_slow_round", 0)) == round_number:
 		value = maxi(0, value - int(member.get("boss_slow_penalty", 0)))
 	return value
 
+
+func _household_member(member:Dictionary)->bool:
+	return str(member.get("id","")) in ["asmodeus","haniel"]
+
+func _apply_slow(member:Dictionary,penalty:int)->bool:
+	var resisted:=_household_member(member) and household_slow_resistance>0
+	member["boss_slow_round"]=round_number+1
+	member["boss_slow_penalty"]=maxi(1,ceili(float(penalty)*(100-household_slow_resistance)/100.0)) if resisted else penalty
+	return resisted
 
 func current_actor() -> Dictionary:
 	if finished or cursor < 0 or cursor >= order.size():
@@ -291,16 +329,54 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 		var food_bonus := household_damage_bonus if str(actor["id"]) in ["asmodeus", "haniel"] else 0
 		var expose := int(foe.get("exposed", 0))
 		var damage := maxi(1, power + attack_bonus + level_bonus - enemy_armor + food_bonus + expose) if power > 0 else 0
+		if secret_rule == "militia_gate" and foe["id"] == "militia_guard" and int(enemies[0]["hp"]) > 0:
+			damage = maxi(1, ceili(damage * 0.65))
+		if damage > 0 and foe.get("boss_rule") == "tavia_duel" and foe.get("boss_phase") == "marked" and _move_effect(move, "pierce", 20) == 0:
+			damage = maxi(1, ceili(damage * 0.82))
+		if damage > 0 and foe.get("boss_rule") == "false_vanguard" and _vanguard_formation():
+			damage = maxi(1, ceili(damage * 0.72)) if _move_effect(move, "pierce", 20) == 0 else damage
 		if damage > 0 and foe.get("boss_rule") == "wyvern_dive" and foe.get("boss_phase") == "grounded":
 			damage += maxi(1, floori(float(damage) * 0.35))
+		var response := ""
+		if foe.get("boss_rule") == "false_vanguard" and _vanguard_formation():
+			response = " The formation covers its commander."
+		elif foe.get("boss_rule") == "tavia_duel" and foe.get("boss_phase") == "marked":
+			response = " Tavia meets the strike in a defensive stance."
+		var tactical: Dictionary = foe.get("tactical_profile", {})
+		if damage > 0:
+			var pierces := _move_effect(move, "pierce", 20) > 0
+			if move_id in tactical.get("counter_moves", []) or (pierces and int(tactical.get("bonus_percent", 0)) > 0 and str(foe["id"]) in ["bandit_shield", "bandit_heavy"]):
+				var bonus := maxi(1, floori(float(damage) * float(tactical.get("bonus_percent", 0)) / 100.0))
+				damage += bonus
+				response += " Counter hit (+%d)." % bonus
+			if not pierces:
+				for defender: Dictionary in enemies:
+					var cover := int(defender.get("tactical_profile", {}).get("protect_percent", 0))
+					if defender != foe and int(defender["hp"]) > 0 and cover > 0 and int(defender.get("cover_round", -1)) != round_number:
+						defender["cover_round"] = round_number
+						damage = maxi(1, ceili(float(damage) * (100 - cover) / 100.0))
+						response += " %s covers an ally." % defender["name"]
+						break
+			if foe.get("boss_phase") == "marked" and move_id in tactical.get("interrupt_moves", []) and not bool(foe.get("dive_chilled", false)):
+				foe["dive_chilled"] = true
+				response += " The ice chills the coming dive."
 		var dealt := mini(damage, int(foe["hp"]))
 		if damage > 0:
 			foe["exposed"] = 0
 			foe["hp"] = maxi(0, int(foe["hp"]) - damage)
 		log_line = "%s used %s on %s%s." % [actor["name"], move.get("name", move_id), foe["name"],
 			(": %d damage" % dealt) if power > 0 else ""]
+		log_line += response
+		var siphon := _move_effect(move, "life_steal_percent", 60)
+		if siphon > 0 and dealt > 0:
+			var restored := mini(int(actor["max_hp"]) - int(actor["hp"]), ceili(float(dealt * siphon) / 100.0))
+			actor["hp"] = int(actor["hp"]) + restored
+			log_line += " %s restores %d HP through the siphon." % [actor["name"], restored]
+		if secret_rule == "militia_gate" and foe["id"] == "militia_guard" and int(enemies[0]["hp"]) > 0:
+			log_line += " The captain covers his guard."
 		if dealt > 0 and bond_enabled:
 			_charge_bond_attack(str(actor["id"]), foe)
+			_charge_companion(str(actor["id"]), dealt)
 		if int(foe["hp"]) > 0:
 			for effect in ["scorch", "expose", "weaken_percent"]:
 				var amount := _move_effect(move, effect, 60)
@@ -332,6 +408,7 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 			log_line = "%s healed %s for %d HP." % [actor["name"], friend["name"], restored]
 			if restored > 0:
 				_charge_bond_pair(str(actor["id"]), str(friend["id"]), _scaled_bond_gain(12))
+				_charge_companion(str(actor["id"]), restored)
 	else:
 		actor["guard"] = true
 		var extra_ward := _move_effect(move, "ward_percent", 80)
@@ -365,11 +442,13 @@ func _scaled_bond_gain(base: int) -> int:
 	return roundi(float(base * bond_gain_percent) / 100.0)
 
 
-func _charge_bond_pair(actor_id: String, partner_id: String, amount: int) -> int:
+func _charge_bond_pair(actor_id: String, partner_id: String, amount: int, guard_charge := false) -> int:
 	if not bond_enabled or actor_id == partner_id or amount <= 0:
 		return 0
 	var awarded := 0
 	for definition in bond_definitions:
+		if definition.get("id","") == "guardian_of_the_heavens" and (not guard_charge or not definition.get("guardian_fielded",false)):
+			continue
 		if _bond_partner(definition, actor_id) == partner_id:
 			awarded += _add_bond_gauge(str(definition["id"]), amount)
 	return awarded
@@ -378,6 +457,10 @@ func _charge_bond_pair(actor_id: String, partner_id: String, amount: int) -> int
 func _add_bond_gauge(id: String, amount: int) -> int:
 	if bond_used.has(id) or amount <= 0:
 		return 0
+	if id == "guardian_of_the_heavens":
+		for definition: Dictionary in bond_definitions:
+			if definition.get("id","") == id and not definition.get("charge_allowed",false):
+				return 0
 	var before := clampi(int(bond_gauges.get(id, 0)), 0, 100)
 	var after := mini(100, before + amount)
 	bond_gauges[id] = after
@@ -394,6 +477,7 @@ func _charge_bond_attack(actor_id: String, foe: Dictionary) -> void:
 	var chosen_gauge := -1
 	for definition in bond_definitions:
 		var id := str(definition["id"])
+		if id == "guardian_of_the_heavens": continue # dedicated meaningful-action gauge below
 		var gauge := int(bond_gauges.get(id, 0))
 		var partner_id := _bond_partner(definition, actor_id)
 		if _living_member(partner_id).is_empty() or bond_used.has(id) or gauge >= 100:
@@ -413,6 +497,31 @@ func _charge_bond_attack(actor_id: String, foe: Dictionary) -> void:
 	foe["bond_hit_by"] = hit_by
 
 
+# Only meaningful Haniel actions charge this separate gauge (25% for
+# direct damage/healing of at least 8 HP). No guard-spam, items, splash,
+# overheal or other character's actions. Each battle starts empty.
+func _charge_companion(actor_id: String, actual: int) -> void:
+	if not bond_enabled or actual < 8: return
+	for definition: Dictionary in bond_definitions:
+		if definition.get("id","") != "guardian_of_the_heavens" or not definition.get("charge_allowed",false): continue
+		if definition.get("guardian_fielded",false):
+			if actor_id in ["haniel","household_wyvern"] and not _living_member(_bond_partner(definition,actor_id)).is_empty():
+				_add_bond_gauge(str(definition["id"]),20)
+		elif actor_id == "haniel":
+			_add_bond_gauge(str(definition["id"]),25)
+
+func _guardian_field_mode(force := false) -> void:
+	# Once fielded, even if knocked out or swapped back to the reserves,
+	# he cannot reappear as a free extra action until a fresh outing.
+	if not force and not _has_id(allies,"household_wyvern"): return
+	for definition: Dictionary in bond_definitions:
+		if definition.get("id","") != "guardian_of_the_heavens": continue
+		definition["guardian_fielded"] = true
+		definition["companion"] = false
+		definition["power"] = 38
+		definition["ward"] = 24
+		definition["preview"] = "38 base damage to all foes; 24% ward for living allies. Both Haniel and the wyvern spend their turns."
+
 func bond_options() -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
 	var actor := current_actor()
@@ -426,9 +535,12 @@ func bond_options() -> Array[Dictionary]:
 		var id := str(definition["id"])
 		var gauge := clampi(int(bond_gauges.get(id, 0)), 0, 100)
 		var reason := ""
-		var remaining := order.find(partner_id) > cursor and not bond_spent.has(partner_id)
+		var companion: bool = bool(definition.get("companion",false))
+		var remaining := companion or (order.find(partner_id) > cursor and not bond_spent.has(partner_id))
 		var partner := _living_member(partner_id)
-		if partner.is_empty():
+		if id == "guardian_of_the_heavens" and not definition.get("charge_allowed",false):
+			reason = "Needs a challenging encounter."
+		elif partner.is_empty() and not companion:
 			var active := _has_id(allies, partner_id)
 			reason = "Partner is down." if active else "Partner is not in the active party."
 		elif bond_used.has(id):
@@ -438,8 +550,10 @@ func bond_options() -> Array[Dictionary]:
 		elif gauge < 100:
 			reason = "Bond Gauge is not full."
 		var option: Dictionary = definition.duplicate(true)
+		if id == "guardian_of_the_heavens" and not companion:
+			option["partner_name"] = str(partner.get("name","Haniel" if partner_id=="haniel" else definition.get("partner_name","Wyvern")))
 		option.merge({"partner_id": partner_id, "gauge": gauge, "ready": reason.is_empty(),
-			"reason": reason, "turns_ready": not partner.is_empty() and remaining}, true)
+			"reason": reason, "turns_ready": (companion or not partner.is_empty()) and remaining}, true)
 		options.append(option)
 	return options
 
@@ -496,15 +610,19 @@ func use_bond(id: String, target_index: int = -1) -> Dictionary:
 	var actor := current_actor()
 	var actor_id := str(actor["id"])
 	var partner_id := str(option["partner_id"])
+	var companion: bool = bool(option.get("companion",false))
 	var partner := _living_member(partner_id)
+	if companion:
+		partner = {"id":partner_id,"name":str(option.get("partner_name","Wyvern")),"attack":20,"level":1}
 	# All validation precedes mutation. _advance_after_action skips the
 	# partner in place, preserving all intervening turns and cooldowns.
 	bond_gauges[id] = 0
 	bond_used[id] = true
 	bond_spent[actor_id] = true
-	bond_spent[partner_id] = true
-	if track_participation:
-		participated[partner_id] = true
+	if not companion:
+		bond_spent[partner_id] = true
+		if track_participation:
+			participated[partner_id] = true
 	var messages: Array[String] = ["%s and %s used %s." % [actor["name"], partner["name"], option.get("name", id)]]
 	var enemy_deltas := {}
 	var ally_deltas := {}
@@ -610,8 +728,8 @@ func use_food(slot_index: int, target_index: int) -> Dictionary:
 
 func switch_with_reserve(reserve_id: String) -> Dictionary:
 	var actor: Dictionary = current_actor()
-	if actor.is_empty():
-		return {"ok":false, "message":"No active character can switch."}
+	if actor.is_empty() or actor.get("id") == "tavia_guest":
+		return {"ok":false, "message":"The guest stays with this formation."}
 	var reserve_index := -1
 	for i in range(reserves.size()):
 		if str(reserves[i].get("id", "")) == reserve_id and int(reserves[i].get("hp", 0)) > 0:
@@ -632,6 +750,7 @@ func switch_with_reserve(reserve_id: String) -> Dictionary:
 	var substitute: Dictionary = reserves[reserve_index]
 	allies[position] = substitute
 	reserves[reserve_index] = actor
+	_guardian_field_mode()
 	last_log = "%s switches out for %s. The switch uses this turn." % [actor["name"], substitute["name"]]
 	_advance_after_action()
 	return {"ok":true, "message":last_log, "finished":finished, "victory":victory}
@@ -681,7 +800,9 @@ func _enemy_phase() -> void:
 			break
 		var rule := str(foe.get("boss_rule", ""))
 		var phase := str(foe.get("boss_phase", ""))
-		if rule in BOSS_RULES and phase != "marked":
+		var feast := rule == "demon_feast" and phase == "marked"
+		var tavia_signature := rule == "tavia_duel" and phase == "marked"
+		if rule in BOSS_RULES and phase != "marked" and rule not in ["demon_feast","tavia_duel"]:
 			# The grounded round closes with a fresh tell instead of an
 			# unannounced hit, giving wounded teams a clear recovery window.
 			_boss_mark(foe, survivors, foe_index)
@@ -690,12 +811,21 @@ func _enemy_phase() -> void:
 		# Stable target rotation for ordinary foes. The telegraph stays on
 		# the marked slot if its occupant switches, and misses a vacant slot.
 		var target_index: int = survivors[(round_number - 1 + foe_index) % survivors.size()]
-		if rule in BOSS_RULES:
+		if secret_rule == "alric_visitors" and survivors.size() == 2:
+			# The leader pressures the unarmored archer while his crew occupies Alric.
+			target_index = 0 if foe_index == 0 else 1
+		if rule in BOSS_RULES and (rule not in ["demon_feast","tavia_duel"] or feast or tavia_signature):
 			target_index = int(foe.get("boss_target_slot", -1))
 			foe["boss_phase"] = "grounded" if rule == "wyvern_dive" else "reset"
 			if not survivors.has(target_index):
 				messages.append("%s's attack hits the empty mark." % foe["name"])
 				continue
+		if foe.get("id") == "false_vanguard_outlaw" and _vanguard_formation():
+			# The commander directs the remaining impostors toward one front.
+			var commander: Dictionary = enemies[0]
+			var mark := int(commander.get("boss_target_slot", -1))
+			if survivors.has(mark):
+				target_index = mark
 		var victim: Dictionary = allies[target_index]
 		var victim_id := str(victim["id"])
 		var protector_id := str(ally_guards.get(victim_id, ""))
@@ -705,12 +835,25 @@ func _enemy_phase() -> void:
 		var is_guarding := self_guard or covered
 		var weaken := float(foe.get("weaken_percent", 0)) / 100.0
 		foe["weaken_percent"] = 0
-		var force := 1.45 if rule == "wyvern_dive" else (1.16 if rule == "azrael_gravity" else 1.0)
+		var secret_charge := (secret_rule in ["uriel_michael", "azrael_michael"] and round_number % 3 == 0) or (secret_rule == "joren_spar" and round_number % 3 == 0)
+		var force := 1.45 if rule == "wyvern_dive" else (1.16 if rule == "azrael_gravity" else (1.35 if feast else 1.0))
+		if rule == "tavia_duel": force = 1.55 if tavia_signature else 0.42
+		if rule == "false_vanguard": force = 1.0 if _vanguard_formation() else 1.65
+		if bool(foe.get("dive_chilled", false)) and rule == "wyvern_dive":
+			force *= 1.0 - float(foe.get("tactical_profile", {}).get("interrupt_percent", 0)) / 100.0
+			foe["dive_chilled"] = false
+			messages.append("The chilled dive loses force.")
+		if secret_charge:
+			force = 2.0 if secret_rule == "azrael_michael" and int(foe["hp"]) * 2 <= int(foe["max_hp"]) else 1.65
+		if secret_rule == "militia_gate" and foe["id"] == "militia_guard" and round_number % 2 == 0 and not is_guarding:
+			force *= 0.66
+			if _apply_slow(victim,8):messages.append("Herbal resistance softens the slowing strike.")
 		var raw := int(roundf(float(foe.get("ai_damage", 10)) * enemy_damage_scale * (1.0 - weaken) * force))
 		var defense_reduction := maxi(0, int((int(victim.get("defense", 20)) - 20) / 6))
+		if _household_member(victim):defense_reduction+=household_defense_bonus
 		var ward_reduction := maxi(0, int(victim.get("damage_reduction", 0)))
 		var taken := maxi(1, raw - defense_reduction - ward_reduction)
-		var guard_power := 72 if rule == "wyvern_dive" else 50
+		var guard_power := 76 if secret_charge else (72 if rule in ["wyvern_dive","false_vanguard"] or feast or tavia_signature else 50)
 		var prior_percent := maxi(guard_power if self_guard else 0, int(victim.get("ward", 0)))
 		var unprotected := maxi(1, ceili(float(taken * (100 - prior_percent)) / 100.0))
 		var guard_percent := maxi(guard_power if is_guarding else 0, int(victim.get("ward", 0)))
@@ -719,24 +862,70 @@ func _enemy_phase() -> void:
 		if not protector_id.is_empty():
 			ally_guards.erase(victim_id)
 		if covered and (taken < unprotected or (rule == "azrael_gravity" and not self_guard)):
-			var earned := _charge_bond_pair(protector_id, victim_id, 10)
+			var earned := _charge_bond_pair(protector_id, victim_id, 10, true)
 			messages.append("%s blocks for %s%s." % [protector["name"], victim["name"],
 				" (+%d Bond)" % earned if earned > 0 else ""])
+		var actual_taken := mini(taken, int(victim["hp"]))
 		victim["hp"] = maxi(0, int(victim["hp"]) - taken)
+		# Only an actual intercepted attack qualifies; state is on the battle
+		# member, so swapping and saving cannot reset the one-time trigger.
+		if covered and taken < unprotected and int(victim["hp"]) > 0 and not protector.get("vanguard_protection_used", false):
+			for item: Dictionary in protector.get("items", []):
+				if item.get("id") == "vanguards_insignia":
+					protector["vanguard_protection_used"] = true
+					var restored := mini(int(victim["max_hp"]) - int(victim["hp"]), maxi(1, roundi(int(victim["max_hp"]) * 0.05)))
+					victim["hp"] += restored
+					messages.append("Vanguard’s Protection restores %d HP to %s." % [restored, victim["name"]])
+					break
 		last_enemy_strikes.append(Vector2i(foe_index, target_index))
-		if rule == "wyvern_dive":
+		if secret_charge and secret_rule == "azrael_michael":
+			messages.append("White flame breaks against %s for %d." % [victim["name"], taken])
+			if self_guard:
+				foe["exposed"] = 25
+				messages.append("Michael overextended. Strike while he recovers!")
+		elif rule == "wyvern_dive":
 			messages.append("%s dives on %s for %d%s, then lands exposed." % [
 				foe["name"], victim["name"], taken, " (guarded)" if is_guarding else ""])
+		elif rule == "demon_feast":
+			if feast:
+				messages.append("Soul Feast hits %s for %d." % [victim["name"], taken])
+				if is_guarding:
+					foe["exposed"] = 12
+					messages.append("The guard breaks the feast. The demon is exposed!")
+				else:
+					var restored := mini(int(foe["max_hp"]) - int(foe["hp"]), ceili(actual_taken * 0.60))
+					foe["hp"] += restored
+					messages.append("The demon drains strength and restores %d HP." % restored)
+			else:
+				messages.append("The demon cleaves %s for %d." % [victim["name"], taken])
+				_boss_mark(foe, _living_ally_slots(), foe_index)
+				messages.append(_boss_cue(foe))
+		elif rule == "tavia_duel":
+			foe["last_tavia_signature"] = tavia_signature
+			if tavia_signature:
+				messages.append("Crimson Dragon strikes %s for %d." % [victim["name"], taken])
+				if is_guarding:
+					foe["exposed"] = 12
+					messages.append("Tavia's counter is answered. Her defense opens!")
+			else:
+				messages.append("Valoryn Blade cuts %s for %d." % [victim["name"], taken])
+				_boss_mark(foe, _living_ally_slots(), foe_index)
+				messages.append(_boss_cue(foe))
+		elif rule == "false_vanguard":
+			messages.append("The commander %s %s for %d." % ["pressures" if _vanguard_formation() else "makes a desperate charge at", victim["name"], taken])
+			if is_guarding: foe["exposed"] = 9
 		elif rule == "azrael_gravity":
 			messages.append("%s crushes the mark on %s for %d." % [foe["name"], victim["name"], taken])
 			if is_guarding:
 				messages.append("%s braced against the gravity." % victim["name"])
 			elif int(victim["hp"]) > 0:
-				victim["boss_slow_round"] = round_number + 1
-				victim["boss_slow_penalty"] = maxi(8, ceili(float(victim.get("speed", 0)) * 0.5))
+				var resisted:=_apply_slow(victim,maxi(8,ceili(float(victim.get("speed",0))*0.5)))
 				messages.append("%s is slowed next round." % victim["name"])
+				if resisted:messages.append("Herbal resistance softens gravity's Slow.")
 		else:
 			messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
+	if secret_rule in ["uriel_michael", "azrael_michael", "joren_spar"] and round_number % 3 == 2:
+		messages.append("White flame gathers. Guard next round!" if secret_rule != "joren_spar" else "Alric squares up. Guard next round!")
 	ally_guards.clear()
 	for member in allies + reserves:
 		member["guard"] = false
@@ -753,6 +942,10 @@ func _enemy_phase() -> void:
 	if not any_alive:
 		finished = true
 		victory = false
+	elif secret_round_goal > 0 and round_number >= secret_round_goal:
+		finished = true
+		victory = true
+		last_log = "Your opponent lowers their weapon. You held your ground."
 
 
 
@@ -782,6 +975,8 @@ func _boss_mark(foe: Dictionary, living: Array[int], foe_index: int) -> void:
 			for other in living:
 				if _speed_sort(allies[other], allies[slot]):
 					slot = other
+	if foe.has("tactical_profile"):
+		foe["dive_chilled"] = false
 	foe["boss_phase"] = "marked"
 	foe["boss_target_slot"] = slot
 
@@ -792,9 +987,17 @@ func _boss_cue(foe: Dictionary) -> String:
 	var slot := int(foe.get("boss_target_slot", -1))
 	var target := str(allies[slot].get("name", "ally")) if slot in _living_ally_slots() else "an empty slot"
 	match str(foe.get("boss_rule", "")):
+		"tavia_duel":
+			return "Tavia raises the Valoryn Blade: Crimson Dragon on %s. Guard to open her defense!" % target if phase == "marked" else "Tavia recovers; strike now."
+		"false_vanguard":
+			return ("Formation targets %s; defeat the supports first." % target if _vanguard_formation() else "Formation broken. Desperation charge on %s — Guard!" % target) if phase == "marked" else "The commander regroups."
+		"demon_feast":
+			if phase == "marked":
+				return "%s marks %s for Soul Feast. Guard to stop the drain!" % [name, target]
+			return "The demon recovers before its next cleave."
 		"wyvern_dive":
 			if phase == "marked":
-				return "%s lines up a dive on %s. Guard!" % [name, target]
+				return "%s lines up a %sdive on %s. Guard!" % [name, "chilled " if foe.get("dive_chilled", false) else "", target]
 			if phase == "grounded":
 				return "%s is grounded. Hits deal extra damage this round." % name
 		"azrael_gravity":
@@ -817,3 +1020,9 @@ func boss_rule_hint() -> String:
 			if not cue.is_empty():
 				cues.append(cue)
 	return "  •  ".join(cues)
+
+func _vanguard_formation() -> bool:
+	for foe: Dictionary in enemies:
+		if foe.get("id") == "false_vanguard_outlaw" and int(foe.hp) > 0:
+			return true
+	return false

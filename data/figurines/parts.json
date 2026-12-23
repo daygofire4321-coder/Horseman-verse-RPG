@@ -1,0 +1,904 @@
+{
+  "parts": [
+    {
+      "id": "head_rabbit",
+      "slot": "head",
+      "name": "Rabbit",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.55,
+        0.98
+      ],
+      "horn_anchor": [
+        0.58,
+        0.47
+      ]
+    },
+    {
+      "id": "head_fox",
+      "slot": "head",
+      "name": "Fox",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.63,
+        0.98
+      ],
+      "horn_anchor": [
+        0.61,
+        0.25
+      ]
+    },
+    {
+      "id": "head_wolf",
+      "slot": "head",
+      "name": "Wolf",
+      "unlock": "animal",
+      "value": [
+        "gray_wolf",
+        4
+      ],
+      "hint": "Encounter wolf or win 4 hunts",
+      "attach": [
+        0.64,
+        0.98
+      ],
+      "horn_anchor": [
+        0.58,
+        0.25
+      ]
+    },
+    {
+      "id": "head_boar",
+      "slot": "head",
+      "name": "Boar",
+      "unlock": "animal",
+      "value": [
+        "wild_boar",
+        1
+      ],
+      "hint": "Encounter boar or win 1 hunts",
+      "attach": [
+        0.61,
+        0.98
+      ],
+      "horn_anchor": [
+        0.63,
+        0.18
+      ]
+    },
+    {
+      "id": "head_deer",
+      "slot": "head",
+      "name": "Deer",
+      "unlock": "project",
+      "value": 2,
+      "hint": "Build Kitchen Garden",
+      "attach": [
+        0.58,
+        0.98
+      ],
+      "horn_anchor": [
+        0.57,
+        0.38
+      ]
+    },
+    {
+      "id": "head_bear",
+      "slot": "head",
+      "name": "Bear",
+      "unlock": "animal",
+      "value": [
+        "grizzly_bear",
+        6
+      ],
+      "hint": "Encounter bear or win 6 hunts",
+      "attach": [
+        0.63,
+        0.98
+      ],
+      "horn_anchor": [
+        0.59,
+        0.15
+      ]
+    },
+    {
+      "id": "head_goat",
+      "slot": "head",
+      "name": "Goat",
+      "unlock": "project",
+      "value": 1,
+      "hint": "Build Tidy Workshop",
+      "attach": [
+        0.58,
+        0.98
+      ],
+      "horn_anchor": [
+        0.55,
+        0.18
+      ]
+    },
+    {
+      "id": "head_lynx",
+      "slot": "head",
+      "name": "Lynx",
+      "unlock": "animal",
+      "value": [
+        "forest_lynx",
+        5
+      ],
+      "hint": "Encounter lynx or win 5 hunts",
+      "attach": [
+        0.63,
+        0.98
+      ],
+      "horn_anchor": [
+        0.61,
+        0.31
+      ]
+    },
+    {
+      "id": "head_otter",
+      "slot": "head",
+      "name": "Otter",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.65,
+        0.98
+      ],
+      "horn_anchor": [
+        0.55,
+        0.15
+      ]
+    },
+    {
+      "id": "head_owl",
+      "slot": "head",
+      "name": "Owl",
+      "unlock": "adventure",
+      "value": 2,
+      "hint": "Resolve 2 different outings",
+      "attach": [
+        0.53,
+        0.98
+      ],
+      "horn_anchor": [
+        0.56,
+        0.18
+      ]
+    },
+    {
+      "id": "head_wyvern",
+      "slot": "head",
+      "name": "Wyvern",
+      "unlock": "boss",
+      "value": 1,
+      "hint": "Defeat the optional cliff wyvern",
+      "attach": [
+        0.6,
+        0.98
+      ],
+      "horn_anchor": [
+        0.55,
+        0.18
+      ]
+    },
+    {
+      "id": "head_serpent",
+      "slot": "head",
+      "name": "Serpent",
+      "unlock": "adventure",
+      "value": 5,
+      "hint": "Resolve 5 different outings",
+      "attach": [
+        0.59,
+        0.98
+      ],
+      "horn_anchor": [
+        0.49,
+        0.14
+      ]
+    },
+    {
+      "id": "body_rabbit",
+      "slot": "body",
+      "name": "Rabbit",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "neck": [
+        0.22,
+        0.065
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_fox",
+      "slot": "body",
+      "name": "Fox",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "neck": [
+        0.16,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_wolf",
+      "slot": "body",
+      "name": "Wolf",
+      "unlock": "animal",
+      "value": [
+        "gray_wolf",
+        4
+      ],
+      "hint": "Encounter wolf or win 4 hunts",
+      "neck": [
+        0.16,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_boar",
+      "slot": "body",
+      "name": "Boar",
+      "unlock": "animal",
+      "value": [
+        "wild_boar",
+        1
+      ],
+      "hint": "Encounter boar or win 1 hunts",
+      "neck": [
+        0.19,
+        0.08
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_deer",
+      "slot": "body",
+      "name": "Deer",
+      "unlock": "project",
+      "value": 2,
+      "hint": "Build Kitchen Garden",
+      "neck": [
+        0.15,
+        0.035
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_bear",
+      "slot": "body",
+      "name": "Bear",
+      "unlock": "animal",
+      "value": [
+        "grizzly_bear",
+        6
+      ],
+      "hint": "Encounter bear or win 6 hunts",
+      "neck": [
+        0.16,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_goat",
+      "slot": "body",
+      "name": "Goat",
+      "unlock": "project",
+      "value": 1,
+      "hint": "Build Tidy Workshop",
+      "neck": [
+        0.16,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_lynx",
+      "slot": "body",
+      "name": "Lynx",
+      "unlock": "animal",
+      "value": [
+        "forest_lynx",
+        5
+      ],
+      "hint": "Encounter lynx or win 5 hunts",
+      "neck": [
+        0.22,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_otter",
+      "slot": "body",
+      "name": "Otter",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "neck": [
+        0.36,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.66
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_owl",
+      "slot": "body",
+      "name": "Owl",
+      "unlock": "adventure",
+      "value": 2,
+      "hint": "Resolve 2 different outings",
+      "neck": [
+        0.22,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.66
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_wyvern",
+      "slot": "body",
+      "name": "Wyvern",
+      "unlock": "boss",
+      "value": 1,
+      "hint": "Defeat the optional cliff wyvern",
+      "neck": [
+        0.16,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.49
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "body_serpent",
+      "slot": "body",
+      "name": "Serpent",
+      "unlock": "adventure",
+      "value": 5,
+      "hint": "Resolve 5 different outings",
+      "neck": [
+        0.28,
+        0.045
+      ],
+      "tail": [
+        0.86,
+        0.66
+      ],
+      "wing": [
+        0.56,
+        0.4
+      ]
+    },
+    {
+      "id": "tail_rabbit",
+      "slot": "tail",
+      "name": "Rabbit",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.07,
+        0.64
+      ]
+    },
+    {
+      "id": "tail_fox",
+      "slot": "tail",
+      "name": "Fox",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.07,
+        0.71
+      ]
+    },
+    {
+      "id": "tail_wolf",
+      "slot": "tail",
+      "name": "Wolf",
+      "unlock": "animal",
+      "value": [
+        "gray_wolf",
+        4
+      ],
+      "hint": "Encounter wolf or win 4 hunts",
+      "attach": [
+        0.07,
+        0.76
+      ]
+    },
+    {
+      "id": "tail_boar",
+      "slot": "tail",
+      "name": "Boar",
+      "unlock": "animal",
+      "value": [
+        "wild_boar",
+        1
+      ],
+      "hint": "Encounter boar or win 1 hunts",
+      "attach": [
+        0.07,
+        0.66
+      ]
+    },
+    {
+      "id": "tail_deer",
+      "slot": "tail",
+      "name": "Deer",
+      "unlock": "project",
+      "value": 2,
+      "hint": "Build Kitchen Garden",
+      "attach": [
+        0.07,
+        0.76
+      ]
+    },
+    {
+      "id": "tail_bear",
+      "slot": "tail",
+      "name": "Bear",
+      "unlock": "animal",
+      "value": [
+        "grizzly_bear",
+        6
+      ],
+      "hint": "Encounter bear or win 6 hunts",
+      "attach": [
+        0.07,
+        0.66
+      ]
+    },
+    {
+      "id": "tail_goat",
+      "slot": "tail",
+      "name": "Goat",
+      "unlock": "project",
+      "value": 1,
+      "hint": "Build Tidy Workshop",
+      "attach": [
+        0.07,
+        0.5
+      ]
+    },
+    {
+      "id": "tail_lynx",
+      "slot": "tail",
+      "name": "Lynx",
+      "unlock": "animal",
+      "value": [
+        "forest_lynx",
+        5
+      ],
+      "hint": "Encounter lynx or win 5 hunts",
+      "attach": [
+        0.07,
+        0.65
+      ]
+    },
+    {
+      "id": "tail_otter",
+      "slot": "tail",
+      "name": "Otter",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "tail_peacock",
+      "slot": "tail",
+      "name": "Peacock",
+      "unlock": "project",
+      "value": 5,
+      "hint": "Build Pantry & Dining Table",
+      "attach": [
+        0.07,
+        0.79
+      ]
+    },
+    {
+      "id": "tail_wyvern",
+      "slot": "tail",
+      "name": "Wyvern",
+      "unlock": "boss",
+      "value": 1,
+      "hint": "Defeat the optional cliff wyvern",
+      "attach": [
+        0.07,
+        0.83
+      ]
+    },
+    {
+      "id": "tail_serpent",
+      "slot": "tail",
+      "name": "Serpent",
+      "unlock": "adventure",
+      "value": 5,
+      "hint": "Resolve 5 different outings",
+      "attach": [
+        0.07,
+        0.82
+      ]
+    },
+    {
+      "id": "wings_sparrow",
+      "slot": "wings",
+      "name": "Sparrow",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_owl",
+      "slot": "wings",
+      "name": "Owl",
+      "unlock": "adventure",
+      "value": 2,
+      "hint": "Resolve 2 different outings",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_raven",
+      "slot": "wings",
+      "name": "Raven",
+      "unlock": "adventure",
+      "value": 3,
+      "hint": "Resolve 3 different outings",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_eagle",
+      "slot": "wings",
+      "name": "Eagle",
+      "unlock": "hunt",
+      "value": 4,
+      "hint": "Win 4 hunts",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_swan",
+      "slot": "wings",
+      "name": "Swan",
+      "unlock": "project",
+      "value": 2,
+      "hint": "Build Kitchen Garden",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_bat",
+      "slot": "wings",
+      "name": "Bat",
+      "unlock": "project",
+      "value": 1,
+      "hint": "Build Tidy Workshop",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_wyvern",
+      "slot": "wings",
+      "name": "Wyvern",
+      "unlock": "boss",
+      "value": 1,
+      "hint": "Defeat the optional cliff wyvern",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_butterfly",
+      "slot": "wings",
+      "name": "Butterfly",
+      "unlock": "project",
+      "value": 2,
+      "hint": "Build Kitchen Garden",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_moth",
+      "slot": "wings",
+      "name": "Moth",
+      "unlock": "project",
+      "value": 3,
+      "hint": "Build Sheltered Workbench",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_beetle",
+      "slot": "wings",
+      "name": "Beetle",
+      "unlock": "adventure",
+      "value": 4,
+      "hint": "Resolve 4 different outings",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_fairy_leaf",
+      "slot": "wings",
+      "name": "Fairy Leaf",
+      "unlock": "project",
+      "value": 4,
+      "hint": "Build Expanded Garden",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "wings_peacock",
+      "slot": "wings",
+      "name": "Peacock",
+      "unlock": "project",
+      "value": 5,
+      "hint": "Build Pantry & Dining Table",
+      "attach": [
+        0.07,
+        0.87
+      ]
+    },
+    {
+      "id": "horns_goat",
+      "slot": "horns",
+      "name": "Goat",
+      "unlock": "starter",
+      "value": 0,
+      "hint": "Starter pattern",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_ram",
+      "slot": "horns",
+      "name": "Ram",
+      "unlock": "project",
+      "value": 1,
+      "hint": "Build Tidy Workshop",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_deer",
+      "slot": "horns",
+      "name": "Deer",
+      "unlock": "project",
+      "value": 2,
+      "hint": "Build Kitchen Garden",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_stag",
+      "slot": "horns",
+      "name": "Stag",
+      "unlock": "hunt",
+      "value": 5,
+      "hint": "Win 5 hunts",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_bison",
+      "slot": "horns",
+      "name": "Bison",
+      "unlock": "hunt",
+      "value": 6,
+      "hint": "Win 6 hunts",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_bull",
+      "slot": "horns",
+      "name": "Bull",
+      "unlock": "adventure",
+      "value": 3,
+      "hint": "Resolve 3 different outings",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_rhino",
+      "slot": "horns",
+      "name": "Rhino",
+      "unlock": "adventure",
+      "value": 5,
+      "hint": "Resolve 5 different outings",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_unicorn",
+      "slot": "horns",
+      "name": "Unicorn",
+      "unlock": "project",
+      "value": 6,
+      "hint": "Build Sheltered Rest Nook",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_wyvern",
+      "slot": "horns",
+      "name": "Wyvern",
+      "unlock": "boss",
+      "value": 1,
+      "hint": "Defeat the optional cliff wyvern",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_lizard_spikes",
+      "slot": "horns",
+      "name": "Lizard Spikes",
+      "unlock": "adventure",
+      "value": 4,
+      "hint": "Resolve 4 different outings",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_feather_crest",
+      "slot": "horns",
+      "name": "Feather Crest",
+      "unlock": "project",
+      "value": 5,
+      "hint": "Build Pantry & Dining Table",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    },
+    {
+      "id": "horns_antennae",
+      "slot": "horns",
+      "name": "Antennae",
+      "unlock": "project",
+      "value": 3,
+      "hint": "Build Sheltered Workbench",
+      "attach": [
+        0.53,
+        0.94
+      ]
+    }
+  ]
+}

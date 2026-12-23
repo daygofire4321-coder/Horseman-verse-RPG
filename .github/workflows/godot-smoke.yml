@@ -213,6 +213,52 @@ jobs:
           timeout 120s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/chapter_select_test.gd 2>&1 | tee "$RUNNER_TEMP/chapter-select.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/chapter-select.log"
 
+      - name: Verify people-free location backdrops and foreground illustrations
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 120s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/background_cleanup_test.gd 2>&1 | tee "$RUNNER_TEMP/background-cleanup.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/background-cleanup.log"
+
+      - name: Verify grounded formations and forest hunt controls on compact layouts
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 120s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/grounded_formation_test.gd 2>&1 | tee "$RUNNER_TEMP/grounded-formation.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/grounded-formation.log"
+
+      - name: Verify all four Bond cinematics and their unchanged outcomes
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+          PALEVERSE_BOND_ART_REQUIRED: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 120s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/bond_cinematic_acceptance_test.gd 2>&1 | tee "$RUNNER_TEMP/bond-cinematic.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/bond-cinematic.log"
+
+      - name: Verify new unlock scrolls without replay or migration duplicates
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 120s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/unlock_scroll_test.gd 2>&1 | tee "$RUNNER_TEMP/unlock-scroll.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/unlock-scroll.log"
+
+      - name: Verify Arc One secret encounters and replay unlocks
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 120s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/secret_subchapters_test.gd 2>&1 | tee "$RUNNER_TEMP/secret-subchapters.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/secret-subchapters.log"
+
       - name: Verify Arc One finale timing and replay cleanup
         env:
           PALEVERSE_ISOLATED_TEST: "1"
@@ -221,3 +267,55 @@ jobs:
           set -o pipefail
           timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/arc_finale_presentation_test.gd 2>&1 | tee "$RUNNER_TEMP/arc-finale.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/arc-finale.log"
+
+      - name: Verify optional Quiet Moments, compact dialogue and save isolation
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 150s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/bond_conversations_test.gd 2>&1 | tee "$RUNNER_TEMP/bond-conversations.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/bond-conversations.log"
+
+      - name: Verify optional home projects and visible progress without story mutation
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 150s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/household_projects_test.gd 2>&1 | tee "$RUNNER_TEMP/home-projects.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/home-projects.log"
+
+      - name: Verify independent save slots, read skip, auto, history and gallery
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 150s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/vn_essentials_test.gd 2>&1 | tee "$RUNNER_TEMP/vn-essentials.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/vn-essentials.log"
+
+  homestead-minigames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot 4.7.2
+        run: |
+          curl -fL --retry 3 --connect-timeout 25 "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp
+          chmod +x /tmp/Godot_v4.7.2-stable_linux.x86_64
+      - name: Import scenes and art
+        run: /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --editor --import --quit
+      - name: Verify homestead economy, minigames and saves
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          set -o pipefail
+          for suite in homestead_life carpentry figurine_studio figurine_collection figurine_volume_layout cooking ingredient_garden tropical_recipes meal_benefits fishing; do
+            export XDG_DATA_HOME="$(mktemp -d)"
+            export XDG_CONFIG_HOME="$(mktemp -d)"
+            export XDG_CACHE_HOME="$(mktemp -d)"
+            timeout 150s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script "res://tests/${suite}_test.gd" 2>&1 | tee "$RUNNER_TEMP/${suite}.log"
+            if grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/${suite}.log"; then exit 1; fi
+          done

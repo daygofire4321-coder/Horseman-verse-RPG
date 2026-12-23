@@ -5,6 +5,8 @@ var style: String
 var tint: Color
 var origin: Vector2
 var destination: Vector2
+var painted: Texture2D
+var salvos := 1
 var progress := 0.0:
 	set(value):
 		progress = value
@@ -20,6 +22,16 @@ func _draw() -> void:
 		"ember", "grit": bow = 11.0
 		"heal", "mercy", "grace", "ward", "smoke": bow = 15.0
 	var center := (origin.lerp(destination, progress) + Vector2(0.0, -bow * sin(progress * PI))).round()
+	if painted != null:
+		var direction := -1.0 if along.x < 0.0 else 1.0
+		var dim := painted.get_size()
+		var extent := dim * minf(62.0 / dim.x, 46.0 / dim.y)
+		for i in range(salvos):
+			var skew := 0.0 if salvos == 1 else float(i - 1) * sin(progress * PI) * 15.0
+			var tip := center + across * skew - along * float(i) * sin(progress * PI) * 7.0
+			draw_set_transform(tip, 0.0, Vector2(direction, 1.0))
+			draw_texture_rect(painted, Rect2(-extent * 0.5, extent), false, Color(1.0, 1.0, 1.0, 0.75))
+		draw_set_transform(Vector2.ZERO)
 	var bright := Color.WHITE.lerp(tint, 0.27)
 	var shadow := Color("#151321").lerp(tint, 0.19)
 	var streak := 22.0

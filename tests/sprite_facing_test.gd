@@ -40,6 +40,10 @@ func _authored_enemy_frames() -> void:
 		tween.custom_step(0.15)
 		_expect(scene_sprite.texture.resource_path.ends_with(bases[i] + "_attack.png") and not scene_sprite.flip_h,
 			"Strike art is kept native-left on the enemy side.")
+		if i > 0:
+			tween.custom_step(0.10)
+			_expect(scene_sprite.texture.resource_path.ends_with(bases[i] + "_recover.png") and not scene_sprite.flip_h,
+				"The new animal recovery stays native-left.")
 		tween.custom_step(0.4)
 		_expect(scene_sprite.texture.resource_path.ends_with("/" + bases[i] + ".png") and
 			not scene_sprite.has_meta(&"story_pose_tween"), "After the strike, the original idle returns with no pose tween left.")
@@ -87,7 +91,7 @@ func _run() -> void:
 			# Advance using authored animation time; CI load cannot skip a frame.
 			tween.pause()
 			tween.custom_step(0.116)
-			_expect(actor.texture.resource_path.ends_with("asmodeus_attack.png")
+			_expect(actor.texture.resource_path.ends_with("asmodeus_release.png")
 				and not actor.flip_h and Facing.direction(actor) == 1.0,
 				"He still faces the boar after switching to the right-authored attack frame.")
 			tween.custom_step(0.38)

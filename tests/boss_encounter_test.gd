@@ -36,6 +36,7 @@ func _fixture(part: int, seed: int, day: int, mode := "nightmare") -> Dictionary
 func _game(view: SubViewport) -> Node:
 	var game := Game.instantiate()
 	view.add_child(game)
+	game.selected_campaign = "love_beyond"
 	return game
 
 func _explore(game: Node, pov: String) -> void:
@@ -127,7 +128,8 @@ func _run() -> void:
 	if fight == null:
 		quit(1)
 		return
-	_check(str(fight.enemies[0]["id"]) == ID and int(fight.enemies[0]["level"]) == 5, "The first eligible Nightmare party fights the Lv.5 wyvern")
+	_check(str(fight.enemies[0]["id"]) == ID and int(fight.enemies[0]["level"]) == 7, "The first eligible Nightmare party fights the Lv.7 rare wyvern")
+	_check(Save.load_save().campaigns.love_beyond.get("enemy_intel",{}).has(ID), "Actual Wyvern entry persists intel.")
 	game.free()
 	game = _game(view)
 	_explore(game, "asmodeus")

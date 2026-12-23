@@ -105,6 +105,10 @@ func _run() -> void:
 		for step in range(120):
 			if game._replay_part == 0:
 				break
+			var choice := game.find_child("SecretBypass", true, false) as Button
+			if choice != null and choice.is_visible_in_tree():
+				choice.pressed.emit()
+				continue
 			_check(game.event_index < row.stop, "Replay cannot enter the next chapter or routine.")
 			var beat: Dictionary = game.story_events[game.event_index]
 			match str(beat.kind):

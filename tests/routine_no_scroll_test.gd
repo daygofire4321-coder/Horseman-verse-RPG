@@ -133,6 +133,11 @@ func _part_nine_handoff(size: Vector2i) -> void:
 	game.set("save_data", fixture)
 	game.call("_start_story_at_title", "PART NINE")
 	await _frames()
+	# Follow the original route rather than entering the optional ambush.
+	var bypass := _node(game, "SecretBypass") as Button
+	if bypass != null and bypass.is_visible_in_tree():
+		_click(view, bypass)
+		await _frames()
 	# Follow the real Part Nine skip/finish path, which must still enter the
 	# canonical Haniel homestead interlude, not jump past it into Part Ten.
 	var row: HBoxContainer = game.get("action_row")

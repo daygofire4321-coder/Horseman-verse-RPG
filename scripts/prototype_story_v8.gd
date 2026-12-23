@@ -60,7 +60,7 @@ func _skip_story_dialogue() -> void:
 	while target < story_events.size():
 		var beat: Dictionary = story_events[target]
 		var kind := str(beat.get("kind", "line"))
-		if not kind in SKIPPABLE_KINDS:
+		if _story_choice_pending(beat) or not kind in SKIPPABLE_KINDS:
 			break
 		if kind == "title":
 			_story_title_skipped(beat)
@@ -77,3 +77,7 @@ func _skip_story_dialogue() -> void:
 
 func _story_title_skipped(_beat: Dictionary) -> void:
 	pass
+
+
+func _story_choice_pending(_beat: Dictionary) -> bool:
+	return false

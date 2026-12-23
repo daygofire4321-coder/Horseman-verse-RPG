@@ -21,8 +21,10 @@ func _bond_profile(difficulty: Dictionary, practice := false, major := false) ->
 	var profile := difficulty.duplicate(true)
 	var eligible: Array = []
 	var part := _completed_story_part()
+	var flags: Dictionary = save_data.get("campaigns", {}).get("love_beyond", {}).get("arc1_story_flags", {})
 	for definition in ContentStore.read_dictionary(BOND_CATALOG).get("definitions", []):
-		if int(definition.get("unlock_after_part", 99)) <= part:
+		var required := str(definition.get("requires_story_flag", ""))
+		if int(definition.get("unlock_after_part", 99)) <= part and (required.is_empty() or bool(flags.get(required, false))):
 			eligible.append(definition)
 	profile["bond_enabled"] = not eligible.is_empty()
 	profile["bond_definitions"] = eligible
@@ -477,7 +479,7 @@ func _begin_adventure_battle(entry: Dictionary, choice: Dictionary, present: Arr
 	var cap := 5 if area == "forest" else 9
 	var profile := ARC_BALANCE.profile_for(selected_profile, mini(_completed_story_part(), cap), "cliffside")
 	profile["trained_tactics"] = true
-	profile["household_damage_bonus"] = HOUSEHOLD.damage_bonus(HOUSEHOLD.read(save_data))
+	HOUSEHOLD.apply_profile(profile,HOUSEHOLD.read(save_data))
 	if bool(spec.get("prey", false)):
 		var hunting := ARC_BALANCE.profile_for(selected_profile, _completed_story_part(), "forest")
 		profile["enemy_hp_multiplier"] = hunting["enemy_hp_multiplier"]
@@ -519,9 +521,14 @@ func _new_adventure_wave(trip: Dictionary, active: Array, reserves: Array, carry
 			sheet["max_hp"] = int(interlude_engine.state["max_hp"])
 		sheets[id] = sheet
 	var fight := PartyBattleEngine.new()
-	var wave: Array = trip["choice"]["battle"]["waves"][int(trip["wave"])]
-	var major: bool = trip["entry"]["id"] == CLIFFSIDE_BOSS_ID or trip["choice"]["battle"]["waves"].size() >= 3
-	fight.setup(active, reserves, sheets, wave, _bond_profile(trip["profile"], false, major))
+	var waves: Array = trip["choice"]["battle"]["waves"]
+	var wave_index := int(trip["wave"])
+	var encounter := str(trip["entry"]["id"])
+	var major: bool = encounter == CLIFFSIDE_BOSS_ID or waves.size() >= 3
+	# Only a new wave receives tuning. An in-progress save restores its actual
+	# enemy stats, and the saved base profile never compounds the level offsets.
+	var wave_profile := ARC_BALANCE.adventure_wave_profile(trip["profile"], encounter, wave_index, waves.size())
+	fight.setup(active, reserves, sheets, waves[wave_index], _bond_profile(wave_profile, false, major))
 	return fight
 
 
@@ -595,6 +602,9 @@ func _next_adventure_wave(ticket: int) -> void:
 	# once-per-pair limit, not transient turn spending or ally protection.
 	fight.bond_gauges.merge(trip["combat"].get("bond_gauges", {}), true)
 	fight.bond_used.merge(trip["combat"].get("bond_used", {}), true)
+	for old_bond: Dictionary in trip["combat"].get("bond_definitions", []):
+		if old_bond.get("id","") == "guardian_of_the_heavens" and old_bond.get("guardian_fielded",false):
+			fight._guardian_field_mode(true)
 	fight.last_log = "The next wave arrives. The party keeps its current HP and supplies."
 	trip["combat"] = Adventure.capture(fight)
 	if not _save_interlude():
@@ -680,7 +690,7 @@ func _settle_adventure(trip: Dictionary, fight: RefCounted, outcome: String) -> 
 			else:
 				progress[key] = grant["progress"]
 			var fighter := ContentStore.load_character(str(key))
-			participants.append({"id": key, "name": fighter.get("name", str(key).capitalize()), "xp": gained,
+			participants.append({"id": key, "name": PartyEngine.display_name(str(key),save_data) if key=="household_wyvern" else fighter.get("name", str(key).capitalize()), "xp": gained,
 				"from_level": old_level, "level": grant["progress"]["level"], "levels": grant["levels"]})
 		_arc_save_root()["progression"] = progress
 		_record_adventure(trip["entry"], str(choice["id"]), str(choice.get("followup", "")))

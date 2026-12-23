@@ -1,0 +1,31 @@
+{
+  "id": "uriel",
+  "name": "Uriel",
+  "max_hp": 100,
+  "moves": [
+    {
+      "id": "lantern_ray",
+      "name": "Lantern Ray",
+      "kind": "damage",
+      "power": 22
+    },
+    {
+      "id": "lantern_disruption",
+      "name": "Lantern Disruption",
+      "kind": "damage",
+      "power": 27,
+      "cooldown": 2,
+      "weaken_percent": 35
+    },
+    {
+      "id": "lantern_ward",
+      "name": "Lantern Ward",
+      "kind": "heal",
+      "power": 25,
+      "cooldown": 2
+    }
+  ],
+  "ai": {
+    "damage": 19
+  }
+}

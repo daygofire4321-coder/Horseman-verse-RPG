@@ -12,10 +12,12 @@ var _roster := PartyEngine.new()
 var _roster_config: Dictionary = {}
 var state: Dictionary = {}
 var error_text := ""
+var _wyvern_name := "Bramble"
 
 
 func begin(training_config: Dictionary, save_data: Dictionary) -> void:
 	config = training_config.duplicate(true)
+	_wyvern_name = PartyEngine.display_name("household_wyvern",save_data)
 	if _roster_config.is_empty():
 		_roster_config = ContentStore.read_dictionary(ROSTER_PATH)
 	_roster.begin(save_data, _roster_config)
@@ -100,10 +102,11 @@ func session(character_id: String, completed_part: int) -> Dictionary:
 		"points":int(current["points"]),
 		"needed":goal
 	}
+	var display := _wyvern_name if character_id=="household_wyvern" else character_id.capitalize()
 	if just_learned:
-		result["message"] = "%s learned %s! (+%d training points; next technique's progress is saved.)" % [character_id.capitalize(), str(move.get("name", "")), gained]
+		result["message"] = "%s learned %s! (+%d training points; next technique's progress is saved.)" % [display, str(move.get("name", "")), gained]
 	else:
-		result["message"] = "%s practiced %s. +%d training points (%d/%d)." % [character_id.capitalize(), str(move.get("name", "")), gained, int(current["points"]), goal]
+		result["message"] = "%s practiced %s. +%d training points (%d/%d)." % [display, str(move.get("name", "")), gained, int(current["points"]), goal]
 	return result
 
 

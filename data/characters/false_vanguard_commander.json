@@ -1,0 +1,10 @@
+{
+  "id": "false_vanguard_commander",
+  "name": "False Vanguard Commander",
+  "series": "love_beyond",
+  "max_hp": 125,
+  "ai": {
+    "damage": 16
+  },
+  "boss_rule": "false_vanguard"
+}

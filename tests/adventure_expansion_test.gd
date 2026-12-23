@@ -180,6 +180,8 @@ func _encampment() -> void:
 	_show(game, "bandit_encampment")
 	_press(game, "AdventureChoice_attack")
 	_assert(_actions(game) == 2 and game.get("adventure_battling"), "The first wave costs exactly one action.")
+	var opening: Dictionary = game.get("party_battle").enemies[0]
+	_assert(int(opening["level"]) == 1, "Story Encampment opens with a Lv.1 lookout wave.")
 	# Consume an actual battle item on the first turn. Reopening the game
 	# must keep the item gone and resume at the next actor.
 	game.call("_party_battle_use_food", 0, 1)
@@ -201,8 +203,12 @@ func _encampment() -> void:
 	_press(game, "AdventureResume")
 	_press(game, "AdventureNextWave")
 	_assert(_actions(game) == 2, "No extra daily action for wave two.")
+	var alley: Dictionary = game.get("party_battle").enemies[0]
+	_assert(int(alley["level"]) == 2, "Story Encampment's second wave retains the area's Lv.2 curve.")
 	_play_wave(game)
 	_press(game, "AdventureNextWave")
+	var finale: Dictionary = game.get("party_battle").enemies[0]
+	_assert(int(finale["level"]) == 3, "Story Encampment's finale climbs one level without raising its reward.")
 	_play_wave(game)
 	_assert(_gold(game) == 112 and _state(game).get("outing", {}).is_empty(), "Single final cache after all three waves.")
 	_assert(game.call("_field_outcomes")["bandit_encampment"] == "attack", "Cleared camp resolves once.")

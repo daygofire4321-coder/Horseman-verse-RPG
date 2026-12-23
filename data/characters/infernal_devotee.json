@@ -1,0 +1,9 @@
+{
+  "id": "infernal_devotee",
+  "name": "Infernal Devotee",
+  "series": "love_beyond",
+  "boss_rule": "demon_feast",
+  "max_hp": 220,
+  "ai": {"damage": 25, "damage_vs_guard": 8},
+  "moves": [{"id":"demonic_cleave","name":"Demonic Cleave","kind":"damage","power":25}]
+}

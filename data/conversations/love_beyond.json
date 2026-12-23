@@ -1,0 +1,455 @@
+{
+  "schema_version": 1,
+  "scenes": [
+    {
+      "id": "good_piece",
+      "title": "The Good Piece",
+      "area": "forest",
+      "part": 4,
+      "background": "forest_camp",
+      "condition": "meal",
+      "lines": [
+        [
+          "haniel",
+          "sign_neutral",
+          "You gave me the better piece of meat."
+        ],
+        [
+          "asmodeus",
+          "neutral",
+          "Did I? Damn. Didn't notice."
+        ],
+        [
+          "haniel",
+          "sign_reassurance",
+          "You always seem not to notice."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "Eat your food, feather brain."
+        ],
+        [
+          "haniel",
+          "sign_relieved",
+          "Thank you."
+        ]
+      ]
+    },
+    {
+      "id": "say_again",
+      "title": "Say That Again",
+      "area": "forest",
+      "part": 4,
+      "background": "forest_camp",
+      "condition": "train_leads",
+      "lines": [
+        [
+          "asmodeus",
+          "neutral",
+          "That thing you do with your hands when I get something right. Show me again."
+        ],
+        [
+          "haniel",
+          "sign_neutral",
+          "Well done."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "This one?"
+        ],
+        [
+          "haniel",
+          "sign_reassurance",
+          "Very nearly. You just told me to go away."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "Hah. That one'll be useful too."
+        ]
+      ]
+    },
+    {
+      "id": "little_things",
+      "title": "Little Things",
+      "area": "forest",
+      "part": 5,
+      "background": "forest_camp",
+      "condition": "",
+      "lines": [
+        [
+          "haniel",
+          "sign_neutral",
+          "Have you ever made something that wasn't a weapon?"
+        ],
+        [
+          "asmodeus",
+          "neutral",
+          "A few things. Don't think any of 'em survived."
+        ],
+        [
+          "haniel",
+          "sign_reassurance",
+          "Then we can make something that does."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "Well, aren't you ambitious."
+        ]
+      ]
+    },
+    {
+      "id": "smiths_hands",
+      "title": "A Smith's Hands",
+      "area": "cliffside",
+      "part": 8,
+      "background": "alric_smithy",
+      "condition": "",
+      "lines": [
+        [
+          "haniel",
+          "sign_neutral",
+          "How do you stop your hands from shaking when you work?"
+        ],
+        [
+          "alric",
+          "neutral",
+          "Aye, takes time. More importantly, stop and rest when they're tired."
+        ],
+        [
+          "haniel",
+          "sign_sad",
+          "I used to think rest meant weakness."
+        ],
+        [
+          "alric",
+          "smile",
+          "Can't do good work with worn-out tools, miss. Hands are tools too."
+        ],
+        [
+          "haniel",
+          "sign_relieved",
+          "I'll remember that."
+        ]
+      ]
+    },
+    {
+      "id": "an_honest_trade",
+      "title": "An Honest Trade",
+      "area": "cliffside",
+      "part": 6,
+      "background": "market_street",
+      "condition": "outing",
+      "lines": [
+        [
+          "asmodeus",
+          "neutral",
+          "You sure you're making money on all this, old man?"
+        ],
+        [
+          "alric",
+          "smile",
+          "Enough. Can't make a good customer buy what he doesn't need."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "That's a horrible way to make a fortune."
+        ],
+        [
+          "alric",
+          "neutral",
+          "Never said I wanted a fortune."
+        ],
+        [
+          "asmodeus",
+          "neutral",
+          "Huh. Fair enough."
+        ]
+      ]
+    },
+    {
+      "id": "the_straight_row",
+      "title": "The Straight Row",
+      "area": "homestead",
+      "part": 9,
+      "background": "homestead",
+      "condition": "",
+      "lines": [
+        [
+          "joren",
+          "neutral",
+          "Oi, those rows look suspiciously straight this time."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "I'm a damn quick learner, kid."
+        ],
+        [
+          "joren",
+          "villainsmirk",
+          "Mrs Haniel marked 'em out for ya, didn't she?"
+        ],
+        [
+          "asmodeus",
+          "mad",
+          "Go water something before I plant you."
+        ],
+        [
+          "joren",
+          "smile",
+          "Yes, sir."
+        ]
+      ]
+    },
+    {
+      "id": "not_yet",
+      "title": "Not Yet",
+      "area": "homestead",
+      "part": 9,
+      "background": "homestead",
+      "condition": "train_humans",
+      "lines": [
+        [
+          "joren",
+          "neutral",
+          "Alric, when can I handle the big hammer?"
+        ],
+        [
+          "alric",
+          "neutral",
+          "When you're ready. Start by learning where to place your feet."
+        ],
+        [
+          "joren",
+          "sheepish",
+          "I know how to stand."
+        ],
+        [
+          "alric",
+          "smile",
+          "Then show me you can wait."
+        ],
+        [
+          "joren",
+          "smile",
+          "Fine. Reckon I've got that much."
+        ]
+      ]
+    },
+    {
+      "id": "measure_twice",
+      "title": "Measure Twice",
+      "area": "homestead",
+      "part": 9,
+      "background": "homestead",
+      "condition": "",
+      "lines": [
+        [
+          "haniel",
+          "sign_neutral",
+          "I measured this three times."
+        ],
+        [
+          "alric",
+          "neutral",
+          "Aye. Better than cutting it three times."
+        ],
+        [
+          "haniel",
+          "sign_reassurance",
+          "You enjoy teaching, don't you?"
+        ],
+        [
+          "alric",
+          "smile",
+          "Only when someone listens."
+        ],
+        [
+          "haniel",
+          "sign_relieved",
+          "Then I'm glad I found you."
+        ]
+      ]
+    },
+    {
+      "id": "back_in_one_piece",
+      "title": "Back in One Piece",
+      "area": "homestead",
+      "part": 9,
+      "background": "homestead",
+      "condition": "outing",
+      "lines": [
+        [
+          "asmodeus",
+          "neutral",
+          "What're you looking at me like that for? I'm fine."
+        ],
+        [
+          "haniel",
+          "sign_urgent",
+          "I can see that. Sit down anyway."
+        ],
+        [
+          "asmodeus",
+          "neutral",
+          "You'd make me sit down if I didn't have legs."
+        ],
+        [
+          "haniel",
+          "sign_reassurance",
+          "Then you'd have less trouble listening."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "Damn. Walked right into that."
+        ]
+      ]
+    },
+    {
+      "id": "backward_knees",
+      "title": "Backward Knees",
+      "area": "homestead",
+      "part": 16,
+      "background": "homestead",
+      "condition": "",
+      "lines": [
+        [
+          "asmodeus",
+          "neutral",
+          "I'm still trying to work out how that little thing walks."
+        ],
+        [
+          "haniel",
+          "sign_reassurance",
+          "It doesn't have to walk. It's a sculpture."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "That's lucky for it."
+        ],
+        [
+          "haniel",
+          "sign_neutral",
+          "Do you want me to put it somewhere else?"
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "No. I like it there."
+        ]
+      ]
+    },
+    {
+      "id": "strategic_paperwork",
+      "title": "Strategic Paperwork",
+      "area": "extras",
+      "part": 16,
+      "background": "forest_camp",
+      "condition": "",
+      "lines": [
+        [
+          "azazel",
+          "dry_amusement",
+          "You seem to have acquired the capacity to plan further than the next afternoon."
+        ],
+        [
+          "asmodeus",
+          "smile",
+          "Don't tell anybody. They'll start giving me paperwork."
+        ],
+        [
+          "azazel",
+          "neutral",
+          "They've been giving you paperwork for years. It's generally passed to me."
+        ],
+        [
+          "asmodeus",
+          "neutral",
+          "Yeah. I owe you one, Az."
+        ],
+        [
+          "azazel",
+          "dry_amusement",
+          "One? A truly remarkable estimate."
+        ]
+      ]
+    },
+    {
+      "id": "beneath_the_stars",
+      "title": "Beneath the Stars",
+      "area": "extras",
+      "part": 16,
+      "background": "forest_camp",
+      "condition": "",
+      "lines": [
+        [
+          "haniel",
+          "sign_neutral",
+          "Do you still like looking at the stars?"
+        ],
+        [
+          "azrael",
+          "gentle",
+          "Of course, little sister."
+        ],
+        [
+          "haniel",
+          "sign_reassurance",
+          "They seem different from down here."
+        ],
+        [
+          "azrael",
+          "gentle",
+          "Perhaps it is not the stars that have changed."
+        ],
+        [
+          "haniel",
+          "sign_relieved",
+          "Perhaps not."
+        ]
+      ]
+    },
+    {
+      "id": "a_very_serious_face",
+      "title": "A Very Serious Face",
+      "area": "extras",
+      "part": 16,
+      "background": "forest_camp",
+      "condition": "",
+      "lines": [
+        [
+          "azazel",
+          "dry_amusement",
+          "Do you rehearse that look, or does it come naturally?"
+        ],
+        [
+          "azrael",
+          "neutral",
+          "What look?"
+        ],
+        [
+          "azazel",
+          "focused",
+          "That one. It'd be remarkably useful at certain meetings."
+        ],
+        [
+          "azrael",
+          "stern",
+          "You could simply ask them to be quiet."
+        ],
+        [
+          "azazel",
+          "dry_amusement",
+          "Oh, I have. They're remarkably uncooperative."
+        ]
+      ]
+    }
+  ]
+}

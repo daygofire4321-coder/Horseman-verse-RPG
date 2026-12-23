@@ -286,6 +286,11 @@ func _step(tween: Tween, id: String, source: Array, target: Array, seconds: floa
 		0.0, 1.0, seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
+func _motion_frame(id: String, key: String) -> Texture2D:
+	var path := "res://assets/love_beyond/pixel_battles/motion/%s_%s.png" % [id, key]
+	return load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
+
+
 func _pose(id: String, style: String) -> void:
 	var sprite := _active_sprite(id)
 	if sprite == null:
@@ -295,7 +300,14 @@ func _pose(id: String, style: String) -> void:
 	var side: Dictionary = frames[id]
 	var idle: Texture2D = side["idle"]
 	var cast: Texture2D = side["cast"]
-	var windup := idle
+	var windup := _motion_frame(id, "ready")
+	if windup == null:
+		windup = idle
+	var recovery := _motion_frame(id, "recover")
+	if style == "duel_dash":
+		var drive := _motion_frame(id, "drive")
+		if drive != null:
+			cast = drive
 	if id == "haniel" and style == "heal":
 		var hands := Fallback + "haniel_healing_windup.png"
 		var release_hands := Fallback + "haniel_healing_attack.png"
@@ -341,6 +353,8 @@ func _pose(id: String, style: String) -> void:
 		movement.tween_callback(func(): SpriteFacing.pose(sprite, cast))
 	_step(movement, id, start, release, 0.080)
 	movement.tween_interval(wait)
+	if recovery != null:
+		movement.tween_callback(func(): SpriteFacing.pose(sprite, recovery))
 	_step(movement, id, release, settle, 0.155 if style == "duel_dash" else 0.095)
 	_step(movement, id, settle, rest, 0.098)
 	movement.tween_callback(func():

@@ -255,6 +255,16 @@ func _run() -> void:
 	_press(game, "BladesNextDay")
 	await _settle()
 	_check(BladesSave.read()["day"] == 2 and not _button(game, "BladesGoodDeeds").disabled, "Next day restores a deed")
+	for i in range(2):
+		_press(game, "BladesGoodDeeds")
+		await _settle()
+		if i == 0:
+			_press(game, "BladesNextDay")
+			await _settle()
+	var goal := game.find_child("BladesCommunityGoal", true, false) as Label
+	_check(BladesSave.read()["deeds"] == 3 and goal != null and "Community goal met" in goal.text, "Community milestone follows three actual deed days")
+	_check(_on_screen(_button(game, "BladesRoutineBack"), view), "Community milestone fits short landscape")
+
 	_press(game, "BladesRoutineBack")
 	await _settle()
 	_press(game, "BladesPractice")

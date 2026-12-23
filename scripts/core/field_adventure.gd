@@ -33,7 +33,7 @@ static func capture(battle: RefCounted) -> Dictionary:
 		"cursor": battle.cursor, "round_number": battle.round_number, "finished": battle.finished,
 		"victory": battle.victory, "last_log": battle.last_log,
 		"enemy_damage_scale": battle.enemy_damage_scale, "level_scaling_enabled": battle.level_scaling_enabled,
-		"track_participation": battle.track_participation, "household_damage_bonus": battle.household_damage_bonus,
+		"track_participation": battle.track_participation, "household_damage_bonus": battle.household_damage_bonus,"household_defense_bonus":battle.household_defense_bonus,"household_speed_bonus":battle.household_speed_bonus,"household_slow_resistance":battle.household_slow_resistance,
 		"trained_tactics": battle.trained_tactics, "participated": battle.participated.duplicate(true),
 		"bond_enabled": battle.bond_enabled, "bond_definitions": battle.bond_definitions.duplicate(true),
 		"bond_gain_percent": battle.bond_gain_percent,
@@ -48,8 +48,8 @@ static func restore(battle: RefCounted, state: Dictionary) -> void:
 	battle.enemies = state["enemies"].duplicate(true)
 	battle.reserves = state["reserves"].duplicate(true)
 	battle.order.assign(state["order"])
-	for field in ["cursor", "round_number", "household_damage_bonus"]:
-		battle.set(field, int(state[field]))
+	for field in ["cursor", "round_number", "household_damage_bonus","household_defense_bonus","household_speed_bonus","household_slow_resistance"]:
+		battle.set(field, int(state.get(field,0)))
 	for field in ["finished", "victory", "level_scaling_enabled", "track_participation", "trained_tactics"]:
 		battle.set(field, bool(state[field]))
 	battle.last_log = str(state["last_log"])

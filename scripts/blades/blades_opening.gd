@@ -2,6 +2,7 @@ extends Control
 ## Blades has its own small opener, local save, and non-story practice.
 const Content := preload("res://scripts/core/content_store.gd")
 const Save := preload("res://scripts/blades/blades_save.gd")
+const VnArchive := preload("res://scripts/core/vn_archive.gd")
 const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
@@ -187,6 +188,7 @@ func _spacer(fill := false) -> void:
 	stack.add_child(space)
 
 func _go(target: String) -> void:
+	if target != "story": _vn_stop()
 	mode = target
 	preview_note = ""
 	_render()
@@ -247,6 +249,7 @@ func _chapters_view() -> void:
 		"Replay only. Your progress doesn’t change.", 14, COLORS.quiet)
 	for entry in cleared:
 		_button(box, "BladesReplay_" + entry.id, entry.title, _open_replay.bind(entry.id))
+	_button(box, "BladesStoryGallery", "Story gallery", game._vn_open_archive.bind("blades",true))
 	_button(box, "BladesChaptersBack", "Back to Blades", _go.bind("menu"))
 	_spacer(true)
 
@@ -314,6 +317,8 @@ func _commit(data: Dictionary) -> bool:
 		_warn_save()
 		return false
 	progress = data
+	if is_instance_valid(game) and game.has_method("_note_blades_commit"):
+		game._note_blades_commit(data)
 	return true
 
 func _warn_save() -> void:
@@ -329,6 +334,11 @@ func _advance_story() -> void:
 		return
 	if primary == null or primary.disabled:
 		return
+	var current: Dictionary = story_pages[page_index]
+	VnArchive.mark_read("blades",_vn_key(current))
+	var action := str(current.get("action","Continue"))
+	if action != "Continue":
+		VnArchive.note("blades",_vn_key(current)+":choice","Choice",action)
 	var next := page_index + 1
 	if replaying and next >= replay_end:
 		leave_replay()
@@ -367,17 +377,16 @@ func _story_view() -> void:
 	var lead_is_in_plate := plate != null and bool(page.get("art_has_lead", false))
 	if plate == null:
 		plate = _art_texture("story", str(page.get("art_fallback", "")))
-	var viewport_size := get_viewport_rect().size
-	var fit_action_plate := lead_is_in_plate and viewport_size.x < viewport_size.y
-	underlay.texture = null if fit_action_plate else plate
+	var fit_action_plate := lead_is_in_plate
+	underlay.texture = _art_texture("story", str(page.get("art_fallback", ""))) if fit_action_plate else plate
 	var stage := VBoxContainer.new()
 	stage.name = "BladesIllustrationStage"
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.add_child(stage)
 	_text(stage, str(page.get("location", "")), 13 if _compact() else 17, accent)
 	if fit_action_plate:
-		# A wide action composition would lose its sides if enlarged to cover
-		# a portrait screen. Fit the entire frame above the dialogue instead.
+		# Preserve action art as a foreground illustration at every size.
+		# The location behind dialogue and portraits contains no cast.
 		var frame := TextureRect.new()
 		frame.name = "BladesActionFrame"
 		frame.texture = plate
@@ -387,6 +396,7 @@ func _story_view() -> void:
 		frame.size_flags_stretch_ratio = 2.2
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(frame)
+		VnArchive.note_art("blades",plate.resource_path,str(page.get("title","Blades"))+" · Illustration")
 	var portrait_key := str(page.get("portrait", ""))
 	if portrait_key == "" and not lead_is_in_plate and str(page.get("speaker", "")).to_lower() == lead:
 		portrait_key = lead + "_neutral"
@@ -437,11 +447,23 @@ func _story_view() -> void:
 						str(raw.get("label", "Inspect")), _inspect.bind(str(raw.get("text", ""))))
 					button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var caption := "Back" if inspection != "" else str(page.get("action", "Continue"))
+	VnArchive.note("blades",_vn_key(page) if inspection.is_empty() else _vn_key(page)+":"+inspection.sha256_text().left(10), "Inspect" if not inspection.is_empty() else str(page.get("speaker","Narrator")), inspection if not inspection.is_empty() else str(page["text"]))
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation",4)
+	box.add_child(tools)
+	_vn_auto_button = _button(tools,"BladesVNAuto","Auto off" if _vn_speed==0 else "Auto %ds"%[0,4,2,1][_vn_speed],_vn_toggle)
+	_vn_auto_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vn_auto_button.tooltip_text = "Auto off → 4 seconds → 2 seconds → 1 second. Stops at choices and page breaks."
+	var skip_read := _button(tools,"BladesVNSkipRead","Skip read",_vn_skip_read)
+	skip_read.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	skip_read.disabled = not inspection.is_empty() or not VnArchive.was_read("blades",_vn_key(page)) or caption!="Continue"
+	_button(tools,"BladesVNHistory","History",game._vn_open_archive.bind("blades",false)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	primary = _button(box, "BladesAdvance", caption, _advance_story)
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	paragraphs.resized.connect(_page_controls.bind(generation))
 	_page_controls.call_deferred(generation)
+	_vn_schedule.call_deferred()
 
 func _dock_cast(area: Control, picture: TextureRect) -> void:
 	if not is_instance_valid(area) or not is_instance_valid(picture):
@@ -451,6 +473,7 @@ func _dock_cast(area: Control, picture: TextureRect) -> void:
 
 
 func _inspect(value: String) -> void:
+	_vn_stop()
 	inspection = value
 	story_text_page = 0
 	_render()
@@ -476,7 +499,9 @@ func _routine_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "DAILY ROUTINES  •  PREVIEW", 20 if _compact() else 28, COLORS.calysta)
-	_text(box, "Day %d  •  Good deeds: %d" % [progress["day"], progress["deeds"]], 15, COLORS.quiet)
+	var deeds := int(progress["deeds"])
+	var goal := "Community goal met" if deeds >= 3 else "Goal %d/3" % deeds
+	_text(box, "Day %d  •  Good deeds: %d  •  %s" % [progress["day"], deeds, goal], 14, COLORS.quiet).name = "BladesCommunityGoal"
 	var deed: Array = DEEDS[(int(progress["day"]) - 1) % DEEDS.size()]
 	if preview_note != "":
 		_text(box, preview_note, 15)
@@ -484,6 +509,7 @@ func _routine_view() -> void:
 		_text(box, str(deed[0]) if not progress["deed_today"] else "Calysta has helped someone today.", 15)
 	var do_deed := _button(box, "BladesGoodDeeds", "Calysta  •  Do Good Deeds", _do_deed)
 	do_deed.disabled = progress["deed_today"]
+	do_deed.tooltip_text = "Complete three existing good-deed days for a community milestone. No money or combat reward."
 	var streets := _button(box, "BladesCleanStreets", "Clover  •  Clean Up the Streets (later)", Callable())
 	streets.disabled = true
 	streets.tooltip_text = "Clover’s savings and street outings begin later in the story."
@@ -591,3 +617,53 @@ func _practice_act(move: String) -> void:
 		practice_cue = move
 		practice_cue_powered = was_powered
 		_render()
+
+# Blades uses the same independent archive, with its own visual novel pager.
+var _vn_speed := 0
+var _vn_token := 0
+var _vn_auto_button: Button
+func _vn_key(page: Dictionary) -> String:
+	return VnArchive.key(str(page["id"]),str(page.get("speaker","Narrator")),str(page["text"]))
+func _vn_stop() -> void:
+	_vn_speed=0
+	_vn_token+=1
+	if is_instance_valid(_vn_auto_button): _vn_auto_button.text="Auto off"
+func _vn_safe(skip_pages := false) -> bool:
+	if mode!="story" or not inspection.is_empty() or get_tree().paused or page_index<0 or page_index+1>=story_pages.size() or (replaying and page_index+1>=replay_end):
+		return false
+	if not is_instance_valid(primary) or (primary.disabled and not skip_pages) or not is_instance_valid(game) or game._vn_modal_open():
+		return false
+	var current: Dictionary=story_pages[page_index]
+	var next: Dictionary=story_pages[page_index+1]
+	return current.get("action","Continue")=="Continue" and current.get("inspect",[]).is_empty() and next.get("action","Continue")=="Continue" and next.get("inspect",[]).is_empty() and current["section"]==next["section"]
+func _vn_toggle() -> void:
+	_vn_speed=(_vn_speed+1)%4
+	if is_instance_valid(_vn_auto_button): _vn_auto_button.text="Auto off" if _vn_speed==0 else "Auto %ds"%[0,4,2,1][_vn_speed]
+	_vn_schedule()
+func _vn_schedule() -> void:
+	_vn_token+=1
+	if _vn_speed==0: return
+	if not _vn_safe():
+		_vn_stop()
+		return
+	get_tree().create_timer(float([0,4,2,1][_vn_speed]),false).timeout.connect(_vn_tick.bind(_vn_token,generation))
+func _vn_tick(token: int,render_token: int) -> void:
+	if token!=_vn_token or render_token!=generation: return
+	if not _vn_safe():
+		_vn_stop()
+		return
+	_advance_story()
+func _vn_skip_read() -> void:
+	_vn_stop()
+	for step in 100:
+		if not _vn_safe(true) or not VnArchive.was_read("blades",_vn_key(story_pages[page_index])):
+			return
+		# Normal click transition, including checkpoint save handling.
+		var old:=page_index
+		primary.disabled=false # known previously acknowledged text may bypass its pager
+		_advance_story()
+		if page_index==old: return
+		# Layout is deferred. Stop before the next paginated block so no
+		# unseen controls or custom actions can be bypassed.
+		if not VnArchive.was_read("blades",_vn_key(story_pages[page_index])): return
+		_page_controls(generation)

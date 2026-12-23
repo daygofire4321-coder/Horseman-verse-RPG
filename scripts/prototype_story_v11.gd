@@ -76,7 +76,7 @@ func _open_training_for(trainee: String) -> void:
 	_training_load()
 	var move: Dictionary = training_engine.next_move(trainee, _completed_story_part())
 	_set_area_background("forest_camp")
-	var content := _party_panel("TRAIN — " + trainee.to_upper(), _training_overview())
+	var content := _party_panel("TRAIN — " + (PartyEngine.display_name(trainee,save_data).to_upper() if trainee=="household_wyvern" else trainee.to_upper()), _training_overview())
 	var actions_left := int(interlude_engine.state.get("actions_left", 0))
 	_front_label(content, "DAY %d    •    %d / %d ACTIONS REMAINING" % [
 		int(interlude_engine.state.get("day", 1)),

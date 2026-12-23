@@ -130,6 +130,26 @@
           "group": "Field Supplies"
         }
       ]
+    },
+    {
+      "id": "herbalist",
+      "name": "Cliffside Herbalist",
+      "tagline": "Simple remedies for wounded travelers.",
+      "background": "cliffside_herbalist",
+      "offers": [
+        {
+          "item_id": "weak_herbal_tonic",
+          "price": 5
+        },
+        {
+          "item_id": "field_dressing",
+          "price": 8
+        },
+        {
+          "item_id": "mild_herbal_salve",
+          "price": 14
+        }
+      ]
     }
   ]
 }

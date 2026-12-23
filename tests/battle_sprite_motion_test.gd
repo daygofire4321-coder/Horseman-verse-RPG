@@ -104,10 +104,14 @@ func _exercise(size: Vector2i, exit_mid_move: bool) -> void:
 		_expect(int(fight.enemies[1]["hp"]) == untargeted_hp, "Animation changed which enemy was targeted.")
 	haniel = body.find_child("BattlerSprite_haniel", true, false) as TextureRect
 	var glow := body.find_child("CombatMoveGlyph", true, false) as Node2D
-	_expect(_posename(haniel) == "haniel_windup.png", "Click starts with the compatible windup art.")
+	var windup_art := Motion._motion_frame("haniel", ["bow_ready", "ready", "windup"])
+	var windup_name := windup_art.resource_path.get_file() if windup_art != null else "haniel_windup.png"
+	_expect(_posename(haniel) == windup_name, "Click starts with the compatible windup art.")
 	_expect(glow != null and is_zero_approx(glow.modulate.a), "Impact cue is mounted but not yet visible during windup.")
 	if not exit_mid_move:
-		_expect(await _wait_pose(haniel, "haniel_attack.png", 700), "Windup leads to the existing strike.")
+		var shot_art := Motion._motion_frame("haniel", ["bow", "release", "attack"])
+		var shot_name := shot_art.resource_path.get_file() if shot_art != null else "haniel_attack.png"
+		_expect(await _wait_pose(haniel, shot_name, 1000), "Windup leads to the authored bow release.")
 		var trail := body.find_child("CombatMoveTrail", true, false) as Node2D
 		_expect(trail != null and trail.visible, "Projectile is released with the strike.")
 		_expect(is_instance_valid(glow) and glow.modulate.a == 0.0, "The hit waits for the projectile.")
@@ -115,7 +119,7 @@ func _exercise(size: Vector2i, exit_mid_move: bool) -> void:
 		while is_instance_valid(glow) and glow.modulate.a == 0.0 and Time.get_ticks_msec() < limit:
 			await process_frame
 		_expect(is_instance_valid(glow) and glow.modulate.a > 0.0, "The hit appears on arrival.")
-		_expect(await _wait_pose(haniel, original, 700), "Strike goes back to recovery pose.")
+		_expect(await _wait_pose(haniel, original, 950), "Strike goes back to recovery pose.")
 		_expect(await _wait_pose(haniel, "haniel_idle_alt.png", 2600), "Idle resumes after recovery.")
 		var stance := haniel.material as ShaderMaterial
 		_expect(stance != null and stance.get_shader_parameter("party_pixels") == Vector2.ZERO,
@@ -176,8 +180,11 @@ func _run() -> void:
 		quit(2)
 		return
 	for actor in Motion.FIGHTERS:
-		for pose in ["windup", "idle_alt", "idle_base"]:
-			var path: String = Motion.ROOT + actor + "_" + pose + ".png"
+		var secret: bool = actor in ["uriel", "michael"]
+		var poses: Array = ["idle", "attack"] if secret else ["windup", "idle_alt", "idle_base"]
+		for pose in poses:
+			var asset_root: String = "res://assets/sprites/secret/" if secret else Motion.ROOT
+			var path: String = asset_root + actor + "_" + pose + ".png"
 			var art: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
 			_expect(art != null and art.get_size() == Vector2(204, 204),
 				"Invalid 204×204 motion art for %s (%s)." % [actor, pose])

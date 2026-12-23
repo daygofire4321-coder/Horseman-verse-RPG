@@ -66,8 +66,10 @@ func all_backpack_items() -> Array[String]:
 
 func compatible(item_id: String, character_id: String) -> bool:
 	var item := definition(item_id)
-	if item.is_empty():
+	if item.is_empty() or bool(item.get("protected", false)):
 		return false
+	if character_id == "household_wyvern" and str(item.get("category","")) != "consumable":
+		return false  # A wyvern cannot wear human gear; battle supplies are fine.
 	var allowed: Array = item.get("compatible", [])
 	return allowed.is_empty() or allowed.has(character_id)
 
@@ -204,10 +206,19 @@ func bonuses_for(character_id: String) -> Dictionary:
 
 
 
+func ownership_count(item_id: String) -> int:
+	var count := backpack_count(item_id)
+	for character in state.get("slots", {}):
+		count += slots_for(str(character)).count(item_id)
+	return count
+
 func add_to_backpack(item_id: String, quantity: int = 1) -> bool:
 	error_text = ""
 	if definition(item_id).is_empty() or quantity < 1:
 		error_text = "Invalid item or quantity."
+		return false
+	if bool(definition(item_id).get("unique", false)) and (quantity != 1 or ownership_count(item_id) > 0):
+		error_text = "Only one unique item may be owned."
 		return false
 	var backpack: Dictionary = state.get("backpack", {})
 	backpack[item_id] = backpack_count(item_id) + quantity
@@ -217,7 +228,7 @@ func add_to_backpack(item_id: String, quantity: int = 1) -> bool:
 
 func take_from_backpack(item_id: String, quantity: int = 1) -> bool:
 	error_text = ""
-	if definition(item_id).is_empty() or quantity < 1 or backpack_count(item_id) < quantity:
+	if definition(item_id).is_empty() or bool(definition(item_id).get("protected", false)) or bool(definition(item_id).get("undiscardable", false)) or quantity < 1 or backpack_count(item_id) < quantity:
 		error_text = "Not enough of that item in the backpack."
 		return false
 	var backpack: Dictionary = state.get("backpack", {})

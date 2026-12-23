@@ -58,6 +58,12 @@ func _chapter_pass(size: Vector2i) -> void:
 	var checked_bookmark := false
 	for _index in range(380):
 		await _settle()
+		var secret := game.find_child("SecretBypass", true, false) as Button
+		if is_instance_valid(secret) and secret.is_visible_in_tree():
+			# This suite follows the canon conversation, not optional battles.
+			_check(screen.encloses(secret.get_global_rect()), "Secret choice stays reachable in compact layout.")
+			secret.pressed.emit()
+			continue
 		var events: Array = game.get("story_events")
 		var beat: Dictionary = events[game.get("event_index")]
 		var kind: String = beat.get("kind", "")

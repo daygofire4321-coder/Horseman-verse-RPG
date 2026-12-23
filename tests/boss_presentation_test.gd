@@ -63,7 +63,16 @@ func _run() -> void:
 		_check(boss.get_global_rect().size.x > ally.get_global_rect().size.x * 1.27, "Wyvern is larger than an ally at %s" % dimensions)
 		_check(screen.encloses(boss.get_global_rect()) and boss.get_global_rect().position.x >= stage.get_global_rect().get_center().x,
 			"Wyvern fits on its own side at %s" % dimensions)
-		_check(hud.get_global_rect().end.y <= boss.get_global_rect().position.y + 2.0, "Overhead HP stays above wing art")
+		var frame := boss.get_global_rect()
+		var pixels := sprite.texture.get_image()
+		if pixels.is_compressed():
+			pixels.decompress()
+		var native := sprite.texture.get_size()
+		var scale_to_fit := minf(frame.size.x / native.x, frame.size.y / native.y)
+		var painted_top := frame.position.y + (frame.size.y - native.y * scale_to_fit) * 0.5 \
+			+ float(pixels.get_used_rect().position.y) * scale_to_fit
+		var head_gap := painted_top - hud.get_global_rect().end.y
+		_check(head_gap >= -2.0 and head_gap <= 17.0, "Overhead HP sits just above visible wing art, not transparent padding")
 		_check(notice != null and screen.encloses(notice.get_global_rect()) and notice.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"A visible nonblocking hint survives rotation")
 		for id in ["CombatTab_attack", "CombatTab_guard", "CombatTab_skills", "CombatOpenLog"]:

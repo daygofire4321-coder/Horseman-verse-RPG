@@ -285,7 +285,7 @@ func _show_love_adventure() -> void:
 		_cliffside_day_selector, 48.0)
 	town.name = "LoveCliffside"
 	town.disabled = _completed_story_part() < 6
-	var market := _front_button(content, "CLIFFSIDE MARKET  •  BUY / SELL",
+	var market := _front_button(content, "GO TO TOWN",
 		Callable(self, "_open_market").bind("love_adventure"), 48.0)
 	market.name = "LoveMarket"
 	market.disabled = _completed_story_part() < 6

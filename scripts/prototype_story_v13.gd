@@ -129,7 +129,7 @@ func _inventory_show() -> void:
 		choices.add_theme_constant_override("separation", 8)
 	content.add_child(choices)
 	for id in party_engine.unlocked:
-		var text_label: String = str(id).to_upper()
+		var text_label: String = PartyEngine.display_name(id,save_data).to_upper() if id=="household_wyvern" else str(id).to_upper()
 		if id == inventory_selected:
 			text_label += "  [SELECTED]"
 		var button := _front_button(choices, text_label, Callable(self, "_inventory_choose").bind(id), 42.0)
@@ -140,7 +140,7 @@ func _inventory_show() -> void:
 		names.append("%s ×%d" % [inventory_engine.name_of(id), inventory_engine.backpack_count(id)])
 	var backpack_text := "    •    ".join(names) if not names.is_empty() else "Empty — everything is equipped or consumed."
 	_front_label(content, backpack_text, 15, Color(0.83, 0.90, 0.97)).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_front_label(content, "EQUIPPED / READIED ITEMS — " + inventory_selected.to_upper(), 19)
+	_front_label(content, "EQUIPPED / READIED ITEMS — " + (PartyEngine.display_name(inventory_selected,save_data).to_upper() if inventory_selected=="household_wyvern" else inventory_selected.to_upper()), 19)
 	var slots: Array = inventory_engine.slots_for(inventory_selected)
 	for i in range(3):
 		var item_id: String = str(slots[i])

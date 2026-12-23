@@ -248,6 +248,68 @@
       "heal": 28,
       "description": "A stronger dressing for a rough patrol. Restores up to 28 HP to a living ally.",
       "value": 26
+    },
+    "weak_herbal_tonic": {
+      "name": "Weak Herbal Tonic",
+      "category": "consumable",
+      "slot_type": "medicine",
+      "heal": 8,
+      "description": "A mild restorative draught. Restores up to 8 HP to a living ally; consumed on use.",
+      "value": 5
+    },
+    "mild_herbal_salve": {
+      "name": "Mild Herbal Salve",
+      "category": "consumable",
+      "slot_type": "medicine",
+      "heal": 18,
+      "description": "A modest herbal salve for scrapes and bruises. Restores up to 18 HP to a living ally; consumed on use.",
+      "value": 14
+    },
+    "demonic_cleaver": {
+      "name": "Demonic Cleaver",
+      "category": "equipment",
+      "slot_type": "weapon",
+      "compatible": [
+        "asmodeus",
+        "infernal_devotee_ally"
+      ],
+      "bonuses": {
+        "attack": 11,
+        "defense": 2,
+        "speed": -2
+      },
+      "description": "The infernal devotee’s heavy cleaver. Only Asmodeus or the devotee can wield it. Unique bounty reward; cannot be sold.",
+      "value": 100,
+      "unique": true,
+      "sellable": false
+    },
+    "wyvern_egg": {
+      "name": "Wyvern Egg",
+      "category": "quest",
+      "slot_type": "companion",
+      "description": "A single surviving egg entrusted to Haniel. Care for it in Wyvern Care. Not sellable, usable or equipable.",
+      "value": 0,
+      "sellable": false,
+      "compatible": [
+        "household_wyvern"
+      ],
+      "protected": true,
+      "unique": true
+    },
+    "vanguards_insignia": {
+      "name": "Vanguard's Insignia",
+      "category": "equipment",
+      "slot_type": "accessory",
+      "compatible": [],
+      "bonuses": {},
+      "unique": true,
+      "sellable": false,
+      "undiscardable": true,
+      "special": {
+        "vanguard_protection": 5
+      },
+      "description": "Vanguard’s Protection: the first successful Guard Ally block each battle restores 5% of the protected teammate’s maximum HP. An ornate crimson dragon commendation. “A knight’s duty is not to win glory, but to ensure others live to see another day.”",
+      "value": 0
     }
   },
   "notes": "The starter supplies are granted once per save on first opening the inventory. No gold, shops, loot tables or permanent battle rewards exist in Prototype 013. Equipped items occupy one of exactly three slots; food is consumed once. Equipment bonuses affect party practice combat and character sheets, not canonical scripted fights."

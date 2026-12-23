@@ -67,14 +67,18 @@ func _run() -> void:
 		var beat: Dictionary = game.get("story_events")[idx]
 		var tex: TextureRect = game.get("scene_image")
 		var state: Dictionary = game.call("_portrait_state_at", idx)
-		if str(beat.get("arc_key")) != key or tex.texture == null or tex.texture.resource_path != texture_path:
+		var illustration := game.find_child("AuthoredStoryIllustration", true, false) as TextureRect
+		var shown := illustration if stage != "palace_stair" else tex
+		if str(beat.get("arc_key")) != key or shown == null or not shown.is_visible_in_tree() or shown.texture == null or shown.texture.resource_path != texture_path:
 			push_error("Wrong loaded asset for " + key + " expected " + texture_path)
 			failures += 1
-		if stage != "palace_stair" and (state.get("left") != "" or state.get("right") != "" or state.get("active") != "" or tex.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_CENTERED):
-			push_error("Cinematic cast/fit not respected at " + key)
+		if stage != "palace_stair" and (state.get("left") != "" or state.get("right") != "" or state.get("active") != ""
+				or illustration == null or illustration.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				or tex.texture == null or tex.texture.resource_path == texture_path):
+			push_error("Cinematic cast/foreground fit not respected at " + key)
 			failures += 1
 		game.call("_arc_bookmark_and_exit")
-		if tex.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_COVERED:
+		if tex.stretch_mode != TextureRect.STRETCH_KEEP_ASPECT_COVERED or (illustration != null and illustration.is_visible_in_tree()):
 			push_error("Fit leaked from cinematics to campaign after " + key)
 			failures += 1
 		completed += 1

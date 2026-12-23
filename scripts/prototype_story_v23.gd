@@ -8,16 +8,16 @@ const ARC_NAMES := ["A Weapon", "Beams and Tables", "Azazel", "Growth or Stagnat
 	"Heartbeat", "Kidnapped", "Home", "The Nature of Judgement"]
 const ARC_BASE := "res://assets/love_beyond/"
 const ARC_BACKDROPS := {
-	"palace_stair": "curated_chapters/part_07/01_heaven_approach.webp",
-	"homestead": "curated_chapters/part_09/06_cave_homestead.webp",
-	"forest": "story_001/forest_hunt.jpg",
+	"palace_stair": "curated_chapters/arc1_continuation/palace_stair.webp",
+	"homestead": "curated_chapters/arc1_continuation/homestead.webp",
+	"forest": "curated_chapters/arc1_continuation/forest_overlook.webp",
 	"cave_ledge": "curated_chapters/part_09/00_cave_outside.webp",
-	"cave": "story_001/cave_names.jpg",
-	"cliffside_streets": "story_002/cliffside_street.jpg",
+	"cave": "pixel_battles/forest_camp.png",
+	"cliffside_streets": "curated_chapters/arc1_continuation/cliffside_streets.webp",
 	"alric_home": "curated_chapters/part_08/00_alric_living_room.webp",
-	"sculpture_shop": "story_002/cliffside_shop.jpg",
+	"sculpture_shop": "curated_chapters/arc1_continuation/sculpture_shop.webp",
 	"michael_office": "curated_chapters/part_07/00_michael_office.webp",
-	"heaven_bridge": "curated_chapters/part_07/01_heaven_approach.webp",
+	"heaven_bridge": "curated_chapters/arc1_continuation/heaven_bridge.webp",
 }
 const ARC_TINTS := {
 	"azrael_chamber": Color(0.065, 0.052, 0.083), "ruined_tower_exterior": Color(0.068, 0.099, 0.11),
@@ -221,7 +221,7 @@ func _skip_story_dialogue() -> void:
 	var love := _arc_save_root()
 	while target < story_events.size():
 		var beat: Dictionary = story_events[target]
-		if str(beat["kind"]) != "line":
+		if _story_choice_pending(beat) or str(beat["kind"]) != "line":
 			break
 		_arc_apply_flag(love, str(beat.get("arc_flag", "")))
 		target += 1
@@ -417,11 +417,11 @@ func _arc_accept_interaction(key: String) -> void:
 func _arc_art(background: String, art_key: String = "") -> void:
 	# Prefer a dedicated stage, otherwise curated reuse or a neutral location card.
 	var stage := art_key if art_key != "" else background
-	var texture := OptionalArt.texture(ARC_BASE + "curated_chapters/arc1_continuation/" + stage + ".webp")
+	var texture := BackgroundPlatePolicy.texture("curated_chapters/arc1_continuation/" + stage + ".webp")
 	if texture == null and stage != background:
-		texture = OptionalArt.texture(ARC_BASE + "curated_chapters/arc1_continuation/" + background + ".webp")
+		texture = BackgroundPlatePolicy.texture("curated_chapters/arc1_continuation/" + background + ".webp")
 	if texture == null and ARC_BACKDROPS.has(background):
-		texture = OptionalArt.texture(ARC_BASE + str(ARC_BACKDROPS[background]))
+		texture = BackgroundPlatePolicy.texture(str(ARC_BACKDROPS[background]))
 	if texture == null:
 		if not arc_tints.has(background):
 			var image := Image.create(16, 9, false, Image.FORMAT_RGB8)

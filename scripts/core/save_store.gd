@@ -5,6 +5,7 @@ extends RefCounted
 const SAVE_PATH = "user://paleverse_save_v1.json"
 const BACKUP_PATH = SAVE_PATH + ".bak"
 const SCHEMA_VERSION = 1
+const Slots = preload("res://scripts/core/save_slots.gd")
 const ContentStore = preload("res://scripts/core/content_store.gd")
 
 
@@ -27,23 +28,25 @@ static func _block_reason(loaded: Dictionary) -> String:
 	return ""
 
 
-static func save_block_reason() -> String:
-	if DirAccess.dir_exists_absolute(SAVE_PATH):
+static func save_block_reason(slot: int = 0) -> String:
+	var primary := Slots.file_path(SAVE_PATH, slot)
+	if DirAccess.dir_exists_absolute(primary):
 		return "The save location is blocked."
-	var existing := _existing_save_path()
+	var existing := _existing_save_path(slot)
 	return _block_reason(ContentStore.read_dictionary(existing)) if existing != "" else ""
 
 
-static func _existing_save_path() -> String:
-	if FileAccess.file_exists(SAVE_PATH):
-		return SAVE_PATH
+static func _existing_save_path(slot: int = 0) -> String:
+	var primary := Slots.file_path(SAVE_PATH, slot)
+	if FileAccess.file_exists(primary):
+		return primary
 	# Some platforms remove the previous destination before renaming. If
 	# the app was interrupted in that gap, use the intact prior save.
-	return BACKUP_PATH if FileAccess.file_exists(BACKUP_PATH) else ""
+	return primary + ".bak" if FileAccess.file_exists(primary + ".bak") else ""
 
 
-static func load_save() -> Dictionary:
-	var existing := _existing_save_path()
+static func load_save(slot: int = 0) -> Dictionary:
+	var existing := _existing_save_path(slot)
 	if existing == "":
 		return new_save()
 	var loaded: Dictionary = ContentStore.read_dictionary(existing)
@@ -75,7 +78,8 @@ static func write_save(data: Dictionary) -> bool:
 		return false
 	var copy: Dictionary = data.duplicate(true)
 	copy["version"] = SCHEMA_VERSION
-	var pending := SAVE_PATH + ".%d.%d.tmp" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var primary := Slots.file_path(SAVE_PATH)
+	var pending := primary + ".%d.%d.tmp" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var file := FileAccess.open(pending, FileAccess.WRITE)
 	if file == null:
 		push_error("Could not open a temporary file for the Paleverse save.")
@@ -90,11 +94,11 @@ static func write_save(data: Dictionary) -> bool:
 		DirAccess.remove_absolute(pending)
 		push_error("Could not finish writing the temporary Paleverse save.")
 		return false
-	if FileAccess.file_exists(SAVE_PATH) and DirAccess.copy_absolute(SAVE_PATH, BACKUP_PATH) != OK:
+	if FileAccess.file_exists(primary) and DirAccess.copy_absolute(primary, primary + ".bak") != OK:
 		DirAccess.remove_absolute(pending)
 		push_error("Could not protect the previous Paleverse save.")
 		return false
-	if DirAccess.rename_absolute(pending, SAVE_PATH) != OK:
+	if DirAccess.rename_absolute(pending, primary) != OK:
 		DirAccess.remove_absolute(pending)
 		push_error("Could not replace the Paleverse save.")
 		return false

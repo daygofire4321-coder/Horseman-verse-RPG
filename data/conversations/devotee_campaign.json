@@ -1,0 +1,145 @@
+{
+  "note": "Game-exclusive optional asides. Anchors are existing canon beats, never added to or removed from the manuscript event array.",
+  "cues": [
+    {
+      "id": "eight",
+      "part": 8,
+      "after_text": "The room was quiet as Haniel and Alric stared blankly at him.",
+      "lines": [
+        [
+          "INFERNAL DEVOTEE",
+          "I heard Asmodeus is so endowed he can sleep with eight people at once.",
+          "neutral"
+        ],
+        [
+          "ASMODEUS",
+          "Yep, she’s an impressive steed, alright.",
+          "smile"
+        ],
+        [
+          "HANIEL [SIGNING]",
+          "I wish I hadn’t heard that.",
+          "sign_urgent"
+        ]
+      ]
+    },
+    {
+      "id": "rack",
+      "part": 8,
+      "after_text": "Makes sense. My drying rack turned out poorly,",
+      "lines": [
+        [
+          "INFERNAL DEVOTEE",
+          "My lord is merely demonstrating that even a prince may improve upon perfection.",
+          "neutral"
+        ],
+        [
+          "ASMODEUS",
+          "See? He gets it.",
+          "smile"
+        ],
+        [
+          "HANIEL [SIGNING]",
+          "The rack fell over.",
+          "sign_neutral"
+        ]
+      ]
+    },
+    {
+      "id": "farm",
+      "part": 9,
+      "after_text": "I brought my extra tools and some lumber, so I will be teaching the lady woodworking,",
+      "lines": [
+        [
+          "INFERNAL DEVOTEE",
+          "Imagine the honor of being the first seed to spring from soil tended by Lord Asmodeus himself!",
+          "neutral"
+        ],
+        [
+          "ASMODEUS",
+          "I expect the vegetables to be spectacular.",
+          "smile"
+        ],
+        [
+          "HANIEL [SIGNING]",
+          "You haven't even planted them yet.",
+          "sign_neutral"
+        ]
+      ]
+    },
+    {
+      "id": "beam",
+      "part": 11,
+      "arc_key": "11/homestead_beam/7",
+      "after_text": "Shut up before I break your other arm.",
+      "lines": [
+        [
+          "INFERNAL DEVOTEE",
+          "Behold! With but a fraction of his former power, my lord bears the weight of an entire house!",
+          "neutral"
+        ],
+        [
+          "ASMODEUS",
+          "You're welcome to tell Alric that. Maybe he'll give me a discount.",
+          "smile"
+        ]
+      ]
+    },
+    {
+      "id": "table",
+      "part": 11,
+      "arc_key": "11/homestead_table/5",
+      "after_text": "Well yeah, I don’t wanna be the one to break her heart.",
+      "lines": [
+        [
+          "INFERNAL DEVOTEE",
+          "Even the restraint with which my lord regards this table is a lesson in the nobility of Hell.",
+          "neutral"
+        ],
+        [
+          "ASMODEUS",
+          "The nobility of Hell. I like that.",
+          "smile"
+        ],
+        [
+          "HANIEL [SIGNING]",
+          "It is a table. You can both stop now.",
+          "sign_urgent"
+        ],
+        [
+          "ASMODEUS",
+          "Aw, she's jealous.",
+          "smile"
+        ]
+      ]
+    },
+    {
+      "id": "statue",
+      "part": 14,
+      "arc_key": "14/cave_gift/4",
+      "after_text": "Asmodeus set it gently on a shelf Haniel had built for practice.",
+      "lines": [
+        [
+          "INFERNAL DEVOTEE",
+          "Clearly even the knees of this creature bow backwards in awe of my lord's majesty!",
+          "neutral"
+        ],
+        [
+          "ASMODEUS",
+          "Did you hear that? Even the otter worships me.",
+          "smile"
+        ],
+        [
+          "HANIEL [SIGNING]",
+          "If either of you makes the otter a shrine, I am taking it back.",
+          "sign_urgent"
+        ],
+        [
+          "ASMODEUS",
+          "Fine, fine. No shrine. Not even a little one.",
+          "smile"
+        ]
+      ]
+    }
+  ]
+}

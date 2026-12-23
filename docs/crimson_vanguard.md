@@ -1,0 +1,10 @@
+# Special bounty — The Crimson Vanguard
+
+After winning Trouble at the Gate, from Part Six onward: Go to Town → Guard Station → The Crimson Vanguard. All five clues are recorded individually, may be revisited, and the deduction is retryable. No mandatory level gates. The diplomatic route avoids the duel. The controlled duel grants 12 gold and 20 EXP per participating hero only on victory; defeat still leads to reconciliation. In the final encounter Tavia temporarily fills the third battle slot, with any displaced hero available in reserve. She is never added to the permanent roster. Defeat or retreat retains wounds and spent supplies but no reward. Closing the game resumes the last saved quest stage, not the precise combat turn.
+
+The final commander and two impostors coordinate attacks on the marked target. Guards reduce damage; pierce bypasses formation protection; eliminating the supports exposes the commander and triggers his desperate charge. The successful final battle transaction grants 45 gold, 60 EXP per participant, and the unique Vanguard's Insignia. The reward presentation can be reopened after an interrupted save; it cannot grant another copy. The first actual successful Guard Ally block per battle heals the protected living target by 5% max HP, rounded to nearest integer (minimum one), and does not activate on self-guard, an empty target, or an unneeded guard. The existing three item slots support this equippable accessory.
+
+Special Bounties in Extras records completed named contracts and discovered optional encounters. Undiscovered rewards are hidden; it does not change Chapter Select.
+
+## Special bounty convention
+Every authored named special bounty gives exactly one unique thematic reward per campaign save. Reward may be equipment, a tool, optional ability, contact, companion, or collectible. Avoid power creep and do not introduce new systems solely for rewards; canonical story must remain completable without them. Replay/return does not grant duplicates. Ordinary repeatable bounties may continue awarding standard gold, EXP, and food.

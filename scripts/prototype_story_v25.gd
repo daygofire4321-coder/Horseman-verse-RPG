@@ -122,7 +122,7 @@ func _battle_difficulty_with_progress(player_level: int = 1) -> Dictionary:
 	var result := super._battle_difficulty_with_progress(player_level)
 	# Not part of canonical battles, practice, or other companions' damage.
 	if balance_region in ["forest", "homestead", "cliffside"]:
-		result["household_damage_bonus"] = HOUSEHOLD.damage_bonus(HOUSEHOLD.read(save_data))
+		HOUSEHOLD.apply_profile(result,HOUSEHOLD.read(save_data))
 	return result
 
 
@@ -137,7 +137,7 @@ func _market_menu() -> void:
 		HOUSEHOLD.MARKET_FOOD, HOUSEHOLD.MARKET_PRICE], _buy_household_rations, 46.0)
 	pack.name = "HouseholdBuyRations"
 	pack.disabled = economy_engine.wallet() < HOUSEHOLD.MARKET_PRICE or (
-		int(ledger["food"]) + HOUSEHOLD.MARKET_FOOD > HOUSEHOLD.MAX_FOOD)
+		int(ledger["food"]) + HOUSEHOLD.MARKET_FOOD > HOUSEHOLD.capacity(ledger))
 	pack.tooltip_text = "Stocks the couple's pantry. Separate from battle healing items."
 	content.move_child(pack, sell.get_index())
 
@@ -146,7 +146,7 @@ func _buy_household_rations() -> void:
 	_economy_load()
 	var ledger := HOUSEHOLD.read(save_data)
 	if not economy_engine.market_unlocked() or economy_engine.wallet() < HOUSEHOLD.MARKET_PRICE or (
-		int(ledger["food"]) + HOUSEHOLD.MARKET_FOOD > HOUSEHOLD.MAX_FOOD):
+		int(ledger["food"]) + HOUSEHOLD.MARKET_FOOD > HOUSEHOLD.capacity(ledger)):
 		return
 	var previous := save_data.duplicate(true)
 	economy_engine.state["gold"] = economy_engine.wallet() - HOUSEHOLD.MARKET_PRICE

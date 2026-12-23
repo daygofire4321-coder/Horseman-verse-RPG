@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "quests": [
+    {
+      "id": "quiet_deaths",
+      "title": "The Quiet Deaths",
+      "brief": "Several of Cliffside's older residents have died without an obvious injury or illness. The captain wants answers before another family loses someone.",
+      "recommended_level": 5,
+      "gold": 50,
+      "xp": 65,
+      "reward_item": "demonic_cleaver",
+      "enemy": "infernal_devotee",
+      "clues": [
+        {
+          "id": "neighbor",
+          "label": "Ask Neighbor",
+          "background": "cliffside_bakers_row",
+          "speaker": "Neighbor",
+          "portrait": "npc_elderly_shopper",
+          "text": "My friend was fine the evening before. Then she was so tired she could barely stand. A strange man passed her door that night. He carried something heavy wrapped in cloth.",
+          "evidence": "A stranger visited the victims before they weakened."
+        },
+        {
+          "id": "herbalist",
+          "label": "Ask Herbalist",
+          "background": "cliffside_herbalist",
+          "speaker": "Herbalist",
+          "text": "I saw no fever, wound or common illness. Their strength seemed to disappear. There was a faint black residue on the blankets. Medicine didn't help.",
+          "evidence": "The victims lost strength without ordinary signs of disease."
+        },
+        {
+          "id": "merchant",
+          "label": "Ask Merchant",
+          "background": "cliffside_side_gate",
+          "speaker": "Merchant",
+          "portrait": "npc_man_vendor",
+          "text": "A horned fellow asked if I'd ever heard of Asmodeus. He sounded proud of him. I saw him leave toward the old storage lane near the gate.",
+          "evidence": "A horned stranger spoke of Asmodeus and headed toward the storage lane."
+        }
+      ],
+      "companions": {
+        "haniel": {
+          "inquiry": "(signing) Their families deserve answers, not another excuse.",
+          "confrontation": "(signing) He isn't asking you to prove yourself. He's asking you to stop hurting people.",
+          "expression": "sign_neutral"
+        },
+        "alric": {
+          "inquiry": "A sickness don't leave a trail like that. Best we look where he went.",
+          "confrontation": "Son, there's a world of difference between being strong and being worth a damn.",
+          "expression": "neutral"
+        },
+        "joren": {
+          "inquiry": "Ya mean he was just walking right past us? That's a right nasty thought.",
+          "confrontation": "Them folks didn't do nothin' to ya! What kinda strength is that?",
+          "expression": "neutral"
+        },
+        "azazel": {
+          "inquiry": "A rather conspicuous admirer. Whoever he is, subtlety doesn't appear to be his gift.",
+          "confrontation": "Imagine seeking his approval while ignoring his instructions. Truly, an impressive logical failure.",
+          "expression": "neutral"
+        },
+        "azrael": {
+          "inquiry": "If their lives were taken, the truth must be established before judgement.",
+          "confrontation": "You chose the method of your ascent. You cannot assign its consequences to someone else.",
+          "expression": "neutral"
+        },
+        "uriel": {
+          "inquiry": "Symptoms, witnesses, and a direction. We ought to compare them before drawing a conclusion.",
+          "confrontation": "Strength acquired at the expense of the defenseless is not proof of merit.",
+          "expression": "neutral"
+        },
+        "michael": {
+          "inquiry": "More mortals dead. Let us find the source before it happens again.",
+          "confrontation": "A demon who cannot control himself is hardly worthy of the name he invokes.",
+          "expression": "neutral"
+        },
+        "infernal_devotee_ally": {
+          "inquiry": "My lord, I will make inquiries at once. ...Yes, I know, no titles.",
+          "confrontation": "I once mistook cruelty for strength. It is a mistake I shall not repeat.",
+          "expression": "neutral"
+        }
+      },
+      "confrontation": [
+        {
+          "speaker": "Asmodeus",
+          "id": "asmodeus",
+          "expression": "neutral",
+          "text": "You're the one they saw around the old folks' houses."
+        },
+        {
+          "speaker": "???",
+          "id": "infernal_devotee",
+          "text": "I come from the circle of Lord Asmodeus. When I've gathered enough strength, I will be worthy of his attention."
+        },
+        {
+          "speaker": "Asmodeus",
+          "id": "asmodeus",
+          "expression": "neutral",
+          "text": "Well, you've got my attention. Stop feeding on the townsfolk."
+        },
+        {
+          "speaker": "Demon",
+          "id": "infernal_devotee",
+          "text": "You? My lord would never be this weak. You have his face, perhaps, but none of his power. Do not insult him."
+        },
+        {
+          "speaker": "Asmodeus",
+          "id": "asmodeus",
+          "expression": "neutral",
+          "text": "You think slaughtering helpless old people is going to impress me?"
+        }
+      ],
+      "responses": [
+        {
+          "id": "strength",
+          "label": "Explain strength",
+          "line": "If the only thing you can beat is an old man, don't come to me bragging about strength."
+        },
+        {
+          "id": "command",
+          "label": "Order him to stop",
+          "line": "I don't give a damn whether you believe me. You're done feeding on this town."
+        }
+      ],
+      "ending": [
+        {
+          "speaker": "Demon",
+          "id": "infernal_devotee",
+          "text": "I'll tear that imitation apart. Then I will have enough power to stand before the real Lord Asmodeus!"
+        },
+        {
+          "speaker": "Asmodeus",
+          "id": "asmodeus",
+          "expression": "neutral",
+          "text": "Fine. I gave you a chance."
+        }
+      ],
+      "victory": "The demon falls. The killings have ended. The captain pays the promised bounty, and the demon's cleaver is recovered.",
+      "loyalty_options": [
+        {
+          "id": "protect",
+          "label": "Protect what he values",
+          "line": "You claim to be loyal? If you gave a damn about what I want, you'd protect this town instead of feeding on it."
+        },
+        {
+          "id": "obedience",
+          "label": "Give a direct order",
+          "line": "If you want to call yourself loyal, start by obeying the bloody order I've given you."
+        }
+      ],
+      "judgment": {
+        "demon": "You... fought like him. Even weakened, you stood in my way to protect mortals. My lord... I was wrong.",
+        "asmodeus": "You don't get to call yourself forgiven. If you live, you will never feed on humans again, and you will answer for the lives you took. Is that understood?"
+      },
+      "recruited_ending": "The devotee accepts Asmodeus's terms. The captain agrees to let him make restitution under their supervision. The Infernal Devotee joins the optional roster, carrying his Demonic Cleaver.",
+      "slain_ending": "The demon dies. The killings have ended, and his cleaver is recovered. The captain pays the promised bounty."
+    }
+  ]
+}

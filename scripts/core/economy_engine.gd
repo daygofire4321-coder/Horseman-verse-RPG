@@ -71,7 +71,7 @@ func offer_price(merchant_id: String, item_id: String) -> int:
 func resale_value(item_id: String) -> int:
 	var items: Dictionary = item_catalog.get("items", {})
 	var item: Dictionary = items.get(item_id, {})
-	if item.is_empty():
+	if item.is_empty() or not bool(item.get("sellable", true)):
 		return 0
 	return maxi(1, int(floor(float(item.get("value", 0)) * float(config.get("sell_rate", 0.5)))))
 

@@ -11,6 +11,8 @@ const HANIEL_IDLE := preload("res://assets/love_beyond/pixel_battles/first_duel/
 const HANIEL_CAST := preload("res://assets/love_beyond/pixel_battles/first_duel/haniel_cast.png")
 const ASMO_ART := "res://assets/love_beyond/dialogue_portraits/asmodeus/mad.webp"
 const HANIEL_ART := "res://assets/love_beyond/dialogue_portraits/haniel/mad.webp"
+const VnArchive := preload("res://scripts/core/vn_archive.gd")
+var _vn_art_seen := false
 const ART_PATH := "res://assets/love_beyond/bond_cutins/episode_zero_clash.webp"
 const ICE := Color("#80b6ff")
 const GOLD := Color("#ffe19a")
@@ -229,6 +231,9 @@ func _splash(area: Rect2, opacity: float) -> void:
 	draw_rect(area, Color(INK, opacity * 0.68))
 	draw_rect(pane, Color(INK, opacity))
 	if key_art != null:
+		if opacity > 0.2 and not _vn_art_seen:
+			_vn_art_seen = true
+			VnArchive.note_art("love_beyond", ART_PATH, "Episode 0 · The clash")
 		_window(pane.grow(-3.0), key_art, opacity)
 	else:
 		var left := Rect2(pane.position, Vector2(pane.size.x * 0.5, pane.size.y))

@@ -8,6 +8,7 @@ const ENEMY := Color("#ec9aa9")
 const ACTIVE := Color("#f1d38b")
 const TARGET := Vector2(118.0, 111.0)
 const COMPACT_WIDTH := 910.0
+static var _wyvern_art_heads := {}
 
 var units: Array[Dictionary] = []
 var _row_count := 1
@@ -105,7 +106,7 @@ func build(host: Control, field: Control, allies: Array, enemies: Array, current
 				if side and material != null:
 					material.set_shader_parameter("facing", -1.0)
 			units.append({"frame": frame, "hud": hp_card, "enemy": side, "index": index, "count": lineup.size(),
-				"large": side and id == "cliffside_wyvern" and lineup.size() == 1})
+				"large": side and id == "cliffside_wyvern" and lineup.size() == 1,"wyvern_ally": not side and id=="household_wyvern"})
 	for foe in enemies:
 		var slot := int(foe.get("boss_target_slot", -1))
 		if int(foe.get("hp", 0)) <= 0 or str(foe.get("boss_phase", "")) != "marked" or slot < 0 or slot >= allies.size() or int(allies[slot].get("hp", 0)) <= 0:
@@ -494,7 +495,7 @@ func _arrange() -> void:
 		var unit_frame: Control = slot["frame"]
 		var actual := unit_frame.size.max(unit_frame.get_combined_minimum_size())
 		frame_bounds = frame_bounds.max(actual)
-	var scale_factor := clampf((half - 18.0) / (frame_bounds.x * _row_count), 0.36, 0.82 if compact else 1.0)
+	var scale_factor := clampf((half - 18.0) / (frame_bounds.x * _row_count), 0.36, 0.82 if compact else 1.045)
 	if narrow:
 		# Keep two sides even when three fighters won't fit across each.
 		# Up to two per side on the front row, a third falls in behind.
@@ -518,9 +519,13 @@ func _arrange() -> void:
 		_boss_notice.size = Vector2(available, notice_height)
 	var combined := height + notice_height
 	custom_minimum_size.y = ceilf(combined)
-	var center_y := maxf(0.0, (size.y - combined) * 0.70) + notice_height
+	# Park the nearest row beside the command deck instead of floating in
+	# a percentage of spare height. The remaining row stacks upward.
+	var stage_margin := 5.0 if short else 8.0
+	var head_space := maxf(0.0, size.y - combined - stage_margin)
+	var floor_y := head_space + combined - 5.0
 	if is_instance_valid(_boss_notice):
-		_boss_notice.position = Vector2(0.0, center_y - notice_height)
+		_boss_notice.position = Vector2(0.0, head_space)
 	for entry in units:
 		var count: int = entry["count"]
 		var index: int = entry["index"]
@@ -530,7 +535,8 @@ func _arrange() -> void:
 		var wing_width := half - 12.0
 		var lane := wing_width / float(maxi(1, columns))
 		var center_x := (half if bool(entry["enemy"]) else 0.0) + 6.0 + lane * (col + 0.5)
-		var top := 2.0 + center_y + row * row_step
+		var side_rows := ceili(float(count) * 0.5) if narrow else 1
+		var row_floor := floor_y - (side_rows - row - 1) * row_step
 		var frame: PanelContainer = entry["frame"]
 		var hud: Control = entry["hud"]
 		frame.scale = Vector2.ONE * scale_factor
@@ -540,8 +546,12 @@ func _arrange() -> void:
 			frame.scale = Vector2.ONE
 			frame.size = Vector2(boss_w, roomy_boss_height)
 			bar_width = clampf(boss_w * 0.72, 82.0, 134.0)
-		frame.position = Vector2(center_x - frame.size.x * frame.scale.x * 0.5, top + headroom).round()
-		hud.position = Vector2(center_x - bar_width * 0.5, top).round()
+		# Center each lane horizontally, but ground the body by its bottom.
+		# A lone wyvern shares this same floor even with a taller pose.
+		var body_top := row_floor - frame.size.y * frame.scale.y
+		frame.position = Vector2(center_x - frame.size.x * frame.scale.x * 0.5, body_top).round()
+		var visible_head := _wyvern_visible_head_offset(frame) if entry.get("large", false) else (_wyvern_visible_head_offset(frame,"household_wyvern") * frame.scale.y if entry.get("wyvern_ally",false) else 0.0)
+		hud.position = Vector2(center_x - bar_width * 0.5, body_top + visible_head - headroom).round()
 		hud.size.x = bar_width
 	for outline_name in ["ActiveFighterOutline", "BossMarkedAlly"]:
 		var outline := get_node_or_null(outline_name) as Control
@@ -550,3 +560,21 @@ func _arrange() -> void:
 			var inset := Vector2(5.0, 6.0) if outline_name == "BossMarkedAlly" else Vector2.ZERO
 			outline.position = active_frame.position + inset
 			outline.size = active_frame.size * active_frame.scale - inset * 2.0
+
+
+static func _wyvern_visible_head_offset(frame: Control, id := "cliffside_wyvern") -> float:
+	var sprite := frame.get_node_or_null("BattlerSprite_"+id) as TextureRect
+	if sprite == null or sprite.texture == null:
+		return 0.0
+	var tex := sprite.texture
+	var native := tex.get_size()
+	if native.x <= 0.0 or native.y <= 0.0:
+		return 0.0
+	if not _wyvern_art_heads.has(tex):
+		var art := tex.get_image()
+		var first_row := 0.0
+		if art != null and (not art.is_compressed() or art.decompress() == OK):
+			first_row = float(art.get_used_rect().position.y)
+		_wyvern_art_heads[tex] = first_row
+	var zoom := minf(frame.size.x / native.x, frame.size.y / native.y)
+	return (frame.size.y - native.y * zoom) * 0.5 + float(_wyvern_art_heads[tex]) * zoom

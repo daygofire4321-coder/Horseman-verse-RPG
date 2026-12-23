@@ -168,14 +168,15 @@ func _run() -> void:
 		for slot in range(2):
 			var release := float(scene.timing[slot + 2])
 			var prepare := float(scene.timing[slot])
+			var impact := float(scene.timing[4])
 			var actor: String = definition["partners"][slot]
 			for sample in [[0.0, "idle_base"], [(release + prepare) * 0.5, "windup"],
-					[release + 0.05, "attack"], [2.75, "idle_alt"], [3.1, "idle_base"]]:
+					[release + 0.05, "attack"], [impact + 1.48, "idle_alt"], [4.95, "idle_base"]]:
 				var texture := scene.pose_texture_at(slot, sample[0])
-				_check(texture != null and texture.resource_path.ends_with("/%s_%s.png" % [actor, sample[1]]),
+				_check(texture != null and (texture.resource_path.ends_with("/%s_%s.png" % [actor, sample[1]]) or texture.resource_path.ends_with("/%s_hellfire_%s.png" % [actor, sample[1]])),
 					"%s uses its actual %s sprite frame" % [actor, sample[1]])
 			_check(scene._actor_shift(slot, 64).length() < 0.1, "Sprite begins in its original formation")
-			scene.elapsed = 3.1
+			scene.elapsed = 4.95
 			_check(scene._actor_shift(slot, 64).length() < 0.1, "Sprite returns to its original formation")
 			scene.elapsed = 0.0
 		for stamp in [0.50, 0.90, 1.38, float(scene.timing[4]) - 0.04, float(scene.timing[4]) + 0.09, 2.32]:

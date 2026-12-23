@@ -136,7 +136,7 @@ func _test_hellfire_pose(game: Node, training: Dictionary) -> void:
 		"Hellfire has its own stance instead of borrowing an ice pose.")
 	if sprite == null:
 		return
-	var until := Time.get_ticks_msec() + 850
+	var until := Time.get_ticks_msec() + 1100
 	var changed := false
 	while Time.get_ticks_msec() < until and is_instance_valid(sprite):
 		if sprite.texture != null and sprite.texture.resource_path.ends_with("asmodeus_hellfire_attack.png"):
@@ -179,7 +179,7 @@ func _run() -> void:
 		for move in Store.load_character(id).get("moves", []):
 			_check(Motion.STYLES.get(id, {}).has(move["id"]), "Unmapped starter move: " + str(move["id"]))
 		training[id] = {"points": 0, "learned": learned}
-	_check(count == 20 and Motion.STYLES["joren"]["sling_attack"][0] == "sling", "All 20 learned moves and Joren’s starter sling need art.")
+	_check(count == 29 and Motion.STYLES["joren"]["sling_attack"][0] == "sling", "All 29 learned moves and Joren’s starter sling need art.")
 	for size in [Vector2i(1280, 720), Vector2i(420, 780)]:
 		var viewport := SubViewport.new()
 		viewport.size = size

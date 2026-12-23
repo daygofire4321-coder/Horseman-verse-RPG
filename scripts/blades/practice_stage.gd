@@ -105,7 +105,7 @@ static func frame_at(action: String, progress: float, still: bool) -> int:
 func _draw() -> void:
 	if sprite == null or size.x < 10.0 or size.y < 10.0:
 		return
-	var base := size.y * 0.91
+	var base := size.y - clampf(size.y * 0.046, 5.0, 13.0)
 	var home := Vector2(size.x * 0.27, base)
 	var dummy := Vector2(size.x * 0.74, base)
 	var side := minf(size.y * 0.76, size.x * 0.42)

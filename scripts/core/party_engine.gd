@@ -27,7 +27,7 @@ func begin(save_data: Dictionary, config: Dictionary) -> void:
 	for raw in data.get("character_order", []):
 		var id := str(raw)
 		var entry: Dictionary = definitions.get(id, {})
-		if entry_unlocked(entry, completed_part, lb.get("arc1_story_flags", {})):
+		if entry_unlocked(entry, completed_part, story_flags(lb)):
 			unlocked.append(id)
 
 	var old_party: Dictionary = lb.get("party", {})
@@ -44,10 +44,27 @@ func begin(save_data: Dictionary, config: Dictionary) -> void:
 	error_text = ""
 
 
+# Derive the adult unlock from the actual care ledger rather than trusting
+# a separate flag. This also migrates already-adult legacy saves.
+static func story_flags(love: Dictionary) -> Dictionary:
+	var flags: Dictionary = _dict(love.get("arc1_story_flags", {})).duplicate()
+	var wyvern: Dictionary = _dict(love.get("wyvern_companion", {}))
+	flags["wyvern_adult_fighter"] = bool(wyvern.get("adopted",false)) and int(wyvern.get("feeds",0)) >= 14
+	return flags
+
+static func display_name(character_id: String, save_data: Dictionary) -> String:
+	if character_id == "household_wyvern":
+		var care: Dictionary = save_data.get("campaigns",{}).get("love_beyond",{}).get("wyvern_companion",{})
+		var chosen := str(care.get("name","Bramble")).strip_edges().left(24)
+		return "Bramble" if chosen.is_empty() else chosen
+	return str(ContentStore.load_character(character_id).get("name",character_id.capitalize()))
+
 static func entry_unlocked(entry: Dictionary, completed_part: int, story_flags: Dictionary) -> bool:
 	if entry.is_empty():
 		return false
 	var flag := str(entry.get("unlock_story_flag", ""))
+	if bool(entry.get("requires_unlock_flag", false)):
+		return flag != "" and bool(story_flags.get(flag, false))
 	# Completed-chapter fallback keeps old saves (including ones that skipped
 	# these lines before an unlock existed) from needing to replay the chapter.
 	return completed_part >= int(entry.get("unlock_after_part", 0)) or (flag != "" and bool(story_flags.get(flag, false)))
@@ -107,7 +124,7 @@ static func _list(value: Variant) -> Array:
 func _loadout_unlocked(character_id: String, lb: Dictionary) -> bool:
 	var definition: Dictionary = data.get("characters", {}).get(character_id, {})
 	return entry_unlocked(definition, int(lb.get("opening_parts_completed", 0)),
-		_dict(lb.get("arc1_story_flags", {})))
+		story_flags(lb))
 
 
 func _trained_ids(character_id: String, lb: Dictionary) -> Array:
@@ -207,9 +224,11 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 	var campaigns: Dictionary = save_data.get("campaigns", {})
 	var lb: Dictionary = campaigns.get("love_beyond", {})
 	var progress: Dictionary = lb.get("progression", {}).get(character_id, {})
-	var level := maxi(1, int(progress.get("level", 1)))
+	var initial_level := 5 if character_id == "household_wyvern" else 1
+	var level := maxi(1, int(progress.get("level", initial_level)))
 	var base_hp := maxi(1, int(original.get("max_hp", 100)))
-	var max_hp := maxi(base_hp, int(progress.get("max_hp", base_hp)))
+	var default_hp := base_hp + (initial_level - 1) * 8
+	var max_hp := maxi(base_hp, int(progress.get("max_hp", default_hp)))
 	var current_hp := clampi(int(progress.get("hp", max_hp)), 0, max_hp)
 	var base: Dictionary = definition.get("base_stats", {})
 	var inventory = InventoryEngine.new()
@@ -229,7 +248,7 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 		move_slots.append(moves[i].duplicate(true) if i < moves.size() else {})
 	return {
 		"id":character_id,
-		"name":str(original.get("name", character_id.capitalize())),
+		"name":display_name(character_id,save_data),
 		"role":str(definition.get("role", "")),
 		"level":level,
 		"xp":maxi(0, int(progress.get("xp", 0))),

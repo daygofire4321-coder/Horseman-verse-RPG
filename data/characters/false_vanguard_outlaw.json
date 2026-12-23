@@ -1,0 +1,9 @@
+{
+  "id": "false_vanguard_outlaw",
+  "name": "False Vanguard Outlaw",
+  "series": "love_beyond",
+  "max_hp": 47,
+  "ai": {
+    "damage": 8
+  }
+}

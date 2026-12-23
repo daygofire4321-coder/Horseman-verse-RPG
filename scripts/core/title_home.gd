@@ -69,7 +69,7 @@ func _art_rect() -> Rect2:
 	const ASPECT := 16.0 / 9.0
 	if mode == "portrait":
 		# Never put a menu over a face. On a tall phone, art goes above it.
-		var cap := size.y - (269.0 if compact else 379.0) * metric
+		var cap := size.y - (269.0 if compact else 425.0) * metric
 		var h := minf(size.x / ASPECT, maxf(105.0 * metric, cap))
 		return Rect2((size.x - h * ASPECT) * 0.5, 0, h * ASPECT, h)
 	if mode == "low":
@@ -159,6 +159,7 @@ func _layout() -> void:
 	stack.set_meta(&"art_bottom", placement.end.y)
 	match page:
 		"continue": _continue_menu()
+		"slots": _slots_menu()
 		"collection": _collection()
 		"credits": _credits()
 		_: _main()
@@ -248,7 +249,8 @@ func _main() -> void:
 	_button("TitleCampaigns", "Campaigns", game._title_campaigns, grid)
 	_button("TitleCollection", "Character Collection", _go.bind("collection"), grid)
 	_button("TitleSettings", "Settings", game._title_settings, grid)
-	_button("TitleCredits", "Credits", _go.bind("credits"))
+	_button("TitleSaveSlots", "Save Slot %d" % game._title_slot_number(), _go.bind("slots"), grid)
+	_button("TitleCredits", "Credits", _go.bind("credits"), grid)
 	_rule()
 	var stories := _button("TitleOriginalStories", "Discover the Original Stories", _open_channel, null, true)
 	stories.tooltip_text = CHANNEL_URL
@@ -267,6 +269,15 @@ func _resume() -> void:
 		game.call("_title_continue", str(saves[0]["id"]))
 	elif saves.size() > 1:
 		_go("continue")
+
+
+func _slots_menu() -> void:
+	_label("SAVE SLOTS", 22.0, GOLD)
+	_label("Select a profile. Campaign saves stay separate.", 13.0, MUTED)
+	for slot in range(1, 4):
+		var button := _button("TitleSlot%d" % slot, game._title_slot_label(slot), game._title_set_slot.bind(slot))
+		button.tooltip_text = "Load this slot. Other slots are not modified."
+	_button("TitleBack", "Back", _go.bind("main"))
 
 
 func _continue_menu() -> void:

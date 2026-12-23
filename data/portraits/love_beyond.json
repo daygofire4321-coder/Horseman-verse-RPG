@@ -103,6 +103,16 @@
         "concerned": "toren/concerned.webp",
         "cheerful": "toren/cheerful.webp"
       }
+    },
+    "infernal_devotee_ally": {
+      "default": "neutral",
+      "default_side": "right",
+      "aliases": [
+        "INFERNAL DEVOTEE"
+      ],
+      "expressions": {
+        "neutral": "infernal_devotee/neutral.webp"
+      }
     }
   },
   "notes": "Base dialogue roster, including expressive signing and scene-specific variations. The author's archive folders 'micheal' and 'toen' are normalized in installed paths, while expressions preserve their meaning; 'contimplative' is normalized to contemplative. Missing portrait assets fall back gracefully. Original four NPCs unaffected."

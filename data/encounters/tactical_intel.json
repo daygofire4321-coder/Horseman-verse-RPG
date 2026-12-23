@@ -1,0 +1,93 @@
+{
+  "profiles": {
+    "bandit_thug": {
+      "hint": "Simple melee attacker. Focus fire to reduce the number of incoming attacks."
+    },
+    "bandit_dagger": {
+      "hint": "Quick knife fighter. Precise ranged attacks punish exposed openings.",
+      "counter_moves": [
+        "focused_arrow",
+        "ricochet",
+        "divine_arrow",
+        "sling_quick_shot"
+      ],
+      "bonus_percent": 10
+    },
+    "bandit_club": {
+      "hint": "Heavy club strikes. Weakening attacks reduce the incoming force."
+    },
+    "bandit_shield": {
+      "hint": "Protects one ally per round. Piercing attacks bypass cover and punish the shield itself.",
+      "counter_moves": [
+        "black_ice_lance",
+        "focused_arrow",
+        "brace_breaker"
+      ],
+      "bonus_percent": 12,
+      "protect_percent": 12
+    },
+    "bandit_heavy": {
+      "hint": "Armored bruiser. Piercing techniques can exploit gaps in its armor.",
+      "counter_moves": [
+        "black_ice_lance",
+        "focused_arrow",
+        "brace_breaker"
+      ],
+      "bonus_percent": 10
+    },
+    "bandit_veteran": {
+      "hint": "Experienced fighter. Expose or weaken before the enemy phase."
+    },
+    "forest_outlaw_hunter": {
+      "hint": "Ranged outlaw. Remove the hunter early to reduce incoming fire."
+    },
+    "gray_wolf": {
+      "hint": "Fast and aggressive. A guarded stance softens its hits."
+    },
+    "wild_boar": {
+      "hint": "Strong charge. Guard when wounded; don't overextend."
+    },
+    "forest_lynx": {
+      "hint": "Agile hunter. Focused ranged attacks catch it between lunges.",
+      "counter_moves": [
+        "focused_arrow",
+        "ricochet",
+        "divine_arrow",
+        "sling_quick_shot"
+      ],
+      "bonus_percent": 10
+    },
+    "grizzly_bear": {
+      "hint": "A powerful animal. Guard and heal to survive its blows."
+    },
+    "cliffside_wyvern": {
+      "hint": "Guard the marked dive. Black Ice chills a marked dive once per cycle (18% less force). All attacks hit harder while grounded.",
+      "interrupt_moves": [
+        "black_ice",
+        "black_ice_lance"
+      ],
+      "interrupt_percent": 18
+    },
+    "azrael_trial": {
+      "hint": "Brace against the gravity mark to prevent Slow; it targets the fastest ally."
+    },
+    "azrael": {
+      "hint": "Brace against gravity to prevent Slow."
+    },
+    "michael": {
+      "hint": "White flame gathers before a charged strike. Guard to weather the attack."
+    },
+    "militia_captain": {
+      "hint": "The captain protects his guards. Focus on the captain first."
+    },
+    "militia_guard": {
+      "hint": "The captain's cover reduces damage. Remove him to break their formation."
+    },
+    "alric": {
+      "hint": "A training spar, not a lethal fight. Guard against the charged strike."
+    },
+    "infernal_devotee": {
+      "hint": "Guard the marked Soul Feast or protect its target to prevent healing. Guarding the feast exposes the demon. Ordinary cleaver strikes alternate with the marked attacks."
+    }
+  }
+}

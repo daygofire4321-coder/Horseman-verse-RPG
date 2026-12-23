@@ -175,8 +175,9 @@ func _remember_focus(control: Control) -> void:
 
 
 func _open() -> void:
-	if page != "" or get_tree().paused or not is_instance_valid(host):
+	if page != "" or get_tree().paused or not is_instance_valid(host) or (host.has_method("_vn_modal_open") and host._vn_modal_open()):
 		return
+	if host.has_method("_vn_cancel_auto"): host._vn_cancel_auto()
 	prior_focus = get_viewport().gui_get_focus_owner()
 	if prior_focus == trigger:
 		prior_focus = last_game_focus

@@ -75,7 +75,7 @@ func _open_training_menu() -> void:
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for id in party_engine.unlocked:
 		var character: Dictionary = ContentStore.load_character(id)
-		var label_name := str(character.get("name", id.capitalize()))
+		var label_name := PartyEngine.display_name(id,save_data)
 		var next: Dictionary = training_engine.next_move(id, _completed_story_part())
 		var status := "No techniques remaining"
 		if not next.is_empty():

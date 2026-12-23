@@ -182,7 +182,7 @@ func _daily_nav_metadata(button: Button) -> Dictionary:
 		"Daily_Save":
 			return {"title":"SAVE & EXIT", "subtitle":"Return to the title without losing your activities.", "accent":DAILY_ROSE}
 		"Daily_VisitMarket":
-			return {"title":"VISIT THE MARKET", "subtitle":"Buy or sell in town. No daily action cost.", "accent":DAILY_GOLD}
+			return {"title":"GO TO TOWN", "subtitle":"Visit Cliffside. No daily action cost.", "accent":DAILY_GOLD}
 		"Daily_SwitchPOV", "HomesteadSwitchPOV":
 			return {"title":"SWITCH CHARACTER", "subtitle":"Spend ordinary days with the other protagonist.", "accent":DAILY_AQUA}
 		_:
