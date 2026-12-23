@@ -1,0 +1,703 @@
+{
+  "sections": [
+    {
+      "id": "chapter_04",
+      "title": "Chapter four: The sharing of woes",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch04_ring_discovery",
+          "speaker": "Narrator",
+          "text": "Searching her backpack for her earbuds, Calysta touched something unexpectedly warm. She pulled out a finely worked golden ring, topped with a cross.",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Examine the ring",
+              "text": "Its intricate ornamentation looks impossible to reproduce by hand or machine. The warmth reminds her of the golden light in her eyes that morning."
+            }
+          ],
+          "action": "Put on the ring"
+        },
+        {
+          "id": "ch04_less_conspicuous",
+          "speaker": "Excalibur",
+          "text": "Is this less conspicuous than a sword?",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_school_rules",
+          "speaker": "Calysta",
+          "text": "Well, I couldn’t exactly take a sword to school, could I?",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_determination",
+          "speaker": "Excalibur",
+          "text": "That depends entirely on your determination.",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_nickname",
+          "speaker": "Calysta",
+          "text": "I’d rather not give my teachers a heart attack. So… you really are Excalibur? Can I call you Cali?",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_name",
+          "speaker": "Excalibur",
+          "text": "I like it. For conversation, Cali is fine. But you must call my full name when you wish to draw on my power.",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_hello_friend",
+          "speaker": "Calysta",
+          "text": "Nice to meet ya, Cali! What do mythical weapons do for fun?",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_triumph",
+          "speaker": "Cali",
+          "text": "Victory over a formidable foe in pursuit of one’s ideals has always brought me joy.",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_memories",
+          "speaker": "Narrator",
+          "text": "Calysta felt memories passing through their bond: a blond king holding a sword aloft, cheering warriors around him. Yet there was more beneath the pride.",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_hobby",
+          "speaker": "Cali",
+          "text": "I am much more than a weapon, Calysta. I have always enjoyed looking up at the stars.",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night"
+        },
+        {
+          "id": "ch04_empathy",
+          "speaker": "Calysta",
+          "text": "That sounds lovely. I thought I should share how I feel, too. It wouldn’t be fair if you were the only one opening up.",
+          "location": "Calysta’s bedroom",
+          "art": "ch04_bedroom_night",
+          "action": "Open the window"
+        },
+        {
+          "id": "ch04_roof",
+          "speaker": "Narrator",
+          "text": "Calysta stepped out onto the roof. The cool evening air caught her loose hair, and the sky seemed brighter than usual.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Look at the stars",
+              "text": "It has been a strange day: a child saved, a legendary sword found, and a new friend. The same sky feels different tonight."
+            }
+          ]
+        },
+        {
+          "id": "ch04_phenomenon",
+          "speaker": "Narrator",
+          "text": "The ring warmed and glowed. Gold and orange flames spiraled out into the shape of a magnificent bird, about the size of an eagle. The fire did not burn the roof or Calysta.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_more_than_sword",
+          "speaker": "Cali",
+          "text": "I told you that I was more than a mere sword.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_stars_together",
+          "speaker": "Narrator",
+          "text": "The phoenix settled beside her. Memories of Cali and the blond king watching these same stars flowed between them.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_miss_him",
+          "speaker": "Calysta",
+          "text": "Do you miss him?",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_everyday",
+          "speaker": "Cali",
+          "text": "Every day. Do you miss your father?",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_dad",
+          "speaker": "Calysta",
+          "text": "Every day. He was a police officer, always smiling. I thought he could do anything.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop"
+        },
+        {
+          "id": "ch04_accident",
+          "speaker": "Calysta",
+          "text": "He chased someone who had stolen a purse. The man drove into him rather than going around. Dad fought to live for weeks, but in the end…",
+          "location": "Rooftop",
+          "art": "ch04_rooftop"
+        },
+        {
+          "id": "ch04_sorry",
+          "speaker": "Cali",
+          "text": "I am sorry for your loss. Do you hate the man responsible?",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_mercy",
+          "speaker": "Calysta",
+          "text": "A little. I wish he’d faced consequences for what he did. But I still think he could have changed, given the chance.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop"
+        },
+        {
+          "id": "ch04_will",
+          "speaker": "Cali",
+          "text": "Even after such wrong, you see worth in his life. Your will truly is indomitable. I understand why you were brought to Avalon.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_arthur",
+          "speaker": "Calysta",
+          "text": "What was he like? King Arthur, I mean. I’d like to know more about you and him.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop"
+        },
+        {
+          "id": "ch04_arthur_memory",
+          "speaker": "Cali",
+          "text": "Idealistic… and rather clumsy. Like yourself. He became terribly excited about the smallest things.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_compliment",
+          "speaker": "Calysta",
+          "text": "Should I take that as a compliment or nah?",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch04_closing",
+          "speaker": "Narrator",
+          "text": "The fondness flowing through their bond answered for Cali. It was the highest compliment she could give.",
+          "location": "Rooftop",
+          "art": "ch04_rooftop_phoenix",
+          "art_fallback": "ch04_rooftop",
+          "art_has_lead": true,
+          "action": "Let the night pass"
+        }
+      ]
+    },
+    {
+      "id": "chapter_05",
+      "title": "Chapter five: Agreements",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "ch05_limp",
+          "speaker": "Narrator",
+          "text": "Clover had slipped out the store’s back door rather than see a doctor. The little girl he saved turned out to be his boss’s daughter. His boss had promised to keep quiet.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night",
+          "checkpoint": true
+        },
+        {
+          "id": "ch05_glad",
+          "speaker": "Clover",
+          "text": "Guess it worked out. Glad the kid’ll be alright, though. Would be pretty lame to die here.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_sarcasm",
+          "speaker": "Gram",
+          "text": "Are you intending to perish from old age already?",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_shot",
+          "speaker": "Clover",
+          "text": "I was shot, stupid!",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_toss",
+          "speaker": "Narrator",
+          "text": "Clover threw the pendant at the opposite wall. He despised Gram’s arrogance, even if the blade had made saving the girl possible.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_steel_arrows",
+          "speaker": "Gram",
+          "text": "If so many of those little steel arrows had truly run you through, how did you get this far? Look beneath your tunic, imbecile.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night",
+          "action": "Check the injuries"
+        },
+        {
+          "id": "ch05_scales",
+          "speaker": "Narrator",
+          "text": "The injuries were much shallower than expected. Dense black scales had formed beneath each damaged patch of skin.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night",
+          "inspect": [
+            {
+              "label": "Look closer",
+              "text": "The scales are not armor he put on. They are part of his body. The realization is more disturbing than the pain."
+            }
+          ]
+        },
+        {
+          "id": "ch05_changed",
+          "speaker": "Clover",
+          "text": "What did you do to me?! How long before these things go away?",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_cannot_undo",
+          "speaker": "Gram",
+          "text": "It cannot be undone. As agreed, I will grant you the strength to achieve victory, but the effects of that power are permanent.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_price",
+          "speaker": "Gram",
+          "text": "Use my strength as you please. Take what you wish or throw it all away. At the end of this path, my price will be paid.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_make_use",
+          "speaker": "Clover",
+          "text": "Then I guess I’ll use you for all you’re worth, Gram. Just gotta make sure Annie and Stephen are taken care of.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_pickup",
+          "speaker": "Gram",
+          "text": "Finally, a glimmer of wisdom.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night"
+        },
+        {
+          "id": "ch05_home",
+          "speaker": "Clover",
+          "text": "You’re a real prick, but at least our objectives align… for now.",
+          "location": "Dark alley",
+          "art": "ch05_alley_night",
+          "action": "Retrieve Gram and go home"
+        },
+        {
+          "id": "ch05_carpet",
+          "speaker": "Narrator",
+          "text": "Rubbish littered the living room. His stepfather lay unconscious on the couch. A smoldering cigarette had fallen onto the carpet, dangerously close to the mess.",
+          "location": "Clover’s living room",
+          "art": "ch05_living_room",
+          "checkpoint": true,
+          "action": "Put out the cigarette"
+        },
+        {
+          "id": "ch05_danger",
+          "speaker": "Narrator",
+          "text": "Clover crushed the cigarette. A moment longer and the house might have caught fire, with his little siblings still inside.",
+          "location": "Clover’s living room",
+          "art": "ch05_living_room"
+        },
+        {
+          "id": "ch05_gram_suggests",
+          "speaker": "Gram",
+          "text": "Doubtful anyone would notice his disappearance.",
+          "location": "Clover’s living room",
+          "art": "ch05_living_room"
+        },
+        {
+          "id": "ch05_refusal",
+          "speaker": "Clover",
+          "text": "I’d rather he do it to himself. I hope he finds his maker at the bottom of one of those bottles.",
+          "location": "Clover’s living room",
+          "art": "ch05_living_room",
+          "action": "Go upstairs"
+        },
+        {
+          "id": "ch05_itching",
+          "speaker": "Narrator",
+          "text": "Clover sat on his bed, his hand already itching. He wondered whether the little burn would also cause scales.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom",
+          "checkpoint": true
+        },
+        {
+          "id": "ch05_nestmates",
+          "speaker": "Gram",
+          "text": "Your reluctance to take vengeance only subjects your nestmates to more suffering. Why tolerate it?",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch05_not_cowardice",
+          "speaker": "Clover",
+          "text": "Even before you, Gram, it’d have been easy. But you’ve got me wrong, rusty.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch05_hiding_place",
+          "speaker": "Narrator",
+          "text": "Reaching beneath his bed, he removed the loose patch of drywall and took out a hidden box, already half-filled with bills and coins.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom",
+          "inspect": [
+            {
+              "label": "Examine the savings",
+              "text": "Each bill represents hours at one of his jobs, saved for a future away from this house."
+            }
+          ],
+          "action": "Add today’s earnings to the box"
+        },
+        {
+          "id": "ch05_custody",
+          "speaker": "Clover",
+          "text": "Ma would just bring home another jerk. I’m saving until I’m legally an adult so I can fight for custody of my siblings. If it means getting them through childhood, I can wait.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch05_money",
+          "speaker": "Gram",
+          "text": "And if you haven’t amassed enough riches by then?",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch05_extra",
+          "speaker": "Clover",
+          "text": "That’s where you come in, old buddy. This neighborhood has plenty of criminals making life miserable. The police probably won’t ask about a thug’s missing cash.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch05_wolves",
+          "speaker": "Gram",
+          "text": "Preying upon the wolves of your city under cover of darkness? Interesting.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom"
+        },
+        {
+          "id": "ch05_cleanup_resolve",
+          "speaker": "Clover",
+          "text": "A real Robin Hood situation… well, kind of. We’re gonna make this work.",
+          "location": "Clover’s bedroom",
+          "art": "clover_bedroom",
+          "action": "End the day",
+          "flag_on_complete": "blades_streets_unlocked"
+        }
+      ]
+    },
+    {
+      "id": "chapter_06",
+      "title": "Chapter six: Unexpected dangers",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch06_track_finish",
+          "speaker": "Narrator",
+          "text": "Calysta finished her mile in gym class well ahead of everyone else. She had always been athletic, but she hadn’t even broken a sweat.",
+          "location": "School running track",
+          "art": "ch06_track",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Catch your breath",
+              "text": "There is hardly any breath to catch. It feels as if she has only warmed up."
+            }
+          ]
+        },
+        {
+          "id": "ch06_potential",
+          "speaker": "Cali",
+          "text": "When someone is bonded to me, all their latent physical potential is unlocked. Your muscles, stamina and healing are now at their ideal condition.",
+          "location": "School running track",
+          "art": "ch06_track"
+        },
+        {
+          "id": "ch06_videogames",
+          "speaker": "Calysta",
+          "text": "That’s good. I play a lot of video games.",
+          "location": "School running track",
+          "art": "ch06_track"
+        },
+        {
+          "id": "ch06_power",
+          "speaker": "Cali",
+          "text": "That gift is little compared to wielding me. The closer our hearts grow, the more of my power you can draw upon.",
+          "location": "School",
+          "art": "ch06_school",
+          "checkpoint": true
+        },
+        {
+          "id": "ch06_arthur",
+          "speaker": "Calysta",
+          "text": "How much could Arthur draw out?",
+          "location": "School",
+          "art": "ch06_school"
+        },
+        {
+          "id": "ch06_skies",
+          "speaker": "Cali",
+          "text": "Enough to shatter nations and rend the skies. He did not think he would need such strength either… until he did.",
+          "location": "School",
+          "art": "ch06_school"
+        },
+        {
+          "id": "ch06_romance",
+          "speaker": "Narrator",
+          "text": "At the end of school, Calysta nearly ran into a couple in the crowded hallway. Cali was curious why the sight sparked no jealousy.",
+          "location": "School",
+          "art": "ch06_school"
+        },
+        {
+          "id": "ch06_love",
+          "speaker": "Calysta",
+          "text": "I’m not really interested in romance myself. What I want is a world where they can be safe, where their love can become something beautiful.",
+          "location": "School",
+          "art": "ch06_school",
+          "action": "Take the quiet back exit"
+        },
+        {
+          "id": "ch06_podcast",
+          "speaker": "Narrator",
+          "text": "While waiting for the teachers to leave the parking lot, Calysta listened to a podcast about criminals being found badly wounded or dead. She wanted crime stopped, but not at the cost of lives.",
+          "location": "Faculty parking lot",
+          "art": "ch06_parking",
+          "checkpoint": true
+        },
+        {
+          "id": "ch06_warning",
+          "speaker": "Cali",
+          "text": "Calysta, move!",
+          "location": "Faculty parking lot",
+          "art": "ch06_parking"
+        },
+        {
+          "id": "ch06_kick",
+          "speaker": "Narrator",
+          "text": "A dark foot struck her stomach, throwing her into the open dumpster. She fought to catch her breath.",
+          "location": "Faculty parking lot",
+          "art": "ch06_parking"
+        },
+        {
+          "id": "ch06_roll",
+          "speaker": "Cali",
+          "text": "Roll right!",
+          "location": "Faculty parking lot",
+          "art": "ch06_parking",
+          "action": "Roll right"
+        },
+        {
+          "id": "ch06_dark_mass",
+          "speaker": "Narrator",
+          "text": "A blade pierced the spot where Calysta had just been. Its wielder was a shifting dark mass in the shape of a man, with a blank face.",
+          "location": "Faculty parking lot",
+          "art": "ch06_parking"
+        },
+        {
+          "id": "ch06_run",
+          "speaker": "Calysta",
+          "text": "Guess we’re about to put this new distance-running ability to the test!",
+          "location": "Faculty parking lot",
+          "art": "ch06_parking",
+          "action": "Lead the attacker away from school"
+        },
+        {
+          "id": "ch06_chase",
+          "speaker": "Narrator",
+          "text": "Calysta ran toward a quiet alley, luring the attacker away from anyone else. Cali realized her new partner had never been trained in combat.",
+          "location": "Secluded alley",
+          "art": "alley",
+          "checkpoint": true
+        },
+        {
+          "id": "ch06_kick_order",
+          "speaker": "Cali",
+          "text": "Turn around and kick!",
+          "location": "Secluded alley",
+          "art": "alley",
+          "action": "Turn and kick"
+        },
+        {
+          "id": "ch06_not_murder",
+          "speaker": "Narrator",
+          "text": "Her kick landed squarely and sent the shadow against the wall.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_pacifist",
+          "speaker": "Cali",
+          "text": "Good technique for a pacifist.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_hands",
+          "speaker": "Calysta",
+          "text": "I’m not a murderer. Never said I wouldn’t throw hands!",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_call",
+          "speaker": "Cali",
+          "text": "This is it, Calysta. Raise your hand heavenward and call my name. My strength will be yours.",
+          "location": "Secluded alley",
+          "art": "alley",
+          "action": "Excalibur!"
+        },
+        {
+          "id": "ch06_shadow_first_duel",
+          "speaker": "Narrator",
+          "text": "The ring burst into golden light, forming a glorious white and gold sword. Calysta took the hilt as the shadow lunged at her.",
+          "location": "Secluded alley",
+          "art": "alley",
+          "checkpoint": true,
+          "action": "Face the shadow swordsman",
+          "battle": {
+            "id": "shadow_first_duel",
+            "enemy": "Shadow Swordsman",
+            "label": "First confrontation",
+            "outcome": "win",
+            "fighter": "calysta",
+            "enemy_hp": 70,
+            "enemy_attack": 7,
+            "enemy_sprite": "ch06_shadow_swordsman",
+            "initial_blade": true,
+            "narrative": "Calysta shatters its dark blade with Excalibur and disperses the creature."
+          }
+        },
+        {
+          "id": "ch06_butterflies",
+          "speaker": "Narrator",
+          "text": "Her golden blade shattered the creature’s weapon. A kick scattered the shadow into a swarm of black butterflies instead of a body.",
+          "location": "Secluded alley",
+          "art": "ch06_shadow_shatter",
+          "art_fallback": "alley",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch06_merlin",
+          "speaker": "Cali",
+          "text": "I have seen magic of this sort before… from Merlin.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_butterfly",
+          "speaker": "Narrator",
+          "text": "Excalibur became a phoenix once more, singeing one butterfly just enough to bring it down. Calysta carefully scooped it up.",
+          "location": "Secluded alley",
+          "art": "alley",
+          "inspect": [
+            {
+              "label": "Look at the butterfly",
+              "text": "Its shape is almost a butterfly, yet there is something deeply unnatural about the shifting dark form."
+            }
+          ]
+        },
+        {
+          "id": "ch06_why",
+          "speaker": "Calysta",
+          "text": "Why would Merlin want to kill me? The legends make him sound cool. We need to find out what’s happening before someone else gets hurt.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_fae",
+          "speaker": "Cali",
+          "text": "He was a wise and loyal friend. It is difficult to believe he would interfere. As for others, the fae usually can only interact with those who possess a spark of magic.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_spark",
+          "speaker": "Calysta",
+          "text": "Fae? A spark of magic? A week ago I could barely work my new phone!",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_avalon",
+          "speaker": "Cali",
+          "text": "The spark buried within your soul allowed you to enter Avalon, the world of glass where we met. It is the resting place of magical artifacts, not the souls of kings as the legends say.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_resonance",
+          "speaker": "Cali",
+          "text": "Your soul resonated with ours, so you were drawn toward the two blades. But you only possessed enough strength to free one of us. There may be others with a spark, even in this barren world.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_promise",
+          "speaker": "Narrator",
+          "text": "Cali became a ring again on Calysta’s finger. For all the danger, the prospect of writing her own tale filled Calysta with excitement. Perhaps one day it might inspire a child as the old stories had inspired her.",
+          "location": "Secluded alley",
+          "art": "alley"
+        },
+        {
+          "id": "ch06_story",
+          "speaker": "Calysta",
+          "text": "This is a story I’d read!",
+          "location": "Secluded alley",
+          "art": "alley",
+          "action": "Continue the story"
+        }
+      ]
+    }
+  ]
+}

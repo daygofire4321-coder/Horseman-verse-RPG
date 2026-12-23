@@ -5,15 +5,17 @@ const VERSION := 1
 const Slots := preload("res://scripts/core/save_slots.gd")
 
 static func initial() -> Dictionary:
-	return {"version": VERSION, "checkpoint": "", "flags": {}, "day": 1, "deeds": 0, "deed_today": false}
+	return {"version": VERSION, "checkpoint": "", "flags": {}, "day": 1, "deeds": 0, "deed_today": false, "street_savings": 0, "street_today": false, "street_savings_lost": 0}
 
 static func _valid(value: Dictionary) -> bool:
 	if value.get("version") != VERSION or not value.get("checkpoint") is String:
 		return false
 	if not value.get("flags") is Dictionary or not value.get("deed_today") is bool:
 		return false
-	for key in ["day", "deeds"]:
-		var count: Variant = value.get(key)
+	if not value.get("street_today", false) is bool:
+		return false
+	for key in ["day", "deeds", "street_savings", "street_savings_lost"]:
+		var count: Variant = value.get(key, 0) if key.begins_with("street_") else value.get(key)
 		if (not count is int and not count is float) or count < 0 or count > 1000000 or count != floor(count):
 			return false
 	return value["day"] >= 1

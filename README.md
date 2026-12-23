@@ -10,9 +10,9 @@ See [homestead visual polish](docs/minigame_visual_polish.md), [fishing](docs/fi
 
 The sections below describe the earlier playtest history. Their old branch-switch instructions are retained for historical context; the current main build includes those features.
 
-## Playtest: Blades opening preview
+## Playtest: Blades through Chapter Twelve
 
-The campaign selector includes **Blades of Courage and Ferocity** on the `arc1-progression-balance` playtest branch. Play through the three opening sections, then try Calysta’s daily routine and the two personal Weapon Partner drills. [Blades setup and controls](docs/blades_opening.md).
+The campaign selector includes **Blades of Courage and Ferocity** on `main`. Play the opening, then continue through Chapter Twelve, including the three later story battles, independent daily routines and Weapon Partner drills. [Blades setup and controls](docs/blades_opening.md).
 
 ## Playtest: Combat sound and outing results
 

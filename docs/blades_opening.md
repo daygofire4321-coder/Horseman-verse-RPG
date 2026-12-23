@@ -1,11 +1,10 @@
-# Blades opening preview
+# Blades: chapters 1–12
 
-From **Select Campaign**, choose **Blades of Courage and Ferocity → Begin the story**. The preview covers the unnumbered Calysta opening, Clover’s Chapter One, and Chapter Two. The manuscript jumps from Two to Four. This build adds neither Chapter Three nor Chapter Four.
+Choose **Blades of Courage and Ferocity** from Select Campaign. The existing three-section opening retains its Calysta-first presentation and original checkpoint IDs; its chapter labels now match the numbered manuscript (Calysta's sword chapter is Chapter Two, Clover's store chapter is Chapter Three). Complete it, then select **Continue Chapter Four** to play through Chapter Twelve.
 
-- Tap story actions like **Reach for him**, **Take Excalibur**, and **Stand up** to continue. Inspections are optional; canon outcomes are fixed. The grocery scene is interactive story, not a fight to win.
-- Use **Menu → Continue opening** to resume the last marked checkpoint. Blades progress is separate from Love Beyond. A newer or unreadable Blades save is left untouched. After finishing, **Replay the opening** does not change the save.
-- After Chapter Two, **Daily routine preview** opens Calysta’s **Do Good Deeds**, a rotating once-per-day activity. It has no hunger, consumables, or story rewards. Clover’s **Clean Up the Streets** and savings goal are reserved for later chapters.
-- **Weapon Partner Practice** is a non-story drill. Strike fills 25%; guarding an actual counter fills 35%. At 100%, activation uses the turn and empties the gauge. Excalibur wards against counters; Gram empowers strikes. Each lasts two subsequent turns. No XP, team combo charge, story flags, or saved state change.
-- This preview includes location plates, action frames, and dialogue portraits. Wide action frames show in full above the dialogue in portrait mode, and scene art fills the background in landscape. The reader falls back to a location plate or a labeled flat background if optional art is absent.
-
-No existing story or combat rules change in Love Beyond. This is not an Android device test, and all activities in the preview are subject to playtest tuning.
+- Canon outcomes remain fixed. Optional inspections and actions reveal context without changing the story. Later chapters include playable Shadow Swordsman, Black Knight, and warehouse encounters. The first two require victory (retry freely on defeat); the last is an authored story interruption, not a winnable alternate ending.
+- **Continue story** resumes the last checkpoint, including the start of a story encounter. Story battle progress is committed only after the canonical resolution. Chapter Select pages previously cleared chapters; replaying does not modify either campaign's save or savings.
+- **Daily routines:** Calysta's good deeds are available after the opener. Clear Chapter Five to unlock Clover's **Clean Up the Streets**: an optional once-per-day battle that contributes $35 to the family's savings. No hunger bar. Chapter Twelve's theft removes those saved earnings once, atomically; replay cannot clear them again. Street outings pause after that story event.
+- **Weapon Partner Practice** is an independent drill. Strike charges 25%; successful guard charges 35%. Activation spends the turn and starts two subsequent charged turns. Excalibur wards against damage; Gram strengthens strikes. The new Blade sprites show their visible swords and distinct eye colors. The canon story swords remain visible when a fight begins with the weapon already drawn.
+- The campaign has its own saves and checkpoints. Legacy `opening_complete` saves continue directly to Chapter Four. A newer or unreadable save is protected. Love Beyond is unchanged.
+- Chapter Twelve reaches the manuscript's blackout and stops; later chapters are not included. Desktop and simulated phone viewports are covered by automated tests. Physical Android remains a hands-on test.

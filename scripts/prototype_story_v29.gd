@@ -615,10 +615,10 @@ func _pause_exit_description() -> Dictionary:
 		return {"action": "Exit Replay", "note": "Return to Chapter Select. Story progress and inventory stay unchanged."}
 	if is_instance_valid(_blades_opening):
 		var mode := _blades_opening.mode
-		if mode == "story" and not _blades_opening.replaying:
+		if (mode == "story" or (mode == "story_battle" and not _blades_opening.street_battle)) and not _blades_opening.replaying:
 			return {"action": "Exit to Checkpoint", "blades_menu": true,
 				"note": "Blades resumes at its last saved story checkpoint, not this exact line."}
-		if mode in ["practice", "pick"]:
+		if mode in ["practice", "pick"] or (mode == "story_battle" and _blades_opening.street_battle):
 			return {"action": "Return to Title", "blades_menu": mode == "story",
 				"note": "This practice is not saved. Your Blades story progress stays as it was."}
 		return {"action": "Return to Title", "note": "Any completed routine is already saved in Blades."}
@@ -2919,7 +2919,7 @@ func _love_unlock_snapshot(data: Dictionary, legacy := false) -> Dictionary:
 
 
 func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
-	if data.get("checkpoint", "") != BladesOpening.COMPLETE:
+	if not BladesOpening.opening_passed(data):
 		return {}
 	return {
 		"practice/calysta": {"kind":"Practice fighter unlocked","name":"Calysta & Excalibur"},

@@ -220,7 +220,7 @@ func _run() -> void:
 		and traversed.get("take_excalibur") == "Take Excalibur"
 		and traversed.get("only_strength") == "Pull Gram free"
 		and traversed.get("stand_up") == "Stand up"
-		and traversed.get("physician_handoff") == "Finish Chapter Two", "All canon transitions reached in sequence")
+		and traversed.get("physician_handoff") == "Finish Chapter Three", "All canon transitions reached in sequence")
 	var completed := BladesSave.read()
 	_check(completed["checkpoint"] == "opening_complete" and completed["flags"].size() == 6,
 		"Excalibur, rescue, Gram, pendant, injury, and scripted resolution recorded")

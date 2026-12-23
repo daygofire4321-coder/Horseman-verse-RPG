@@ -2,7 +2,7 @@
   "sections": [
     {
       "id": "calysta_opening",
-      "title": "A sword to change the world",
+      "title": "Chapter two: A sword to change the world",
       "lead": "calysta",
       "pages": [
         {
@@ -374,7 +374,7 @@
     },
     {
       "id": "clover_store",
-      "title": "Chapter two: To dream of power",
+      "title": "Chapter three: To dream of power",
       "lead": "clover",
       "pages": [
         {
@@ -519,7 +519,7 @@
           "text": "You saved my little girl. Let’s get you to my office. My physician is still here and can tend to you.",
           "location": "Grocery store",
           "art": "store_aftermath",
-          "action": "Finish Chapter Two",
+          "action": "Finish Chapter Three",
           "art_fallback": "grocery_register",
           "art_has_lead": true,
           "portrait": "store_owner"

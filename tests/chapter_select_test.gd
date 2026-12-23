@@ -193,7 +193,7 @@ func _run() -> void:
 	opener.leave_replay()
 	await _settle()
 	await _tap(view, opener, "BladesReplay_clover_store")
-	_check(opener.page_index > 0 and opener.story_pages[opener.page_index].section == "clover_store", "Select Chapter Two directly.")
+	_check(opener.page_index > 0 and opener.story_pages[opener.page_index].section == "clover_store", "Select Chapter Three directly.")
 	_check(game._pause_exit() == "" and opener.mode == "chapters" and not opener.replaying, "Blades exits back to its chapter list.")
 	_check(blades_original == FileAccess.get_file_as_string(Blades.PATH) and blades_backup == FileAccess.get_file_as_string(Blades.PATH + ".bak")
 		and live == FileAccess.get_file_as_string(Store.SAVE_PATH), "Neither campaign nor the Blades backup changes.")
