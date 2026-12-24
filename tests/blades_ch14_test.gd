@@ -47,16 +47,18 @@ func run():
 	prior.street_savings_lost=245
 	check(Save.write(prior),"Legacy chapter twelve save")
 	check(not Tech.actor_unlocked(prior,Tech.DRAGON) and not Tech.can_train(prior,Tech.DRAGON),"New fighter locked before manifestation")
+	check(not Tech.actor_unlocked(prior,Tech.JACKET) and not Tech.can_train(prior,Tech.JACKET),"Jacket variant locked before Chapter Thirteen departure")
 	var love:=LoveSave.new_save();love.campaigns["love_beyond"]={"opening_parts_completed":9,"economy":{"gold":77}}
 	check(LoveSave.write_save(love),"Love Beyond fixture")
 	var love_bytes:=FileAccess.get_file_as_string(LoveSave.SAVE_PATH)
 	await open_game(Vector2i(1280,720))
 	check(opener._cleared_sections().size()==12,"Legacy completion preserves chapter select")
-	await click("BladesPractice");check(not enabled("BladesPracticeHalfDragon"),"No premature practice unlock")
+	await click("BladesPractice");check(not enabled("BladesPracticeHalfDragon") and not enabled("BladesPracticeJacket"),"No premature practice unlock")
 	await click("BladesPracticePickerBack");await click("BladesContinue")
 	check(current().id=="ch13_research","Chapter thirteen resumes normally")
 	while opener.mode=="story" and visits<150:
 		var page:=current();visits+=1
+		if page.id=="ch13_annie_door":check(Tech.actor_unlocked(Save.read(),Tech.JACKET),"Jacket unlock follows Chapter Thirteen departure")
 		if page.id=="ch13_cave_entrance":view.size=Vector2i(360,640);await settle()
 		if page.id=="ch14_vyrden_collapse":view.size=Vector2i(740,380);await settle()
 		if page.id=="ch14_gram_transforms":
@@ -72,7 +74,7 @@ func run():
 		if opener.mode=="story_battle":
 			var b=opener.story_battle
 			story_spec=b.spec.duplicate(true)
-			check(b.fighter==Tech.DRAGON and b.partner=="Gram" and b.active_turns==2,"Distinct dragon in canon blade form")
+			check(b.fighter==Tech.DRAGON and b.partner=="Gram" and b.active_turns==2 and b.hydra_ally_actor==Tech.JACKET,"Distinct dragon and jacket Calysta in canon blade forms")
 			var stage:=opener.find_child("BladesHydraBattleStage",true,false)
 			check(stage!=null and stage.battle==b,"Two-fighter Hydra stage loaded")
 			check(b.hydra_actor==Tech.DRAGON and b.hydra_ally_hp>0 and not b.can_bond_finish(),"Both fighters independently controlled; finisher initially locked")
@@ -82,12 +84,12 @@ func run():
 					if control.is_visible_in_tree():check(Rect2(Vector2.ZERO,Vector2(view.size)).grow(2).encloses(control.get_global_rect()),"Hydra button fits "+str(shape)+" "+str(control.name))
 			view.size=Vector2i(740,380);await settle()
 			await click("BladesMoves");await click("BladesTechnique_half_dragon_inferno")
-			check(b.hydra_actor=="calysta" and b.last_damage>0 and b.last_counter==0,"Clover acts first; no premature enemy counter")
+			check(b.hydra_actor==Tech.JACKET and b.last_damage>0 and b.last_counter==0,"Clover acts first; no premature enemy counter")
 			await click("BladesStoryGuardAlly")
 			check(b.hydra_actor==Tech.DRAGON and b.hydra_last_ally_counter>0 and b.hydra_last_counter==0 and b.hydra_bond==28,"Calysta protects Clover, successful guard adds 10 Bond")
 			for i in 50:
 				if b.finished():break
-				var decision:="BladesHydraBond" if enabled("BladesHydraBond") else ("BladesStoryGuard" if b.hydra_round%3==0 and b.hydra_actor=="calysta" else "BladesStoryStrike")
+				var decision:="BladesHydraBond" if enabled("BladesHydraBond") else ("BladesStoryGuard" if b.hydra_round%3==0 and b.hydra_actor==Tech.JACKET else "BladesStoryStrike")
 				await click(decision)
 			check(b.success() and b.hydra_bond==0 and b.hydra_last_actor=="both","Actual duo Bond Ultimate wins Hydra encounter")
 			var bond_stage:=opener.find_child("BladesHydraBattleStage",true,false)
@@ -111,17 +113,40 @@ func run():
 	ps=opener.find_child("BladesPracticeStage",true,false)
 	check(ps!=null and ps.pose_texture(-1,1.0).resource_path.ends_with("clover_dragon_blade.png"),"Practice activation switches own form")
 	check(FileAccess.get_file_as_string(Save.PATH)==done,"Practice never modifies save")
+	await click("BladesPracticeBack")
+	await click("BladesPracticeJacket")
+	var jacket=opener.practice
+	check(jacket.fighter==Tech.JACKET and jacket.partner=="Excalibur" and jacket.known_moves==Tech.starters(Tech.JACKET),"Distinct jacket roster, weapon and starter moves")
+	ps=opener.find_child("BladesPracticeStage",true,false)
+	check(ps!=null and ps.pose_texture(-1,1.0).resource_path.ends_with("calysta_jacket.png"),"Jacket normal sprite")
+	for i in 3:await click("BladesGuard")
+	await click("BladesActivate")
+	ps=opener.find_child("BladesPracticeStage",true,false)
+	check(ps!=null and ps.pose_texture(-1,1.0).resource_path.ends_with("calysta_jacket_blade.png"),"Jacket Blade sprite")
+	check(not jacket.can_use("radiant_break") and jacket.can_use("jacket_golden_slash"),"Jacket variant has its own technique list")
+	check(FileAccess.get_file_as_string(Save.PATH)==done,"Both variants' practice remains isolated")
+	await click("BladesPracticeBack")
+	await click("BladesPracticePickerBack")
+	await click("BladesRoutines")
+	await click("BladesTraining")
+	for shape in [Vector2i(360,640),Vector2i(650,320),Vector2i(1280,720)]:
+		view.size=shape;await settle()
+		for button in opener.find_children("*","Button",true,false):
+			if button.is_visible_in_tree():check(Rect2(Vector2.ZERO,Vector2(view.size)).grow(2).encloses(button.get_global_rect()),"Four-fighter training layout "+str(shape)+" "+str(button.name))
+	await click("BladesTrain"+Tech.JACKET.capitalize())
+	check(opener.training_actor==Tech.JACKET and enabled("BladesTrainSession"),"Jacket training can be selected from the live UI")
 	var copy:=Save.read()
 	for d in 5:
 		copy.day=d+1;check(not Tech.train(copy,Tech.DRAGON).is_empty(),"Separate training session "+str(d))
-	check(Tech.known(copy,Tech.DRAGON).size()==4 and Tech.entry(copy,"clover").learned.is_empty(),"New moves stored separately")
+		check(not Tech.train(copy,Tech.JACKET).is_empty(),"Jacket training session "+str(d))
+	check(Tech.known(copy,Tech.DRAGON).size()==4 and Tech.known(copy,Tech.JACKET).size()==4 and Tech.entry(copy,"clover").learned.is_empty() and Tech.entry(copy,"calysta").learned.is_empty(),"New moves stored separately")
 	check(Save.write(copy),"Independent training validates and saves")
 	for difficulty in Battle.MODES:
 		var b:=Battle.new();check(b.configure(story_spec,difficulty),"Hydra configured "+difficulty)
 		check(b.act("bond").is_empty(),"Cannot activate Bond early")
 		for i in 60:
 			if b.finished():break
-			var move:="bond" if b.can_bond_finish() else ("guard" if b.hydra_round%3==0 and b.hydra_actor=="calysta" else ("half_dragon_inferno" if b.can_use("half_dragon_inferno") else ("radiant_break" if b.can_use("radiant_break") else "strike")))
+			var move:="bond" if b.can_bond_finish() else ("guard" if b.hydra_round%3==0 and b.hydra_actor==Tech.JACKET else ("half_dragon_inferno" if b.can_use("half_dragon_inferno") else ("jacket_golden_slash" if b.can_use("jacket_golden_slash") else "strike")))
 			b.act(move)
 		check(b.success() and b.hydra_last_actor=="both","Hydra winnable "+difficulty)
 		print(difficulty," rounds ",b.hydra_round," remaining HP ",b.hp," / ",b.hydra_ally_hp)

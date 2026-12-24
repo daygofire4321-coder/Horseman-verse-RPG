@@ -16,3 +16,8 @@ Choose **Blades of Courage and Ferocity** from Select Campaign. The existing thr
 - Own starter techniques: Draconic Breath and Gram’s Black Inferno. Wing Guard and Claw Dash are learnable after Chapter Fourteen via the standard daily training system.
 - Lerna is a fixed canon 2v1: separately control Clover and Calysta, with their own HP, moves, Blade gauges, cooldowns, and guarded allies. Attack together to prevent regeneration; guard or intercept telegraphed bites and emerald fire. Only the joint Bond Ultimate, Courage & Ferocity, can finish the Hydra, at full Bond and 35% defense or lower. Both must remain conscious; the cinematic and authored aftermath preserve canon.
 - Chapter Select and new unlock flags persist without rewriting old saves. The stolen street savings remain zero and the old Clover street routine stays suspended.
+
+## Jacket Calysta
+- Separate later incarnation, unlocked on her Chapter Thirteen departure to find Clover and used for the Lerna duel. Original yellow-shirt Calysta keeps her own stats, moves and deed progression.
+- Yellow varsity jacket with white sleeves, green shirt/tie and white cargo pants. Normal green eyes; visible Excalibur and gold irises only in Blade mode. Independent Lv4 entry stats and four techniques: Heroic Roundhouse, Golden Arc, Cali’s Rally and Phoenix Aegis. The latter two train independently after chapter fourteen.
+- Both later incarnations remain available in Weapon Partner Practice. The newer variants don't inherit or alter the original characters' daily reward ledgers.

@@ -104,7 +104,7 @@ static func xp(data: Dictionary, who: String) -> int:
 static func level(data: Dictionary, who: String) -> int:
 	# The separate later incarnation starts at a fixed join level. No
 	# legacy street earnings are copied into its independent progression.
-	if who == Techniques.DRAGON: return 4
+	if who in [Techniques.DRAGON,Techniques.JACKET]: return 4
 	return clampi(1 + int(float(xp(data, who)) / XP_PER_LEVEL), 1, MAX_LEVEL)
 
 

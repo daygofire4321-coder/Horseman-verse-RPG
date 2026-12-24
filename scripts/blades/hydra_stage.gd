@@ -7,6 +7,7 @@ const LERNA := preload("res://assets/blades/story/ch14_lerna.webp")
 const BOND_TIME := 2.4
 var battle: RefCounted
 var last_actor := ""
+var ally_actor := "calysta"
 var hydra_cue := ""
 var enemy_ratio := 1.0
 var clover_ratio := 1.0
@@ -15,8 +16,8 @@ var hydra_hit := false
 var hydra_fire := false
 
 func setup_hydra(state: RefCounted, cue: String) -> void:
-	battle=state;last_actor=state.hydra_last_actor;hydra_cue=cue
-	setup("calysta" if last_actor=="calysta" else Techniques.DRAGON,Color("#83b6e5"),"guard" if cue=="guard_ally" else cue,true,state.target_hp>0,true)
+	battle=state;last_actor=state.hydra_last_actor;hydra_cue=cue;ally_actor=state.hydra_ally_actor
+	setup(ally_actor if Techniques.is_calysta(last_actor) else Techniques.DRAGON,Color("#83b6e5"),"guard" if cue=="guard_ally" else cue,true,state.target_hp>0,true)
 	name="BladesHydraBattleStage"
 	enemy_ratio=clampf(float(state.target_hp)/maxf(1.0,state.max_target_hp),0,1)
 	clover_ratio=clampf(float(state.hp)/maxf(1.0,state.max_hp),0,1)
@@ -39,10 +40,10 @@ func _meter(at:Vector2,width:float,ratio:float,tint:Color)->void:
 
 func _hero(who:String,home:Vector2,span:float,phase:Dictionary,frame:int,tint:Color=Color.WHITE)->void:
 	var dragon:=who==Techniques.DRAGON
-	var tex:Texture2D=DRAGON_BLADE if dragon else CALYSTA_BLADE
-	var atlas:Texture2D=DRAGON_BLADE_ACTIONS if dragon else CALYSTA_BLADE_ACTIONS
-	var cell:=DRAGON_FRAME if dragon else FRAME_SIZE
-	var w:=span*(1.34 if dragon else 1.0)
+	var tex:Texture2D=DRAGON_BLADE if dragon else (JACKET_BLADE if who==Techniques.JACKET else CALYSTA_BLADE)
+	var atlas:Texture2D=DRAGON_BLADE_ACTIONS if dragon else (JACKET_BLADE_ACTIONS if who==Techniques.JACKET else CALYSTA_BLADE_ACTIONS)
+	var cell:=DRAGON_FRAME if dragon or who==Techniques.JACKET else FRAME_SIZE
+	var w:=span*(1.34 if dragon else (1.22 if who==Techniques.JACKET else 1.0))
 	var h:=w*(1.0 if reduced or frame>=0 else (1.0+sin(elapsed*3.1)*.012))
 	var at:=home+Vector2(float(phase.get("step",0.0))*span*.75,-float(phase.get("lift",0.0))*span)
 	_shadow(home,span,1.0)
@@ -81,25 +82,26 @@ func _draw()->void:
 		draw_texture_rect(HYDRA,Rect2(hydra_home-Vector2(hydra_size.x*.5+quake,hydra_size.y-bounce),hydra_size),false,Color(1,1,1,hydra_alpha))
 	var stationary:Dictionary={"step":0.0,"lift":0.0}
 	var clo_frame:=frame_at(move,p,reduced) if last_actor==Techniques.DRAGON else -1
-	var cal_frame:=frame_at(move,p,reduced) if last_actor=="calysta" else -1
+	var cal_frame:=frame_at(move,p,reduced) if Techniques.is_calysta(last_actor) else -1
 	if clo_frame<0 and not reduced and fposmod(elapsed,1.2)>.6:clo_frame=4
+	if cal_frame<0 and not reduced and fposmod(elapsed,1.1)>.55:cal_frame=4
 	if bond:
 		var sweep:=sin(bp*PI/2.0)*0.9
 		var cp:Dictionary={"step":sweep,"lift":.24*sin(bp*PI)}
 		var lp:Dictionary={"step":sweep*1.6,"lift":.30*sin(bp*PI)}
-		_hero("calysta",calysta_home,unit,lp,1)
+		_hero(ally_actor,calysta_home,unit,lp,1)
 		_hero(Techniques.DRAGON,clover_home,unit,cp,5)
 	else:
-		_hero("calysta",calysta_home,unit,phase if last_actor=="calysta" else stationary,cal_frame)
+		_hero(ally_actor,calysta_home,unit,phase if Techniques.is_calysta(last_actor) else stationary,cal_frame)
 		_hero(Techniques.DRAGON,clover_home,unit,phase if last_actor==Techniques.DRAGON else stationary,clo_frame)
 	var target:=hydra_home-Vector2(unit*.10,hydra_size.y*.48)
 	if not bond and p<1.0:
-		var actor_home:=calysta_home if last_actor=="calysta" else clover_home
+		var actor_home:=calysta_home if Techniques.is_calysta(last_actor) else clover_home
 		if not Techniques.definition(hydra_cue).is_empty():
 			_technique_fx(hydra_cue,actor_home,target,unit,p,impact)
-		elif cue_kind(move)=="strike": _strike(actor_home,target,unit,p,impact,last_actor=="calysta")
-		elif cue_kind(move)=="guard": _guard(actor_home,unit,p,impact,last_actor=="calysta")
-		elif hydra_cue=="activate": _activation(actor_home,unit,p,impact,last_actor=="calysta")
+		elif cue_kind(move)=="strike": _strike(actor_home,target,unit,p,impact,Techniques.is_calysta(last_actor))
+		elif cue_kind(move)=="guard": _guard(actor_home,unit,p,impact,Techniques.is_calysta(last_actor))
+		elif hydra_cue=="activate": _activation(actor_home,unit,p,impact,Techniques.is_calysta(last_actor))
 		if hydra_hit and p>.58 and p<.94:
 			var hit:=sin(smoothstep(.58,.94,p)*PI)
 			_crescent(clover_home-Vector2(0,unit*.44),unit*.32,-2.5,1.5,unit*.12,Color("#324f26"),Color("#caff63"),hit if hydra_fire else hit*.45)

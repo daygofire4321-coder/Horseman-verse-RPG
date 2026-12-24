@@ -4,7 +4,7 @@ extends RefCounted
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
-const PARTNERS := {"clover": "Gram", "calysta": "Excalibur", Techniques.DRAGON: "Gram"}
+const PARTNERS := {"clover": "Gram", "calysta": "Excalibur", Techniques.DRAGON: "Gram", Techniques.JACKET:"Excalibur"}
 const MODES := {
 	"story": Vector2(0.75, 0.65),
 	"normal": Vector2(1.0, 1.0),
@@ -34,6 +34,7 @@ var last_damage := 0
 var last_counter := 0
 # Only used by the authored Lerna boss. All other encounters stay unchanged.
 var hydra_actor := "clover_dragon"
+var hydra_ally_actor := "calysta"
 var hydra_round := 1
 var hydra_bond := 0
 var hydra_attacks := 0
@@ -101,11 +102,13 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 		hydra_actor = Techniques.DRAGON
 		hydra_round = 1; hydra_bond = 0; hydra_attacks = 0
 		hydra_guard.clear()
+		hydra_ally_actor=str(data.get("ally_fighter","calysta"))
+		if not Techniques.is_calysta(hydra_ally_actor):hydra_ally_actor="calysta"
 		hydra_ally_level = _bounded_int(data.get("ally_level",1),1,Adventures.MAX_LEVEL)
-		hydra_ally_max_hp = 100 + 4*(hydra_ally_level-1)
+		hydra_ally_max_hp = (106 if hydra_ally_actor==Techniques.JACKET else 100) + 4*(hydra_ally_level-1)
 		hydra_ally_hp=hydra_ally_max_hp
 		hydra_ally_gauge=0; hydra_ally_blade_turns=2
-		hydra_ally_moves=Techniques.sanitize_known("calysta",data.get("ally_moves",[]))
+		hydra_ally_moves=Techniques.sanitize_known(hydra_ally_actor,data.get("ally_moves",[]))
 		hydra_ally_cooldowns.clear()
 		hydra_last_actor="";hydra_last_counter=0;hydra_last_ally_counter=0;hydra_last_regenerated=0
 	configured = true
@@ -171,7 +174,7 @@ func act(move: String) -> String:
 		if allow_blade and not active_before:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		var power := (33 if active_before else 17) + damage_bonus if fighter == Techniques.DRAGON else (29 if fighter == "clover" and active_before else 14) + damage_bonus
+		var power := ((33 if active_before else 17) if fighter==Techniques.DRAGON else ((20 if active_before else 15) if fighter==Techniques.JACKET else (29 if fighter=="clover" and active_before else 14)))+damage_bonus
 		# The canon interrupt isn't an enemy the player can kill. Preserve
 		# the attack and its damage without allowing a contradictory victory.
 		last_damage = mini(power, target_hp - (1 if outcome == "scripted_loss" else 0))
@@ -183,7 +186,7 @@ func act(move: String) -> String:
 	else:
 		note = "You brace against the next attack."
 	if target_hp > 0:
-		var ward := fighter == "calysta" and active_turns > 0
+		var ward := Techniques.is_calysta(fighter) and active_turns > 0
 		var ratio := 0.375 if guarding or ward else 1.0
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
@@ -220,16 +223,16 @@ func is_hydra() -> bool:
 	return bool(spec.get("hydra_duet",false))
 
 func current_known_moves() -> Array:
-	return hydra_ally_moves if is_hydra() and hydra_actor=="calysta" else known_moves
+	return hydra_ally_moves if is_hydra() and hydra_actor==hydra_ally_actor else known_moves
 
 func current_cooldowns() -> Dictionary:
-	return hydra_ally_cooldowns if is_hydra() and hydra_actor=="calysta" else cooldowns
+	return hydra_ally_cooldowns if is_hydra() and hydra_actor==hydra_ally_actor else cooldowns
 
 func current_gauge() -> int:
-	return hydra_ally_gauge if is_hydra() and hydra_actor=="calysta" else gauge
+	return hydra_ally_gauge if is_hydra() and hydra_actor==hydra_ally_actor else gauge
 
 func current_blade_turns() -> int:
-	return hydra_ally_blade_turns if is_hydra() and hydra_actor=="calysta" else active_turns
+	return hydra_ally_blade_turns if is_hydra() and hydra_actor==hydra_ally_actor else active_turns
 
 func can_bond_finish() -> bool:
 	return is_hydra() and not finished() and hydra_actor==Techniques.DRAGON and hp>0 and hydra_ally_hp>0 and hydra_bond>=LIMIT and target_hp<=ceili(max_target_hp*.35)
@@ -249,9 +252,9 @@ func _act_hydra(move: String) -> String:
 		return message
 	if move not in ["strike","guard","guard_ally","activate"] and not can_use(move):return ""
 	if move=="activate" and not can_activate():return ""
-	var is_cali:=hydra_actor=="calysta"
+	var is_cali:=hydra_actor==hydra_ally_actor
 	var actor:=hydra_actor
-	var partner_actor:="clover_dragon" if is_cali else "calysta"
+	var partner_actor:=Techniques.DRAGON if is_cali else hydra_ally_actor
 	var powered:=current_blade_turns()>0
 	var entry:=Techniques.definition(move)
 	var actor_level:=hydra_ally_level if is_cali else level
@@ -274,7 +277,7 @@ func _act_hydra(move: String) -> String:
 		charge=35
 		note+="braces."
 	else:
-		damage=(int(entry.damage) if not entry.is_empty() else (14 if is_cali else (33 if powered else 17)))+bonus
+		damage=(int(entry.damage) if not entry.is_empty() else ((20 if powered else 15) if is_cali and hydra_ally_actor==Techniques.JACKET else (14 if is_cali else (33 if powered else 17))))+bonus
 		charge=int(entry.charge) if not entry.is_empty() else 25
 		if not entry.is_empty() and float(entry.counter)<1.0:
 			hydra_guard[actor]={"ally":"","ratio":float(entry.counter)}
@@ -292,7 +295,7 @@ func _act_hydra(move: String) -> String:
 	Techniques.tick(current_cooldowns(),move)
 	turn+=1
 	if not is_cali:
-		hydra_actor="calysta"
+		hydra_actor=hydra_ally_actor
 		message=note
 		return note
 	# Enemy turn after BOTH fighters have acted. A coordinated pair of
@@ -301,15 +304,15 @@ func _act_hydra(move: String) -> String:
 		hydra_last_regenerated=mini(8,max_target_hp-target_hp)
 		target_hp+=hydra_last_regenerated
 		note+=" The Hydra regenerates %d defense." % hydra_last_regenerated
-	var targets:Array=["clover_dragon","calysta"] if hydra_round%3==0 else (["clover_dragon"] if hydra_round%2==1 else ["calysta"])
+	var targets:Array=[Techniques.DRAGON,hydra_ally_actor] if hydra_round%3==0 else ([Techniques.DRAGON] if hydra_round%2==1 else [hydra_ally_actor])
 	for raw_target in targets:
 		var target:=str(raw_target)
-		var protector:="calysta" if target==Techniques.DRAGON else Techniques.DRAGON
+		var protector:=hydra_ally_actor if target==Techniques.DRAGON else Techniques.DRAGON
 		var guard_row:Dictionary=hydra_guard.get(target,{})
 		var protect_row:Dictionary=hydra_guard.get(protector,{})
 		var receiver:String=target
 		var ratio:=float(guard_row.get("ratio",1.0)) if str(guard_row.get("ally","")).is_empty() else 1.0
-		if target=="calysta" and hydra_ally_blade_turns>0:ratio=minf(ratio,.55)
+		if target==hydra_ally_actor and hydra_ally_blade_turns>0:ratio=minf(ratio,.55)
 		if str(protect_row.get("ally",""))==target:
 			receiver=protector
 			ratio=float(protect_row.get("ratio",.4))

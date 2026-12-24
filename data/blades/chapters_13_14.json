@@ -199,14 +199,16 @@
           "text": "I'll bring him home safe and sound!",
           "location": "Clover’s front door",
           "art": "ch10_entrance",
-          "action": "Look for Clover"
+          "action": "Look for Clover",
+          "portrait": "calysta_jacket_confident"
         },
         {
           "id": "ch13_mutations",
           "speaker": "Calysta",
           "text": "He has Gram, so he probably isn't dead. What if he can't go home because of those mutations? Something he can't hide from his siblings.",
           "location": "Rocky coast",
-          "art": "ch10_cliff"
+          "art": "ch10_cliff",
+          "portrait": "calysta_jacket_determined"
         },
         {
           "id": "ch13_phoenix",
@@ -222,7 +224,8 @@
           "speaker": "Calysta",
           "text": "Maybe empathy and kindness will show him it's all right to need help. I needed you to get here, Cali. I still might need Clover's help.",
           "location": "Rocky coast",
-          "art": "ch10_cliff"
+          "art": "ch10_cliff",
+          "portrait": "calysta_jacket_determined"
         },
         {
           "id": "ch13_broken_butterfly",
@@ -244,7 +247,8 @@
           "speaker": "Calysta",
           "text": "This was the fastest way. I had faith you'd catch me. Sorry…",
           "location": "Rocky coast",
-          "art": "ch10_cliff"
+          "art": "ch10_cliff",
+          "portrait": "calysta_jacket_concerned"
         },
         {
           "id": "ch13_arthur_memory",
@@ -282,7 +286,8 @@
           "speaker": "Calysta",
           "text": "To help.",
           "location": "Seaside cave",
-          "art": "ch13_sea_cave"
+          "art": "ch13_sea_cave",
+          "portrait": "calysta_jacket_concerned"
         },
         {
           "id": "ch13_how",
@@ -297,7 +302,8 @@
           "speaker": "Calysta",
           "text": "Honestly, I don't know yet. But we and Vyrden can figure it out.",
           "location": "Seaside cave",
-          "art": "ch13_sea_cave"
+          "art": "ch13_sea_cave",
+          "portrait": "calysta_jacket_concerned"
         },
         {
           "id": "ch13_reveal",
@@ -321,7 +327,8 @@
           "speaker": "Calysta",
           "text": "I'll help you even if you don't, Clover. I just want to help the boy who's suffered so much, the boy who just wants to be with his siblings.",
           "location": "Seaside cave",
-          "art": "ch13_sea_cave"
+          "art": "ch13_sea_cave",
+          "portrait": "calysta_jacket_determined"
         },
         {
           "id": "ch13_self_blame",
@@ -344,7 +351,8 @@
           "speaker": "Calysta",
           "text": "If you ever need me, find me, and when you find me, I will help! I promise!",
           "location": "Seaside cave",
-          "art": "ch13_sea_cave"
+          "art": "ch13_sea_cave",
+          "portrait": "calysta_jacket_determined"
         },
         {
           "id": "ch13_lerna_arrival",
@@ -360,7 +368,8 @@
           "speaker": "Calysta",
           "text": "Thanks for that…",
           "location": "Ruins of Lerna, Greece",
-          "art": "ch14_lerna"
+          "art": "ch14_lerna",
+          "portrait": "calysta_jacket_concerned"
         },
         {
           "id": "ch13_hydra_rises",
@@ -375,7 +384,8 @@
           "speaker": "Calysta",
           "text": "Excalibur, we have work to do.",
           "location": "Ruins of Lerna, Greece",
-          "art": "ch14_lerna"
+          "art": "ch14_lerna",
+          "portrait": "calysta_jacket_confident"
         },
         {
           "id": "ch13_we_do",
@@ -511,7 +521,7 @@
           "text": "Thank you.",
           "location": "Ruins of Lerna, Greece",
           "art": "ch14_lerna",
-          "portrait": "calysta_neutral"
+          "portrait": "calysta_jacket_blade_injured"
         },
         {
           "id": "ch14_deal",
@@ -527,7 +537,7 @@
           "text": "I see. Guess I'll refrain from selfishly dying in glorious battle then. As you can see, I saved you plenty of fighting.",
           "location": "Ruins of Lerna, Greece",
           "art": "ch14_lerna",
-          "portrait": "calysta_neutral"
+          "portrait": "calysta_jacket_blade_confident"
         },
         {
           "id": "ch14_plan",
@@ -543,7 +553,7 @@
           "text": "I'll go left and you go right?",
           "location": "Ruins of Lerna, Greece",
           "art": "ch14_lerna",
-          "portrait": "calysta_neutral"
+          "portrait": "calysta_jacket_blade_determined"
         },
         {
           "id": "ch14_duet",
@@ -559,8 +569,8 @@
             "label": "Hydra • Create the opening",
             "fighter": "clover_dragon",
             "enemy": "Hydra",
-            "enemy_hp": 290,
-            "enemy_attack": 14,
+            "enemy_hp": 310,
+            "enemy_attack": 15,
             "player_hp": 112,
             "enemy_sprite": "ch14_hydra",
             "initial_blade": true,

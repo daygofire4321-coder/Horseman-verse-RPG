@@ -5,7 +5,7 @@ const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
 const MAX_HP := 100
 const MAX_TARGET_HP := 122
-const PARTNERS := {"calysta":"Excalibur", "clover":"Gram", Techniques.DRAGON:"Gram"}
+const PARTNERS := {"calysta":"Excalibur", "clover":"Gram", Techniques.DRAGON:"Gram", Techniques.JACKET:"Excalibur"}
 var fighter := ""
 var partner := ""
 var gauge := 0
@@ -25,7 +25,7 @@ func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 	known_moves = Techniques.sanitize_known(chosen, learned)
 	level = clampi(player_level, 1, Adventures.MAX_LEVEL)
 	damage_bonus = level - 1
-	max_hp = (112 if fighter == Techniques.DRAGON else MAX_HP) + damage_bonus * 4
+	max_hp = (112 if fighter == Techniques.DRAGON else (106 if fighter==Techniques.JACKET else MAX_HP)) + damage_bonus * 4
 	hp = max_hp
 
 func finished() -> bool:
@@ -55,7 +55,7 @@ func act(move: String) -> String:
 		active_turns = 2
 		gauge = 0
 		note = "%s answers! %s for the next 2 turns." % [partner,
-			"A protective ward holds" if fighter == "calysta" else "Your strikes burn stronger"]
+			"A protective ward holds" if Techniques.is_calysta(fighter) else "Your strikes burn stronger"]
 	elif not technique.is_empty():
 		damage = int(technique.damage) + damage_bonus
 		target_hp = maxi(0, target_hp - damage)
@@ -63,7 +63,7 @@ func act(move: String) -> String:
 		if active_turns == 0:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		damage = (33 if active_turns > 0 else 17) + damage_bonus if fighter == Techniques.DRAGON else (29 if fighter == "clover" and active_turns > 0 else 14) + damage_bonus
+		damage = ((33 if active_turns>0 else 17) if fighter==Techniques.DRAGON else ((20 if active_turns>0 else 15) if fighter==Techniques.JACKET else (29 if fighter=="clover" and active_turns>0 else 14))) + damage_bonus
 		target_hp = maxi(0, target_hp - damage)
 		note = "Strike deals %d damage." % damage
 		if active_turns == 0:
@@ -71,7 +71,7 @@ func act(move: String) -> String:
 	else:
 		note = "You brace for the counter."
 	if target_hp > 0:
-		var ratio := 0.375 if guarding or (fighter == "calysta" and active_turns > 0) else 1.0
+		var ratio := 0.375 if guarding or (Techniques.is_calysta(fighter) and active_turns > 0) else 1.0
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
 		var incoming := maxi(1, ceili(8.0 * ratio))

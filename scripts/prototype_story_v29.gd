@@ -2969,6 +2969,8 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 		"practice/calysta": {"kind":"Practice fighter unlocked","name":"Calysta & Excalibur"},
 		"practice/clover": {"kind":"Practice fighter unlocked","name":"Clover & Gram"},
 	}
+	if BladesOpening.jacket_unlocked(data):
+		fighters["practice/calysta_jacket"] = {"kind":"Practice fighter unlocked","name":"Calysta (Jacket) & Excalibur"}
 	if BladesOpening.dragon_unlocked(data):
 		fighters["practice/clover_dragon"] = {"kind":"Practice fighter unlocked","name":"Clover (Half-Dragon) & Gram"}
 	return fighters

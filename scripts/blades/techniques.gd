@@ -2,11 +2,20 @@ extends RefCounted
 ## Game-exclusive drills inspired by the manuscript. No new lore,
 ## resources or changes to the canonical outcomes.
 const DRAGON := "clover_dragon"
+const JACKET := "calysta_jacket"
 const DRAGON_STARTERS := [
 	{"id":"half_dragon_breath", "name":"Draconic Breath", "damage":20, "counter":1.0, "charge":20, "cooldown":2, "form":"any", "cue":"strike", "description":"A controlled stream of black-blue fire. 20 damage, +20 gauge outside Blade mode."},
 	{"id":"half_dragon_inferno", "name":"Gram’s Black Inferno", "damage":36, "counter":1.0, "charge":0, "cooldown":3, "form":"blade", "cue":"strike", "description":"Cleave with a broad wave of black flame. 36 damage. Blade mode only."}
 ]
+const JACKET_STARTERS := [
+	{"id":"jacket_roundhouse", "name":"Heroic Roundhouse", "damage":21, "counter":.8, "charge":20, "cooldown":2, "form":"normal", "cue":"strike", "description":"A quick athletic kick that opens space. 21 damage, counter reduced to 80%, +20 gauge."},
+	{"id":"jacket_golden_slash", "name":"Golden Arc", "damage":28, "counter":1.0, "charge":0, "cooldown":2, "form":"blade", "cue":"strike", "description":"Excalibur cuts a broad golden arc. 28 damage. Blade mode only."}
+]
 const PATHS := {
+	JACKET: [
+		{"id":"jacket_cali_rally", "name":"Cali’s Rally", "after":14, "sessions":2, "damage":9, "counter":.25, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Trust Cali’s warning; brace and counter. 9 damage, counter reduced to 25%, +30 gauge."},
+		{"id":"jacket_phoenix_aegis", "name":"Phoenix Aegis", "after":14, "sessions":3, "damage":16, "counter":.15, "charge":0, "cooldown":3, "form":"blade", "cue":"guard", "description":"Golden phoenix wings shelter Calysta and push back her opponent. 16 damage, counter reduced to 15%."}
+	],
 	DRAGON: [
 		{"id":"half_dragon_wing_guard", "name":"Wing Guard", "after":14, "sessions":2, "damage":8, "counter":0.3, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Brace behind the draconic wing and counter. 8 damage; counter reduced to 30%, +30 gauge."},
 		{"id":"half_dragon_claw_dash", "name":"Claw Dash", "after":14, "sessions":3, "damage":24, "counter":0.65, "charge":20, "cooldown":3, "form":"normal", "cue":"strike", "description":"A wing-assisted claw rush. 24 damage; counter reduced to 65%, +20 gauge. Unarmed only."}
@@ -26,19 +35,28 @@ const PATHS := {
 }
 
 static func display_name(who: String) -> String:
-	return "Clover (Half-Dragon)" if who == DRAGON else who.capitalize()
+	return "Clover (Half-Dragon)" if who == DRAGON else ("Calysta (Jacket)" if who==JACKET else who.capitalize())
+
+static func is_calysta(who: String) -> bool:
+	return who in ["calysta",JACKET]
 
 static func actor_unlocked(data: Dictionary, who: String) -> bool:
-	return PATHS.has(who) and (who != DRAGON or bool(data.get("flags", {}).get("ch14_dragon_revealed", false)) or completed_chapter(data) >= 14)
+	if not PATHS.has(who):return false
+	if who==DRAGON:return bool(data.get("flags", {}).get("ch14_dragon_revealed", false)) or completed_chapter(data)>=14
+	if who==JACKET:
+		return bool(data.get("flags",{}).get("ch13_jacket_revealed",false)) or completed_chapter(data)>=13 or str(data.get("checkpoint","")) in ["ch13_annie_door","ch13_cave_entrance","ch13_reveal","ch13_lerna_arrival"]
+	return true
 
 static func starters(who: String) -> Array:
 	var ids: Array = []
 	if who == DRAGON:
 		for entry in DRAGON_STARTERS: ids.append(entry.id)
+	if who==JACKET:
+		for entry in JACKET_STARTERS: ids.append(entry.id)
 	return ids
 
 static func definition(id: String) -> Dictionary:
-	for entry in DRAGON_STARTERS:
+	for entry in DRAGON_STARTERS+JACKET_STARTERS:
 		if entry.id == id: return entry
 	for who in PATHS:
 		for entry in PATHS[who]:

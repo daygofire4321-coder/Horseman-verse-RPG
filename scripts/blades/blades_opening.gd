@@ -23,7 +23,7 @@ const CH14_COMPLETE := "chapter14_complete"
 const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
-	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"),
+	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"), Techniques.JACKET: Color("#f4c76c"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
 
@@ -123,6 +123,10 @@ func _section_start(section_id: String) -> int:
 
 static func dragon_unlocked(data: Dictionary) -> bool:
 	return Techniques.actor_unlocked(data, Techniques.DRAGON)
+
+
+static func jacket_unlocked(data: Dictionary) -> bool:
+	return Techniques.actor_unlocked(data, Techniques.JACKET)
 
 
 static func opening_passed(data: Dictionary) -> bool:
@@ -412,7 +416,9 @@ func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false
 		CH14_COMPLETE:
 			flags["chapter14_complete"] = true
 			flags["ch14_dragon_revealed"] = true
+			flags["ch13_jacket_revealed"] = true
 		"ch14_gram_transforms": flags["ch14_dragon_revealed"] = true
+		"ch13_annie_door": flags["ch13_jacket_revealed"] = true
 		"ch06_track_finish": flags["blades_streets_unlocked"] = true
 		SAVINGS_REVEAL:
 			if not bool(flags.get(SAVINGS_REVEAL, false)):
@@ -510,10 +516,9 @@ func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
 	spec["known_moves"] = Techniques.known(progress, str(spec.get("fighter", "")), chapter_cap)
 	if spec.get("hydra_duet", false):
 		spec["known_moves"] = Techniques.starters(Techniques.DRAGON)
-		spec["ally_level"] = Adventures.level(progress,"calysta")
-		var ally_moves := Techniques.known(progress,"calysta",chapter_cap)
-		if "radiant_break" not in ally_moves: ally_moves.append("radiant_break")
-		spec["ally_moves"] = ally_moves
+		spec["ally_fighter"] = Techniques.JACKET
+		spec["ally_level"] = Adventures.level(progress,Techniques.JACKET)
+		spec["ally_moves"] = Techniques.starters(Techniques.JACKET)
 	spec["player_level"] = Adventures.level(progress, str(spec.get("fighter", "")))
 	var candidate := StoryBattle.new()
 	if not candidate.configure(spec, _battle_difficulty()):
@@ -1163,21 +1168,23 @@ func _training_view() -> void:
 	var box := _panel()
 	var short := get_viewport_rect().size.y < 390
 	_text(box, "TECHNIQUE TRAINING", 19 if _compact() else 28, COLORS.calysta)
-	var pick := HBoxContainer.new()
+	var pick := GridContainer.new()
+	pick.columns=2 if get_viewport_rect().size.x<520 else 4
 	box.add_child(pick)
-	for who in ["calysta", "clover", Techniques.DRAGON]:
+	for who in ["calysta", "clover", Techniques.JACKET, Techniques.DRAGON]:
 		if not Techniques.actor_unlocked(progress, who): continue
 		var button_id := "BladesTrain" + str(who).capitalize()
-		var b := _button(pick, button_id, "Half-Dragon" if who == Techniques.DRAGON else who.capitalize(), _select_training.bind(who))
+		var b := _button(pick, button_id, "Half-Dragon" if who == Techniques.DRAGON else ("Jacket" if who==Techniques.JACKET else who.capitalize()), _select_training.bind(who))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = who == training_actor
+		if short:b.custom_minimum_size.y=35
 	var state := Techniques.entry(progress, training_actor)
 	var learned := Techniques.known(progress, training_actor)
 	var names := PackedStringArray()
 	for id in learned:
 		names.append(str(Techniques.definition(id).name))
 	var actor_color: Color = COLORS.get(training_actor, COLORS.quiet)
-	_text(box, "Day %d • Learned %d/%d" % [progress.day, state.learned.size(), Techniques.PATHS[training_actor].size()], 14, actor_color)
+	_text(box, "%s · Day %d · Learned %d/%d" % [Techniques.display_name(training_actor),progress.day,state.learned.size(),Techniques.PATHS[training_actor].size()], 13 if short else 14, actor_color)
 	var next := Techniques.next_move(progress, training_actor)
 	if not next.is_empty():
 		var locked := Techniques.completed_chapter(progress) < int(next.after)
@@ -1263,10 +1270,15 @@ func _practice_picker() -> void:
 	var box := _panel()
 	_text(box, "WEAPON PARTNER PRACTICE", 21 if _compact() else 28, COLORS.calysta)
 	_text(box, "Trial only. A personal gauge, separate from team combos. No story or save changes.", 15, COLORS.quiet)
-	_button(box, "BladesPracticeCalysta", "Calysta and Excalibur", _begin_practice.bind("calysta"))
-	_button(box, "BladesPracticeClover", "Clover and Gram", _begin_practice.bind("clover"))
-	if Techniques.actor_unlocked(progress, Techniques.DRAGON):
-		_button(box, "BladesPracticeHalfDragon", "Clover (Half-Dragon) and Gram", _begin_practice.bind(Techniques.DRAGON))
+	var choices:=GridContainer.new()
+	choices.columns=2
+	box.add_child(choices)
+	_button(choices,"BladesPracticeCalysta","Calysta · Excalibur",_begin_practice.bind("calysta")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(choices,"BladesPracticeClover","Clover · Gram",_begin_practice.bind("clover")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.actor_unlocked(progress,Techniques.JACKET):
+		_button(choices,"BladesPracticeJacket","Calysta (Jacket) · Excalibur",_begin_practice.bind(Techniques.JACKET)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.actor_unlocked(progress,Techniques.DRAGON):
+		_button(choices,"BladesPracticeHalfDragon","Clover (Half-Dragon) · Gram",_begin_practice.bind(Techniques.DRAGON)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(box, "BladesPracticePickerBack", "Back to Blades", _go.bind("menu"))
 	_spacer(true)
 
