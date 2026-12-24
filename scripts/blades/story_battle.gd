@@ -1,6 +1,7 @@
 extends RefCounted
 ## Self-contained Blades encounter. The story controller owns checkpoint writes;
 ## this engine never touches any save, including practice and Love Beyond.
+const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
@@ -56,6 +57,8 @@ var configured := false
 var allow_blade := true
 var known_moves: Array = []
 var cooldowns: Dictionary = {}
+var helmet_intact:=false
+var helmet_just_broke:=false
 
 ## The initial blade state is intentional for a canon scene where its wielder
 ## already drew the weapon. Like practice, summons last two subsequent turns.
@@ -64,6 +67,7 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	result = ""
 	message = ""
 	fighter = str(data.get("fighter", ""))
+	helmet_intact=fighter==Techniques.MORDRED;helmet_just_broke=false
 	partner = Techniques.finale_partner(fighter) if Techniques.is_finale(fighter) else str(PARTNERS.get(fighter, ""))
 	enemy = str(data.get("enemy", "")).strip_edges()
 	outcome = str(data.get("outcome", "win"))
@@ -171,6 +175,7 @@ func act(move: String) -> String:
 	if move == "activate" and not can_activate():
 		return ""
 	turn += 1
+	helmet_just_broke=false
 	last_damage = 0
 	last_counter = 0
 	var active_before := active_turns > 0
@@ -208,7 +213,13 @@ func act(move: String) -> String:
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
 		var force_multiplier := 1.5 if is_morgan_duel() and turn % 2 == 0 else 1.0
-		last_counter = mini(hp, maxi(1, ceili(float(enemy_attack) * ratio * force_multiplier)))
+		var incoming:=maxi(1,ceili(float(enemy_attack)*ratio*force_multiplier))
+		if fighter==Techniques.MORDRED:
+			if helmet_intact and Mordred.heavy(incoming):
+				incoming=0;helmet_intact=false;helmet_just_broke=true
+				note+=" Fafnir’s Armor shattered!"
+			else:incoming=maxi(1,ceili(float(incoming)*Mordred.PLAYER_DEFENSE))
+		last_counter = mini(hp,incoming)
 		hp -= last_counter
 		note += " %s counters: %d HP." % [enemy, last_counter]
 		if allow_blade and guarding and not active_before:

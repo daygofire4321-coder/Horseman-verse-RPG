@@ -32,6 +32,7 @@ static var _regions: Dictionary = {}
 func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := false,
 		background: Texture2D = null) -> void:
 	setup(battle.fighter, tint, cue, battle.active_turns > 0, battle.target_hp > 0, was_powered)
+	if battle.fighter==Techniques.MORDRED:set_mordred_helmet(battle.helmet_intact,battle.helmet_just_broke and not cue.is_empty())
 	name = "BladesStoryBattleStage"
 	scenery = background
 	enemy_name = battle.enemy

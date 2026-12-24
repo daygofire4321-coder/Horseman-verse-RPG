@@ -17,6 +17,7 @@ const StoryBattleStage := preload("res://scripts/blades/story_battle_stage.gd")
 const HydraStage := preload("res://scripts/blades/hydra_stage.gd")
 const Trio := preload("res://scripts/blades/trio_battle.gd")
 const TrioStage := preload("res://scripts/blades/trio_stage.gd")
+const MordredBoss := preload("res://scripts/blades/mordred_boss.gd")
 const MorganBoss := preload("res://scripts/blades/morgan_boss.gd")
 # Optional game-exclusive invasion; not part of the regular 30-event deck.
 const TARASQUE := {"title":"The Tarasque","severity":"critical","recommended_level":8,"creature":"Tarasque","creature_sprite":"tremor_tarasque","label":"CRITICAL INVASION • The Tarasque","enemy":"Tarasque","enemy_sprite":"tremor_tarasque","enemy_action_sprite":"tremor_tarasque_charge","enemy_hp":220,"enemy_attack":16,"invasion":true}
@@ -46,7 +47,7 @@ const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
 	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"), Techniques.JACKET: Color("#f4c76c"), Techniques.VYRDEN: Color("#e8e0f2"),
-	Techniques.CORRUPTED: Color("#aab2ff"), Techniques.EXCALIBUR: Color("#ffdf85"), Techniques.STAFFLESS: Color("#f2ecff"), Techniques.CHAMP: Color("#f7ac60"),
+	Techniques.CORRUPTED: Color("#aab2ff"), Techniques.EXCALIBUR: Color("#ffdf85"), Techniques.STAFFLESS: Color("#f2ecff"), Techniques.CHAMP: Color("#f7ac60"), Techniques.MORDRED: Color("#ff656f"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
 
@@ -1443,6 +1444,7 @@ func _practice_picker() -> void:
 		_button(choices,"BladesPracticeChamp","Champ • Bond Practice",_practice_champ).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(choices,"BladesPracticeMorgan","Morgan • Boss Practice",_practice_morgan).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(choices,"BladesPracticeMordred","Mordred • Boss Practice",_practice_mordred).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(box,"BladesFinalePreview","Finale forms • Spoiler practice",_go.bind("finale_pick"))
 	_button(box, "BladesPracticePickerBack", "Back to Blades", _go.bind("menu"))
 	if short:
@@ -1458,8 +1460,11 @@ func _finale_picker()->void:
 	var box:=_panel()
 	_text(box,"FINALE FORMS",21 if _compact() else 28,COLORS.calysta)
 	_text(box,"Non-canon practice • Lv8 • Native power, no transformation or Bond Ultimates.",15,COLORS.quiet)
-	for who in Techniques.FINALE_FORMS:
-		_button(box,"BladesFinale_"+who,Techniques.display_name(who),_begin_practice.bind(who))
+	var forms:=GridContainer.new()
+	forms.columns=2 if get_viewport_rect().size.x>=600 else 1
+	box.add_child(forms)
+	for who in Techniques.NATIVE_FORMS:
+		_button(forms,"BladesFinale_"+who,Techniques.display_name(who),_begin_practice.bind(who)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(box,"BladesFinaleBack","Back to practice",_go.bind("pick"))
 	if get_viewport_rect().size.y<390:
 		for b in box.find_children("*","Button",true,false):b.custom_minimum_size.y=34
@@ -1493,7 +1498,7 @@ func _practice_view() -> void:
 		practice.target_hp, practice.max_target_hp, practice.turn], 15, COLORS.quiet)
 	var finale := Techniques.is_finale(practice.fighter)
 	if finale:
-		_text(header,"Native power • No transformation",15,accent)
+		_text(header,("Fafnir’s Armor: "+("ready" if practice.helmet_intact else "shattered")+" • 28% damage reduction") if practice.fighter==Techniques.MORDRED else "Native power • No transformation",15,accent).name="BladesNativeStatus"
 	else:
 		var status := ("Fae gauge  %d%%" if practice.fighter==Techniques.VYRDEN else "Weapon gauge  %d%%") % practice.gauge
 		if practice.active_turns > 0:
@@ -1526,7 +1531,7 @@ func _practice_view() -> void:
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
-		_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Magic’s True Nature: choose one target for concentrated damage." if practice.fighter==Techniques.STAFFLESS else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if practice.fighter==Techniques.EXCALIBUR else "Strike +25  •  Successful guard +35"))), 13 if short else 15)
+		_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Magic’s True Nature: choose one target for concentrated damage." if practice.fighter==Techniques.STAFFLESS else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if practice.fighter==Techniques.EXCALIBUR else ("Crimson Cataclysm: 20% adjacent splash. Heavy counter every third turn." if practice.fighter==Techniques.MORDRED else "Strike +25  •  Successful guard +35")))), 13 if short else 15)
 		if technique_menu and not practice.known_moves.is_empty():
 			_move_buttons(box, practice, _practice_act)
 		else:
@@ -1557,6 +1562,7 @@ func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void
 	stage.setup(practice.fighter, accent, practice_cue, practice.active_turns > 0, practice.target_hp > 0, practice_cue_powered)
 	stage.formation=practice.formation.duplicate()
 	stage.formation_max=practice.formation_max.duplicate()
+	if practice.fighter==Techniques.MORDRED:stage.set_mordred_helmet(practice.helmet_intact,practice.helmet_just_broke and not practice_cue.is_empty())
 	stage.selected_target=practice.selected_target
 	stage.last_target=practice.last_target
 	stage.last_hits=practice.last_hits.duplicate() if not practice_cue.is_empty() else {}
@@ -1756,6 +1762,12 @@ func _choose_tremor_lineup(id:String)->void:
 	data["tremor_lineup"]=id
 	if _commit(data):_go("routines")
 
+func _practice_mordred()->void:
+	if not Techniques.finale_preview_unlocked(progress):return
+	var record:=MordredBoss.record()
+	record["lineup"]=Trio.selected_lineup(progress)
+	_begin_trio(record,true)
+
 func _practice_morgan()->void:
 	if not Techniques.finale_preview_unlocked(progress):return
 	var record:=MorganBoss.record()
@@ -1788,18 +1800,19 @@ func _trio_battle_view()->void:
 	var compact:=_compact()
 	_text(box,b.label+"  •  Round "+str(b.round_number),16 if short else (20 if compact else 23),COLORS.calysta)
 	var stage:=TrioStage.new()
-	stage.custom_minimum_size=Vector2(0,((73 if not trio_submenu.is_empty() else 93) if b.morgan else (87 if not trio_submenu.is_empty() else 108)) if short else (156 if compact else 212))
+	stage.custom_minimum_size=Vector2(0,((73 if not trio_submenu.is_empty() else 93) if b.morgan or b.mordred else (87 if not trio_submenu.is_empty() else 108)) if short else (156 if compact else 212))
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var scene:=str(b.spec.get("location","ch22_rooftop")) if b.morgan else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins")
+	var scene:=str(b.spec.get("location","ch22_rooftop")) if b.morgan or b.mordred else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins")
 	var lastcue:=trio_cue
 	stage.setup_trio(b,lastcue,trio_prior_power,_art_texture("story",scene))
 	trio_cue="";trio_prior_power.clear()
 	box.add_child(stage)
 	var hp_line:="%s %d/%d  |  %s" % [b.enemy,b.enemy_hp,b.enemy_max,b.telegraph() if not b.finished() else "Encounter concluded"]
 	if b.exposed and not b.finished():hp_line+="  •  Exposed"
+	if b.mordred and not b.finished():hp_line+=" • "+("Armor ready" if b.helmet_intact else "Helmet shattered")
 	_text(box,hp_line,12 if short else 15,COLORS.quiet).name="BladesTrioEnemyStatus"
-	if b.morgan and not b.finished():
-		_text(box,str(b.next_spell().hint),11 if short else 13,Color("#e5b9f7")).name="BladesMorganTelegraph"
+	if (b.morgan or b.mordred) and not b.finished():
+		_text(box,str(b.next_spell().hint),11 if short else 13,Color("#ff8e90") if b.mordred else Color("#e5b9f7")).name="BladesMordredTelegraph" if b.mordred else "BladesMorganTelegraph"
 	var members_text:=PackedStringArray()
 	for who in b.party:
 		var info:Dictionary=b.members[who]
@@ -1845,7 +1858,7 @@ func _trio_battle_view()->void:
 			var first:=HBoxContainer.new();box.add_child(first)
 			_button(first,"BladesTrioStrike","Strike",_trio_act.bind("strike")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_button(first,"BladesTrioGuard","Guard",_trio_act.bind("guard")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			var protect:=_button(first,"BladesTrioCover","Area spell" if b.morgan and b.wide_round() else "Cover "+str(Trio.LABELS.get(b.planned_target,"Ally")),_trio_act.bind("cover:"+b.planned_target))
+			var protect:=_button(first,"BladesTrioCover","Area spell" if (b.morgan or b.mordred) and b.wide_round() else "Cover "+str(Trio.LABELS.get(b.planned_target,"Ally")),_trio_act.bind("cover:"+b.planned_target))
 			protect.size_flags_horizontal=Control.SIZE_EXPAND_FILL;protect.disabled=not b.can_cover(b.planned_target)
 			protect.tooltip_text="Intercept the telegraphed attack on your ally. Successful cover adds 10% to their pair Bond."
 			var second:=HBoxContainer.new();box.add_child(second)
@@ -1873,7 +1886,7 @@ func _trio_act(action:String)->void:
 	trio_cue=action;trio_prior_power=previous;trio_submenu=""
 	if action.begins_with("bond:"):
 		trio_cinematic_until=Time.get_ticks_msec()+(3100 if action=="bond:clover_champ" else 2300)
-	if trio_battle.morgan and not trio_battle.last_enemy_spell.is_empty() and not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
+	if (trio_battle.morgan or trio_battle.mordred) and not trio_battle.last_enemy_spell.is_empty() and not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
 		var player_time:float=3.10 if action=="bond:clover_champ" else (2.65 if action.begins_with("bond:") else PracticeStage._cue_length("guard" if action.begins_with("cover:") else action))
 		trio_cinematic_until=maxi(trio_cinematic_until,Time.get_ticks_msec()+roundi((player_time+TrioStage.MORGAN_CAST_TIME)*1000.0))
 	_render()

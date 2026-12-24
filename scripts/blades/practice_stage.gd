@@ -4,6 +4,8 @@ extends Control
 ## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const CRIMSON_WAVE_PATH := "res://assets/blades/practice/crimson_cataclysm_wave.webp"
+const CRIMSON_IMPACT_PATH := "res://assets/blades/practice/crimson_cataclysm_impact.webp"
 const GOLDEN_HORIZON_WAVE := preload("res://assets/blades/practice/golden_horizon_wave.webp")
 const GOLDEN_HORIZON_IMPACT := preload("res://assets/blades/practice/golden_horizon_impact.webp")
 const TRUE_NATURE_ORB := preload("res://assets/blades/practice/magics_true_nature_orb.webp")
@@ -68,6 +70,10 @@ var formation_max:Array[int]=[]
 var selected_target:=1
 var last_target:=1
 var last_hits:Dictionary={}
+var mordred_helmet:=true
+var mordred_break:=false
+var mordred_old_sprite:Texture2D
+var mordred_old_actions:Texture2D
 
 func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: bool, was_powered := false) -> void:
 	fighter = who
@@ -90,8 +96,9 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 	elif who==Techniques.JACKET:
 		sprite=JACKET_IDLE;actions=JACKET_ACTIONS;blade_sprite=JACKET_BLADE;blade_actions=JACKET_BLADE_ACTIONS;frame_size=DRAGON_FRAME
 	elif Techniques.is_finale(who):
-		sprite=load("res://assets/blades/practice/"+who+".png")
-		actions=load("res://assets/blades/practice/"+who+"_action_atlas.png")
+		var key:=who+"_player" if who==Techniques.MORDRED else who
+		sprite=load("res://assets/blades/practice/"+key+".png")
+		actions=load("res://assets/blades/practice/"+key+"_action_atlas.png")
 		blade_sprite=sprite
 		blade_actions=actions
 		frame_size=DRAGON_FRAME
@@ -105,6 +112,14 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	clip_contents = true
+
+func set_mordred_helmet(intact:bool,broke:bool)->void:
+	mordred_helmet=intact;mordred_break=broke
+	if intact:return
+	mordred_old_sprite=sprite;mordred_old_actions=actions
+	sprite=load("res://assets/blades/practice/mordred_berserker_unmasked_player.png")
+	actions=load("res://assets/blades/practice/mordred_berserker_unmasked_player_action_atlas.png")
+	blade_sprite=sprite;blade_actions=actions
 
 func _ready() -> void:
 	_play_action_audio()
@@ -155,7 +170,7 @@ func _play_action_audio() -> void:
 	elif move in ["phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter"]:
 		_audio_at(timeline, .08, "dragon_wing", "charge", 1.25, -8.0)
 		_audio_at(timeline, impact, "magic_light", "ward", 1.1, -3.0)
-	elif move=="excalibur_radiance":
+	elif move in ["excalibur_radiance","clarent_crimson_cataclysm"]:
 		_audio_at(timeline,.05,"magic_light","charge",.96,-6.0)
 		_audio_at(timeline,duration*.25,"blade_whoosh","blade",1.05,-4.0)
 		_audio_at(timeline,duration*.39,"magic_launch","blade",.91,-5.0)
@@ -190,6 +205,8 @@ static func _cue_length(action: String) -> float:
 		"dragon_breath", "half_dragon_breath", "corruption_breath": return 1.14
 		"black_flame_wave", "half_dragon_inferno", "corruption_gram": return 1.08
 		"excalibur_radiance":return 1.80
+		"clarent_crimson_cataclysm":return 2.12
+		"mordred_crush","mordred_cleave","mordred_ram":return 1.22
 		"fafnirs_tempest":return 1.84
 		"magics_true_nature":return 2.06
 		"phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter": return 1.10
@@ -199,6 +216,7 @@ static func _cue_length(action: String) -> float:
 
 
 func pose_texture(frame: int, progress: float) -> Texture2D:
+	if fighter==Techniques.MORDRED and mordred_break and not reduced and progress<.78:return mordred_old_sprite if frame<0 else mordred_old_actions
 	# The final powered action retains its weapon until the animation settles;
 	# once the gauge expires, the standing pose is unarmed again.
 	var blade_mode := active or (empowered and not move.is_empty() and progress < 1.0)
@@ -253,7 +271,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.lean=-.08*rise
 		result.contact=smoothstep(.35,.50,p)*(1.0-smoothstep(.76,.99,p))
 		return result
-	if action=="excalibur_radiance":
+	if action in ["excalibur_radiance","clarent_crimson_cataclysm"]:
 		# Swing from her own side; only the huge projectile crosses the field.
 		var windup:=smoothstep(.02,.22,p)*(1.0-smoothstep(.25,.40,p))
 		var release:=smoothstep(.23,.40,p)*(1.0-smoothstep(.58,.94,p))
@@ -385,12 +403,13 @@ func _draw() -> void:
 			var meter:=Rect2(at+Vector2(-target_side*.25,-target_side*.93),Vector2(target_side*.50,maxf(2.0,target_side*.035)))
 			draw_rect(meter,Color(.2,.14,.13,alpha))
 			draw_rect(Rect2(meter.position,Vector2(meter.size.x*float(formation[index])/float(formation_max[index]),meter.size.y)),Color(.9,.67,.32,alpha))
-			if move=="excalibur_radiance" and struck and index!=last_target:
+			if move in ["excalibur_radiance","clarent_crimson_cataclysm"] and struck and index!=last_target:
 				var splash_point:=at-Vector2(0,target_side*.48)
 				var splash_size:=target_side*.56
 				if hit>.01:
-					draw_texture_rect(GOLDEN_HORIZON_IMPACT,Rect2(splash_point-Vector2.ONE*splash_size*.5,Vector2.ONE*splash_size),false,Color(1,1,1,hit*.65))
-				_rays(splash_point,target_side*.42,7,-PI,TAU,progress,GOLD,hit*.65)
+					if move=="clarent_crimson_cataclysm":_crimson_impact(splash_point,splash_size,hit*.65)
+					else:draw_texture_rect(GOLDEN_HORIZON_IMPACT,Rect2(splash_point-Vector2.ONE*splash_size*.5,Vector2.ONE*splash_size),false,Color(1,1,1,hit*.65))
+				_rays(splash_point,target_side*.42,7,-PI,TAU,progress,Color("#ff5964") if move=="clarent_crimson_cataclysm" else GOLD,hit*.65)
 	elif dummy_alpha > 0.005:
 		_shadow(dummy, side, dummy_alpha)
 		var shove := hit * side * (0.17 if empowered else 0.10) if kind == "strike" else 0.0
@@ -398,8 +417,8 @@ func _draw() -> void:
 		_dummy(dummy + Vector2(shove - side * 0.11 * counter, 0), side, dummy_alpha, shove / side)
 	if active and progress >= 1.0:
 		if Techniques.is_vyrden(fighter):_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
-		else:_partner_idle(player, side, energy, gold)
-	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance", "fafnirs_tempest", "magics_true_nature"] and progress < 1.0 and not reduced and progress > 0.26:
+		elif fighter!=Techniques.MORDRED:_partner_idle(player, side, energy, gold)
+	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance", "fafnirs_tempest", "magics_true_nature", "clarent_crimson_cataclysm"] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
@@ -413,7 +432,16 @@ func _draw() -> void:
 		_phoenix_wings(player, side, progress, hit)
 	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame, progress)
 
+	if mordred_break and progress>=.70 and progress<1.0:
+		_helmet_burst(player-Vector2(0,side*.79),side,progress,.70)
 	if progress >= 1.0:
+		return
+	if move=="clarent_crimson_cataclysm":
+		_crimson_wave(player,spot,target_side,side,progress,1.0)
+		return
+	if fighter==Techniques.MORDRED and move in ["mordred_crush","mordred_cleave","mordred_ram","strike"]:
+		_rays(spot,side*.63,14,-PI,TAU,progress,Color("#ff5964"),hit)
+		_crescent(spot,side*.47,-2,1.8,side*.12,Color("#ae1530"),Color("#ffcbbe"),hit)
 		return
 	if move=="magics_true_nature":
 		_true_nature(player,spot,target_side,side,progress,hit)
@@ -981,3 +1009,43 @@ func _butterflies(center:Vector2,radius:float,time:float,alpha:float,white:bool)
 		var w:=maxf(2.0,radius*.085)*(.55+.45*absf(sin(time*9.0+i)))
 		draw_colored_polygon(PackedVector2Array([at,at+Vector2(-w,-w),at+Vector2(-w*1.35,0),at+Vector2(-w,w*.55)]),tint)
 		draw_colored_polygon(PackedVector2Array([at,at+Vector2(w,-w),at+Vector2(w*1.35,0),at+Vector2(w,w*.55)]),tint)
+
+func _helmet_burst(at:Vector2,span:float,p:float,start:float)->void:
+	var t:=clampf((p-start)/maxf(.01,1.0-start),0,1)
+	var bloom:=1.0-t
+	_diamond(at,span*.22*bloom,Color(1,.92,.85,bloom))
+	for i in range(10):
+		var angle:=float(i)*TAU/10
+		var pos:=at+Vector2.from_angle(angle)*span*(.10+.45*t)
+		_diamond(pos,span*.045*(1.0-t*.65),Color(.24,.16,.24,bloom))
+	_rays(at,span*.55,12,-PI,TAU,t,Color("#e8a0a6"),bloom)
+
+func _crimson_wave(at:Vector2,spot:Vector2,target_span:float,span:float,p:float,direction:float)->void:
+	var origin:=at+Vector2(.22*direction,-.60)*span
+	var tint:=Color("#f23243")
+	var gather:=smoothstep(.02,.25,p)*(1.0-smoothstep(.30,.43,p))
+	_rays(origin,span*.52,14,-PI,TAU,p,tint,gather)
+	_oval(origin,Vector2(span*.43,span*.20),Color(tint,gather),maxf(1,span*.02))
+	var flight:=smoothstep(.28,.65,p)
+	var opacity:=smoothstep(.26,.36,p)*(1.0-smoothstep(.68,.88,p))
+	var wave_tex:Texture2D=load(CRIMSON_WAVE_PATH)
+	var impact_tex:Texture2D=load(CRIMSON_IMPACT_PATH)
+	if wave_tex==null or impact_tex==null:return
+	var h:=minf(size.y*.95,span*1.38)
+	var w:=h*clampf(float(wave_tex.get_width())/float(wave_tex.get_height()),.35,1.5)
+	var center:=origin.lerp(spot,flight)
+	center.y=clampf(center.y,h*.5,size.y-h*.5)
+	if reduced:opacity=.90;center=spot;center.y=clampf(center.y,h*.5,size.y-h*.5)
+	for i in [2,1,0]:
+		var dest:=Rect2(center-Vector2(w*.5+span*.12*i*direction,h*.5),Vector2(w,h))
+		draw_set_transform(dest.get_center(),0,Vector2(direction,1))
+		draw_texture_rect(wave_tex,Rect2(-dest.size*.5,dest.size),false,Color(1,1,1,opacity*(1.0 if i==0 else .24)))
+		draw_set_transform(Vector2.ZERO)
+	var blast:=smoothstep(.57,.68,p)*(1.0-smoothstep(.83,.995,p))
+	if reduced:blast=.85
+	_crimson_impact(spot,target_span*1.55,blast,impact_tex)
+func _crimson_impact(spot:Vector2,span:float,opacity:float,texture:Texture2D=null)->void:
+	if texture==null:texture=load(CRIMSON_IMPACT_PATH)
+	if texture==null or opacity<=.01:return
+	draw_texture_rect(texture,Rect2(spot-Vector2.ONE*span*.5,Vector2.ONE*span),false,Color(1,1,1,opacity))
+	_rays(spot,span*.48,14,-PI,TAU,1-opacity,Color("#ff545a"),opacity)

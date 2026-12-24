@@ -4,6 +4,7 @@ extends RefCounted
 const T := preload("res://scripts/blades/techniques.gd")
 const A := preload("res://scripts/blades/adventures.gd")
 const Morgan := preload("res://scripts/blades/morgan_boss.gd")
+const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const MODES := {"story":Vector2(.82,.68),"normal":Vector2(1,1),"hard":Vector2(1.12,1.18),"nightmare":Vector2(1.25,1.38)}
 const TEAM := [T.DRAGON,T.JACKET,T.VYRDEN]
 # Three combat slots are preserved. The original trio remains the default;
@@ -55,6 +56,9 @@ var last_damage := 0
 var configured := false
 var invasion := false
 var morgan := false
+var mordred := false
+var helmet_intact := false
+var helmet_just_broke := false
 var spell_status:Dictionary={}
 var last_enemy_spell:Dictionary={}
 var last_status_hits:Dictionary={}
@@ -74,7 +78,9 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	spec["lineup"]=lineup
 	invasion=bool(record.get("invasion",false))
 	morgan=str(record.get("boss_profile",""))==Morgan.ID
-	if morgan and invasion:return false
+	mordred=str(record.get("boss_profile",""))==Mordred.ID
+	helmet_intact=mordred;helmet_just_broke=false
+	if (morgan or mordred) and invasion:return false
 	spell_status.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 	label = str(record.get("label","Explore Tremors"))
 	enemy = str(record.enemy)
@@ -87,10 +93,10 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 		var learned := T.known(data,who,18)
 		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
 	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
-	if practice and not morgan: enemy_max = maxi(enemy_max,950)
+	if practice and not morgan and not mordred: enemy_max = maxi(enemy_max,950)
 	enemy_hp = enemy_max
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
-	if practice and not morgan: enemy_attack = maxi(12,mini(enemy_attack,24))
+	if practice and not morgan and not mordred: enemy_attack = maxi(12,mini(enemy_attack,24))
 	ready=party.duplicate()
 	bonds.clear()
 	for id in PAIRS:
@@ -122,9 +128,9 @@ func can_bond(id: String) -> bool:
 		if not alive(who) or who not in ready:return false
 	return true
 func next_spell()->Dictionary:
-	return Morgan.spell(round_number) if morgan else {}
+	return Morgan.spell(round_number) if morgan else (Mordred.spell(round_number) if mordred else {})
 func wide_round()->bool:
-	return Morgan.all_targets(round_number) if morgan else round_number%3==0
+	return Morgan.all_targets(round_number) if morgan else (next_spell().scope=="all" if mordred else round_number%3==0)
 func remaining_status(who:String,id:String)->int:
 	return maxi(0,int(spell_status.get(who,{}).get(id,0))-round_number+1) if morgan and alive(who) else 0
 func active_statuses(who:String)->String:
@@ -140,16 +146,16 @@ func party_status_text()->String:
 		if not effects.is_empty():labels.append("%s: %s" % [LABELS[who],effects])
 	return "  •  ".join(labels)
 func telegraph() -> String:
-	if morgan:
+	if morgan or mordred:
 		var next:=next_spell()
-		return "%s • %s" % [next.name,"All allies" if next.scope=="all" else str(LABELS.get(planned_target,"Ally"))]
+		return "%s • %s" % [next.name,"All allies" if next.scope=="all" else ("Charging" if next.scope=="none" else str(LABELS.get(planned_target,"Ally")))]
 	var target:="Wide strike • all allies" if round_number%3==0 else "Target: "+str(LABELS.get(planned_target,"Ally"))
 	if invasion:
 		if round_number%3==2:return "Shell braced • "+target
 		if round_number%3==0:return "Exposed belly • "+target
 	return target
 func can_cover(who: String) -> bool:
-	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and not wide_round() and not cover.has(who)
+	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and not wide_round() and not (mordred and next_spell().scope=="none") and not cover.has(who)
 func _gain_bond(who: String, amount: int) -> void:
 	for key in bonds:
 		if key!="trio" and who in PAIRS[key].members:
@@ -177,8 +183,14 @@ func _outgoing(amount:int,attackers:Array)->int:
 		factor+=Morgan.MIST_MULTIPLIER if remaining_status(who,Morgan.MIST)>0 else 1.0
 	return maxi(1,roundi(float(amount)*factor/float(attackers.size()))) if amount>0 else 0
 func _clear_enemy_feedback()->void:
+	helmet_just_broke=false
 	last_enemy_hits.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 func _damage(amount: int) -> int:
+	if mordred and amount>0:
+		if helmet_intact and Mordred.heavy(amount):
+			helmet_intact=false;helmet_just_broke=true
+			return 0
+		amount=maxi(1,roundi(float(amount)*Mordred.DEFENSE))
 	if exposed and amount>0:
 		amount=roundi(float(amount)*1.15)
 		exposed=false
@@ -212,8 +224,9 @@ func _bond(id: String) -> String:
 	elif id=="calysta_vyrden":_heal(.10)
 	elif id=="clover_vyrden":slow=true
 	var amount:=_damage(_outgoing(int(info.damage)+bonus*3,info.members))
-	if id=="clover_champ" and enemy_hp>0:exposed=true
+	if id=="clover_champ" and enemy_hp>0 and amount>0:exposed=true
 	message="%s! %d damage." % [info.name,amount]
+	if helmet_just_broke:message+=" Fafnir’s Armor absorbed the blow! Helmet shattered."
 	if id=="calysta_vyrden":message+=" Allies recover a little HP."
 	elif id=="clover_vyrden":message+=" Next enemy attack weakened."
 	elif id=="trio":message+=" The trio is warded for the next volley."
@@ -256,13 +269,14 @@ func act(action: String) -> String:
 		var inflicted:=_damage(_outgoing(damage,[who]))
 		if inflicted>0:_gain_bond(who,21)
 		message="%s deals %d damage." % [LABELS[who] if action=="strike" else str(technique.name),inflicted]
+		if helmet_just_broke:message+=" Fafnir’s Armor absorbed the blow! Helmet shattered."
 	_spend(who,action,activated)
 	_end_round()
 	return message
-func _enemy_hit(who: String, base: int, status_id:String="") -> void:
+func _enemy_hit(who: String, base: int, status_id:String="",allow_cover:bool=true) -> void:
 	if not alive(who):return
 	var actual:=who
-	var guardian:=str(cover.get(who,""))
+	var guardian:=str(cover.get(who,"")) if allow_cover else ""
 	if not guardian.is_empty() and alive(guardian):
 		actual=guardian
 		_guard_bond(guardian,who)
@@ -315,11 +329,29 @@ func _expire_morgan_status()->void:
 		for id in row.keys():
 			if int(row[id])<round_number or not alive(who):row.erase(id)
 		if row.is_empty():spell_status.erase(who)
+func _cast_mordred()->void:
+	var attack:=next_spell()
+	last_enemy_spell=attack.duplicate()
+	message+=" Mordred uses %s!" % attack.name
+	if attack.scope=="none":return
+	var amount:=maxi(1,roundi(float(enemy_attack)*float(attack.power)))
+	if attack.scope=="all":
+		for who in party:_enemy_hit(who,amount)
+	else:
+		var index:=party.find(planned_target)
+		last_enemy_spell["primary"]=str(cover.get(planned_target,planned_target))
+		_enemy_hit(planned_target,amount)
+		if attack.scope=="adjacent":
+			for offset in [-1,1]:
+				var neighbor:int=index+offset
+				if neighbor>=0 and neighbor<party.size():
+					_enemy_hit(party[neighbor],maxi(1,roundi(float(amount)*.20)),"",false)
 func _end_round() -> void:
 	if finished() or not ready.is_empty():return
 	if morgan:
 		_cast_morgan()
 		_tick_poison()
+	elif mordred:_cast_mordred()
 	elif round_number%3==0:
 		for who in party:_enemy_hit(who,maxi(1,roundi(enemy_attack*.68)))
 	else:

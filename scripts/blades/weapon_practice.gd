@@ -1,6 +1,7 @@
 extends RefCounted
 ## One practice encounter. Charge belongs to the fighter, never to their team.
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
 const MAX_HP := 100
@@ -26,10 +27,13 @@ var formation_max:Array[int]=[]
 var selected_target:=1
 var last_target:=1
 var last_hits:Dictionary={}
+var helmet_intact:=false
+var helmet_just_broke:=false
 const TARGET_LABELS:=["Left","Center","Right"]
 
 func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 	fighter = chosen
+	helmet_intact=fighter==Techniques.MORDRED
 	partner = Techniques.finale_partner(chosen) if Techniques.is_finale(chosen) else PARTNERS.get(chosen, "")
 	known_moves = Techniques.starters(chosen) if Techniques.is_finale(chosen) else Techniques.sanitize_known(chosen, learned)
 	level = Adventures.MAX_LEVEL if Techniques.is_finale(chosen) else clampi(player_level, 1, Adventures.MAX_LEVEL)
@@ -91,6 +95,7 @@ func act(move: String) -> String:
 	if move == "activate" and not can_activate():
 		return ""
 	turn += 1
+	helmet_just_broke=false
 	last_hits.clear()
 	last_target=selected_target
 	var guarding := move == "guard"
@@ -119,7 +124,14 @@ func act(move: String) -> String:
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
 		if fighter==Techniques.EXCALIBUR:ratio=minf(ratio,.65)
-		var incoming := maxi(1, ceili((20.0 if Techniques.is_finale(fighter) else 8.0) * ratio))
+		var base:=20.0 if Techniques.is_finale(fighter) else 8.0
+		if fighter==Techniques.MORDRED and turn%3==0:base=50.0
+		var incoming := maxi(1, ceili(base * ratio))
+		if fighter==Techniques.MORDRED:
+			if helmet_intact and Mordred.heavy(incoming):
+				helmet_intact=false;helmet_just_broke=true;incoming=0
+				note+=" Fafnir’s Armor absorbed the heavy counter! Helmet shattered."
+			else:incoming=maxi(1,ceili(float(incoming)*Mordred.PLAYER_DEFENSE))
 		hp = maxi(0, hp - incoming)
 		note += " Counter: %d HP." % incoming
 		if guarding and active_turns == 0 and not Techniques.is_finale(fighter):

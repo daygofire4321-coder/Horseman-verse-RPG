@@ -11,6 +11,8 @@ var state: RefCounted
 var backdrop: Texture2D
 var foe: Texture2D
 var foe_region := Rect2()
+var helmet_before:Texture2D
+var helmet_before_region:=Rect2()
 var foe_action:Texture2D
 var foe_action_region:=Rect2()
 var foe_windup:Texture2D
@@ -27,7 +29,7 @@ var last_powered: Dictionary = {}
 
 func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,background:Texture2D)->void:
 	state=battle; backdrop=background; combat_cue=cue; last_powered=previous_power.duplicate()
-	enemy_spell=state.last_enemy_spell.duplicate() if state.morgan and not cue.is_empty() else {}
+	enemy_spell=state.last_enemy_spell.duplicate() if (state.morgan or state.mordred) and not cue.is_empty() else {}
 	var acting:=str(state.last_actor) if not str(state.last_actor).is_empty() else Techniques.DRAGON
 	var animation:="guard" if cue.begins_with("cover:") else cue
 	if cue.begins_with("bond:"):
@@ -42,7 +44,9 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 		powered[who]=normal[who] if who==Techniques.CHAMP else load(prefix+"_blade.png")
 		atlases[who]=load(prefix+"_action_atlas.png")
 		empowered_atlases[who]=atlases[who] if who==Techniques.CHAMP else load(prefix+"_blade_action_atlas.png")
-	var path:="res://assets/blades/practice/"+str(state.enemy_texture)+".png"
+	var enemy_key:=str(state.enemy_texture)
+	if state.mordred and not state.helmet_intact:enemy_key="mordred_berserker_unmasked"
+	var path:="res://assets/blades/practice/"+enemy_key+".png"
 	if ResourceLoader.exists(path):
 		foe=load(path)
 		var bmp:=foe.get_image()
@@ -50,7 +54,14 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 			if bmp.is_compressed():bmp.decompress()
 			foe_region=Rect2(bmp.get_used_rect())
 	if foe!=null and foe_region.size.x<1:foe_region=Rect2(Vector2.ZERO,foe.get_size())
-	var action_key:=("morgan_cast_"+str(enemy_spell.fx)) if not enemy_spell.is_empty() else str(state.spec.get("enemy_action_sprite",""))
+	if state.mordred and state.helmet_just_broke and not cue.is_empty():
+		helmet_before=load("res://assets/blades/practice/mordred_berserker.png")
+		if helmet_before!=null:
+			var img:=helmet_before.get_image()
+			if img.is_compressed():img.decompress()
+			helmet_before_region=Rect2(img.get_used_rect())
+	var action_key:=("morgan_cast_"+str(enemy_spell.fx)) if state.morgan and not enemy_spell.is_empty() else str(state.spec.get("enemy_action_sprite",""))
+	if state.mordred:action_key=enemy_key+"_attack"
 	if not action_key.is_empty() and action_key.is_valid_identifier():
 		var action_path:="res://assets/blades/practice/"+action_key+".png"
 		if ResourceLoader.exists(action_path):
@@ -61,8 +72,9 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_action_region=Rect2(bitmap.get_used_rect())
 			if foe_action_region.size.x<1:foe_action_region=Rect2(Vector2.ZERO,foe_action.get_size())
 
-	if state.morgan:
+	if state.morgan or state.mordred:
 		var windup_key:=str(state.spec.get("enemy_windup_sprite",""))
+		if state.mordred:windup_key=enemy_key+"_windup"
 		var windup_path:="res://assets/blades/practice/"+windup_key+".png"
 		if windup_key.is_valid_identifier() and ResourceLoader.exists(windup_path):
 			foe_windup=load(windup_path)
@@ -93,7 +105,7 @@ func _ready()->void:
 	if not enemy_spell.is_empty():
 		var timeline:=create_tween()
 		_audio_at(timeline,_player_time()+.08,"windup","charge",.79,-6)
-		var cue:="storm" if enemy_spell.fx=="lightning" else ("magic_burst" if enemy_spell.fx=="needles" else "dust")
+		var cue:="heavy_hit" if state.mordred else ("storm" if enemy_spell.fx=="lightning" else ("magic_burst" if enemy_spell.fx=="needles" else "dust"))
 		_audio_at(timeline,_player_time()+.40,cue,"impact",.83,-4)
 		_audio_at(timeline,_player_time()+.59,"heavy_hit","impact",.90,-7)
 	set_process(not reduced)
@@ -198,28 +210,35 @@ func _draw()->void:
 	var casting:=not enemy_spell.is_empty() and spell_p>0.0 and spell_p<1.0
 	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
-		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if state.morgan else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
+		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
 		var texture:Texture2D=foe_action if striking else foe
 		var region:Rect2=foe_action_region if striking else foe_region
-		if casting and spell_p<.25 and foe_windup!=null:texture=foe_windup;region=foe_windup_region
+		if casting and (spell_p<.25 or (state.mordred and enemy_spell.scope=="none")) and foe_windup!=null:texture=foe_windup;region=foe_windup_region
+		if helmet_before!=null and not reduced and p<.59:texture=helmet_before;region=helmet_before_region
 		var fit:=minf(size.x*(.46 if state.invasion else .38)/region.size.x,size.y*(.94 if state.invasion else .86)/region.size.y)
 		var dims:=region.size*fit
 		var bob:=0.0 if reduced else sin(elapsed*3.0)*span*.012
 		var foe_position:=enemy_at
-		if not state.morgan and p<1 and not state.last_enemy_hits.is_empty():
+		if not state.morgan and not state.mordred and p<1 and not state.last_enemy_hits.is_empty():
 			bob+=span*.04*sin(p*PI)
 			var strike_lunge:=smoothstep(.58,.77,p)*(1.0-smoothstep(.80,.99,p))
 			foe_position.x-=minf(span*.34,size.x*.07)*strike_lunge
+		if state.mordred and casting and str(enemy_spell.fx) in ["smash","cleave"] and not reduced:
+			foe_position.x-=span*.30*smoothstep(.22,.55,spell_p)*(1-smoothstep(.68,.98,spell_p))
 		_shadow(foe_position,dims.x*.66,alpha)
 		draw_texture_rect_region(texture,Rect2(foe_position-Vector2(dims.x*.5,dims.y+bob),dims),region,Color(1,1,1,alpha))
 		if state.invasion and state.round_number%3==2 and int(state.enemy_hp)>0:
 			draw_arc(foe_position-Vector2(0,dims.y*.38), minf(dims.x*.42,dims.y*.58),-2.8,.2,28,Color(.94,.68,.31,.74),2.1,true)
 		if p>=1 or reduced:_meter(enemy_at-Vector2(0,dims.y+6),dims.x*.58,float(state.enemy_hp)/float(state.enemy_max),Color("#e88373"))
+		if state.mordred and helmet_before!=null and p>=.59 and p<1.0:_helmet_burst(enemy_at-Vector2(0,dims.y*.80),span,p,.59)
+		if state.mordred and state.helmet_intact:_diamond(enemy_at-Vector2(0,dims.y+13),span*.043,Color("#f2d6ab"))
 	# Backmost party member first; the two front sprites don't cover its feet.
 	for who in [state.party[2],state.party[1],state.party[0]]:
 		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,enemy_at)
 	if p>=1.0:
-		if casting:_morgan_spell_fx(enemy_at,homes,span,spell_p)
+		if casting:
+			if state.mordred:_mordred_attack_fx(enemy_at,homes,span,spell_p)
+			else:_morgan_spell_fx(enemy_at,homes,span,spell_p)
 		return
 	var hit:=sin(smoothstep(.18,.90,p)*PI)
 	var target:=enemy_at-Vector2(0,span*.50)
@@ -262,7 +281,7 @@ func _draw()->void:
 		elif move=="activate":_activation(origin,span,p,hit,Techniques.is_calysta(last_actor))
 		elif not Techniques.definition(move).is_empty():_technique_fx(move,origin,target,span,p,hit)
 		else:_strike(origin,target,span,p,hit,Techniques.is_calysta(last_actor))
-		if not state.morgan and not state.last_enemy_hits.is_empty() and p>.60:
+		if not state.morgan and not state.mordred and not state.last_enemy_hits.is_empty() and p>.60:
 			for who in state.last_enemy_hits:
 				_rays(homes[who]-Vector2(0,span*.36),span*.28,8,-2.3,3.8,p,Color("#eea494"),hit)
 
@@ -323,3 +342,27 @@ func _morgan_spell_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 		_rays(at,span*.26,7,-PI,TAU,p,Color("#a9ee5d"),bloom)
 		var font:=ThemeDB.fallback_font
 		draw_string(font,at+Vector2(-span*.12,-span*.18),"-"+str(state.last_poison_hits[who]),HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(11,roundi(span*.12)),Color(.68,1,.34,bloom))
+
+func _mordred_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->void:
+	var kind:=str(enemy_spell.fx)
+	var tint:=Color("#ff4559")
+	if kind=="charge":
+		var strength:=sin(p*PI)
+		_rays(enemy_at-Vector2(0,span*.65),span*.82,16,-PI,TAU,p,tint,strength)
+		_oval(enemy_at,Vector2(span*.44,span*.12),Color(tint,strength),maxf(1,span*.025))
+		return
+	if kind=="crimson":
+		var primary:=str(enemy_spell.get("primary",""))
+		if homes.has(primary):
+			var center:Vector2=homes[primary]-Vector2(0,span*.42)
+			_crimson_wave(enemy_at,center,span,span,p,-1.0)
+			for who in state.last_enemy_hits:
+				if who!=primary and homes.has(who):
+					_crimson_impact(homes[who]-Vector2(0,span*.42),span*.60,smoothstep(.57,.68,p)*(1-smoothstep(.83,.995,p)))
+		return
+	var impact:=smoothstep(.31,.54,p)*(1-smoothstep(.66,.99,p))
+	for who in state.last_enemy_hits:
+		if homes.has(who):
+			var at:Vector2=homes[who]-Vector2(0,span*.42)
+			_crescent(at,span*.45,-2,1.5,span*.11,tint,Color("#ffdab8"),impact)
+			_rays(at,span*.51,12,-PI,TAU,p,tint,impact)

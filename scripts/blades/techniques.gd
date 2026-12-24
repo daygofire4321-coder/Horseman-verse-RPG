@@ -11,8 +11,16 @@ const CURRENT_TRIO := [DRAGON,JACKET,VYRDEN]
 const CORRUPTED := "clover_corrupted"
 const EXCALIBUR := "calysta_excalibur"
 const STAFFLESS := "vyrden_staffless"
+const MORDRED := "mordred_berserker"
 const FINALE_FORMS := [CORRUPTED,EXCALIBUR,STAFFLESS]
+const NATIVE_FORMS := [CORRUPTED,EXCALIBUR,STAFFLESS,MORDRED]
 const FINALE_STARTERS := {
+	MORDRED: [
+		{"id":"clarent_crimson_cataclysm","name":"Clarent: Crimson Cataclysm","damage":72,"counter":1.0,"charge":0,"cooldown":4,"form":"any","cue":"strike","range":"ranged","adjacent_splash":0.20,"description":"Crimson energy wave. 72 base damage to the selected enemy; 20% to immediate living neighbors."},
+		{"id":"mordred_crush","name":"Clarent Crush","damage":67,"counter":1.0,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"A brutal overhead strike. 67 base damage."},
+		{"id":"mordred_cleave","name":"Berserker Cleave","damage":39,"counter":1.0,"charge":0,"cooldown":3,"form":"any","cue":"strike","all_enemies":true,"description":"Sweep Clarent through the enemy line. 39 base damage to every living enemy."},
+		{"id":"mordred_ram","name":"Iron Charge","damage":53,"counter":.85,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"A shoulder-first armored charge. 53 base damage."}
+	],
 	CORRUPTED: [
 		{"id":"fafnirs_tempest","name":"Fafnir’s Tempest","damage":44,"counter":.85,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","all_enemies":true,"description":"Erupt the entire enemy side in black flames. 44 base damage to every living enemy, no primary bonus."},
 		{"id":"corruption_gram","name":"Gram: Black Cataclysm","damage":72,"counter":1.0,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"A devastating cleave wreathed in black flames. 72 damage."},
@@ -86,6 +94,7 @@ const PATHS := {
 ## well as its defensive ward, while Gram remains the offense specialist.
 static func basic_damage(who:String,active:bool)->int:
 	match who:
+		MORDRED:return 44
 		CORRUPTED:return 48
 		EXCALIBUR:return 40
 		STAFFLESS:return 42
@@ -98,22 +107,23 @@ static func basic_damage(who:String,active:bool)->int:
 		_:return 14
 
 static func is_finale(who:String)->bool:
-	return who in FINALE_FORMS
+	return who in NATIVE_FORMS
 
 static func is_vyrden(who:String)->bool:
 	return who in [VYRDEN,STAFFLESS]
 
 static func finale_partner(who:String)->String:
-	return str({CORRUPTED:"Gram",EXCALIBUR:"Excalibur",STAFFLESS:"White Butterflies"}.get(who,""))
+	return str({CORRUPTED:"Gram",EXCALIBUR:"Excalibur",STAFFLESS:"White Butterflies",MORDRED:"Clarent"}.get(who,""))
 
 static func finale_base_hp(who:String)->int:
-	return int({CORRUPTED:150,EXCALIBUR:142,STAFFLESS:122}.get(who,100))
+	return int({CORRUPTED:150,EXCALIBUR:142,STAFFLESS:122,MORDRED:182}.get(who,100))
 
 static func finale_preview_unlocked(data:Dictionary)->bool:
 	return completed_chapter(data)>=22
 
 static func display_name(who: String) -> String:
 	if who==CHAMP:return "Champ"
+	if who==MORDRED:return "Mordred (Berserker)"
 	if who==CORRUPTED:return "Clover (Full Corruption)"
 	if who==EXCALIBUR:return "Calysta (Full Excalibur Bond)"
 	if who==STAFFLESS:return "Vyrden (Staffless)"
@@ -148,7 +158,7 @@ static func starters(who: String) -> Array:
 	return ids
 
 static func definition(id: String) -> Dictionary:
-	for who in FINALE_FORMS:
+	for who in NATIVE_FORMS:
 		for entry in FINALE_STARTERS[who]:
 			if entry.id==id:return entry
 	for entry in DRAGON_STARTERS+JACKET_STARTERS+VYRDEN_STARTERS+CHAMP_STARTERS:
