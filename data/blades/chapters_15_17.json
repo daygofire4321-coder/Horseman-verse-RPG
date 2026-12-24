@@ -1,0 +1,1535 @@
+{
+  "sections": [
+    {
+      "id": "chapter_15",
+      "title": "Chapter fifteen: Denials",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch15_wake",
+          "speaker": "Narrator",
+          "text": "Calysta opens her eyes in bed. The hydra, Clover’s arrival, and the greatest weapon in human history seem like a wonderful dream.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "checkpoint": true
+        },
+        {
+          "id": "ch15_praise",
+          "speaker": "Excalibur",
+          "text": "Well, I don’t know about the greatest weapon in the history of mankind, but I appreciate the praise.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "cali_phoenix_amused"
+        },
+        {
+          "id": "ch15_cali",
+          "speaker": "Calysta",
+          "text": "Cali!?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_excited"
+        },
+        {
+          "id": "ch15_blankets",
+          "speaker": "Clover",
+          "text": "Ugh, shut up for five minutes…",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch15_sleep_talk",
+          "speaker": "Vyrden",
+          "text": "Be kind Clover, she’s not the one who sleep talks.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_tired"
+        },
+        {
+          "id": "ch15_recovery",
+          "speaker": "Narrator",
+          "text": "Clover disappears into his nest of spare blankets. Vyrden rests in the corner, pale with dark circles. Each of Calysta’s bruises reminds her the battle was real.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch15_mother",
+          "speaker": "Calysta",
+          "text": "Does my mother know you two are here?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch15_cover",
+          "speaker": "Vyrden",
+          "text": "I told her Clover was my partner and you two had gotten into a scrape with some neighborhood youths. He taught them enough of a lesson, so she didn’t call the police.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_tired"
+        },
+        {
+          "id": "ch15_congratulations",
+          "speaker": "Calysta",
+          "text": "Congratulations, Clover.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch15_still_talking",
+          "speaker": "Clover",
+          "text": "Are you still talking?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch15_pizza",
+          "speaker": "Vyrden",
+          "text": "She said she would send us a pizza later…whatever that is. Hopefully it isn’t another boiling beverage.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_flustered"
+        },
+        {
+          "id": "ch15_not_boiling",
+          "speaker": "Clover",
+          "text": "It wasn’t boiling, butterflies for brains.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch15_thanks",
+          "speaker": "Calysta",
+          "text": "Thanks again for coming to help us, Clover…",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch15_fix_me",
+          "speaker": "Clover",
+          "text": "Well I wasn’t going to let you die before we figured out how to fix me.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch15_promise",
+          "speaker": "Calysta",
+          "text": "We will. I’ll get you back to normal in no time.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch15_wisdom",
+          "speaker": "Vyrden",
+          "text": "Once things calm down, I’ll ask my people for their wisdom. They are all much older than me.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_tired"
+        },
+        {
+          "id": "ch15_threats",
+          "speaker": "Clover",
+          "text": "How many more beasts and mysterious threats will wake back up?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch15_relics",
+          "speaker": "Vyrden",
+          "text": "Countless relics stir beneath the earth. The tremors make it impossible to tell how many, but the number is immense.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch15_sever",
+          "speaker": "Clover",
+          "text": "And our weapons are causing it? Then couldn’t we just sever our connection to them?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch15_consent",
+          "speaker": "Vyrden",
+          "text": "Both wielder and artifact would have to consent. It wouldn’t fix your body, and the effects on the earth would remain.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch15_choice",
+          "speaker": "Narrator",
+          "text": "Calysta hates the thought of parting from Cali, but she knows it may save the most lives.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch15_decision",
+          "speaker": "Clover",
+          "text": "Then that’s what we should do, Calysta.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "id": "ch15_agree",
+          "speaker": "Calysta",
+          "text": "Right.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch15_why",
+          "speaker": "Clover",
+          "text": "But why? Gram, listen to me, it’s for the best…",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch15_deal",
+          "speaker": "Clover",
+          "text": "I’ll find another way to uphold my end of our deal…",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_crying"
+        },
+        {
+          "id": "ch15_collapse",
+          "speaker": "Narrator",
+          "text": "Clover sways, drops to one knee and falls into the blankets, a tear on his cheek. Vyrden is as frightened as Calysta.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "checkpoint": true
+        },
+        {
+          "id": "ch15_gram",
+          "speaker": "Calysta",
+          "text": "Gram! I know you can hear me. Why would you do that to Clover?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch15_cannot",
+          "speaker": "Excalibur",
+          "text": "No…and I’ve never met another weapon such as myself who can…",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch15_denial",
+          "speaker": "Gram",
+          "text": "I have nothing to explain to you hatchlings. The boy was frantic and passed out, nothing more.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch15_question",
+          "speaker": "Vyrden",
+          "text": "What deal was he speaking of?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch15_fairy",
+          "speaker": "Gram",
+          "text": "I don’t see how that is relevant to you, fairy.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch15_tell_us",
+          "speaker": "Calysta",
+          "text": "If you don’t tell us, Clover will.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch15_hesitate",
+          "speaker": "Gram",
+          "text": "Doubtful. He wasn’t even set on saving your life until the very last possible moment, isn’t that right, wizard?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch15_truth",
+          "speaker": "Vyrden",
+          "text": "That’s true. Yet he did come to our aid, and as a result we won the day.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch15_faith",
+          "speaker": "Gram",
+          "text": "Foolish to put your faith into those who hesitate to save you.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch15_lives",
+          "speaker": "Calysta",
+          "text": "He only saved our lives, scaly.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch15_offer",
+          "speaker": "Calysta",
+          "text": "I wonder what Gram offered him that was tempting enough for him to endure this…",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch15_protect",
+          "speaker": "Vyrden",
+          "text": "If you were offered the ability to protect those close to you, to shield them from harm, wouldn’t you take it?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch15_another_way",
+          "speaker": "Calysta",
+          "text": "What else can break such a bond?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch15_two_ways",
+          "speaker": "Vyrden",
+          "text": "Consensual cancellation of their bond, or death.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_tired"
+        },
+        {
+          "id": "ch15_deal_help",
+          "speaker": "Calysta",
+          "text": "There has to be another way. What if we handle his end of the deal?",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch15_unknown",
+          "speaker": "Vyrden",
+          "text": "We don’t even know what Clover’s end of the deal is. Judging from Gram’s comments, he may not even know.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch15_refuse",
+          "speaker": "Calysta",
+          "text": "We aren’t going to kill him, and we can’t just wait for Gram to change his mind!",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch15_i_know",
+          "speaker": "Vyrden",
+          "text": "I know!",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch15_plan",
+          "speaker": "Vyrden",
+          "text": "We will have to handle everything that comes up until things quiet down. Then I’ll seek help for Clover’s ailments. That’s the best we can realistically do.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch15_fates",
+          "speaker": "Excalibur",
+          "text": "What an unfair grouping of fates we have in this room.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch15_end",
+          "speaker": "Narrator",
+          "text": "A knock signals the pizza’s arrival. Calysta thinks about the tragedy hidden in the tales she once idealized. She looks back at the boys before closing the door. She will not rest until their stories have happy endings.",
+          "location": "Calysta’s bedroom • Morning",
+          "art": "calysta_bedroom",
+          "action": "Continue to Chapter Sixteen"
+        }
+      ]
+    },
+    {
+      "id": "chapter_16",
+      "title": "Chapter sixteen: Dark revelations",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "ch16_wake",
+          "speaker": "Narrator",
+          "text": "The smell of pizza wakes Clover. He wonders whether he simply used too much strength against the hydra.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "checkpoint": true
+        },
+        {
+          "id": "ch16_feeling",
+          "speaker": "Vyrden",
+          "text": "How are you feeling, Clover?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch16_fine",
+          "speaker": "Clover",
+          "text": "Fine I guess…sorry for worrying ya.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch16_remember",
+          "speaker": "Vyrden",
+          "text": "What do you remember from before your collapse?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch16_last_memory",
+          "speaker": "Clover",
+          "text": "We were talking about handling future threats, right?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch16_memory",
+          "speaker": "Vyrden",
+          "text": "So that’s the last thing you allowed him to remember, Gram? You proposed severing the contract, Clover. He refused, and you collapsed.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch16_confused",
+          "speaker": "Clover",
+          "text": "What are you talking about, Vyrden?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch16_arrangement",
+          "speaker": "Vyrden",
+          "text": "Tell me about your arrangement. What do you owe him?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch16_no_idea",
+          "speaker": "Clover",
+          "text": "I don’t know…he never told me what our deal was.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch16_why",
+          "speaker": "Vyrden",
+          "text": "Why accept then?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch16_power",
+          "speaker": "Clover",
+          "text": "Power. He offered power and I thought that would free me from my worldly woes, not that a beautiful fae man from a fairy tale would understand those…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_furious"
+        },
+        {
+          "id": "ch16_family",
+          "speaker": "Clover",
+          "text": "An abusive step-father, a mother who wouldn’t give enough of a shit to even speak to me, and protecting Annie and Stephen through it all! It was a way out! What else could I do?!",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_crying"
+        },
+        {
+          "id": "ch16_sacrifice",
+          "speaker": "Clover",
+          "text": "For those two, I would burn myself out, ruin and defile my soul to give them a better life…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_crying"
+        },
+        {
+          "id": "ch16_embrace",
+          "speaker": "Vyrden",
+          "text": "I wish I had been there to help…not just you…but your brother and sister as well…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "ch16_embrace",
+          "art_has_lead": true,
+          "art_fallback": "calysta_bedroom",
+          "checkpoint": true
+        },
+        {
+          "id": "ch16_murderer",
+          "speaker": "Clover",
+          "text": "I’m just a murderer, Vyrden…you saw it all…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_crying"
+        },
+        {
+          "id": "ch16_heart",
+          "speaker": "Vyrden",
+          "text": "Your heart is just as pure as any hero in all of history…you’ve done your best under the unbearable circumstances you were born into…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch16_all_true",
+          "speaker": "Clover",
+          "text": "Gram, is it all true?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch16_name",
+          "speaker": "Gram",
+          "text": "For centuries, I’ve despised that name.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_own_name",
+          "speaker": "Vyrden",
+          "text": "Your own name?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch16_prison",
+          "speaker": "Gram",
+          "text": "It is not, nor has it ever been my name. It is the name of this damned sword I’m trapped in, my prison which Sigurd used to vanquish me.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_fafnir_reveal",
+          "speaker": "Vyrden",
+          "text": "It’s a pleasure to meet someone with your level of infamy, Fafnir.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry",
+          "checkpoint": true
+        },
+        {
+          "id": "ch16_true_name",
+          "speaker": "Fafnir",
+          "text": "It’s been so long since I’ve heard my own name, instead of the name of this weapon my soul is trapped in.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_artifact",
+          "speaker": "Vyrden",
+          "text": "I thought the weapons in Avalon had souls composed of magic. How are you trapped in there?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch16_dominant",
+          "speaker": "Fafnir",
+          "text": "The blade Gram has no will of its own. It acts as a prison for all those slain with it, and the strongest soul becomes its dominant personality.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_savings",
+          "speaker": "Fafnir",
+          "text": "As my corruption spreads, I have gained control over your mind and body. I can force you to sleep, lend you my hatred, or use your body while you sleep to move your savings into that drunkard’s wallet.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_violation",
+          "speaker": "Narrator",
+          "text": "Clover feels sick. The money he earned for Annie and Stephen was stolen through his own hands. The fury that overcame him in battle was not entirely his own.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_memories",
+          "speaker": "Vyrden",
+          "text": "And manipulating memories.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch16_minor",
+          "speaker": "Fafnir",
+          "text": "In minor cases, yes.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_why_now",
+          "speaker": "Vyrden",
+          "text": "Why are you telling us all this now?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch16_purpose",
+          "speaker": "Fafnir",
+          "text": "You need Clover to vanquish those monsters, and in the process he will fulfill his end of our deal.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_terms",
+          "speaker": "Clover",
+          "text": "What’s my end of our deal then, since it’s so inevitable?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_furious"
+        },
+        {
+          "id": "ch16_vessel",
+          "speaker": "Fafnir",
+          "text": "Once my corruption spreads through you, once there is none of your body left in that vessel, it will become my new body and you will cease to be.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_dread",
+          "speaker": "Narrator",
+          "text": "Clover sees the end of his own story being written for him. Fafnir would be reborn to roam freely.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_nature",
+          "speaker": "Fafnir",
+          "text": "The strong thrive and take whatever they see fit. I seek to live, to breathe like every other being. Do not blame me; blame nature and your own pitiful weakness.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_defy",
+          "speaker": "Clover",
+          "text": "What if I destroy this vessel before you take it? What then, you old scaly bastard?!",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_furious"
+        },
+        {
+          "id": "ch16_trapped",
+          "speaker": "Fafnir",
+          "text": "My power will not allow you to die. Trying to escape that way would only strengthen my influence.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_helpless",
+          "speaker": "Clover",
+          "text": "I can’t stop it…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_crying"
+        },
+        {
+          "id": "ch16_interrupt",
+          "speaker": "Calysta",
+          "text": "You’re stupid if you think we’ll let you do that to Clover.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch16_how",
+          "speaker": "Fafnir",
+          "text": "And how exactly will you stop me?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_no_fights",
+          "speaker": "Calysta",
+          "text": "We just won’t have Clover fight anymore. If he’s not using your power or getting hurt, you won’t infect him anymore. Vyrden can find a way to reverse it.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch16_alone",
+          "speaker": "Fafnir",
+          "text": "And face all those little monsters and ancient evils alone? You were ready to die against the hydra.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_handle",
+          "speaker": "Calysta",
+          "text": "I’ll handle it somehow. I’ll defeat any number of your dusty old cousins to ensure everyone comes out of this alright.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch16_threat",
+          "speaker": "Fafnir",
+          "text": "And if I simply take over his body in the middle of the night?",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_figure_it_out",
+          "speaker": "Calysta",
+          "text": "We’ll figure it out.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch16_farewell",
+          "speaker": "Fafnir",
+          "text": "I wish you luck in that endeavor, golden little hatchling.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch16_protect_him",
+          "speaker": "Vyrden",
+          "text": "I can manage preventing Clover from being controlled, but I’m not sure how feasible it is to keep him off the battlefield…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch16_resolve",
+          "speaker": "Calysta",
+          "text": "It’s what we’re doing now. I won’t let anyone, especially not one of my friends, die if I can help it. We’ll manage. Let’s go eat, pizza’s getting cold.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch16_determined",
+          "speaker": "Vyrden",
+          "text": "She’s determined.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch16_worry",
+          "speaker": "Clover",
+          "text": "She’s going to get herself killed…",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch16_support",
+          "speaker": "Vyrden",
+          "text": "Then we’ll just have to ensure she doesn’t. She is uncertain, yet perseveres. It makes me want to root for her.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch16_unrealistic",
+          "speaker": "Clover",
+          "text": "I just hope she knows what she’s getting into.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch16_round_table",
+          "speaker": "Vyrden",
+          "text": "She most certainly does not. But that’s where we come in. Even Arthur had the Round Table’s support.",
+          "location": "Calysta’s bedroom • Later",
+          "art": "calysta_bedroom",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch16_fracture",
+          "speaker": "Clover",
+          "text": "Isn’t a fractured Round Table what ended up destroying Camelot?",
+          "location": "Calysta’s dining room",
+          "art": "ch16_dining",
+          "portrait": "clover_dragon_smirk",
+          "checkpoint": true
+        },
+        {
+          "id": "ch16_table",
+          "speaker": "Narrator",
+          "text": "A pizza box sits at the center of the square table, a two-liter soda bottle on each side. Their host is nowhere to be seen.",
+          "location": "Calysta’s dining room",
+          "art": "ch16_dining"
+        },
+        {
+          "id": "ch16_host",
+          "speaker": "Vyrden",
+          "text": "Our host isn’t here to greet us.",
+          "location": "Calysta’s dining room",
+          "art": "ch16_dining",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch16_find_her",
+          "speaker": "Clover",
+          "text": "I’ll go find her. It’s my life making hers even harder…",
+          "location": "Calysta’s dining room",
+          "art": "ch16_dining",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch16_cheesy_disk",
+          "speaker": "Vyrden",
+          "text": "Very well, I’ll wait to indulge in the cheesy disk.",
+          "location": "Calysta’s dining room",
+          "art": "ch16_dining",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch16_trail",
+          "speaker": "Narrator",
+          "text": "Clover follows the white magical residue left by Excalibur. His new eyes let him see the trail through the kitchen, out into the yard, and to an unexpected dead end.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "action": "Follow the trail"
+        },
+        {
+          "id": "ch16_above",
+          "speaker": "Calysta",
+          "text": "Shouldn’t you be eating pizza, young man?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch16_party",
+          "speaker": "Clover",
+          "text": "Well it’s kinda lame in there without the life of the party.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch16_flight",
+          "speaker": "Narrator",
+          "text": "Clover flaps both wings and lands beside Calysta with an undignified thud. He wonders how flying felt so graceful during the fight.",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_day_roof",
+          "checkpoint": true,
+          "action": "Sit beside Calysta"
+        },
+        {
+          "id": "ch16_question",
+          "speaker": "Clover",
+          "text": "Can I ask you a question? Why are you so fixated on protecting everyone? You know that isn’t…realistic, right?",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_day_roof",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch16_dad",
+          "speaker": "Calysta",
+          "text": "My dad was a police officer, a good one, and I looked up to him.",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_day_roof",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch16_childhood",
+          "speaker": "Calysta",
+          "text": "I was six or so when some other kids told me it was a dangerous job. I asked Dad why he chose a job that could get him hurt.",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_day_roof",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch16_reason",
+          "speaker": "Calysta",
+          "text": "He said he did it to make a better world for Mom and me. If he didn’t stand up for what was right, then who would?",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_day_roof",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch16_why_me",
+          "speaker": "Calysta",
+          "text": "Now, with him gone…someone has to stand their ground against this cruel world, and so why not me?",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_rooftop_talk",
+          "art_fallback": "ch16_day_roof",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch16_envy",
+          "speaker": "Narrator",
+          "text": "Clover wonders how heavy it must be to carry the void left by her father. He envies having someone to look up to and hopes he might someday be worthy of that himself.",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_day_roof"
+        },
+        {
+          "id": "ch16_ask_more",
+          "speaker": "Clover",
+          "text": "Wanna…tell me more about him? I never really knew my old man too well. It might help me, ya’know?",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_day_roof",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch16_listen",
+          "speaker": "Narrator",
+          "text": "Calysta smiles. Clover thinks of Annie and Stephen, of the possibility he may never return to them. Despite the ache, he smiles and listens to her loving anecdotes.",
+          "location": "Calysta’s rooftop • Afternoon",
+          "art": "ch16_rooftop_talk",
+          "action": "Continue to Chapter Seventeen",
+          "art_fallback": "ch16_day_roof",
+          "art_has_lead": true
+        }
+      ]
+    },
+    {
+      "id": "chapter_17",
+      "title": "Chapter seventeen: A glimpse into the past",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch17_wake",
+          "speaker": "Narrator",
+          "text": "Calysta wakes on a deteriorated stone surface instead of the couch. Her footsteps echo into the dark. She wonders if she has returned to Avalon.",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain",
+          "checkpoint": true
+        },
+        {
+          "id": "ch17_domain",
+          "speaker": "Excalibur",
+          "text": "You’re still dwelling within your body, but your mind is lingering within the domain of our bond.",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain",
+          "portrait": "cali_phoenix_neutral"
+        },
+        {
+          "id": "ch17_phoenix",
+          "speaker": "Narrator",
+          "text": "Orange-gold flames form a great bird. Light reveals a tapestry of ancient ruins, trees and modern fragments, two minds woven together.",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain"
+        },
+        {
+          "id": "ch17_dream",
+          "speaker": "Calysta",
+          "text": "So I’m dreaming?",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain",
+          "portrait": "calysta_curious"
+        },
+        {
+          "id": "ch17_conversation",
+          "speaker": "Excalibur",
+          "text": "In a sense, I felt there was a conversation to be had.",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_intimacy",
+          "speaker": "Narrator",
+          "text": "Grief, fear and regret ripple through the whole world. Calysta feels them instantly, without the usual passage through their bond. She is honored to be trusted in this place of unconditional honesty.",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain"
+        },
+        {
+          "id": "ch17_trust",
+          "speaker": "Calysta",
+          "text": "Alright Excalibur, whatever you want.",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain",
+          "portrait": "calysta_compassion"
+        },
+        {
+          "id": "ch17_mordred",
+          "speaker": "Excalibur",
+          "text": "I know you’re not going to falter in your goal of stopping Mordred. I have tales that might be useful to you. Clarent and I were both there, though my knowledge is limited.",
+          "location": "The domain of their bond",
+          "art": "ch17_bond_domain",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_hall",
+          "speaker": "Narrator",
+          "text": "White fog swallows the domain. When it clears, the knights are gathered around Arthur Pendragon. Merlin stands behind him. One seat is empty.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "checkpoint": true
+        },
+        {
+          "id": "ch17_merlin",
+          "speaker": "Calysta",
+          "text": "Is that Merlin?",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "portrait": "calysta_curious"
+        },
+        {
+          "id": "ch17_arrival",
+          "speaker": "Narrator",
+          "text": "A dark-haired woman enters with a young man in black armor, with the same golden eyes as Arthur.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table"
+        },
+        {
+          "id": "ch17_thanks",
+          "speaker": "Arthur",
+          "text": "Thank you, Morgan.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "portrait": "arthur_calm"
+        },
+        {
+          "id": "ch17_artie",
+          "speaker": "Morgan",
+          "text": "Of course, Artie. Be good Mordred, don’t embarrass your father too much.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "portrait": "morgan_smug"
+        },
+        {
+          "id": "ch17_revelation",
+          "speaker": "Narrator",
+          "text": "Morgan leaves. The knights murmur at the revelation. Mordred impatiently bounces his leg.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table"
+        },
+        {
+          "id": "ch17_son",
+          "speaker": "Calysta",
+          "text": "Was this when they found out that Mordred was Arthur’s son?",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "portrait": "calysta_curious"
+        },
+        {
+          "id": "ch17_legend",
+          "speaker": "Excalibur",
+          "text": "It wasn’t something we thought could happen. She made advances on him in the past, but he always denied her.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_wrong",
+          "speaker": "Calysta",
+          "text": "That’s not what the legends say.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "portrait": "calysta_curious"
+        },
+        {
+          "id": "ch17_origin",
+          "speaker": "Excalibur",
+          "text": "They are wrong. Mordred was artificially made with dark magic and some DNA Morgan had found. The flaws in his creation soon became clear.",
+          "location": "Camelot • The Round Table",
+          "art": "ch17_round_table",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_mercy",
+          "speaker": "Narrator",
+          "text": "The fog reveals enemy soldiers begging for their lives. Mordred draws his sword. Arthur places a hand on his shoulder, preventing any further violence.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "checkpoint": true
+        },
+        {
+          "id": "ch17_bloodlust",
+          "speaker": "Excalibur",
+          "text": "Morgan laced his creation with a spell intensifying his bloodlust. It grew every day.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_enemies",
+          "speaker": "Mordred",
+          "text": "Why spare them? They were your enemies, they killed our men and you allow them to still draw breath? Why?",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "mordred_wary"
+        },
+        {
+          "id": "ch17_conquered",
+          "speaker": "Arthur",
+          "text": "As most of our conquered lands once did.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "arthur_compassion"
+        },
+        {
+          "id": "ch17_soft",
+          "speaker": "Mordred",
+          "text": "The other knights are starting to think you’re soft. You spare the wicked, no wonder your people are losing faith in you.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "mordred_wary"
+        },
+        {
+          "id": "ch17_spared",
+          "speaker": "Arthur",
+          "text": "Some of those very knights are those I’ve spared after the smog of war had ended.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "arthur_compassion"
+        },
+        {
+          "id": "ch17_lesson",
+          "speaker": "Arthur",
+          "text": "Son, just because someone is your enemy, doesn’t mean they have to be vanquished. Once the battle is over, it is over.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "arthur_compassion"
+        },
+        {
+          "id": "ch17_king",
+          "speaker": "Mordred",
+          "text": "If that is what you want…my king…",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "mordred_conflicted"
+        },
+        {
+          "id": "ch17_bond",
+          "speaker": "Excalibur",
+          "text": "Mordred tried controlling himself. He defied his nature so extensively that Arthur started considering him for the throne. Their relationship as father and son flourished.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_dialogue",
+          "speaker": "Calysta",
+          "text": "Then I don’t see why we have to fight him. If we can talk to him, we can come to an understanding.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "calysta_resolve"
+        },
+        {
+          "id": "ch17_tragedy",
+          "speaker": "Excalibur",
+          "text": "It doesn’t end there, Calysta. Not all stories have happy endings.",
+          "location": "Camelot • The war’s aftermath",
+          "art": "ch17_battlefield",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_study",
+          "speaker": "Narrator",
+          "text": "Fog reveals Morgan’s study. Arthur bursts through the door, wounded and angry, with Mordred close behind him.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "checkpoint": true
+        },
+        {
+          "id": "ch17_welcome",
+          "speaker": "Morgan",
+          "text": "Welcome to my study, Artie.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_smug"
+        },
+        {
+          "id": "ch17_arrest",
+          "speaker": "Arthur",
+          "text": "You are under arrest.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_charge",
+          "speaker": "Morgan",
+          "text": "I’m under arrest for what exactly?",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_smug"
+        },
+        {
+          "id": "ch17_treason",
+          "speaker": "Arthur",
+          "text": "Treason. You brainwashed my court, all but Merlin and Mordred, attempted to have them kill me, and in the process Camelot was ravaged.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_mother",
+          "speaker": "Mordred",
+          "text": "Mother…",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "mordred_conflicted"
+        },
+        {
+          "id": "ch17_staff",
+          "speaker": "Morgan",
+          "text": "It’s not as if it took much to turn them on you, Artie.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_smug"
+        },
+        {
+          "id": "ch17_peace",
+          "speaker": "Arthur",
+          "text": "You can still come peacefully and accept your punishment, Morgan.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_authority",
+          "speaker": "Morgan",
+          "text": "Under what nation’s authority? Camelot has fallen, along with any authority you possess. Your knights are dead. Everything you strived for has been ruined. And now you’re about to die by your only remaining son’s hands.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_angry"
+        },
+        {
+          "id": "ch17_kindness",
+          "speaker": "Mordred",
+          "text": "Mother, Father has shown me patience and kindness. I don’t want to cause either of you harm. But if forced to act, I will side with the man who showed me kindness rather than the woman who taught me hatred.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "mordred_conflicted"
+        },
+        {
+          "id": "ch17_restraint",
+          "speaker": "Calysta",
+          "text": "Did it really take that much restraint to hold himself back…?",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "calysta_grief"
+        },
+        {
+          "id": "ch17_hours",
+          "speaker": "Excalibur",
+          "text": "It did. It took countless hours of Arthur and him working out how to control his anger.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_warning",
+          "speaker": "Mordred",
+          "text": "Mother, don’t take another step forward.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "mordred_conflicted"
+        },
+        {
+          "id": "ch17_sweet",
+          "speaker": "Morgan",
+          "text": "My dear, sweet little boy, how you’ve grown…",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_false_maternal"
+        },
+        {
+          "id": "ch17_betray",
+          "speaker": "Morgan",
+          "text": "Big enough to think for yourself, big enough to marry, and big enough to betray me.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_angry"
+        },
+        {
+          "id": "ch17_spell",
+          "speaker": "Narrator",
+          "text": "Mordred falls to a knee, clutching his head. Arthur is at his son’s side before Calysta can remember that none of this is happening now.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study"
+        },
+        {
+          "id": "ch17_are_you",
+          "speaker": "Arthur",
+          "text": "Mordred, are you alright? Witch, what have you done?!",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_set_right",
+          "speaker": "Morgan",
+          "text": "I set him right. No need for all this silly empathy nonsense, not when I could be putting Camelot back together with myself as queen.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_angry"
+        },
+        {
+          "id": "ch17_rain",
+          "speaker": "Narrator",
+          "text": "Warm rain falls inside the memory. None of its figures notice. The rain carries Cali’s endless sadness, and Calysta hopes she might ease some of her grief.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study"
+        },
+        {
+          "id": "ch17_goodbye",
+          "speaker": "Morgan",
+          "text": "That’s quite enough. Goodbye, Artie.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "morgan_angry"
+        },
+        {
+          "id": "ch17_blast",
+          "speaker": "Narrator",
+          "text": "Dark mist restrains Arthur before Morgan fires a blast through the wall. Mordred strikes Morgan, interrupting her attack, but Arthur is already badly wounded.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study"
+        },
+        {
+          "id": "ch17_thank_son",
+          "speaker": "Arthur",
+          "text": "Mordred…thank you…",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_rage",
+          "speaker": "Narrator",
+          "text": "Morgan falls; her restraints dissipate. Mordred’s eyes burn red. The son who defended Arthur is now overcome by rage. He knocks his father through the breach.",
+          "location": "Camelot • Morgan’s study",
+          "art": "ch17_morgan_study",
+          "portrait": "mordred_rage"
+        },
+        {
+          "id": "ch17_ruin",
+          "speaker": "Narrator",
+          "text": "Calysta follows the memory outside, where Merlin watches his ruined city, stricken with grief. Mordred’s sword shatters the earth as Arthur narrowly dodges.",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "checkpoint": true
+        },
+        {
+          "id": "ch17_fix_him",
+          "speaker": "Arthur",
+          "text": "Merlin…Morgan did something, she altered his mind…can we fix him?",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_weaken",
+          "speaker": "Merlin",
+          "text": "Not without harm. In his current health the magic that was used to birth him is too powerful to manipulate. You must weaken him, then perhaps I will be able to do something.",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "portrait": "merlin_casting"
+        },
+        {
+          "id": "ch17_clarent",
+          "speaker": "Arthur",
+          "text": "Alright Mordred…let’s do this then…",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_duel",
+          "speaker": "Narrator",
+          "text": "Clarent’s smooth obsidian blade gleams with gold markings. Arthur raises the sword of peace. This is a memory: weaken Mordred, never kill him.",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "action": "Relive Arthur’s duel",
+          "battle": {
+            "id": "ch17_clarent_duel",
+            "label": "Camelot • The Sword of Peace",
+            "fighter": "arthur",
+            "enemy": "Mordred",
+            "enemy_hp": 260,
+            "enemy_attack": 25,
+            "player_hp": 105,
+            "outcome": "scripted_loss",
+            "turns": 5,
+            "allow_blade": false,
+            "player_sprite": "ch17_arthur",
+            "player_action_atlas": "ch17_arthur_action_atlas",
+            "enemy_sprite": "ch17_mordred",
+            "enemy_action_sprite": "ch17_mordred_slash",
+            "memory_duel": true,
+            "narrative": "Weaken Mordred so Merlin can intervene. The events of the memory cannot be rewritten."
+          }
+        },
+        {
+          "id": "ch17_clash",
+          "speaker": "Narrator",
+          "text": "Their blades collide like church bells. Windows shatter, buildings give way, and gold and red flashes consume the dust. Arthur is hurled through the ruins but rises again.",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_clarent_clash",
+          "art_fallback": "ch17_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch17_monsters",
+          "speaker": "Calysta",
+          "text": "How did monsters like this actually exist?",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "portrait": "calysta_curious"
+        },
+        {
+          "id": "ch17_bloodlines",
+          "speaker": "Excalibur",
+          "text": "Eras long past had many especially capable beings. Some bloodlines were especially gifted, and the magic used to create Mordred was also a factor.",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_clarent_question",
+          "speaker": "Calysta",
+          "text": "Why wasn’t Arthur using you?",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "portrait": "calysta_curious"
+        },
+        {
+          "id": "ch17_peace_sword",
+          "speaker": "Excalibur",
+          "text": "Clarent is unable to take a life. No matter how devastating the blow, Arthur still didn’t want to take his son’s life.",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch17_final_blow",
+          "speaker": "Narrator",
+          "text": "The last mighty clash parts the clouds. Mordred lands a mortal blow. Arthur calls to Merlin, who sends white butterflies swirling around Mordred.",
+          "location": "Camelot • The ruined city",
+          "art": "ch17_ruined_city",
+          "checkpoint": true
+        },
+        {
+          "id": "ch17_sleep",
+          "speaker": "Narrator",
+          "text": "Mordred falls asleep in the fading cloud of white butterflies. Arthur drags himself to his son and gently lays him down.",
+          "location": "Camelot • The fallen king",
+          "art": "ch17_quiet_ruins"
+        },
+        {
+          "id": "ch17_did_you",
+          "speaker": "Arthur",
+          "text": "Did you fix him…?",
+          "location": "Camelot • The fallen king",
+          "art": "ch17_quiet_ruins",
+          "portrait": "arthur_injured"
+        },
+        {
+          "id": "ch17_not_enough",
+          "speaker": "Merlin",
+          "text": "No…he wasn’t weakened enough to undo Morgan’s manipulations. I have put him to sleep. He will sleep, unaging, until I find another way to heal his mind.",
+          "location": "Camelot • The fallen king",
+          "art": "ch17_quiet_ruins",
+          "portrait": "merlin_grief"
+        },
+        {
+          "id": "ch17_thank_you",
+          "speaker": "Arthur",
+          "text": "Thank you…Merlin…",
+          "location": "Camelot • The fallen king",
+          "art": "ch17_farewell",
+          "art_has_lead": true,
+          "art_fallback": "ch17_quiet_ruins"
+        },
+        {
+          "id": "ch17_promise",
+          "speaker": "Merlin",
+          "text": "Rest now, you’ve done more than enough. I will ensure Mordred’s safety, your companions will go to Avalon, and I will never stop seeking a cure for your son.",
+          "location": "Camelot • The fallen king",
+          "art": "ch17_quiet_ruins",
+          "portrait": "merlin_grief"
+        },
+        {
+          "id": "ch17_old_friend",
+          "speaker": "Arthur",
+          "text": "Thank you for all the good years, my old friend…",
+          "location": "Camelot • The fallen king",
+          "art": "ch17_farewell",
+          "art_has_lead": true,
+          "art_fallback": "ch17_quiet_ruins"
+        },
+        {
+          "id": "ch17_farewell",
+          "speaker": "Narrator",
+          "text": "Arthur’s eyes lose their sparkle. Merlin loses his only remaining friend.",
+          "location": "Camelot • The fallen king",
+          "art": "ch17_farewell",
+          "art_has_lead": true,
+          "art_fallback": "ch17_quiet_ruins"
+        },
+        {
+          "id": "ch17_return",
+          "speaker": "Narrator",
+          "text": "Calysta jolts upright on the couch, tears on her face. The sorrow lingers in her heart.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "checkpoint": true
+        },
+        {
+          "id": "ch17_entrusted",
+          "speaker": "Calysta",
+          "text": "Thank you for entrusting me with memories so painful for you…they won’t go to waste.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_grief"
+        },
+        {
+          "id": "ch17_end",
+          "speaker": "Narrator",
+          "text": "Looking at her boys, Calysta hopes they can all make it through. She will try with every fiber of her being not to let her story end like Arthur’s. Everyone deserves to die with a smile on their face.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "action": "Finish Chapter Seventeen"
+        }
+      ]
+    }
+  ]
+}

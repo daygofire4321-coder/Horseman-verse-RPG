@@ -3,6 +3,12 @@ extends "res://scripts/blades/practice_stage.gd"
 ## but uses the authored encounter location and a real opponent, not the dummy.
 var scenery: Texture2D
 var enemy_texture: Texture2D
+var enemy_action_texture: Texture2D
+var enemy_action_region := Rect2()
+var enemy_windup_texture: Texture2D
+var enemy_windup_region := Rect2()
+var enemy_guard_texture: Texture2D
+var enemy_guard_region := Rect2()
 var enemy_region := Rect2()
 var enemy_ko_texture: Texture2D
 var enemy_ko_region := Rect2()
@@ -41,13 +47,30 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	var alternate_idle := _load_story_texture(battle.spec.get("player_sprite", ""))
 	if alternate_idle != null and alternate_idle.get_size() == FRAME_SIZE:
 		sprite = alternate_idle
+		if battle.fighter == "arthur": blade_sprite = alternate_idle
 	var alternate_actions := _load_story_texture(battle.spec.get("player_action_atlas", ""))
 	if alternate_actions != null and alternate_actions.get_size() == Vector2(FRAME_SIZE.x * 4.0, FRAME_SIZE.y):
 		actions = alternate_actions
+		if battle.fighter == "arthur": blade_actions = alternate_actions
+	if battle.fighter == "arthur":
+		always_blade = true
+		empowered = true
+		audio_result = ""
 	var path := _texture_path(battle.spec.get("enemy_sprite", ""))
 	enemy_texture = _load_story_texture(path)
 	if enemy_texture != null:
 		enemy_region = _region_for(path, enemy_texture)
+	var attack_path := _texture_path(battle.spec.get("enemy_action_sprite", ""))
+	enemy_action_texture = _load_story_texture(attack_path)
+	if enemy_action_texture != null:
+		enemy_action_region = _region_for(attack_path, enemy_action_texture)
+	if battle.fighter == "arthur":
+		var windup_path := _texture_path("ch17_mordred_windup")
+		var guard_path := _texture_path("ch17_mordred_guard")
+		enemy_windup_texture = _load_story_texture(windup_path)
+		enemy_guard_texture = _load_story_texture(guard_path)
+		if enemy_windup_texture != null: enemy_windup_region = _region_for(windup_path, enemy_windup_texture)
+		if enemy_guard_texture != null: enemy_guard_region = _region_for(guard_path, enemy_guard_texture)
 	if retain_knockout and not path.is_empty():
 		var ko_path := path.get_basename() + "_ko.png"
 		enemy_ko_texture = _load_story_texture(ko_path)
@@ -210,7 +233,16 @@ func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 		var behind := at + Vector2(shift, -side * 0.055)
 		_draw_enemy(behind, side * 0.85, opacity * 0.92, tilt,
 			enemy_variants[i], variant_regions[i], p)
-	_draw_enemy(at, side, opacity, tilt, enemy_texture, enemy_region, p)
+	var counter_start := 0.33 if cue_kind(move) == "guard" else 0.56
+	var attacking := enemy_action_texture != null and countered and p >= counter_start and p < 0.94
+	if attacking:
+		_draw_enemy(at, side, opacity, tilt, enemy_action_texture, enemy_action_region, p)
+	elif enemy_windup_texture != null and countered and p >= counter_start - 0.19 and p < counter_start:
+		_draw_enemy(at, side, opacity, tilt, enemy_windup_texture, enemy_windup_region, p)
+	elif enemy_guard_texture != null and cue_kind(move) == "strike" and p >= 0.25 and p < counter_start:
+		_draw_enemy(at, side, opacity, tilt, enemy_guard_texture, enemy_guard_region, p)
+	else:
+		_draw_enemy(at, side, opacity, tilt, enemy_texture, enemy_region, p)
 
 
 ## A hit tips the opponent down toward the floor; then the matched hand-

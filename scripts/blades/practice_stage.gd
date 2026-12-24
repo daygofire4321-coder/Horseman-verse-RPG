@@ -102,7 +102,7 @@ func _play_action_audio() -> void:
 	var duration := _cue_length(move)
 	var kind := cue_kind(move)
 	var impact := duration * .51
-	var gold := Techniques.is_calysta(fighter)
+	var gold := Techniques.is_calysta(fighter) or fighter == "arthur"
 	if kind == "activate":
 		_audio_at(timeline, .0, "sword_draw", "charge", 1.0, -5.0)
 		_audio_at(timeline, duration * .42, "magic_burst" if gold else "fire_short", "fire", 1.0, -3.0)
@@ -172,7 +172,7 @@ func _process(delta: float) -> void:
 
 ## The impact hold is visible without slowing or taking control from the player.
 static func beat(who: String, action: String, time: float, still: bool) -> Dictionary:
-	var gold := Techniques.is_calysta(who)
+	var gold := Techniques.is_calysta(who) or who == "arthur"
 	var result := {"step": 0.0, "lift": 0.0, "lean": 0.0, "contact": 0.0, "progress": 1.0}
 	var length := _cue_length(action)
 	if action.is_empty() or time >= length:
@@ -262,7 +262,7 @@ func _draw() -> void:
 	var home := Vector2(size.x * 0.27, base)
 	var dummy := Vector2(size.x * 0.74, base)
 	var side := minf(size.y * 0.76, size.x * 0.42)
-	var gold := Techniques.is_calysta(fighter)
+	var gold := Techniques.is_calysta(fighter) or fighter == "arthur"
 	var phase := beat(fighter, move, elapsed, reduced)
 	var kind := cue_kind(move)
 	var progress: float = phase.progress

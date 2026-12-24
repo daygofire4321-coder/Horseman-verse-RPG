@@ -68,6 +68,8 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	enemy = str(data.get("enemy", "")).strip_edges()
 	outcome = str(data.get("outcome", "win"))
 	narrative = str(data.get("narrative", ""))
+	if fighter == "arthur" and data.get("id") == "ch17_clarent_duel" and data.get("memory_duel", false) and outcome == "scripted_loss":
+		partner = "Clarent"
 	if partner.is_empty() or enemy.is_empty() or outcome not in ["win", "survive", "scripted_loss"]:
 		return false
 	var raw_hp: int = _bounded_int(data.get("enemy_hp", 0), 0, 2000)
@@ -91,7 +93,7 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	enemy_attack = maxi(1, roundi(raw_attack * scale.y))
 	turn_limit = 0 if outcome == "win" else maxi(1, _bounded_int(data.get("turns", 3), 1, 20))
 	gauge = 0
-	allow_blade = data.get("allow_blade", true) != false
+	allow_blade = fighter != "arthur" and data.get("allow_blade", true) != false
 	active_turns = 2 if allow_blade and data.get("initial_blade", false) == true else 0
 	known_moves = Techniques.sanitize_known(fighter, data.get("known_moves", [])) if allow_blade and outcome != "scripted_loss" else []
 	cooldowns.clear()
@@ -175,12 +177,14 @@ func act(move: String) -> String:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
 		var power := ((33 if active_before else 17) if fighter==Techniques.DRAGON else ((20 if active_before else 15) if fighter==Techniques.JACKET else (29 if fighter=="clover" and active_before else 14)))+damage_bonus
+		if fighter == "arthur":
+			power = 34 if turn % 2 == 0 else 26
 		# The canon interrupt isn't an enemy the player can kill. Preserve
 		# the attack and its damage without allowing a contradictory victory.
 		last_damage = mini(power, target_hp - (1 if outcome == "scripted_loss" else 0))
 		last_damage = maxi(0, last_damage)
 		target_hp -= last_damage
-		note = "Strike deals %d damage." % last_damage
+		note = ("Clarent’s golden wave deals %d damage." if fighter == "arthur" and turn % 2 == 0 else "Strike deals %d damage.") % last_damage
 		if allow_blade and not active_before:
 			gauge = mini(LIMIT, gauge + 25)
 	else:

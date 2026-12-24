@@ -15,11 +15,12 @@ const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
 const StoryBattleStage := preload("res://scripts/blades/story_battle_stage.gd")
 const HydraStage := preload("res://scripts/blades/hydra_stage.gd")
-const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json"]
-const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14"]
+const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json"]
+const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17"]
 const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
 const CH12_COMPLETE := "chapter12_complete"
 const CH14_COMPLETE := "chapter14_complete"
+const CH17_COMPLETE := "chapter17_complete"
 # Game-scale values for the manuscript's two explicit cash deposits.
 const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
@@ -132,7 +133,7 @@ static func jacket_unlocked(data: Dictionary) -> bool:
 
 static func opening_passed(data: Dictionary) -> bool:
 	var key := str(data.get("checkpoint", ""))
-	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
+	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_", "ch15_", "ch16_", "ch17_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
 
 
 func _checkpoint_index() -> int:
@@ -260,17 +261,17 @@ func _menu_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "BLADES OF COURAGE AND FEROCITY", 21 if _compact() else 31, COLORS.calysta)
-	_text(box, "Chapters 1–14 • Calysta and Clover", 14 if _compact() else 18, COLORS.quiet)
+	_text(box, "Chapters 1–17 • Calysta and Clover", 14 if _compact() else 18, COLORS.quiet)
 	var key := str(progress["checkpoint"])
 	var begun := not key.is_empty()
-	var complete := key == CH14_COMPLETE
+	var complete := key == CH17_COMPLETE
 	if complete:
-		_text(box, "First half complete • Chapter Fourteen", 15, COLORS.paper)
+		_text(box, "Chapter Seventeen complete", 15, COLORS.paper)
 	if Save.is_blocked():
 		_text(box, "The Blades save cannot be used. The original file won’t be replaced.", 15, Color("#ffc2a8"))
 	elif not complete:
-		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE] or _checkpoint_index() >= 0)
-		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else "Continue story"))
+		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE] or _checkpoint_index() >= 0)
+		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else ("Continue Chapter Fifteen" if key == CH14_COMPLETE else "Continue story")))
 		var start := _button(box, "BladesContinue" if begun else "BladesBegin", title, _open_story)
 		start.disabled = not valid
 		if not valid:
@@ -299,6 +300,8 @@ func _cleared_sections() -> Array[Dictionary]:
 	elif progress["checkpoint"] == CH12_COMPLETE:
 		boundary = _section_start("chapter_13")
 	elif progress["checkpoint"] == CH14_COMPLETE:
+		boundary = _section_start("chapter_15")
+	elif progress["checkpoint"] == CH17_COMPLETE:
 		boundary = story_pages.size()
 	var start := 0
 	while start < boundary:
@@ -378,7 +381,7 @@ func leave_replay() -> void:
 
 
 func resume_from_title() -> void:
-	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE] and _checkpoint_index() >= 0:
+	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE] and _checkpoint_index() >= 0:
 		_open_story()
 
 
@@ -389,8 +392,8 @@ func _open_story() -> void:
 	story_battle = null
 	story_battle_spec.clear()
 	var index := _checkpoint_index()
-	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE]:
-		index = _section_start("chapter_04" if progress["checkpoint"] == COMPLETE else "chapter_13")
+	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE]:
+		index = _section_start({COMPLETE:"chapter_04", CH12_COMPLETE:"chapter_13", CH14_COMPLETE:"chapter_15"}[progress["checkpoint"]])
 		if index < 0 or not _save_checkpoint(index):
 			return
 	if index < 0:
@@ -403,9 +406,9 @@ func _open_story() -> void:
 	story_text_page = 0
 	_go("story")
 
-func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false) -> bool:
+func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false, fourteen_finish := false) -> bool:
 	var data := progress.duplicate(true)
-	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if next >= story_pages.size() else story_pages[next]["id"]))
+	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if fourteen_finish else (CH17_COMPLETE if next >= story_pages.size() else story_pages[next]["id"])))
 	data["checkpoint"] = key
 	var flags: Dictionary = data["flags"]
 	match key:
@@ -421,6 +424,8 @@ func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false
 			flags["chapter14_complete"] = true
 			flags["ch14_dragon_revealed"] = true
 			flags["ch13_jacket_revealed"] = true
+		CH17_COMPLETE: flags["chapter17_complete"] = true
+		"ch16_fafnir_reveal": flags["ch16_fafnir_revealed"] = true
 		"ch14_gram_transforms": flags["ch14_dragon_revealed"] = true
 		"ch13_annie_door": flags["ch13_jacket_revealed"] = true
 		"ch06_track_finish": flags["blades_streets_unlocked"] = true
@@ -487,6 +492,10 @@ func _advance_story_page() -> void:
 		return
 	if not replaying and next == _section_start("chapter_13"):
 		if _save_checkpoint(next, false, true):
+			_go("menu")
+		return
+	if not replaying and next == _section_start("chapter_15"):
+		if _save_checkpoint(next, false, false, true):
 			_go("menu")
 		return
 	if next >= story_pages.size():
@@ -560,7 +569,8 @@ func _story_battle_view() -> void:
 		return
 	_spacer(true)
 	var box := _panel(870)
-	var accent: Color = COLORS.get(story_battle.fighter, COLORS.quiet)
+	var memory := bool(story_battle.spec.get("memory_duel", false))
+	var accent: Color = COLORS.calysta if memory else COLORS.get(story_battle.fighter, COLORS.quiet)
 	var short := get_viewport_rect().size.y < 475
 	var header := box
 	var area: Control = box
@@ -596,8 +606,12 @@ func _story_battle_view() -> void:
 	var message := story_battle.message if not story_battle.message.is_empty() else (str(story_battle.narrative) if not story_battle.narrative.is_empty() else "Choose an action.")
 	if bool(story_battle.spec.get("hydra_duet", false)) and not story_battle.finished() and (story_battle.turn + 1) % 3 == 0:
 		message += " Emerald fire is gathering — guard!"
+	if memory and not story_battle.finished():
+		message += "  •  Exchange %d / %d" % [story_battle.turn + 1, story_battle.turn_limit]
 	if story_battle.finished():
 		message = "The encounter reaches its story conclusion." if story_battle.result == "story_defeat" else ("Encounter complete." if story_battle.success() else "Defeated. Retry the encounter without changing story progress.")
+		if memory:
+			message = "Arthur cannot bring himself to take his son’s life. The memory continues."
 		if street_battle and story_battle.success():
 			message = "Enemies knocked out, still alive." if adventure_actor == "calysta" else "Enemies defeated."
 	_text(box, message, 13 if short else 15, COLORS.quiet)
@@ -611,8 +625,8 @@ func _story_battle_view() -> void:
 	else:
 		var commands := HBoxContainer.new()
 		box.add_child(commands)
-		_button(commands, "BladesStoryStrike", "Strike", _story_battle_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_button(commands, "BladesStoryGuard", "Guard", _story_battle_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_button(commands, "BladesStoryStrike", "Clarent strike" if memory else "Strike", _story_battle_act.bind("strike")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_button(commands, "BladesStoryGuard", "Parry" if memory else "Guard", _story_battle_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if story_battle.allow_blade:
 			var other := HBoxContainer.new()
 			box.add_child(other)
@@ -1450,6 +1464,8 @@ func audio_context() -> Dictionary:
 		music = "calysta_theme"
 	elif section == "clover_store" and page_index >= _page_index_for_audio("stand_up"):
 		music = "clover_theme"
+	elif section in ["chapter_15", "chapter_16", "chapter_17"]:
+		music = "somber" if section != "chapter_15" or page_index >= _page_index_for_audio("ch15_deal") else ""
 	elif section == "chapter_12" and page_index >= _page_index_for_audio("ch12_savings_stolen"):
 		music = "somber"
 	var ambience := "cave" if "cave" in location else ("wind" if "cliff" in location or "coast" in location else "")
@@ -1460,7 +1476,7 @@ func audio_context() -> Dictionary:
 		"ch09_onwards": "dragon_wing", "ch09_shots": "gunfire", "ch10_door_knock": "door_close",
 		"ch10_teleported": "magic_launch", "ch11_first_tremors": "quake", "ch12_savings_stolen": "deep_hit",
 		"ch12_end": "explosion", "ch13_phoenix": "dragon_wing", "ch13_hydra_rises": "quake",
-		"ch14_gram_transforms": "sword_draw"
+		"ch14_gram_transforms": "sword_draw", "ch17_spell":"magic_burst", "ch17_blast":"explosion", "ch17_clarent":"sword_draw", "ch17_final_blow":"sword_clash", "ch17_sleep":"magic_light"
 	}
 	return {"music": music, "ambience": ambience, "story_key": "blades:" + id, "cue": str(cues.get(id, ""))}
 
