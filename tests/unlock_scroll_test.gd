@@ -138,11 +138,30 @@ func _run() -> void:
 
 	game._open_campaign("blades")
 	var blades = game._blades_opening
-	_check(blades._save_checkpoint(blades.story_pages.size()), "First real Blades completion commits.")
+	_check(blades._save_checkpoint(blades._section_start("chapter_04"), true), "Original Blades opening completion commits.")
 	_expect_scroll(game, "Practice fighter unlocked", "Calysta & Excalibur")
 	_finish(game)
 	_expect_scroll(game, "Practice fighter unlocked", "Clover & Gram")
 	_finish(game)
+	# The original two have already been announced at opening completion.
+	# Check each new incarnation at the exact authored reveal checkpoint.
+	var jacket_index := -1
+	var dragon_index := -1
+	for i in blades.story_pages.size():
+		var key:String=blades.story_pages[i].id
+		if key=="ch13_annie_door":jacket_index=i
+		if key=="ch14_gram_transforms":dragon_index=i
+	_check(jacket_index>=0 and dragon_index>=0,"Found both late incarnation reveal checkpoints.")
+	_check(blades._save_checkpoint(jacket_index),"Jacket reveal commits.")
+	_expect_scroll(game,"Practice fighter unlocked","Calysta (Jacket) & Excalibur")
+	_finish(game)
+	_check(blades._save_checkpoint(jacket_index),"Existing jacket checkpoint commits safely.")
+	_no_scroll(game,"Jacket reveal announced once.")
+	_check(blades._save_checkpoint(dragon_index),"Half-dragon manifestation commits.")
+	_expect_scroll(game,"Practice fighter unlocked","Clover (Half-Dragon) & Gram")
+	_finish(game)
+	_check(blades._save_checkpoint(dragon_index),"Existing manifestation commits safely.")
+	_no_scroll(game,"Half-dragon reveal announced once.")
 	_check(blades._save_checkpoint(blades.story_pages.size()), "Existing Blades completion is still saved safely.")
 	_no_scroll(game, "Blades completion is announced once.")
 
