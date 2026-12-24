@@ -79,7 +79,7 @@
           "text": "Find the two sources. Challenge them. Perhaps that will bring them to me.",
           "location": "Modern city",
           "art": "ch07_city_street",
-          "portrait": "vyrden_concerned",
+          "portrait": "vyrden_serene",
           "action": "Send the knights"
         },
         {
@@ -103,8 +103,10 @@
           "speaker": "Narrator",
           "text": "When the swarm cleared, he stood high above the stone jungle. Mortals longed to reach the heavens, yet he doubted any gods were waiting there. Whether or not anyone else cared for them, Vyrden did. He would see this tale through.",
           "location": "Above the city",
-          "art": "ch07_city",
-          "checkpoint": true
+          "art": "polish_ch07_observe",
+          "checkpoint": true,
+          "art_fallback": "ch07_city",
+          "art_has_lead": true
         }
       ]
     },
@@ -187,7 +189,7 @@
           "text": "I just want to make a good life for my siblings. Earn enough money, clean up the streets. That’s all I need.",
           "location": "Night alley",
           "art": "ch08_alley",
-          "portrait": "clover_grief"
+          "portrait": "clover_hood_worried"
         },
         {
           "id": "ch08_world_power",
@@ -383,8 +385,10 @@
           "speaker": "Narrator",
           "text": "His necklace was gone. Gram’s black-and-silver blade filled his left hand. The night became a world of blue and gray, and the attacker seemed suddenly slower. Clover’s blazing sword arc scattered the knight into a cloud of black butterflies.",
           "location": "Back alley",
-          "art": "ch08_alley",
-          "portrait": "clover_early_blade_determined"
+          "art": "polish_ch08_gram_strike",
+          "portrait": "clover_early_blade_determined",
+          "art_fallback": "ch08_alley",
+          "art_has_lead": true
         },
         {
           "id": "ch08_catch",
@@ -520,7 +524,9 @@
           "speaker": "Narrator",
           "text": "The air cooled and frost coated the grass as Cali drew warmth from the world. A tower of radiant flame became an elephant-sized golden phoenix with an astonishing wingspan.",
           "location": "Calysta’s backyard",
-          "art": "ch09_backyard"
+          "art": "polish_ch09_great_wings",
+          "art_fallback": "ch09_backyard",
+          "art_has_lead": true
         },
         {
           "id": "ch09_plan",

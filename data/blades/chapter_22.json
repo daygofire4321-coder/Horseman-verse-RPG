@@ -490,7 +490,9 @@
           "speaker": "Narrator",
           "text": "Both raise their staffs. For the first time since Vyrden entered this world, the air becomes rich with magic. Morgan attacks without hesitation. He rolls aside and retaliates with raw magic; she deflects it.",
           "location": "Camelot • Tower rooftop",
-          "art": "ch22_rooftop"
+          "art": "polish_ch22_magic_clash",
+          "art_fallback": "ch22_rooftop",
+          "art_has_lead": true
         },
         {
           "id": "ch22_fledgling",

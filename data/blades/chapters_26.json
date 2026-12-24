@@ -104,7 +104,9 @@
           "speaker": "Narrator",
           "text": "Calysta slammed her fists into the ground, letting out a wicked scream, a cry of remorse and frustration.",
           "location": "Ruined city • Aftermath",
-          "art": "ch26_horizon"
+          "art": "polish_ch26_grief",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
         },
         {
           "id": "ch26_cost",

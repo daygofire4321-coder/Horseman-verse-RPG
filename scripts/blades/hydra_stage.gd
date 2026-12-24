@@ -14,6 +14,14 @@ var clover_ratio := 1.0
 var calysta_ratio := 1.0
 var hydra_hit := false
 var hydra_fire := false
+var hydra_motion:Dictionary={}
+var hydra_regions:Dictionary={}
+# Use the right side as a giant boss formation, not a normal sprite slot.
+static func hydra_layout(stage_size:Vector2,extent:Vector2)->Rect2:
+	var foot:=stage_size.y*.94
+	var scale:=minf(stage_size.x*.69/maxf(1,extent.x),maxf(1,foot-10.0)/maxf(1,extent.y))
+	var dims:=extent*scale
+	return Rect2(Vector2(stage_size.x*.982-dims.x,foot-dims.y),dims)
 
 func setup_hydra(state: RefCounted, cue: String) -> void:
 	battle=state;last_actor=state.hydra_last_actor;hydra_cue=cue;ally_actor=state.hydra_ally_actor
@@ -24,6 +32,14 @@ func setup_hydra(state: RefCounted, cue: String) -> void:
 	calysta_ratio=clampf(float(state.hydra_ally_hp)/maxf(1.0,state.hydra_ally_max_hp),0,1)
 	hydra_hit=state.last_counter>0
 	hydra_fire=hydra_hit and (state.hydra_round-1)%3==0
+	for key in ["windup","attack","recover"]:
+		var path:String="res://assets/blades/practice/ch14_hydra_polish_"+str(key)+".png"
+		if ResourceLoader.exists(path):
+			var tex:Texture2D=load(path)
+			hydra_motion[key]=tex
+			var image:=tex.get_image()
+			if image.is_compressed():image.decompress()
+			hydra_regions[key]=Rect2(image.get_used_rect())
 	if state.finished() and not state.success() and not cue.is_empty():
 		audio_result = "defeat"
 
@@ -71,10 +87,10 @@ func _hero(who:String,home:Vector2,span:float,phase:Dictionary,frame:int,tint:Co
 func _draw()->void:
 	if battle==null or size.x<20 or size.y<20:return
 	var base:=size.y*.94
-	var unit:=minf(size.y*.63,size.x*.21)
-	var clover_home:=Vector2(size.x*.27,base)
-	var calysta_home:=Vector2(size.x*.105,base-unit*.16)
-	var hydra_home:=Vector2(size.x*.735,base)
+	var unit:=minf(size.y*.48,size.x*.17)
+	var clover_home:=Vector2(size.x*.24,base)
+	var calysta_home:=Vector2(size.x*.10,base-unit*.16)
+	var hydra_home:=Vector2(size.x*.67,base)
 	var dim:=LERNA.get_size()
 	var scale:=maxf(size.x/dim.x,size.y/dim.y)
 	var visible:=size/scale
@@ -86,18 +102,24 @@ func _draw()->void:
 	var bond:=hydra_cue=="bond"
 	var bp:=clampf(elapsed/BOND_TIME,0,1) if not reduced else 1.0
 	var hydra_alpha:=1.0 if enemy_ratio>0 else (1.0-smoothstep(.58,.95,bp) if bond else 0.0)
-	var hd:=HYDRA.get_size()
-	var fit:=minf(size.x*.60/hd.x, (base-5.0)/hd.y)
-	var hydra_size:=hd*fit
+	var hydra_texture:Texture2D=HYDRA
+	var region:=Rect2(Vector2.ZERO,HYDRA.get_size())
+	if hydra_hit and not reduced:
+		var pose:="windup" if p>=.42 and p<.60 else ("attack" if p>=.60 and p<.78 else ("recover" if p>=.78 and p<.96 else ""))
+		if hydra_motion.has(pose) and hydra_regions.has(pose):
+			hydra_texture=hydra_motion[pose];region=hydra_regions[pose]
+	var placement:=hydra_layout(size,region.size)
+	var hydra_size:=placement.size
+	hydra_home=Vector2(placement.get_center().x,base)
 	# Telegraph pulses on the many mouths and head sweep.
 	var quake:=sin(elapsed*32.0)*unit*.02*(1.0-p) if hydra_hit and not reduced else 0.0
 	var bounce:=0.0 if reduced else sin(elapsed*2.3)*unit*.012
 	if hydra_alpha>.01:
 		_shadow(hydra_home,hydra_size.x*.68,hydra_alpha)
-		draw_texture_rect(HYDRA,Rect2(hydra_home-Vector2(hydra_size.x*.5+quake,hydra_size.y-bounce),hydra_size),false,Color(1,1,1,hydra_alpha))
+		draw_texture_rect_region(hydra_texture,Rect2(hydra_home-Vector2(hydra_size.x*.5+quake,hydra_size.y-bounce),hydra_size),region,Color(1,1,1,hydra_alpha))
 	var stationary:Dictionary={"step":0.0,"lift":0.0}
-	var clo_frame:=frame_at(move,p,reduced) if last_actor==Techniques.DRAGON else -1
-	var cal_frame:=frame_at(move,p,reduced) if Techniques.is_calysta(last_actor) else -1
+	var clo_frame:=expanded_melee_frame(Techniques.DRAGON,move,p,reduced,true,int(DRAGON_BLADE_ACTIONS.get_width()/256)) if last_actor==Techniques.DRAGON else -1
+	var cal_frame:=expanded_melee_frame(ally_actor,move,p,reduced,true,int(JACKET_BLADE_ACTIONS.get_width()/256)) if Techniques.is_calysta(last_actor) else -1
 	if clo_frame<0 and not reduced and fposmod(elapsed,1.2)>.6:clo_frame=4
 	if cal_frame<0 and not reduced and fposmod(elapsed,1.1)>.55:cal_frame=4
 	if bond:
@@ -140,6 +162,11 @@ func _draw()->void:
 		var flash:=smoothstep(.43,.50,bp)*(1.0-smoothstep(.50,.64,bp))
 		draw_rect(Rect2(Vector2.ZERO,size),Color(1,1,.9,flash*.35))
 		return
+	if not reduced and not hydra_cue.is_empty() and not bond:
+		_floating_hit(target,int(battle.last_damage),unit,p,Color("#ffdf9b"),.45)
+		_floating_hit(clover_home-Vector2(0,unit*.65),int(battle.hydra_last_counter),unit,p,Color("#ff9090"),.68)
+		_floating_hit(calysta_home-Vector2(0,unit*.65),int(battle.hydra_last_ally_counter),unit,p,Color("#ff9090"),.68)
+		if battle.last_damage>0:_impact_echo(target,unit,p,Color("#ffdf9b"))
 	if p>=1.0:
 		_meter(clover_home-Vector2(0,unit*.91),unit*.48,clover_ratio,Color("#84bbef"))
 		_meter(calysta_home-Vector2(0,unit*.87),unit*.42,calysta_ratio,Color("#f4cb6b"))

@@ -290,8 +290,10 @@
           "speaker": "Clover",
           "text": "When did I ever get to choose? What has anybody done for me or my siblings? I'm looking after Annie and Stephen. That's all I can do.",
           "location": "Cliff overlooking the ocean",
-          "art": "ch10_cliff",
-          "portrait": "clover_early_blade_frustrated"
+          "art": "polish_ch10_refusal",
+          "portrait": "clover_early_blade_frustrated",
+          "art_fallback": "ch10_cliff",
+          "art_has_lead": true
         },
         {
           "id": "ch10_leave",
@@ -394,7 +396,9 @@
           "speaker": "Narrator",
           "text": "A memory not her own rose before Calysta. Black hair, red eyes, Arthur's golden figure struggling against an opponent. Anger and grief poured out of Cali.",
           "location": "Cliff overlooking the ocean",
-          "art": "ch10_cliff"
+          "art": "polish_ch11_memory",
+          "art_fallback": "ch10_cliff",
+          "art_has_lead": true
         },
         {
           "id": "ch11_mordred",
@@ -749,7 +753,7 @@
           "text": "It's not like that, Gram. And what am I supposed to do, hurt the guy in front of Annie? Just stay out of it.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "clover_hood_tired"
+          "portrait": "clover_hood_sardonic"
         },
         {
           "id": "ch12_two_drinks",
@@ -764,24 +768,30 @@
           "speaker": "Vyrden",
           "text": "This doesn't look like water. Is it called pop because it's boiling?",
           "location": "Clover’s dining room",
-          "art": "ch12_dining",
-          "portrait": "vyrden_thoughtful"
+          "art": "polish_ch12_soda",
+          "portrait": "vyrden_thoughtful",
+          "art_fallback": "ch12_dining",
+          "art_has_lead": true
         },
         {
           "id": "ch12_soda_tease",
           "speaker": "Annie",
           "text": "Sure is, pal.",
           "location": "Clover’s dining room",
-          "art": "ch12_dining",
-          "portrait": "annie_mischievous"
+          "art": "polish_ch12_soda",
+          "portrait": "annie_mischievous",
+          "art_fallback": "ch12_dining",
+          "art_has_lead": true
         },
         {
           "id": "ch12_soda_warning",
           "speaker": "Clover",
           "text": "It's not boiling. My sister's just bullying you. Try it.",
           "location": "Clover’s dining room",
-          "art": "ch12_dining",
-          "portrait": "clover_hood_sardonic"
+          "art": "polish_ch12_soda",
+          "portrait": "clover_hood_sardonic",
+          "art_fallback": "ch12_dining",
+          "art_has_lead": true
         },
         {
           "id": "ch12_soda_delight",
@@ -805,7 +815,7 @@
           "text": "I hate having to lie to them. They're the only people who play it straight with me.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "clover_grief"
+          "portrait": "clover_hood_worried"
         },
         {
           "id": "ch12_annie_trust",
@@ -893,8 +903,10 @@
           "speaker": "Narrator",
           "text": "His hand found only empty space inside the compartment. Everything he'd saved for their future was gone.",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom",
-          "checkpoint": true
+          "art": "polish_ch12_empty_savings",
+          "checkpoint": true,
+          "art_fallback": "clover_bedroom",
+          "art_has_lead": true
         },
         {
           "id": "ch12_rage",

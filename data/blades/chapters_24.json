@@ -305,7 +305,9 @@
           "speaker": "Narrator",
           "text": "Catching himself with a step forward, Vyrden looked down from the tower where Morgan had been standing, the witch now caught in a bush of countless black needles born from her own fog, her dress in tatters from a blast of lightning as dark as her soul.",
           "location": "Camelot • Broken tower",
-          "art": "ch24_rubble"
+          "art": "polish_ch24_reflected_needles",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
         },
         {
           "id": "ch24_needles_2",

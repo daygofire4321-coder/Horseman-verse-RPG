@@ -86,7 +86,9 @@
           "speaker": "Narrator",
           "text": "Calysta pats the cushion and shifts so her mother can have her favorite spot. She struggles to explain the extraordinary people she has met.",
           "location": "Calysta’s living room",
-          "art": "ch20_living_room"
+          "art": "polish_ch20_mother_daughter",
+          "art_fallback": "ch20_living_room",
+          "art_has_lead": true
         },
         {
           "id": "ch20_well",

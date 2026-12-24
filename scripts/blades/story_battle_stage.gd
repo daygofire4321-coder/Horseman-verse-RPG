@@ -7,6 +7,8 @@ var enemy_action_texture: Texture2D
 var enemy_action_region := Rect2()
 var enemy_windup_texture: Texture2D
 var enemy_windup_region := Rect2()
+var enemy_recover_texture:Texture2D
+var enemy_recover_region:=Rect2()
 var enemy_guard_texture: Texture2D
 var enemy_guard_region := Rect2()
 var enemy_region := Rect2()
@@ -45,6 +47,7 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	finale_reflected=battle.finale_reflected if battle.is_morgan_finale() else false
 	finale_poison_hit=battle.finale_poison_hit
 	countered = battle.last_counter > 0 and not cue.is_empty()
+	if not cue.is_empty():display_damage=battle.last_damage;display_counter=battle.last_counter
 	audio_counter = countered
 	audio_result = ("victory" if battle.success() and str(battle.result) != "story_defeat" else "defeat") if battle.finished() and not cue.is_empty() else ""
 	player_defeated = battle.hp <= 0
@@ -88,6 +91,17 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 		enemy_guard_texture = _load_story_texture(guard_path)
 		if enemy_windup_texture != null: enemy_windup_region = _region_for(windup_path, enemy_windup_texture)
 		if enemy_guard_texture != null: enemy_guard_region = _region_for(guard_path, enemy_guard_texture)
+	if not path.is_empty():
+		var polished_windup:=path.get_basename()+"_polish_windup.png"
+		var polished_attack:=path.get_basename()+"_polish_attack.png"
+		var polished_recover:=path.get_basename()+"_polish_recover.png"
+		var windup:=_load_story_texture(polished_windup)
+		if windup!=null:enemy_windup_texture=windup;enemy_windup_region=_region_for(polished_windup,windup)
+		if enemy_action_texture==null:
+			var attack:=_load_story_texture(polished_attack)
+			if attack!=null:enemy_action_texture=attack;enemy_action_region=_region_for(polished_attack,attack)
+		enemy_recover_texture=_load_story_texture(polished_recover)
+		if enemy_recover_texture!=null:enemy_recover_region=_region_for(polished_recover,enemy_recover_texture)
 	if retain_knockout and not path.is_empty():
 		var ko_path := path.get_basename() + "_ko.png"
 		enemy_ko_texture = _load_story_texture(ko_path)
@@ -282,9 +296,11 @@ func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 		_draw_enemy(behind, side * 0.85, opacity * 0.92, tilt,
 			enemy_variants[i], variant_regions[i], p)
 	var counter_start := 0.33 if cue_kind(move) == "guard" else 0.56
-	var attacking := enemy_action_texture != null and countered and p >= counter_start and p < 0.94
+	var attacking := enemy_action_texture != null and countered and p >= counter_start and p < (0.78 if enemy_recover_texture!=null else 0.94)
 	if attacking:
 		_draw_enemy(at, side, opacity, tilt, enemy_action_texture, enemy_action_region, p)
+	elif enemy_recover_texture!=null and countered and p>=.78 and p<.97:
+		_draw_enemy(at,side,opacity,tilt,enemy_recover_texture,enemy_recover_region,p)
 	elif enemy_windup_texture != null and countered and p >= counter_start - 0.19 and p < counter_start:
 		_draw_enemy(at, side, opacity, tilt, enemy_windup_texture, enemy_windup_region, p)
 	elif enemy_guard_texture != null and cue_kind(move) == "strike" and p >= 0.25 and p < counter_start:

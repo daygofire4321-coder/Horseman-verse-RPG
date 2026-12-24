@@ -17,6 +17,8 @@ var foe_action:Texture2D
 var foe_action_region:=Rect2()
 var foe_windup:Texture2D
 var foe_windup_region:=Rect2()
+var foe_recover:Texture2D
+var foe_recover_region:=Rect2()
 var enemy_spell:Dictionary={}
 var normal: Dictionary = {}
 var powered: Dictionary = {}
@@ -84,6 +86,19 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_windup_region=Rect2(bitmap.get_used_rect())
 			if foe_windup_region.size.x<1:foe_windup_region=Rect2(Vector2.ZERO,foe_windup.get_size())
 
+	if not state.morgan and not state.mordred:
+		var prefix:="res://assets/blades/practice/"+str(state.enemy_texture)+"_polish_"
+		for key in ["windup","attack","recover"]:
+			var image_path:String=prefix+str(key)+".png"
+			if not ResourceLoader.exists(image_path):continue
+			var visual:Texture2D=load(image_path)
+			var pixels:=visual.get_image()
+			if pixels.is_compressed():pixels.decompress()
+			var region:=Rect2(pixels.get_used_rect())
+			if key=="windup":foe_windup=visual;foe_windup_region=region
+			elif key=="attack" and foe_action==null:foe_action=visual;foe_action_region=region
+			elif key=="recover":foe_recover=visual;foe_recover_region=region
+
 func _player_time()->float:
 	return (3.10 if bond_id=="clover_champ" else 2.65) if not bond_id.is_empty() else _cue_length(move)
 func _ready()->void:
@@ -132,7 +147,9 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 	var moving:=at
 	if animated and is_alive and not reduced and p<1.0:
 		var phase:=beat(who,move,elapsed,false)
-		frame=frame_at(move,p,false)
+		var sheet:Texture2D=empowered_atlases[who] if empowered_now else atlases[who]
+		var cell_size:=DRAGON_FRAME if who in [Techniques.DRAGON,Techniques.JACKET,Techniques.CHAMP] else FRAME_SIZE
+		frame=expanded_melee_frame(who,move,p,false,empowered_now,int(sheet.get_width()/cell_size.x) if sheet!=null else 0)
 		if is_bond and bond_id=="clover_champ":
 			# Clover releases the curtain of fire from his side; Champ emerges
 			# from invisibility to spring through it with all six paws.
@@ -147,7 +164,7 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 		elif is_bond:
 			var sweep:=sin(p*PI)*.58
 			moving=at.lerp(enemy_at,sweep)+Vector2(0,-span*.20*sin(p*PI))
-			frame=1 if p>.30 and p<.75 else 0
+			frame=5 if empowered_now and who in [Techniques.DRAGON,Techniques.JACKET] and p>.29 and p<.49 else (1 if p>.30 and p<.75 else 0)
 		elif who!=Techniques.VYRDEN and cue_kind(move)=="strike":
 			moving=at.lerp(enemy_at,float(phase.step)*.62)+Vector2(0,-float(phase.lift)*span)
 		elif cue_kind(move)=="guard":moving.x-=span*.05*float(phase.contact)
@@ -214,6 +231,9 @@ func _draw()->void:
 		var texture:Texture2D=foe_action if striking else foe
 		var region:Rect2=foe_action_region if striking else foe_region
 		if casting and (spell_p<.25 or (state.mordred and enemy_spell.scope=="none")) and foe_windup!=null:texture=foe_windup;region=foe_windup_region
+		if not state.morgan and not state.mordred and not state.last_enemy_hits.is_empty():
+			if p>=.42 and p<.58 and foe_windup!=null:texture=foe_windup;region=foe_windup_region
+			elif p>=.78 and p<.96 and foe_recover!=null:texture=foe_recover;region=foe_recover_region
 		if helmet_before!=null and not reduced and p<.59:texture=helmet_before;region=helmet_before_region
 		var fit:=minf(size.x*(.46 if state.invasion else .38)/region.size.x,size.y*(.94 if state.invasion else .86)/region.size.y)
 		var dims:=region.size*fit
@@ -235,6 +255,14 @@ func _draw()->void:
 	# Backmost party member first; the two front sprites don't cover its feet.
 	for who in [state.party[2],state.party[1],state.party[0]]:
 		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,enemy_at)
+	if not reduced and not combat_cue.is_empty():
+		_floating_hit(enemy_at-Vector2(0,span*.72),int(state.last_damage),span,p,Color("#ffdf9b"),.47)
+		if state.last_damage>0:_impact_echo(enemy_at-Vector2(0,span*.45),span,p,Color("#ffdf9b"))
+		for who in state.last_enemy_hits:
+			if homes.has(who):
+				var target_point:Vector2=homes[who]-Vector2(0,span*.61)
+				if casting:_floating_hit(target_point,int(state.last_enemy_hits[who]),span,spell_p,Color("#ffa8a8"),.45)
+				elif not state.morgan and not state.mordred:_floating_hit(target_point,int(state.last_enemy_hits[who]),span,p,Color("#ffa8a8"),.67)
 	if p>=1.0:
 		if casting:
 			if state.mordred:_mordred_attack_fx(enemy_at,homes,span,spell_p)

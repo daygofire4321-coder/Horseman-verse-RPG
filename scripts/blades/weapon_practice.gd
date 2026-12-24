@@ -27,6 +27,8 @@ var formation_max:Array[int]=[]
 var selected_target:=1
 var last_target:=1
 var last_hits:Dictionary={}
+var visual_damage:=0
+var visual_counter:=0
 var helmet_intact:=false
 var helmet_just_broke:=false
 const TARGET_LABELS:=["Left","Center","Right"]
@@ -95,6 +97,8 @@ func act(move: String) -> String:
 	if move == "activate" and not can_activate():
 		return ""
 	turn += 1
+	visual_damage=0;visual_counter=0
+	var before_hp:=hp;var before_target:=target_hp
 	helmet_just_broke=false
 	last_hits.clear()
 	last_target=selected_target
@@ -139,4 +143,5 @@ func act(move: String) -> String:
 	if not activated and active_turns > 0:
 		active_turns -= 1
 	Techniques.tick(cooldowns, move)
+	visual_damage=before_target-target_hp;visual_counter=before_hp-hp
 	return note

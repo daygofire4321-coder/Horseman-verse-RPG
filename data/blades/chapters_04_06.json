@@ -10,7 +10,7 @@
           "speaker": "Narrator",
           "text": "Searching her backpack for her earbuds, Calysta touched something unexpectedly warm. She pulled out a finely worked golden ring, topped with a cross.",
           "location": "Calysta’s bedroom",
-          "art": "ch04_bedroom_night",
+          "art": "polish_ch04_ring",
           "checkpoint": true,
           "inspect": [
             {
@@ -18,7 +18,9 @@
               "text": "Its intricate ornamentation looks impossible to reproduce by hand or machine. The warmth reminds her of the golden light in her eyes that morning."
             }
           ],
-          "action": "Put on the ring"
+          "action": "Put on the ring",
+          "art_fallback": "ch04_bedroom_night",
+          "art_has_lead": true
         },
         {
           "id": "ch04_less_conspicuous",
@@ -260,7 +262,7 @@
           "text": "Guess it worked out. Glad the kid’ll be alright, though. Would be pretty lame to die here.",
           "location": "Dark alley",
           "art": "ch05_alley_night",
-          "portrait": "clover_gentle"
+          "portrait": "clover_hood_tired"
         },
         {
           "id": "ch05_sarcasm",
@@ -349,7 +351,7 @@
           "location": "Dark alley",
           "art": "ch05_alley_night",
           "action": "Retrieve Gram and go home",
-          "portrait": "clover_dry"
+          "portrait": "clover_hood_sardonic"
         },
         {
           "id": "ch05_carpet",
@@ -381,7 +383,7 @@
           "location": "Clover’s living room",
           "art": "ch05_living_room",
           "action": "Go upstairs",
-          "portrait": "clover_wary"
+          "portrait": "clover_hood_worried"
         },
         {
           "id": "ch05_itching",
@@ -411,14 +413,16 @@
           "speaker": "Narrator",
           "text": "Reaching beneath his bed, he removed the loose patch of drywall and took out a hidden box, already half-filled with bills and coins.",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom",
+          "art": "polish_ch05_savings",
           "inspect": [
             {
               "label": "Examine the savings",
               "text": "Each bill represents hours at one of his jobs, saved for a future away from this house."
             }
           ],
-          "action": "Add today’s earnings to the box"
+          "action": "Add today’s earnings to the box",
+          "art_fallback": "clover_bedroom",
+          "art_has_lead": true
         },
         {
           "id": "ch05_custody",
@@ -570,7 +574,9 @@
           "speaker": "Narrator",
           "text": "A blade pierced the spot where Calysta had just been. Its wielder was a shifting dark mass in the shape of a man, with a blank face.",
           "location": "Faculty parking lot",
-          "art": "ch06_parking"
+          "art": "polish_ch06_shadow_dodge",
+          "art_fallback": "ch06_parking",
+          "art_has_lead": true
         },
         {
           "id": "ch06_run",
@@ -632,7 +638,7 @@
           "speaker": "Narrator",
           "text": "The ring burst into golden light, forming a glorious white and gold sword. Calysta took the hilt as the shadow lunged at her.",
           "location": "Secluded alley",
-          "art": "alley",
+          "art": "polish_ch06_excalibur_summon",
           "checkpoint": true,
           "action": "Face the shadow swordsman",
           "battle": {
@@ -647,7 +653,9 @@
             "initial_blade": true,
             "narrative": "Calysta shatters its dark blade with Excalibur and disperses the creature."
           },
-          "portrait": "calysta_early_blade_heroic"
+          "portrait": "calysta_early_blade_heroic",
+          "art_fallback": "alley",
+          "art_has_lead": true
         },
         {
           "id": "ch06_butterflies",
@@ -684,7 +692,8 @@
           "speaker": "Calysta",
           "text": "Why would Merlin want to kill me? The legends make him sound cool. We need to find out what’s happening before someone else gets hurt.",
           "location": "Secluded alley",
-          "art": "alley"
+          "art": "alley",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch06_fae",

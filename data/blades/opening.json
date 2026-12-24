@@ -183,9 +183,11 @@
           "speaker": "Calysta",
           "text": "I want to protect him. But with Excalibur, I might be able to safeguard everyone. Let’s change the world.",
           "location": "Sword chamber",
-          "art": "sword_chamber",
+          "art": "polish_ch02_sword_choice",
           "action": "Take Excalibur",
-          "portrait": "calysta_resolve"
+          "portrait": "calysta_resolve",
+          "art_fallback": "sword_chamber",
+          "art_has_lead": true
         },
         {
           "id": "white_out",
@@ -332,16 +334,20 @@
           "speaker": "A low voice",
           "text": "Then look up. This blade is known as Gram. This is the gift I give to you.",
           "location": "Outer glass grove",
-          "art": "glass_tree",
-          "action": "Look up"
+          "art": "polish_ch01_gram_revelation",
+          "action": "Look up",
+          "art_fallback": "glass_tree",
+          "art_has_lead": true
         },
         {
           "id": "silver_hilt",
           "speaker": "Narrator",
           "text": "A great black blade was buried high in the trunk. Its silver hilt glinted against the glass. Clover searched for footholds.",
           "location": "Outer glass grove",
-          "art": "glass_tree",
-          "action": "Climb the tree"
+          "art": "polish_ch01_gram_revelation",
+          "action": "Climb the tree",
+          "art_fallback": "glass_tree",
+          "art_has_lead": true
         },
         {
           "id": "pulling_gram",
@@ -460,8 +466,10 @@
           "speaker": "Narrator",
           "text": "Clover pressed forward despite the pain. The girl was safe, but one of the men was dead, and another came for him.",
           "location": "Grocery store",
-          "art": "grocery_register",
-          "action": "Hold on"
+          "art": "polish_ch03_stands_up",
+          "action": "Hold on",
+          "art_fallback": "grocery_register",
+          "art_has_lead": true
         },
         {
           "id": "clover_falls",

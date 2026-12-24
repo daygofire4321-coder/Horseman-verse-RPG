@@ -211,8 +211,9 @@
           "speaker": "Narrator",
           "text": "Morgan fills the chamber with magic and Mordred’s mind with the hatred she has felt all her life. The savage bloodlust is stronger than anything she instilled in her dying moments.",
           "location": "Camelot catacombs • Round Table chamber",
-          "art": "ch19_round_table",
-          "portrait": "ch19_morgan_royal_casting"
+          "art": "polish_ch19_morgan_curse",
+          "art_fallback": "ch19_round_table",
+          "art_has_lead": true
         },
         {
           "id": "ch19_monster",

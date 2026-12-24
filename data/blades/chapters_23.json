@@ -102,7 +102,9 @@
           "speaker": "Narrator",
           "text": "Calysta throws Cali into the air. Cali becomes a massive golden flaming bird and scatters a barrage of fireballs, destroying the rubble that would have struck either hero.",
           "location": "Camelot • Castle gates",
-          "art": "ch22_gates"
+          "art": "polish_ch23_phoenix_shield",
+          "art_fallback": "ch22_gates",
+          "art_has_lead": true
         },
         {
           "id": "ch23_mordred_leap",

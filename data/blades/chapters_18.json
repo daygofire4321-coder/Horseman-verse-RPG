@@ -120,9 +120,10 @@
           "id": "ch18_purr",
           "speaker": "Narrator",
           "text": "The cat rises and rubs against him with a powerful purr.",
-          "portrait": "champ_happy",
           "location": "City streets • Morning",
-          "art": "ch07_city_street"
+          "art": "polish_ch18_champ_adoption",
+          "art_fallback": "ch07_city_street",
+          "art_has_lead": true
         },
         {
           "id": "ch18_pet",

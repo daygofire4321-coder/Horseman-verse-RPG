@@ -9,6 +9,7 @@ var enemy_windup:Texture2D
 var enemy_attack:Texture2D
 var calysta_idle:Texture2D
 var calysta_actions:Texture2D
+var calysta_motion:Texture2D
 func setup_finale(state:RefCounted,action:String,scenery:Texture2D)->void:
 	battle=state;cue=action;background=scenery
 	var actor:=str(state.hydra_last_actor) if not str(state.hydra_last_actor).is_empty() else Techniques.DRAGON
@@ -24,6 +25,7 @@ func setup_finale(state:RefCounted,action:String,scenery:Texture2D)->void:
 	if state.enemy_helmet_broke:armor_before=load(root+"mordred_berserker.png")
 	calysta_idle=load(root+"calysta_excalibur.png")
 	calysta_actions=load(root+"calysta_excalibur_action_atlas.png")
+	if ResourceLoader.exists(root+"calysta_excalibur_motion_atlas.png"):calysta_motion=load(root+"calysta_excalibur_motion_atlas.png")
 func _meter(at:Vector2,width:float,ratio:float,tint:Color)->void:
 	var r:=Rect2(at.x-width*.5,at.y,width,4)
 	draw_rect(r.grow(1),Color("#161723"));draw_rect(r,Color("#4b4055"));draw_rect(Rect2(r.position,Vector2(width*ratio,4)),tint)
@@ -31,6 +33,9 @@ func _ally(who:String,at:Vector2,unit:float,phase:Dictionary,frame:int)->void:
 	var gold:=who==Techniques.EXCALIBUR
 	var tex:Texture2D=calysta_idle if gold else DRAGON_BLADE
 	var sheet:Texture2D=calysta_actions if gold else DRAGON_BLADE_ACTIONS
+	if gold and frame>=0 and calysta_motion!=null:
+		var mframe:=motion_frame_at(move,float(phase.progress),reduced)
+		if mframe>=0:sheet=calysta_motion;frame=mframe
 	var w:=unit*(1.22 if gold else 1.34)
 	var loc:=at+Vector2(float(phase.step)*unit*.65,-float(phase.lift)*unit)
 	var dest:=Rect2(loc-Vector2(w*.5,w*.985),Vector2.ONE*w)
@@ -54,7 +59,7 @@ func _draw()->void:
 	var phase:=beat(fighter,move,elapsed,reduced)
 	var p:float=phase.progress
 	var contact:float=phase.contact
-	var still:Dictionary={"step":0.0,"lift":0.0}
+	var still:Dictionary={"step":0.0,"lift":0.0,"progress":1.0}
 	var actor:=str(battle.hydra_last_actor)
 	var foe_tex:=enemy_idle
 	if armor_before!=null and not reduced and p<.58:foe_tex=armor_before
@@ -68,7 +73,7 @@ func _draw()->void:
 		if battle.enemy_helmet:_diamond(foe-Vector2(0,dims.y+7),unit*.045,Color("#f8d8a1"))
 		if p>=1 or reduced:_meter(foe-Vector2(0,dims.y+3),dims.x*.55,float(battle.target_hp)/battle.max_target_hp,Color("#eb7879"))
 	_ally(Techniques.EXCALIBUR,calysta,unit,phase if actor==Techniques.EXCALIBUR else still,frame_at(move,p,reduced) if actor==Techniques.EXCALIBUR else -1)
-	_ally(Techniques.DRAGON,clover,unit,phase if actor==Techniques.DRAGON else still,frame_at(move,p,reduced) if actor==Techniques.DRAGON else -1)
+	_ally(Techniques.DRAGON,clover,unit,phase if actor==Techniques.DRAGON else still,expanded_melee_frame(Techniques.DRAGON,move,p,reduced,true,int(DRAGON_BLADE_ACTIONS.get_width()/256)) if actor==Techniques.DRAGON else -1)
 	var spot:=foe-Vector2(0,unit*.48)
 	if p<1:
 		var origin:=calysta if actor==Techniques.EXCALIBUR else clover
@@ -85,6 +90,11 @@ func _draw()->void:
 		else:
 			if battle.hydra_last_counter>0:_rays(clover-Vector2(0,unit*.38),unit*.43,10,-PI,TAU,p,Color("#ff4c5d"),enemy_phase)
 			if battle.hydra_last_ally_counter>0:_rays(calysta-Vector2(0,unit*.38),unit*.43,10,-PI,TAU,p,Color("#ff4c5d"),enemy_phase)
+	if not reduced and not cue.is_empty():
+		_floating_hit(spot,int(battle.last_damage),unit,p,Color("#ffe4a9"),.45)
+		_floating_hit(clover-Vector2(0,unit*.65),int(battle.hydra_last_counter),unit,p,Color("#ff9090"),.68)
+		_floating_hit(calysta-Vector2(0,unit*.65),int(battle.hydra_last_ally_counter),unit,p,Color("#ff9090"),.68)
+		if battle.last_damage>0:_impact_echo(spot,unit,p,Color("#ffdf9b"))
 	if p>=1 or reduced:
 		_meter(clover-Vector2(0,unit*.98),unit*.47,float(battle.hp)/battle.max_hp,Color("#91c4ff"))
 		_meter(calysta-Vector2(0,unit*.95),unit*.47,float(battle.hydra_ally_hp)/battle.hydra_ally_max_hp,Color("#f8cd64"))

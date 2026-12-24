@@ -225,7 +225,7 @@
           "speaker": "Narrator",
           "text": "Excalibur takes her phoenix form. Calysta sets out over the coast, refusing to give up on Clover despite the sword's reservations.",
           "location": "Rocky coast",
-          "art": "ch09_phoenix",
+          "art": "polish_ch13_phoenix_search",
           "art_has_lead": true,
           "art_fallback": "ch10_cliff"
         },
@@ -323,9 +323,10 @@
           "speaker": "Narrator",
           "text": "Clover throws off the blanket. Black scales cover his entire right arm, half his face, the right side of his torso, and his back. Spines jut from the limbs; a wing and a powerful tail have begun forming.",
           "location": "Seaside cave",
-          "art": "ch13_sea_cave",
-          "portrait": "clover_dragon_neutral",
-          "checkpoint": true
+          "art": "polish_ch13_cave_reveal",
+          "checkpoint": true,
+          "art_fallback": "ch13_sea_cave",
+          "art_has_lead": true
         },
         {
           "id": "ch13_enough_scars",
@@ -498,10 +499,11 @@
           "speaker": "Narrator",
           "text": "Clover lays his hoodie beneath Vyrden's head. When Gram manifests in his left hand, pain shoots through him: the developing wing spreads fully, a second unfurls, and black scales expand. Black-blue flames lace his breath.",
           "location": "Ruins of Lerna, Greece",
-          "art": "ch14_lerna",
-          "portrait": "clover_dragon_blade_determined",
+          "art": "polish_ch14_gram_awakens",
           "checkpoint": true,
-          "action": "Draw Gram"
+          "action": "Draw Gram",
+          "art_fallback": "ch14_lerna",
+          "art_has_lead": true
         },
         {
           "id": "ch14_siblings",
@@ -597,7 +599,9 @@
           "speaker": "Narrator",
           "text": "A head plunges toward Clover. He rolls in midair and meets its emerald inferno with a sea of black-blue fire. For his siblings, he refuses to be pushed back.",
           "location": "Ruins of Lerna, Greece",
-          "art": "ch14_lerna"
+          "art": "polish_ch14_breath_clash",
+          "art_fallback": "ch14_lerna",
+          "art_has_lead": true
         },
         {
           "id": "ch14_gram_approval",

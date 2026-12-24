@@ -208,8 +208,10 @@
           "speaker": "Narrator",
           "text": "Clover sways, drops to one knee and falls into the blankets, a tear on his cheek. Vyrden is as frightened as Calysta.",
           "location": "Calysta’s bedroom • Morning",
-          "art": "calysta_bedroom",
-          "checkpoint": true
+          "art": "polish_ch15_collapse",
+          "checkpoint": true,
+          "art_fallback": "calysta_bedroom",
+          "art_has_lead": true
         },
         {
           "id": "ch15_gram",
@@ -475,8 +477,9 @@
           "speaker": "Clover",
           "text": "An abusive step-father, a mother who wouldn’t give enough of a shit to even speak to me, and protecting Annie and Stephen through it all! It was a way out! What else could I do?!",
           "location": "Calysta’s bedroom • Later",
-          "art": "calysta_bedroom",
-          "portrait": "clover_dragon_crying"
+          "art": "polish_ch16_family_revelation",
+          "art_fallback": "calysta_bedroom",
+          "art_has_lead": true
         },
         {
           "id": "ch16_sacrifice",
@@ -1076,8 +1079,10 @@
           "speaker": "Narrator",
           "text": "The fog reveals enemy soldiers begging for their lives. Mordred draws his sword. Arthur places a hand on his shoulder, preventing any further violence.",
           "location": "Camelot • The war’s aftermath",
-          "art": "ch17_battlefield",
-          "checkpoint": true
+          "art": "polish_ch17_mercy",
+          "checkpoint": true,
+          "art_fallback": "ch17_battlefield",
+          "art_has_lead": true
         },
         {
           "id": "ch17_bloodlust",
@@ -1444,8 +1449,10 @@
           "speaker": "Narrator",
           "text": "The last mighty clash parts the clouds. Mordred lands a mortal blow. Arthur calls to Merlin, who sends white butterflies swirling around Mordred.",
           "location": "Camelot • The ruined city",
-          "art": "ch17_ruined_city",
-          "checkpoint": true
+          "art": "polish_ch17_final_clash",
+          "checkpoint": true,
+          "art_fallback": "ch17_ruined_city",
+          "art_has_lead": true
         },
         {
           "id": "ch17_sleep",

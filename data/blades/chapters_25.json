@@ -356,7 +356,9 @@
           "speaker": "Narrator",
           "text": "A massive torrent of black flames erupts from Clover’s maw, driving Mordred into a nearby building. The stream melts the road and sidewalks.",
           "location": "Unknown city • Shattered avenue",
-          "art": "ch23_ruined_city"
+          "art": "polish_ch25_black_breath",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
         },
         {
           "id": "ch25_building",

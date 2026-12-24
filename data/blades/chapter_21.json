@@ -290,8 +290,9 @@
           "speaker": "Narrator",
           "text": "Tears fill Clover’s eyes. He wants to deny every word of that praise, but for once he wants someone to see him as the man Vyrden imagines he can be. So he stands there and weeps.",
           "location": "Calysta’s guest room • Evening",
-          "art": "ch21_hobby_room",
-          "portrait": "clover_dragon_crying"
+          "art": "polish_ch21_clover_weep",
+          "art_fallback": "ch21_hobby_room",
+          "art_has_lead": true
         },
         {
           "id": "ch21_meet",

@@ -3,6 +3,7 @@ extends Control
 const Content := preload("res://scripts/core/content_store.gd")
 const Save := preload("res://scripts/blades/blades_save.gd")
 const VnArchive := preload("res://scripts/core/vn_archive.gd")
+const StoryMotion := preload("res://scripts/blades/story_motion.gd")
 const PortraitStage := preload("res://scripts/core/portrait_stage.gd")
 const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
@@ -62,6 +63,8 @@ var replay_end := -1
 var mode := "menu"
 var inspection := ""
 var story_text_page := 0
+var previous_story_art := ""
+var previous_story_portrait := ""
 var preview_note := ""
 var practice: Practice
 var chapter_list_page := 0
@@ -291,7 +294,9 @@ func _spacer(fill := false) -> void:
 	stack.add_child(space)
 
 func _go(target: String) -> void:
-	if target != "story": _vn_stop()
+	if target != "story":
+		_vn_stop()
+		previous_story_art="";previous_story_portrait=""
 	mode = target
 	technique_menu = false
 	preview_note = ""
@@ -978,6 +983,16 @@ func _story_view() -> void:
 		plate = _art_texture("story", str(page.get("art_fallback", "")))
 	var fit_action_plate := lead_is_in_plate
 	underlay.texture = _art_texture("story", str(page.get("art_fallback", ""))) if fit_action_plate else plate
+	var art_key:=str(page.get("art",""))
+	var art_changed:=previous_story_art!=art_key
+	previous_story_art=art_key
+	if not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
+		var style:=StoryMotion.ambient_style(page)
+		if float(style.intensity)>0:
+			var atmosphere:=StoryMotion.new()
+			underlay.add_child(atmosphere)
+			atmosphere.configure(style)
+		if not fit_action_plate:StoryMotion.reveal(underlay,art_changed,false)
 	var ultra_wide := get_viewport_rect().size.y <= 395 and get_viewport_rect().size.x >= 600
 	var scene_row: HBoxContainer
 	if ultra_wide:
@@ -1008,11 +1023,14 @@ func _story_view() -> void:
 		frame.size_flags_stretch_ratio = 2.2
 		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stage.add_child(frame)
+		StoryMotion.reveal(frame,art_changed,true)
 		VnArchive.note_art("blades",plate.resource_path,str(page.get("title","Blades"))+" · Illustration")
 	var portrait_key := str(page.get("portrait", ""))
 	if portrait_key == "" and not lead_is_in_plate and str(page.get("speaker", "")).to_lower() == lead:
 		portrait_key = lead + "_neutral"
 	var portrait := _art_texture("portraits", portrait_key)
+	var portrait_changed:=previous_story_portrait!=portrait_key
+	previous_story_portrait=portrait_key
 	# On very short viewports, prioritize scene art over the automatic
 	# lead bust. An explicit speaking/non-speaking side portrait still fits:
 	# it takes the available height but never adds to the stage's minimum.
@@ -1033,6 +1051,7 @@ func _story_view() -> void:
 		stage_area.resized.connect(fit)
 		fit.call_deferred()
 		PortraitStage.breathe(cast)
+		StoryMotion.reveal(cast,portrait_changed,false)
 	var box := _panel(810)
 	if ultra_wide:
 		var reader := box.get_parent() as PanelContainer
@@ -1611,6 +1630,8 @@ func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void
 	stage.selected_target=practice.selected_target
 	stage.last_target=practice.last_target
 	stage.last_hits=practice.last_hits.duplicate() if not practice_cue.is_empty() else {}
+	if not practice_cue.is_empty():
+		stage.display_damage=practice.visual_damage;stage.display_counter=practice.visual_counter
 	if practice.finished() and not practice_cue.is_empty():
 		stage.audio_result = "victory" if practice.target_hp <= 0 else "defeat"
 	practice_cue = ""

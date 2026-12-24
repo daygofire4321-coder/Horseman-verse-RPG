@@ -70,6 +70,22 @@ var formation_max:Array[int]=[]
 var selected_target:=1
 var last_target:=1
 var last_hits:Dictionary={}
+var motion_atlas:Texture2D
+var display_damage:=0
+var display_counter:=0
+# Only drives visuals; the resolved combat engine remains authoritative.
+static func motion_frame_at(action:String,p:float,still:bool)->int:
+	if still or cue_kind(action)!="strike" or p<=.045 or p>=.97:return -1
+	if p<.29:return 0
+	if p<.53:return 1
+	if p<.76:return 2
+	return 3
+static func expanded_melee_frame(who:String,action:String,p:float,still:bool,powered:bool,frames:int)->int:
+	var standard:=frame_at(action,p,still)
+	if still or not powered or who not in [Techniques.DRAGON,Techniques.JACKET] or frames<6:return standard
+	if cue_kind(action)=="strike" and action not in ["half_dragon_breath","dragon_breath","black_flame_wave"] and p>=.30 and p<.48:return 5
+	return standard
+
 var mordred_helmet:=true
 var mordred_break:=false
 var mordred_old_sprite:Texture2D
@@ -102,6 +118,11 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 		blade_sprite=sprite
 		blade_actions=actions
 		frame_size=DRAGON_FRAME
+	motion_atlas=null
+	if Techniques.is_finale(who):
+		var motion_key:=who+"_player" if who==Techniques.MORDRED else who
+		var motion_path:="res://assets/blades/practice/"+motion_key+"_motion_atlas.png"
+		if ResourceLoader.exists(motion_path):motion_atlas=load(motion_path)
 	accent = tint
 	move = cue
 	active = charged or Techniques.is_finale(who)
@@ -364,7 +385,8 @@ func _draw() -> void:
 	var kind := cue_kind(move)
 	var progress: float = phase.progress
 	var hit: float = phase.contact
-	var pose_frame := frame_at(move, progress, reduced)
+	var frame_count:=int((blade_actions if empowered else actions).get_width()/frame_size.x) if actions!=null and blade_actions!=null else 0
+	var pose_frame := expanded_melee_frame(fighter,move,progress,reduced,empowered,frame_count)
 	var many:=not formation.is_empty()
 	var target_index:=last_target if progress<1.0 else selected_target
 	var target_side:=minf(side*.73,size.x*.24) if many else side
@@ -434,6 +456,17 @@ func _draw() -> void:
 
 	if mordred_break and progress>=.70 and progress<1.0:
 		_helmet_burst(player-Vector2(0,side*.79),side,progress,.70)
+	if progress<1.0 and not reduced and not move.is_empty():
+		var text_tint:=Color("#ffdf9b") if gold else Color("#eee2ff")
+		if fighter==Techniques.MORDRED:text_tint=Color("#ffadae")
+		if many:
+			for index in last_hits:
+				var point:=_formation_point(int(index),base,target_side)-Vector2(0,target_side*.66)
+				_floating_hit(point,int(last_hits[index]),target_side,progress,text_tint,.48)
+		else:
+			_floating_hit(spot,display_damage,side,progress,text_tint,.48)
+		_floating_hit(player-Vector2(0,side*.67),display_counter,side,progress,Color("#ff9090"),.71)
+		if display_damage>0 or not last_hits.is_empty():_impact_echo(spot,target_side,progress,text_tint)
 	if progress >= 1.0:
 		return
 	if move=="clarent_crimson_cataclysm":
@@ -692,7 +725,10 @@ func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color, f
 	# Soft transforms accent movement without replacing the authored silhouettes.
 	draw_set_transform(at, tilt * (0.38 if frame >= 0 else 1.0))
 	var texture := pose_texture(frame, progress)
-	if fighter in [Techniques.DRAGON,Techniques.JACKET,Techniques.CORRUPTED,Techniques.EXCALIBUR] and texture in [blade_sprite, blade_actions]:
+	var added_frame:=motion_frame_at(move,progress,reduced)
+	if motion_atlas!=null and motion_atlas.get_size()==Vector2(1024,256) and frame>=0 and added_frame>=0 and (fighter!=Techniques.MORDRED or mordred_helmet):
+		texture=motion_atlas;frame=added_frame
+	if fighter in [Techniques.DRAGON,Techniques.JACKET,Techniques.CORRUPTED,Techniques.EXCALIBUR] and texture in [blade_sprite, blade_actions,motion_atlas]:
 		# Larger wings need a wider cell; compensate for their extra
 		# padding so Clover does not shrink during transformation.
 		var factor:=1.34 if fighter in [Techniques.DRAGON,Techniques.CORRUPTED] else 1.22
@@ -1049,3 +1085,26 @@ func _crimson_impact(spot:Vector2,span:float,opacity:float,texture:Texture2D=nul
 	if texture==null or opacity<=.01:return
 	draw_texture_rect(texture,Rect2(spot-Vector2.ONE*span*.5,Vector2.ONE*span),false,Color(1,1,1,opacity))
 	_rays(spot,span*.48,14,-PI,TAU,1-opacity,Color("#ff545a"),opacity)
+
+func _floating_hit(at:Vector2,amount:int,span:float,p:float,color:Color,start:float)->void:
+	if amount<=0 or reduced or p<start or p>=1.0:return
+	var life:=clampf((p-start)/maxf(.01,1.0-start),0,1)
+	var alpha:=smoothstep(0,.13,life)*(1-smoothstep(.66,.99,life))
+	if alpha<=.01:return
+	var font:=ThemeDB.fallback_font
+	var points:=clampi(roundi(span*.145),11,23)
+	var label:=str(amount)
+	var width:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
+	var loc:=Vector2(clampf(at.x-width*.5,2,maxf(2,size.x-width-2)),clampf(at.y-span*.20*life,points+1,maxf(points+1,size.y-3)))
+	draw_string_outline(font,loc,label,HORIZONTAL_ALIGNMENT_LEFT,-1,points,3,Color(.06,.035,.08,alpha))
+	draw_string(font,loc,label,HORIZONTAL_ALIGNMENT_LEFT,-1,points,Color(color,alpha))
+func _impact_echo(at:Vector2,span:float,p:float,color:Color)->void:
+	if reduced:return
+	var burst:=smoothstep(.45,.52,p)*(1-smoothstep(.64,.92,p))
+	if burst<=.015:return
+	var growth:=smoothstep(.48,.85,p)
+	_oval(at,Vector2(span*.25,span*.17)*(1+growth*.58),Color(color,burst*.66),maxf(1,span*.017))
+	for i in range(9):
+		var angle:=float(i)*TAU/9.0
+		var pos:=at+Vector2.from_angle(angle)*span*(.13+.38*growth)
+		_diamond(pos,maxf(1.0,span*.023*(1-growth*.5)),Color(color,burst*.72))
