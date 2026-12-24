@@ -4,6 +4,8 @@ extends Control
 ## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const GOLDEN_HORIZON_WAVE := preload("res://assets/blades/practice/golden_horizon_wave.webp")
+const GOLDEN_HORIZON_IMPACT := preload("res://assets/blades/practice/golden_horizon_impact.webp")
 const TRUE_NATURE_ORB := preload("res://assets/blades/practice/magics_true_nature_orb.webp")
 const TRUE_NATURE_IMPACT := preload("res://assets/blades/practice/magics_true_nature_impact.webp")
 const TEMPEST_IGNITION := preload("res://assets/blades/practice/fafnirs_tempest_ignition.webp")
@@ -153,7 +155,13 @@ func _play_action_audio() -> void:
 	elif move in ["phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter"]:
 		_audio_at(timeline, .08, "dragon_wing", "charge", 1.25, -8.0)
 		_audio_at(timeline, impact, "magic_light", "ward", 1.1, -3.0)
-	elif move in ["radiant_break", "jacket_golden_slash", "excalibur_radiance", "excalibur_phoenix"]:
+	elif move=="excalibur_radiance":
+		_audio_at(timeline,.05,"magic_light","charge",.96,-6.0)
+		_audio_at(timeline,duration*.25,"blade_whoosh","blade",1.05,-4.0)
+		_audio_at(timeline,duration*.39,"magic_launch","blade",.91,-5.0)
+		_audio_at(timeline,duration*.60,"magic_burst","impact",.90,-3.0)
+		_audio_at(timeline,duration*.65,"heavy_hit","impact",1.04,-7.0)
+	elif move in ["radiant_break", "jacket_golden_slash", "excalibur_phoenix"]:
 		_audio_at(timeline, duration * .22, "blade_whoosh", "blade", 1.18, -6.0)
 		_audio_at(timeline, impact, "magic_light", "impact", 1.0, -3.0)
 	else:
@@ -181,7 +189,7 @@ static func _cue_length(action: String) -> float:
 	match action:
 		"dragon_breath", "half_dragon_breath", "corruption_breath": return 1.14
 		"black_flame_wave", "half_dragon_inferno", "corruption_gram": return 1.08
-		"excalibur_radiance":return 1.36
+		"excalibur_radiance":return 1.80
 		"fafnirs_tempest":return 1.84
 		"magics_true_nature":return 2.06
 		"phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter": return 1.10
@@ -252,7 +260,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.step=-.035*windup+.055*release
 		result.lean=-.12*windup+.14*release
 		result.lift=.024*release
-		result.contact=smoothstep(.46,.64,p)*(1.0-smoothstep(.73,.98,p))
+		result.contact=smoothstep(.55,.64,p)*(1.0-smoothstep(.78,.99,p))
 		return result
 	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix"]:
 		# This is a ranged exhalation; don't slide the fighter into melee.
@@ -378,7 +386,11 @@ func _draw() -> void:
 			draw_rect(meter,Color(.2,.14,.13,alpha))
 			draw_rect(Rect2(meter.position,Vector2(meter.size.x*float(formation[index])/float(formation_max[index]),meter.size.y)),Color(.9,.67,.32,alpha))
 			if move=="excalibur_radiance" and struck and index!=last_target:
-				_rays(at-Vector2(0,target_side*.48),target_side*.42,7,-PI,TAU,progress,GOLD,hit*.65)
+				var splash_point:=at-Vector2(0,target_side*.48)
+				var splash_size:=target_side*.56
+				if hit>.01:
+					draw_texture_rect(GOLDEN_HORIZON_IMPACT,Rect2(splash_point-Vector2.ONE*splash_size*.5,Vector2.ONE*splash_size),false,Color(1,1,1,hit*.65))
+				_rays(splash_point,target_side*.42,7,-PI,TAU,progress,GOLD,hit*.65)
 	elif dummy_alpha > 0.005:
 		_shadow(dummy, side, dummy_alpha)
 		var shove := hit * side * (0.17 if empowered else 0.10) if kind == "strike" else 0.0
@@ -426,7 +438,7 @@ func _draw() -> void:
 		_tempest_wall(player,base,side,progress,hit)
 		return
 	if move=="excalibur_radiance":
-		_radiant_wave(player,spot,side,progress,hit)
+		_radiant_wave(player,spot,target_side,side,progress,hit)
 		return
 	if not Techniques.definition(move).is_empty():
 		_technique_fx(move, player, spot, side, progress, hit)
@@ -511,21 +523,50 @@ func _tempest_wall(at:Vector2,base:float,span:float,p:float,hit:float)->void:
 			draw_circle(pos,maxf(1.0,span*.012*(1.0+.5*sin(seed))),Color(FIRE_EDGE,opacity*.75))
 	_rays(mid-Vector2(0,h*.40),width*.44,12,-PI,TAU,p,FIRE_EDGE,hit*.48)
 
-func _radiant_wave(at:Vector2,spot:Vector2,span:float,p:float,hit:float)->void:
-	var origin:=at+Vector2(.18,-.58)*span
-	var charge:=smoothstep(.02,.25,p)*(1.0-smoothstep(.27,.40,p))
-	_rays(origin,span*.29,10,-PI,TAU,1.0-charge,GOLD,charge)
-	if p<.28:return
-	var flight:=smoothstep(.28,.68,p)
-	var opacity:=smoothstep(.28,.36,p)*(1.0-smoothstep(.75,.99,p))
-	# Broad luminous crescent, layered core and trailing arcs as it travels.
-	var wave:=origin.lerp(spot,flight)+Vector2(-span*.33,0)
-	var radius:=span*(.51+.22*flight)
-	for i in [2,1,0]:
-		var trail:=wave-Vector2(span*.13*i,0)
-		_crescent(trail,radius*(1.0-.10*i),-1.25,1.25,span*(.21-.04*i),GOLD,IVORY,opacity*(1.0-.29*i))
-	_rays(spot,span*.65,16,-PI,TAU,flight,GOLD,hit)
-	_diamond(spot,span*.14*hit,Color(IVORY,hit))
+# A textured, sword-shaped wave with hot leading edge and trailing light.
+# Movement deliberately aims the leading edge at the selected enemy; cosmetic
+# neighbor flashes are drawn only in real slots struck by the 20% splash.
+func _radiant_wave(at:Vector2,spot:Vector2,target_span:float,span:float,p:float,hit:float)->void:
+	var origin:=at+Vector2(.29,-.59)*span
+	var charge:=smoothstep(.02,.25,p)*(1.0-smoothstep(.29,.43,p))
+	_oval(origin,Vector2(.38,.20)*span,Color(GOLD,charge*.70),maxf(1,span*.018))
+	_rays(origin,span*.40,16,-PI,TAU,1.0-charge,GOLD,charge)
+	_diamond(origin,span*.10*charge,Color(IVORY,charge))
+	if p<.26:return
+	var flight:=smoothstep(.26,.61,p)
+	var opacity:=smoothstep(.26,.35,p)*(1.0-smoothstep(.65,.88,p))
+	var h:=minf(size.y*.94,span*lerpf(.66,1.28,smoothstep(.25,.55,p)))
+	var w:=h*clampf(float(GOLDEN_HORIZON_WAVE.get_width())/float(GOLDEN_HORIZON_WAVE.get_height()),.35,1.40)
+	var wave:=origin.lerp(spot,flight)-Vector2(w*.30,0)
+	wave.y=clampf(wave.y,h*.5,size.y-h*.5)
+	if reduced:
+		wave=spot-Vector2(w*.30,0)
+		wave.y=clampf(wave.y,h*.5,size.y-h*.5)
+		opacity=.85
+	if opacity>.01:
+		if not reduced:
+			for i in [2,1]:
+				var trail:=wave-Vector2(span*.14*i,0)
+				var trail_size:Vector2=Vector2(w,h)*(1.0-.10*i)
+				draw_texture_rect(GOLDEN_HORIZON_WAVE,Rect2(trail-trail_size*.5,trail_size),false,Color(1,1,1,opacity*(.17 if i==2 else .32)))
+		draw_texture_rect(GOLDEN_HORIZON_WAVE,Rect2(wave-Vector2(w,h)*.5,Vector2(w,h)),false,Color(1,1,1,opacity))
+		if not reduced:
+			for i in 18:
+				var u:=float(i)/17.0
+				var seed:=float(i)*2.399
+				var x:=wave.x-span*.52*u
+				var y:=wave.y+sin(seed+p*7.0)*h*.39*(.45+.55*u)
+				_diamond(Vector2(x,y),span*(.008+.009*absf(sin(seed))),Color(GOLD,opacity*(1.0-u)*.86))
+	var blast:=smoothstep(.56,.65,p)*(1.0-smoothstep(.82,.995,p))
+	# The main impact is much larger than each neighboring splash.
+	var impact_size:=target_span*lerpf(.45,1.52,smoothstep(.56,.73,p))
+	if reduced:
+		blast=.85
+		impact_size=target_span*1.30
+	if blast>.01:
+		draw_texture_rect(GOLDEN_HORIZON_IMPACT,Rect2(spot-Vector2.ONE*impact_size*.50,Vector2.ONE*impact_size),false,Color(1,1,1,blast))
+		_rays(spot,target_span*.82,18,-PI,TAU,flight,GOLD,blast*.75)
+		_diamond(spot,target_span*.13*hit,Color(IVORY,hit))
 
 ## Each learned move has its own choreography and effect, emitted after the
 ## accepted turn. Geometry scales with the stage, not the device resolution.

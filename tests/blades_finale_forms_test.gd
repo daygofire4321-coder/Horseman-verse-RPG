@@ -67,7 +67,7 @@ func run():
 	check(T.impact_damage("strike",100,[100,100,100],1)=={1:100},"Ordinary strikes are single target")
 	check(T.impact_damage(WAVE,71,[100],0)=={0:71},"Boss gets full single-target damage")
 	for step in range(1,20):
-		check(absf(float(Stage.beat(T.EXCALIBUR,WAVE,1.36*step/20.0,false).step))<.07,"Golden Horizon remains ranged")
+		check(absf(float(Stage.beat(T.EXCALIBUR,WAVE,1.80*step/20.0,false).step))<.07,"Golden Horizon remains ranged")
 	var wave:=P.new(T.EXCALIBUR)
 	check(wave.formation==[75,150,75] and wave.selected_target==1,"Default central target in real formation")
 	var note:=wave.act(WAVE)
@@ -164,6 +164,7 @@ func run():
 				check(opener.practice.formation==[4,136,75],"UI ranged attack applies neighbor splash")
 				var after=opener.find_child("BladesPracticeStage",true,false)
 				check(after.formation==[4,136,75] and after.last_hits=={0:71,1:14},"Stage receives actual target hit map")
+				check(Stage.GOLDEN_HORIZON_WAVE!=null and Stage.GOLDEN_HORIZON_IMPACT!=null,"Generated golden wave and burst installed")
 				await click("BladesStrike");all_fit()
 				check(button("BladesPracticeTarget0").disabled and opener.practice.selected_target==1,"KO target is no longer selectable")
 			check(opener.practice.gauge==0 and opener.practice.active_turns==0,"No gauge after UI attack")
