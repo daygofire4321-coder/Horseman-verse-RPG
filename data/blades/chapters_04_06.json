@@ -121,7 +121,8 @@
           "location": "Rooftop",
           "art": "ch04_rooftop_phoenix",
           "art_fallback": "ch04_rooftop",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "cali_phoenix_neutral"
         },
         {
           "id": "ch04_stars_together",
@@ -148,7 +149,8 @@
           "location": "Rooftop",
           "art": "ch04_rooftop_phoenix",
           "art_fallback": "ch04_rooftop",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "cali_phoenix_compassion"
         },
         {
           "id": "ch04_dad",
@@ -171,7 +173,8 @@
           "location": "Rooftop",
           "art": "ch04_rooftop_phoenix",
           "art_fallback": "ch04_rooftop",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "cali_phoenix_compassion"
         },
         {
           "id": "ch04_mercy",
@@ -187,7 +190,8 @@
           "location": "Rooftop",
           "art": "ch04_rooftop_phoenix",
           "art_fallback": "ch04_rooftop",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "cali_phoenix_determined"
         },
         {
           "id": "ch04_arthur",
@@ -203,7 +207,8 @@
           "location": "Rooftop",
           "art": "ch04_rooftop_phoenix",
           "art_fallback": "ch04_rooftop",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "cali_phoenix_amused"
         },
         {
           "id": "ch04_compliment",
@@ -659,7 +664,8 @@
           "speaker": "Cali",
           "text": "He was a wise and loyal friend. It is difficult to believe he would interfere. As for others, the fae usually can only interact with those who possess a spark of magic.",
           "location": "Secluded alley",
-          "art": "alley"
+          "art": "alley",
+          "portrait": "cali_phoenix_stern"
         },
         {
           "id": "ch06_spark",
@@ -673,14 +679,16 @@
           "speaker": "Cali",
           "text": "The spark buried within your soul allowed you to enter Avalon, the world of glass where we met. It is the resting place of magical artifacts, not the souls of kings as the legends say.",
           "location": "Secluded alley",
-          "art": "alley"
+          "art": "alley",
+          "portrait": "cali_phoenix_neutral"
         },
         {
           "id": "ch06_resonance",
           "speaker": "Cali",
           "text": "Your soul resonated with ours, so you were drawn toward the two blades. But you only possessed enough strength to free one of us. There may be others with a spark, even in this barren world.",
           "location": "Secluded alley",
-          "art": "alley"
+          "art": "alley",
+          "portrait": "cali_phoenix_determined"
         },
         {
           "id": "ch06_promise",

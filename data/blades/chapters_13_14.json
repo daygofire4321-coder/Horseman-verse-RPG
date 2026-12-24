@@ -25,7 +25,7 @@
           "text": "Forged by Odin himself and used to slay the dragon Fafnir.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch13_legends",
@@ -40,7 +40,7 @@
           "text": "The legends passed by word of mouth for ages. The gods of each culture were masses of magic sustained by belief; when that belief became myth, they faded away.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch13_artifacts",
@@ -55,7 +55,7 @@
           "text": "Raw material, the spark of magic in your soul, and an idea to imprint upon it. Viviane used an immense amount of ambient magic to forge Excalibur and her brother from humanity’s hopes and dreams.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch13_finite",
@@ -63,7 +63,7 @@
           "text": "Once the world was an ocean of magic. Now that finite resource is too scarce to create another such weapon.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch13_legacy",
@@ -85,7 +85,7 @@
           "text": "I visited Clover yesterday. He still won't join us, but I helped educate his sister. He gave me pleasant conversation and a strange bubbling liquid that wasn't boiling.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_amused"
         },
         {
           "id": "ch13_age",
@@ -100,7 +100,7 @@
           "text": "My people are without age, able to live eons. However, I am only seventeen, a mere infant to them.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch13_teasing",
@@ -115,7 +115,7 @@
           "text": "That's absurd!",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_flustered"
         },
         {
           "id": "ch13_mother",
@@ -137,7 +137,7 @@
           "text": "My envoys told me something unfortunate befell Clover last night. He's alive, but there was an explosion and the envoy was destroyed.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden",
+          "portrait": "vyrden_concerned",
           "checkpoint": true
         },
         {
@@ -153,7 +153,7 @@
           "text": "There are earthquakes in Greece, near the ruins of Lerna. Something big is about to wake. An hour, perhaps two.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch13_split",
@@ -168,7 +168,7 @@
           "text": "I should, yes, but then I will require rest.",
           "location": "Calysta’s bedroom",
           "art": "calysta_bedroom",
-          "portrait": "ch07_vyrden",
+          "portrait": "vyrden_exhausted",
           "action": "Let Vyrden send Calysta"
         },
         {
@@ -240,7 +240,8 @@
           "speaker": "Excalibur",
           "text": "You sure did.",
           "location": "Rocky coast",
-          "art": "ch10_cliff"
+          "art": "ch10_cliff",
+          "portrait": "cali_phoenix_alarm"
         },
         {
           "id": "ch13_apology",
@@ -255,14 +256,16 @@
           "speaker": "Excalibur",
           "text": "Vyrden's envoys are his will. I remember a similar white butterfly shielding young Arthur from a red dragon's flames until Merlin could reach him.",
           "location": "Rocky coast",
-          "art": "ch10_cliff"
+          "art": "ch10_cliff",
+          "portrait": "cali_phoenix_compassion"
         },
         {
           "id": "ch13_cali_promise",
           "speaker": "Excalibur",
           "text": "No matter what we face, I will be there with you. I will shatter the stars and shred through time if that is what it takes.",
           "location": "Rocky coast",
-          "art": "ch10_cliff"
+          "art": "ch10_cliff",
+          "portrait": "cali_phoenix_determined"
         },
         {
           "id": "ch13_cave_entrance",
@@ -360,7 +363,7 @@
           "text": "I gave you as much time as I could.",
           "location": "Ruins of Lerna, Greece",
           "art": "ch14_lerna",
-          "portrait": "ch07_vyrden",
+          "portrait": "vyrden_exhausted",
           "checkpoint": true
         },
         {
@@ -470,7 +473,7 @@
           "text": "Clover… Calysta needs… we need…",
           "location": "Ruins of Lerna, Greece",
           "art": "ch14_lerna",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_exhausted"
         },
         {
           "id": "ch14_care",

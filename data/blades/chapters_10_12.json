@@ -194,7 +194,7 @@
           "text": "I have no wish to kill either of you. My name is Vyrden. I need your help.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_serene"
         },
         {
           "id": "ch10_clover_accuses",
@@ -216,7 +216,7 @@
           "text": "I only meant to lead you both here. I hadn't realized you were still learning to wield your partners.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch10_innocent_people",
@@ -232,7 +232,7 @@
           "text": "I am a fae. Apart from being seen, I cannot affect humans without a spark of magic. Those warriors could have harmed only the two of you... probably.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch10_synergy",
@@ -255,7 +255,7 @@
           "text": "With your weapons returned to this world, things that have slept since the age of myth are beginning to stir. I need your help.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch10_refusal",
@@ -293,7 +293,7 @@
           "text": "We should not keep him here against his will. I'm sorry, Clover.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch10_back_home",
@@ -324,7 +324,7 @@
           "text": "He didn't want to be here. I fear the two of us won't be enough, but there is much you still need to know.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch11_butterfly_question",
@@ -339,7 +339,7 @@
           "text": "Magic is scarce here. My butterflies are vessels for my own magic, and they do not always obey as I intend.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch11_cali_confirms",
@@ -354,7 +354,7 @@
           "text": "I needed both of you near one another. The butterfly you carried was a beacon to which I could direct my magic.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch11_gps",
@@ -369,7 +369,7 @@
           "text": "Excalibur and Gram are beacons in the absence of magic. Their return has started awakening creatures from before your era.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch11_mordred_memory",
@@ -398,7 +398,7 @@
           "text": "Thousands of years have passed, but he was created through magic. Such beings may endure well beyond a natural lifetime.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch11_morgan",
@@ -413,7 +413,7 @@
           "text": "The lack of magic in this world left such creatures unable to thrive. Mordred could still be asleep.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch11_more_wizards",
@@ -428,7 +428,7 @@
           "text": "Fae. None. My people left when magic disappeared. I came because I still believe humanity has hope, although even I can feel the absence of magic.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch11_magic_cycle",
@@ -443,7 +443,7 @@
           "text": "Magic once flowed like rain, returning and falling anew. Now the tiny remnants are barely enough to reincarnate within a handful of humans. Those sparks are usually dormant.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch11_first_tremors",
@@ -451,7 +451,7 @@
           "text": "The awakening has already begun. I can feel tremors throughout the land. The beasts will be drawn to you and Clover.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch11_resolve",
@@ -474,7 +474,7 @@
           "text": "I'll search for the first beasts and the place where Mordred sleeps. My butterflies will follow you. Ask for me, and they will bring you to me.",
           "location": "Cliff overlooking the ocean",
           "art": "ch10_cliff",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_serene"
         },
         {
           "id": "ch11_return",
@@ -591,7 +591,7 @@
           "text": "A single human is not my concern. I fear for what could happen to your species as a whole.",
           "location": "City streets at night",
           "art": "ch05_alley_night",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch12_road_home",
@@ -614,7 +614,7 @@
           "text": "I want to understand how your world works. I grew up somewhere very different, and I want to know how things can be made better here.",
           "location": "City streets at night",
           "art": "ch05_alley_night",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch12_merlin",
@@ -622,7 +622,7 @@
           "text": "Long ago, my people guided humans with sparks of magic. Merlin, one of my ancestors, did so for King Arthur.",
           "location": "City streets at night",
           "art": "ch05_alley_night",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch12_sardonic",
@@ -637,7 +637,7 @@
           "text": "So I'm told.",
           "location": "City streets at night",
           "art": "ch05_alley_night",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_amused"
         },
         {
           "id": "ch12_house_rules",
@@ -653,7 +653,7 @@
           "text": "I shall refrain from magic... probably.",
           "location": "Clover’s front hall",
           "art": "ch05_living_room",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_amused"
         },
         {
           "id": "ch12_annie_homework",
@@ -676,7 +676,7 @@
           "text": "Remarkable. Humans even created imaginary numbers to explain a variable! How astonishing.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch12_annie_teases",
@@ -698,7 +698,7 @@
           "text": "Could I have some water, please? I'll help your sister with these problems in the meantime.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden",
+          "portrait": "vyrden_serene",
           "action": "Fetch the drinks"
         },
         {
@@ -729,7 +729,7 @@
           "text": "This doesn't look like water. Is it called pop because it's boiling?",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch12_soda_tease",
@@ -751,7 +751,7 @@
           "text": "It's sweet!",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_amused"
         },
         {
           "id": "ch12_annie_bed",
@@ -773,7 +773,7 @@
           "text": "She heard you talking to Gram. She still trusts you, Clover. Sometimes we keep things from those we love to protect them.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch12_fae_common_ground",
@@ -781,7 +781,7 @@
           "text": "Perhaps you and Calysta might have understood each other better if you had focused on what you shared, rather than how you differed.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch12_soda_belch",
@@ -796,7 +796,7 @@
           "text": "Please give it some thought. It would be good to have someone like you to rely on.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch12_cannot_leave",
@@ -811,7 +811,7 @@
           "text": "I understand. I'll do what I can to ensure they have a world to live in.",
           "location": "Clover’s dining room",
           "art": "ch12_dining",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_concerned"
         },
         {
           "id": "ch12_gram_privilege",

@@ -25,7 +25,7 @@
           "text": "It feels like a desert. So little magic...",
           "location": "Modern city",
           "art": "ch07_city_street",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch07_two_wells",
@@ -40,7 +40,7 @@
           "text": "People stared at him. His reflection in the glass bore long brown hair, delicate features, pointed ears and the shimmering eyes of the fae. In this barren world, changing that appearance would be difficult.",
           "location": "Modern city",
           "art": "ch07_city_street",
-          "portrait": "ch07_vyrden"
+          "portrait": "vyrden_thoughtful"
         },
         {
           "id": "ch07_distance",
@@ -48,7 +48,7 @@
           "text": "There is too much ground for me to cover alone. A more efficient approach, then.",
           "location": "Modern city",
           "art": "ch07_city_street",
-          "portrait": "ch07_vyrden",
+          "portrait": "vyrden_thoughtful",
           "action": "Call the faelings"
         },
         {
@@ -79,7 +79,7 @@
           "text": "Find the two sources. Challenge them. Perhaps that will bring them to me.",
           "location": "Modern city",
           "art": "ch07_city_street",
-          "portrait": "ch07_vyrden",
+          "portrait": "vyrden_concerned",
           "action": "Send the knights"
         },
         {
@@ -95,7 +95,7 @@
           "text": "Let them have their fun.",
           "location": "Modern city",
           "art": "ch07_city_street",
-          "portrait": "ch07_vyrden",
+          "portrait": "vyrden_amused",
           "action": "Vanish with the faelings"
         },
         {
@@ -481,7 +481,8 @@
           "speaker": "Cali",
           "text": "And that rat you call a pet is an acceptable size? It is fat and snores.",
           "location": "Calysta’s backyard",
-          "art": "ch09_backyard"
+          "art": "ch09_backyard",
+          "portrait": "cali_phoenix_stern"
         },
         {
           "id": "ch09_cute",
@@ -495,7 +496,8 @@
           "speaker": "Cali",
           "text": "...In a very sad, pathetic way.",
           "location": "Calysta’s backyard",
-          "art": "ch09_backyard"
+          "art": "ch09_backyard",
+          "portrait": "cali_phoenix_amused"
         },
         {
           "id": "ch09_great_wings",
@@ -509,7 +511,8 @@
           "speaker": "Cali",
           "text": "We can locate the source from the air. My flight is fast, but you’ll be safe while riding me.",
           "location": "Calysta’s backyard",
-          "art": "ch09_backyard"
+          "art": "ch09_backyard",
+          "portrait": "cali_phoenix_determined"
         },
         {
           "id": "ch09_trust",
@@ -536,7 +539,8 @@
           "location": "Above the clouds",
           "art": "ch09_phoenix",
           "art_has_lead": true,
-          "art_fallback": "ch07_city"
+          "art_fallback": "ch07_city",
+          "portrait": "cali_phoenix_neutral"
         },
         {
           "id": "ch09_admiration",
@@ -570,7 +574,8 @@
           "text": "Your people really have built some enormous structures.",
           "location": "City rooftops",
           "art": "ch09_roofnight",
-          "action": "Descend into the alley"
+          "action": "Descend into the alley",
+          "portrait": "cali_phoenix_neutral"
         },
         {
           "id": "ch09_tracking",
