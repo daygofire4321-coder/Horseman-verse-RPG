@@ -9,6 +9,7 @@
           "id": "ch18_tremor",
           "speaker": "Narrator",
           "text": "Clover flaps his right wing, narrowly avoiding the lunge of a six-legged cat invisible to everybody but him. His dragonic vision traces its magical residue.",
+          "portrait": "champ_alert",
           "location": "City streets • Morning",
           "art": "ch07_city_street",
           "checkpoint": true
@@ -94,6 +95,7 @@
           "id": "ch18_submission",
           "speaker": "Narrator",
           "text": "Clover meets the cat’s charge head-on and catches its paws. He forces it onto its back, holding it until the struggling stops. He notices a few scratches where Fafnir’s scales have not yet spread.",
+          "portrait": "champ_grumpy",
           "location": "City streets • Morning",
           "art": "ch07_city_street",
           "checkpoint": true
@@ -118,6 +120,7 @@
           "id": "ch18_purr",
           "speaker": "Narrator",
           "text": "The cat rises and rubs against him with a powerful purr.",
+          "portrait": "champ_happy",
           "location": "City streets • Morning",
           "art": "ch07_city_street"
         },
@@ -157,6 +160,7 @@
           "id": "ch18_teleport",
           "speaker": "Narrator",
           "text": "With a wave of Vyrden’s staff, butterflies transport all three of them into Calysta’s backyard. Champ follows Clover, purring.",
+          "portrait": "champ_happy",
           "location": "Calysta’s backyard",
           "art": "ch09_backyard",
           "checkpoint": true
@@ -234,6 +238,7 @@
           "id": "ch18_visible",
           "speaker": "Narrator",
           "text": "The cat becomes visible as Clover pushes her away. She looks at him pitifully.",
+          "portrait": "champ_neutral",
           "location": "Calysta’s backyard",
           "art": "ch09_backyard"
         },

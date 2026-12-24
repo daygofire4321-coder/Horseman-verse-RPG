@@ -4,15 +4,29 @@ extends RefCounted
 const T := preload("res://scripts/blades/techniques.gd")
 const A := preload("res://scripts/blades/adventures.gd")
 const MODES := {"story":Vector2(.82,.68),"normal":Vector2(1,1),"hard":Vector2(1.12,1.18),"nightmare":Vector2(1.25,1.38)}
-const TEAM := [T.DRAGON,T.JACKET,"vyrden"]
+const TEAM := [T.DRAGON,T.JACKET,T.VYRDEN]
+# Three combat slots are preserved. The original trio remains the default;
+# Champ replaces one ally only in optional Tremor battles and practice.
+const LINEUPS := {"trio":TEAM,"champ_calysta":[T.DRAGON,T.JACKET,T.CHAMP],"champ_vyrden":[T.DRAGON,T.CHAMP,T.VYRDEN]}
+const LINEUP_LABELS := {"trio":"Clover • Calysta • Vyrden","champ_calysta":"Clover • Calysta • Champ","champ_vyrden":"Clover • Champ • Vyrden"}
+static func selected_lineup(data:Dictionary)->String:
+	var id:=str(data.get("tremor_lineup","trio"))
+	return id if LINEUPS.has(id) and (id=="trio" or T.actor_unlocked(data,T.CHAMP)) else "trio"
+
+static func allowed_lineup(data:Dictionary,id:String)->bool:
+	return LINEUPS.has(id) and (id=="trio" or T.actor_unlocked(data,T.CHAMP))
+
 const PAIRS := {
 	"clover_calysta":{"members":[T.DRAGON,T.JACKET],"name":"Courage & Ferocity","damage":112,"art":"bond_clover_calysta"},
 	"clover_vyrden":{"members":[T.DRAGON,"vyrden"],"name":"Midnight Convergence","damage":98,"art":"bond_clover_vyrden"},
 	"calysta_vyrden":{"members":[T.JACKET,"vyrden"],"name":"Wings of Radiance","damage":83,"art":"bond_calysta_vyrden"},
-	"trio":{"members":TEAM,"name":"Threefold Dawn","damage":181,"art":"bond_blades_trio"}
+	"trio":{"members":TEAM,"name":"Threefold Dawn","damage":181,"art":"bond_blades_trio"},
+	"clover_champ":{"members":[T.DRAGON,T.CHAMP],"name":"Six Paws, One Shadow","damage":118,"art":"bond_clover_champ"}
 }
-const LABELS := {T.DRAGON:"Clover",T.JACKET:"Calysta","vyrden":"Vyrden"}
-const PARTNERS := {T.DRAGON:"Gram",T.JACKET:"Excalibur","vyrden":"White Butterflies"}
+const LABELS := {T.DRAGON:"Clover",T.JACKET:"Calysta",T.VYRDEN:"Vyrden",T.CHAMP:"Champ"}
+const PARTNERS := {T.DRAGON:"Gram",T.JACKET:"Excalibur",T.VYRDEN:"White Butterflies",T.CHAMP:"Companion"}
+var party:Array=TEAM.duplicate()
+var lineup:="trio"
 var members: Dictionary = {}
 var ready: Array = []
 var bonds := {"clover_calysta":0,"clover_vyrden":0,"calysta_vyrden":0,"trio":0}
@@ -29,6 +43,7 @@ var guarding: Dictionary = {}
 var cover: Dictionary = {}
 var ward := false
 var slow := false
+var exposed := false
 var message := ""
 var result := ""
 var last_actor := ""
@@ -46,16 +61,20 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	var raw_hp := int(record.get("enemy_hp",0))
 	var raw_attack := int(record.get("enemy_attack",0))
 	if raw_hp < 1 or raw_attack < 1 or raw_hp > 2000 or raw_attack > 200: return false
+	lineup=str(record.get("lineup",selected_lineup(data)))
+	if not allowed_lineup(data,lineup):return false
+	party=LINEUPS[lineup].duplicate()
 	spec = record.duplicate(true)
+	spec["lineup"]=lineup
 	invasion=bool(record.get("invasion",false))
 	label = str(record.get("label","Explore Tremors"))
 	enemy = str(record.enemy)
 	enemy_texture = str(record.get("enemy_sprite",""))
 	var scale: Vector2 = MODES.get(difficulty, MODES.normal)
 	members.clear()
-	for who in TEAM:
+	for who in party:
 		var level := A.level(data,who)
-		var max_hp := (112 if who==T.DRAGON else (106 if who==T.JACKET else 94)) + (level-1)*4
+		var max_hp := (112 if who==T.DRAGON else (106 if who==T.JACKET else (102 if who==T.CHAMP else 94))) + (level-1)*4
 		var learned := T.known(data,who,18)
 		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
 	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
@@ -63,9 +82,14 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	enemy_hp = enemy_max
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
 	if practice: enemy_attack = maxi(12,mini(enemy_attack,24))
-	ready=TEAM.duplicate()
-	bonds={"clover_calysta":0,"clover_vyrden":0,"calysta_vyrden":0,"trio":0}
-	trio_used=false; ward=false; slow=false; guarding.clear();cover.clear()
+	ready=party.duplicate()
+	bonds.clear()
+	for id in PAIRS:
+		var present:=true
+		for who in PAIRS[id].members:
+			if who not in party:present=false
+		if present:bonds[id]=0
+	trio_used=false; ward=false; slow=false; exposed=false; guarding.clear();cover.clear()
 	round_number=1;planned_target=T.DRAGON;message="Choose your actions. The enemy's next target is shown."
 	result="";last_actor="";last_action="";last_members.clear();last_enemy_hits.clear();last_damage=0
 	configured=true
@@ -76,7 +100,7 @@ func success() -> bool: return result=="victory"
 func actor() -> String: return str(ready[0]) if not ready.is_empty() else ""
 func alive(who: String) -> bool: return members.has(who) and int(members[who].hp)>0
 func can_activate() -> bool:
-	return not finished() and not actor().is_empty() and int(members[actor()].gauge)==100 and int(members[actor()].active)==0
+	return not finished() and not actor().is_empty() and actor()!=T.CHAMP and int(members[actor()].gauge)==100 and int(members[actor()].active)==0
 func unavailable(id: String) -> String:
 	if finished() or actor().is_empty(): return "Unavailable"
 	var state: Dictionary = members[actor()]
@@ -100,14 +124,15 @@ func _gain_bond(who: String, amount: int) -> void:
 	for key in bonds:
 		if key!="trio" and who in PAIRS[key].members:
 			bonds[key]=mini(100,int(bonds[key])+amount)
-	if not trio_used:bonds.trio=mini(100,int(bonds.trio)+9)
+	if bonds.has("trio") and not trio_used:bonds.trio=mini(100,int(bonds.trio)+9)
 func _guard_bond(guarder: String, protected: String) -> void:
-	for key in PAIRS:
+	for key in bonds:
 		if key!="trio" and guarder in PAIRS[key].members and protected in PAIRS[key].members:
 			bonds[key]=mini(100,int(bonds[key])+10)
 			break
-	if not trio_used:bonds.trio=mini(100,int(bonds.trio)+10)
+	if bonds.has("trio") and not trio_used:bonds.trio=mini(100,int(bonds.trio)+10)
 func _charge(who: String, amount: int) -> void:
+	if who==T.CHAMP:return
 	var state: Dictionary=members[who]
 	if int(state.active)==0:state.gauge=mini(100,int(state.gauge)+amount)
 func _spend(who: String, id: String, activated := false) -> void:
@@ -116,6 +141,9 @@ func _spend(who: String, id: String, activated := false) -> void:
 	T.tick(state.cooldowns,id)
 	ready.erase(who)
 func _damage(amount: int) -> int:
+	if exposed and amount>0:
+		amount=roundi(float(amount)*1.15)
+		exposed=false
 	if invasion and amount>0:
 		if round_number%3==2:amount=maxi(1,roundi(float(amount)*.70))
 		elif round_number%3==0:amount=roundi(float(amount)*1.35)
@@ -125,7 +153,7 @@ func _damage(amount: int) -> int:
 	if enemy_hp==0:result="victory"
 	return damage
 func _heal(percent: float) -> void:
-	for who in TEAM:
+	for who in party:
 		if alive(who):
 			var state:Dictionary=members[who]
 			state.hp=mini(int(state.max_hp),int(state.hp)+ceili(float(state.max_hp)*percent))
@@ -146,10 +174,12 @@ func _bond(id: String) -> String:
 	elif id=="calysta_vyrden":_heal(.10)
 	elif id=="clover_vyrden":slow=true
 	var amount:=_damage(int(info.damage)+bonus*3)
+	if id=="clover_champ" and enemy_hp>0:exposed=true
 	message="%s! %d damage." % [info.name,amount]
 	if id=="calysta_vyrden":message+=" Allies recover a little HP."
 	elif id=="clover_vyrden":message+=" Next enemy attack weakened."
 	elif id=="trio":message+=" The trio is warded for the next volley."
+	elif id=="clover_champ" and exposed:message+=" Exposed: next damaging hit +15%."
 	_end_round()
 	return message
 func act(action: String) -> String:
@@ -213,23 +243,23 @@ func _enemy_hit(who: String, base: int) -> void:
 func _end_round() -> void:
 	if finished() or not ready.is_empty():return
 	if round_number%3==0:
-		for who in TEAM:_enemy_hit(who,maxi(1,roundi(enemy_attack*.68)))
+		for who in party:_enemy_hit(who,maxi(1,roundi(enemy_attack*.68)))
 	else:
 		_enemy_hit(planned_target,enemy_attack)
 		# A lighter follow-up makes long fights meaningful without one-shotting.
-		var target_index:=TEAM.find(planned_target)
-		for i in range(1,TEAM.size()):
-			var who:String=TEAM[(target_index+i)%TEAM.size()]
+		var target_index:=party.find(planned_target)
+		for i in range(1,party.size()):
+			var who:String=party[(target_index+i)%party.size()]
 			if alive(who):
 				_enemy_hit(who,maxi(1,roundi(enemy_attack*.33)))
 				break
 	guarding.clear();cover.clear();ward=false;slow=false
 	round_number+=1
-	for who in TEAM:
+	for who in party:
 		if alive(who):ready.append(who)
 	if ready.is_empty():result="defeat";return
 	var elapsed_targeted_rounds:=round_number-1-int(float(round_number-1)/3.0)
-	var offset:=elapsed_targeted_rounds%TEAM.size()
-	for i in TEAM.size():
-		var candidate:String=TEAM[(offset+i)%TEAM.size()]
+	var offset:=elapsed_targeted_rounds%party.size()
+	for i in party.size():
+		var candidate:String=party[(offset+i)%party.size()]
 		if alive(candidate):planned_target=candidate;break

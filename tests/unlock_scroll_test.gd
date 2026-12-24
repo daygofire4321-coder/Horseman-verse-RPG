@@ -169,6 +169,10 @@ func _run() -> void:
 	_finish(game)
 	_expect_scroll(game,"Activity unlocked","Explore Tremors & Trio Bonds")
 	_finish(game)
+	_expect_scroll(game,"Companion unlocked","Champ")
+	_finish(game)
+	_expect_scroll(game,"Bond Ultimate unlocked","Six Paws, One Shadow")
+	_finish(game)
 	_check(blades._save_checkpoint(blades._section_start("chapter_19"), false, false, false, false, true), "Repeating Chapter 18 checkpoint is safe.")
 	_no_scroll(game,"Trio unlocks announce once.")
 

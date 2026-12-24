@@ -4,6 +4,7 @@ extends RefCounted
 const DRAGON := "clover_dragon"
 const JACKET := "calysta_jacket"
 const VYRDEN := "vyrden"
+const CHAMP := "champ"
 const CURRENT_TRIO := [DRAGON,JACKET,VYRDEN]
 # The finale incarnations are native forms, never temporarily empowered
 # versions of the earlier trio. The original pair/tri-Bond roster is unchanged.
@@ -33,6 +34,10 @@ const FINALE_STARTERS := {
 		{"id":"staffless_barrier","name":"Butterfly Sanctuary","damage":22,"counter":.10,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"White butterflies form a protective barrier. 22 damage; take 10% retaliation."}
 	]
 }
+const CHAMP_STARTERS := [
+	{"id":"champ_pounce","name":"Silent Pounce","damage":27,"counter":.80,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"Fade from sight and pounce on the target. 27 damage; reduced retaliation."},
+	{"id":"champ_fade","name":"Flicker Away","damage":8,"counter":.18,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Slip into invisibility and rake the enemy as she retreats. 8 damage; take 18% retaliation."}
+]
 const VYRDEN_STARTERS := [
 	{"id":"vyrden_butterfly_volley","name":"Butterfly Volley","damage":21,"counter":.90,"charge":24,"cooldown":2,"form":"any","cue":"strike","description":"A burst of fae butterflies. 21 damage and +24 gauge outside White Butterfly mode."},
 	{"id":"vyrden_white_swarm","name":"White Swarm","damage":34,"counter":.8,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"Brilliant white butterflies concentrate fae magic. 34 damage; empowered only."}
@@ -46,6 +51,10 @@ const JACKET_STARTERS := [
 	{"id":"jacket_golden_slash", "name":"Golden Arc", "damage":28, "counter":1.0, "charge":0, "cooldown":2, "form":"blade", "cue":"strike", "description":"Excalibur cuts a broad golden arc. 28 damage. Blade mode only."}
 ]
 const PATHS := {
+	CHAMP: [
+		{"id":"champ_ambush","name":"Six-Paw Ambush","after":18,"sessions":2,"damage":34,"counter":.85,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"Spring from invisibility with a flurry of claws. 34 damage; reduced retaliation."},
+		{"id":"champ_guardian","name":"Protective Pounce","after":18,"sessions":3,"damage":16,"counter":.25,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Intercept with a swift feint and return strike. 16 damage; take 25% retaliation."}
+	],
 	VYRDEN: [
 		{"id":"vyrden_fae_ward","name":"Fae Ward","after":18,"sessions":2,"damage":8,"counter":.25,"charge":30,"cooldown":2,"form":"any","cue":"guard","description":"Butterflies ward the impact and counter. 8 damage, guarded counter at 25%."},
 		{"id":"vyrden_white_tempest","name":"White Tempest","after":18,"sessions":3,"damage":42,"counter":.6,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"An empowered torrent of white butterflies. 42 damage; reduce retaliation."}
@@ -80,6 +89,7 @@ static func basic_damage(who:String,active:bool)->int:
 		CORRUPTED:return 48
 		EXCALIBUR:return 40
 		STAFFLESS:return 42
+		CHAMP:return 18
 		DRAGON:return 33 if active else 17
 		JACKET:return 23 if active else 15
 		VYRDEN:return 26 if active else 16
@@ -103,6 +113,7 @@ static func finale_preview_unlocked(data:Dictionary)->bool:
 	return completed_chapter(data)>=22
 
 static func display_name(who: String) -> String:
+	if who==CHAMP:return "Champ"
 	if who==CORRUPTED:return "Clover (Full Corruption)"
 	if who==EXCALIBUR:return "Calysta (Full Excalibur Bond)"
 	if who==STAFFLESS:return "Vyrden (Staffless)"
@@ -114,6 +125,7 @@ static func is_calysta(who: String) -> bool:
 static func actor_unlocked(data: Dictionary, who: String) -> bool:
 	if is_finale(who):return completed_chapter(data)>=26
 	if not PATHS.has(who):return false
+	if who==CHAMP:return completed_chapter(data)>=18 or bool(data.get("flags",{}).get("ch18_champ_adopted",false))
 	if who==VYRDEN:return bool(data.get("flags",{}).get("ch18_trio_unlocked",false)) or completed_chapter(data)>=18
 	if who==DRAGON:return bool(data.get("flags", {}).get("ch14_dragon_revealed", false)) or completed_chapter(data)>=14
 	if who==JACKET:
@@ -125,6 +137,8 @@ static func starters(who: String) -> Array:
 	if is_finale(who):
 		for entry in FINALE_STARTERS[who]:ids.append(entry.id)
 		return ids
+	if who==CHAMP:
+		for entry in CHAMP_STARTERS:ids.append(entry.id)
 	if who == VYRDEN:
 		for entry in VYRDEN_STARTERS: ids.append(entry.id)
 	if who == DRAGON:
@@ -137,7 +151,7 @@ static func definition(id: String) -> Dictionary:
 	for who in FINALE_FORMS:
 		for entry in FINALE_STARTERS[who]:
 			if entry.id==id:return entry
-	for entry in DRAGON_STARTERS+JACKET_STARTERS+VYRDEN_STARTERS:
+	for entry in DRAGON_STARTERS+JACKET_STARTERS+VYRDEN_STARTERS+CHAMP_STARTERS:
 		if entry.id == id: return entry
 	for who in PATHS:
 		for entry in PATHS[who]:
@@ -204,7 +218,7 @@ static func next_move(data: Dictionary, who: String) -> Dictionary:
 static func known(data: Dictionary, who: String, chapter_cap := 26) -> Array:
 	if not actor_unlocked(data, who): return []
 	if is_finale(who):return starters(who) if chapter_cap>=26 else []
-	var result: Array = starters(who) if chapter_cap >= (18 if who==VYRDEN else 13) else []
+	var result: Array = starters(who) if chapter_cap >= (18 if who in [VYRDEN,CHAMP] else 13) else []
 	var cap := mini(completed_chapter(data), chapter_cap)
 	for move in PATHS.get(who, []):
 		if move.id in entry(data, who).learned and int(move.after) <= cap:

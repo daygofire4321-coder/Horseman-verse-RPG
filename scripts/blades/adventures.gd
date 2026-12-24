@@ -171,7 +171,7 @@ static func valid_state(data: Dictionary) -> bool:
 
 
 static func completed(data: Dictionary, who: String) -> int:
-	if who in Techniques.CURRENT_TRIO: who="tremors"
+	if who in Techniques.CURRENT_TRIO or who==Techniques.CHAMP: who="tremors"
 	if not PATHS.has(who):
 		return 0
 	var state: Dictionary = data.get("adventures", {})
@@ -186,14 +186,14 @@ static func completed(data: Dictionary, who: String) -> int:
 
 
 static func xp(data: Dictionary, who: String) -> int:
-	return completed(data,who)*XP_PER_EVENT+(invasion_wins(data)*INVASION_BONUS if who=="tremors" or who in Techniques.CURRENT_TRIO else 0)
+	return completed(data,who)*XP_PER_EVENT+(invasion_wins(data)*INVASION_BONUS if who=="tremors" or who in Techniques.CURRENT_TRIO or who==Techniques.CHAMP else 0)
 
 
 static func story_base_level(data:Dictionary,who:String)->int:
 	# Story milestones grow both original protagonists equally; derive from
 	# authored progress, never grant or mutate the daily EXP ledger.
 	if Techniques.is_finale(who):return MAX_LEVEL
-	if who in Techniques.CURRENT_TRIO or who=="tremors":return 4
+	if who in Techniques.CURRENT_TRIO or who in ["tremors",Techniques.CHAMP]:return 4
 	if who not in ["clover","calysta"]:return 1
 	var cleared:=Techniques.completed_chapter(data)
 	return 1+int(cleared>=6)+int(cleared>=8)+int(cleared>=12)

@@ -45,7 +45,7 @@ const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
 	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"), Techniques.JACKET: Color("#f4c76c"), Techniques.VYRDEN: Color("#e8e0f2"),
-	Techniques.CORRUPTED: Color("#aab2ff"), Techniques.EXCALIBUR: Color("#ffdf85"), Techniques.STAFFLESS: Color("#f2ecff"),
+	Techniques.CORRUPTED: Color("#aab2ff"), Techniques.EXCALIBUR: Color("#ffdf85"), Techniques.STAFFLESS: Color("#f2ecff"), Techniques.CHAMP: Color("#f7ac60"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
 
@@ -161,6 +161,10 @@ static func vyrden_unlocked(data:Dictionary)->bool:
 	return Techniques.actor_unlocked(data,Techniques.VYRDEN)
 
 
+static func champ_unlocked(data:Dictionary)->bool:
+	return Techniques.actor_unlocked(data,Techniques.CHAMP)
+
+
 static func jacket_unlocked(data: Dictionary) -> bool:
 	return Techniques.actor_unlocked(data, Techniques.JACKET)
 
@@ -219,6 +223,7 @@ func _render() -> void:
 		"story": _story_view()
 		"chapters": _chapters_view()
 		"routines": _routine_view()
+		"tremor_party": _tremor_party_view()
 		"training": _training_view()
 		"adventure": _adventure_view()
 		"tremor_invasion": _invasion_view()
@@ -1293,7 +1298,7 @@ func _collect_adventure() -> void:
 	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")),invasion_win)
 	if reward.is_empty() or not _commit(data):
 		return
-	var who := "All three" if adventure_actor=="tremors" else adventure_actor.capitalize()
+	var who := "The team" if adventure_actor=="tremors" and Techniques.actor_unlocked(progress,Techniques.CHAMP) else ("All three" if adventure_actor=="tremors" else adventure_actor.capitalize())
 	_clear_adventure()
 	mode = "routines"
 	preview_note = "%s earned %d XP." % [who, reward.xp]
@@ -1315,9 +1320,9 @@ func _training_view() -> void:
 	var short := get_viewport_rect().size.y < 390
 	_text(box, "TECHNIQUE TRAINING", 19 if _compact() else 28, COLORS.calysta)
 	var pick := GridContainer.new()
-	pick.columns=2 if get_viewport_rect().size.x<520 else (5 if Techniques.actor_unlocked(progress,Techniques.VYRDEN) else 4)
+	pick.columns=2 if get_viewport_rect().size.x<520 else (6 if Techniques.actor_unlocked(progress,Techniques.CHAMP) else (5 if Techniques.actor_unlocked(progress,Techniques.VYRDEN) else 4))
 	box.add_child(pick)
-	for who in ["calysta", "clover", Techniques.JACKET, Techniques.DRAGON,Techniques.VYRDEN]:
+	for who in ["calysta", "clover", Techniques.JACKET, Techniques.DRAGON,Techniques.VYRDEN,Techniques.CHAMP]:
 		if not Techniques.actor_unlocked(progress, who): continue
 		var button_id := "BladesTrain" + str(who).capitalize()
 		var b := _button(pick, button_id, "Half-Dragon" if who == Techniques.DRAGON else ("Jacket" if who==Techniques.JACKET else who.capitalize()), _select_training.bind(who))
@@ -1418,25 +1423,29 @@ func _next_day() -> void:
 func _practice_picker() -> void:
 	_spacer(true)
 	var box := _panel()
-	_text(box, "WEAPON PARTNER PRACTICE", 21 if _compact() else 28, COLORS.calysta)
-	_text(box, "Trial only. A personal gauge, separate from team combos. No story or save changes.", 15, COLORS.quiet)
+	var short:=get_viewport_rect().size.y<390
+	_text(box, "WEAPON PARTNER PRACTICE", 16 if short else (21 if _compact() else 28), COLORS.calysta)
+	_text(box, "Practice only • no save changes." if short else "Trial only. A personal gauge, separate from team combos. No story or save changes.", 13 if short else 15, COLORS.quiet)
 	var choices:=GridContainer.new()
-	choices.columns=2
+	choices.columns=3 if Techniques.actor_unlocked(progress,Techniques.CHAMP) and get_viewport_rect().size.x>=600 and get_viewport_rect().size.y<390 else 2
 	box.add_child(choices)
 	_button(choices,"BladesPracticeCalysta","Calysta · Excalibur",_begin_practice.bind("calysta")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(choices,"BladesPracticeClover","Clover · Gram",_begin_practice.bind("clover")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.actor_unlocked(progress,Techniques.JACKET):
-		_button(choices,"BladesPracticeJacket","Calysta (Jacket) · Excalibur",_begin_practice.bind(Techniques.JACKET)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(choices,"BladesPracticeJacket","Jacket Calysta" if short else "Calysta (Jacket) · Excalibur",_begin_practice.bind(Techniques.JACKET)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.actor_unlocked(progress,Techniques.DRAGON):
-		_button(choices,"BladesPracticeHalfDragon","Clover (Half-Dragon) · Gram",_begin_practice.bind(Techniques.DRAGON)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(choices,"BladesPracticeHalfDragon","Half-Dragon Clover" if short else "Clover (Half-Dragon) · Gram",_begin_practice.bind(Techniques.DRAGON)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.actor_unlocked(progress,Techniques.VYRDEN):
-		_button(choices,"BladesPracticeVyrden","Vyrden · White Butterflies",_begin_practice.bind(Techniques.VYRDEN)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(choices,"BladesPracticeVyrden","Vyrden" if short else "Vyrden · White Butterflies",_begin_practice.bind(Techniques.VYRDEN)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(choices,"BladesPracticeTrio","Trio Bond Practice",_practice_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.actor_unlocked(progress,Techniques.CHAMP):
+		_button(choices,"BladesPracticeChamp","Champ • Bond Practice",_practice_champ).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(box,"BladesFinalePreview","Finale forms • Spoiler practice",_go.bind("finale_pick"))
 	_button(box, "BladesPracticePickerBack", "Back to Blades", _go.bind("menu"))
-	if get_viewport_rect().size.y<390:
-		for b in box.find_children("*","Button",true,false):b.custom_minimum_size.y=34
+	if short:
+		for b in box.find_children("*","Button",true,false):
+			b.custom_minimum_size.y=33;b.add_theme_font_size_override("font_size",13)
 	_spacer(true)
 
 func _finale_picker()->void:
@@ -1677,7 +1686,7 @@ func _tremor_color(event:Dictionary)->Color:
 
 func _tremor_routines(box:VBoxContainer)->void:
 	_text(box,"Day %d  •  Explore Tremors" % int(progress.day),15,COLORS.quiet)
-	_text(box, "Clover, Calysta & Vyrden  •  "+Adventures.progress_text(progress,"tremors"),14,COLORS.calysta)
+	_text(box, str(Trio.LINEUP_LABELS[Trio.selected_lineup(progress)])+"  •  "+Adventures.progress_text(progress,"tremors"),14,COLORS.calysta)
 	if not preview_note.is_empty():_text(box,preview_note,14)
 	if Adventures.invasion_wins(progress)>0:_text(box,"Tarasque invasions repelled: %d" % Adventures.invasion_wins(progress),13,COLORS.quiet)
 	var event:=Adventures.next_event(progress,"tremors")
@@ -1691,13 +1700,15 @@ func _tremor_routines(box:VBoxContainer)->void:
 	var actions:=HBoxContainer.new();box.add_child(actions)
 	var outing:=_button(actions,"BladesExploreTremors","Explore Tremors",_start_adventure.bind("tremors"))
 	outing.size_flags_horizontal=Control.SIZE_EXPAND_FILL;outing.disabled=not available
-	outing.tooltip_text="Investigate together. Suggested level is guidance, not a gate. Each finished outing grants 25 XP to all three."
+	outing.tooltip_text="Investigate together. Suggested level is guidance, not a gate. Each finished outing grants shared progression to the unlocked team."
 	var skip:=_button(actions,"BladesTremorPass","Pass today (0 XP)",_tremor_pass.bind(str(event.get("id",""))))
 	skip.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip.disabled=not available
 	skip.tooltip_text="Decline this encounter. Uses today's outing and advances to another tremor without XP or loot."
 	_text(box,"One shared outing a day. You can decline dangerous tremors.",13,COLORS.quiet)
 	var row:=HBoxContainer.new();box.add_child(row)
 	_button(row,"BladesTraining","Training",_go.bind("training")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.actor_unlocked(progress,Techniques.CHAMP):
+		_button(row,"BladesTremorParty","Party",_go.bind("tremor_party")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(row,"BladesNextDay","Next day",_next_day).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(row,"BladesRoutineBack","Back",_go.bind("menu")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
@@ -1710,15 +1721,52 @@ func _tremor_pass(expected:String)->void:
 		preview_note="Tremor deferred. No XP awarded."
 		_render()
 
+func _tremor_party_view()->void:
+	if not Techniques.actor_unlocked(progress,Techniques.CHAMP):
+		_go("routines");return
+	_spacer(true)
+	var box:=_panel()
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"TREMOR COMBAT PARTY",18 if short else 24,COLORS.calysta)
+	var header:=HBoxContainer.new();box.add_child(header)
+	var portrait:=TextureRect.new()
+	portrait.name="BladesChampPortrait"
+	portrait.texture=_art_texture("portraits","champ_happy")
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.custom_minimum_size=Vector2(68,58) if short else Vector2(120,100)
+	header.add_child(portrait)
+	var detail:=VBoxContainer.new();detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(detail)
+	_text(detail,"Champ is ready to explore!",16,COLORS[Techniques.CHAMP])
+	_text(detail,"Choose three fighters. Reserved allies still appear in story dialogue and share outing XP.",13 if short else 15,COLORS.quiet)
+	for id in Trio.LINEUPS:
+		var chosen:bool=Trio.selected_lineup(progress)==id
+		var button:=_button(box,"BladesLineup_"+id,("✓  " if chosen else "")+str(Trio.LINEUP_LABELS[id]),_choose_tremor_lineup.bind(id))
+		button.disabled=chosen
+		if short:button.custom_minimum_size.y=33
+	_button(box,"BladesPartyBack","Back",_go.bind("routines"))
+	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
+	_spacer(true)
+
+func _choose_tremor_lineup(id:String)->void:
+	if mode!="tremor_party" or not Trio.allowed_lineup(progress,id):return
+	var data:=progress.duplicate(true)
+	data["tremor_lineup"]=id
+	if _commit(data):_go("routines")
+
+func _practice_champ()->void:
+	if not Techniques.actor_unlocked(progress,Techniques.CHAMP):return
+	_begin_trio({"label":"Champ Bond Practice","enemy":"Training echo","enemy_sprite":"ch06_shadow_swordsman","enemy_hp":280,"enemy_attack":9,"lineup":"champ_calysta"},true)
+
 func _practice_trio()->void:
 	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):return
-	_begin_trio({"label":"Trio Bond Practice","enemy":"Training echo","enemy_sprite":"ch06_shadow_swordsman","enemy_hp":280,"enemy_attack":9},true)
+	_begin_trio({"label":"Trio Bond Practice","enemy":"Training echo","enemy_sprite":"ch06_shadow_swordsman","enemy_hp":280,"enemy_attack":9,"lineup":"trio"},true)
 
 func _begin_trio(record:Dictionary,training:bool)->void:
 	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):return
 	var candidate:=Trio.new()
 	if not candidate.configure(record,progress,_battle_difficulty(),training):return
-	trio_battle=candidate;trio_spec=record.duplicate(true);trio_practice=training
+	trio_battle=candidate;trio_spec=candidate.spec.duplicate(true);trio_practice=training
 	trio_submenu="";trio_cue="";trio_prior_power.clear();trio_cinematic_until=0
 	_go("trio_battle")
 
@@ -1740,9 +1788,10 @@ func _trio_battle_view()->void:
 	trio_cue="";trio_prior_power.clear()
 	box.add_child(stage)
 	var hp_line:="%s %d/%d  |  %s" % [b.enemy,b.enemy_hp,b.enemy_max,b.telegraph() if not b.finished() else "Encounter concluded"]
+	if b.exposed and not b.finished():hp_line+="  •  Exposed"
 	_text(box,hp_line,12 if short else 15,COLORS.quiet)
 	var members_text:=PackedStringArray()
-	for who in Trio.TEAM:
+	for who in b.party:
 		var info:Dictionary=b.members[who]
 		members_text.append("%s %d/%d" % [Trio.LABELS[who],info.hp,info.max_hp])
 	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
@@ -1755,19 +1804,19 @@ func _trio_battle_view()->void:
 	else:
 		var actor:=b.actor()
 		var status:Dictionary=b.members[actor]
-		var active_text:="  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge
+		var active_text:="  •  Companion" if actor==Techniques.CHAMP else ("  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge)
 		_text(box,Trio.LABELS[actor]+"'s turn"+active_text,14 if short else 17,COLORS.calysta)
 		if not short and not b.message.is_empty():_text(box,b.message,13 if compact else 15)
 		if trio_submenu=="bonds":
 			var row:HBoxContainer
 			var i:=0
-			for key in Trio.PAIRS:
+			for key in b.bonds:
 				if i%2==0:row=HBoxContainer.new();box.add_child(row)
 				var info:Dictionary=Trio.PAIRS[key]
 				var tagline:="USED" if key=="trio" and b.trio_used else "%d%%" % int(b.bonds[key])
 				var button:=_button(row,"BladesTrioBond_"+key,str(info.name)+" • "+tagline,_trio_act.bind("bond:"+key))
 				button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.disabled=not b.can_bond(key)
-				button.tooltip_text="Requires conscious partners with unspent turns and full gauge. The trio attack can only be used once per battle."
+				button.tooltip_text="Requires conscious partners with unspent turns and full gauge. "+("Exposes the enemy: next damaging hit +15%." if key=="clover_champ" else ("Once per battle." if key=="trio" else ""))
 				i+=1
 			_button(box,"BladesTrioBackActions","Back to actions",_trio_switch.bind(""))
 		elif trio_submenu=="moves":
@@ -1788,8 +1837,9 @@ func _trio_battle_view()->void:
 			protect.size_flags_horizontal=Control.SIZE_EXPAND_FILL;protect.disabled=not b.can_cover(b.planned_target)
 			protect.tooltip_text="Intercept the telegraphed attack on your ally. Successful cover adds 10% to their pair Bond."
 			var second:=HBoxContainer.new();box.add_child(second)
-			var activate:=_button(second,"BladesTrioActivate","White Butterflies" if actor==Techniques.VYRDEN else "Blade Mode",_trio_act.bind("activate"))
-			activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
+			if actor!=Techniques.CHAMP:
+				var activate:=_button(second,"BladesTrioActivate","White Butterflies" if actor==Techniques.VYRDEN else "Blade Mode",_trio_act.bind("activate"))
+				activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
 			_button(second,"BladesTrioMoves","Techniques",_trio_switch.bind("moves")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_button(second,"BladesTrioBonds","Bond Ultimates",_trio_switch.bind("bonds")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_button(second if short else box,"BladesTrioLeave","Withdraw" if b.invasion else "Back",_leave_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1806,11 +1856,11 @@ func _trio_switch(target:String)->void:
 func _trio_act(action:String)->void:
 	if mode!="trio_battle" or trio_battle==null or Time.get_ticks_msec()<trio_cinematic_until:return
 	var previous:Dictionary={}
-	for who in Trio.TEAM:previous[who]=int(trio_battle.members[who].active)>0
+	for who in trio_battle.party:previous[who]=int(trio_battle.members[who].active)>0
 	if trio_battle.act(action).is_empty():return
 	trio_cue=action;trio_prior_power=previous;trio_submenu=""
 	if action.begins_with("bond:"):
-		trio_cinematic_until=Time.get_ticks_msec()+2300
+		trio_cinematic_until=Time.get_ticks_msec()+(3100 if action=="bond:clover_champ" else 2300)
 	_render()
 
 func _trio_cinematic(id:String)->void:
@@ -1825,6 +1875,10 @@ func _trio_cinematic(id:String)->void:
 	var anim:=cutin.create_tween()
 	if reduced:
 		anim.tween_interval(1.65)
+	elif id=="clover_champ":
+		cutin.modulate.a=0
+		anim.tween_interval(.08);anim.tween_property(cutin,"modulate:a",1.0,.18)
+		anim.tween_interval(.66);anim.tween_property(cutin,"modulate:a",0.0,.28)
 	else:
 		cutin.modulate.a=0
 		anim.tween_interval(.30);anim.tween_property(cutin,"modulate:a",1.0,.25)

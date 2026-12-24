@@ -2986,6 +2986,9 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if BladesOpening.vyrden_unlocked(data):
 		fighters["practice/vyrden"]={"kind":"Practice fighter unlocked","name":"Vyrden • White Butterflies"}
 		fighters["blades/trio"]={"kind":"Activity unlocked","name":"Explore Tremors & Trio Bonds"}
+	if BladesOpening.champ_unlocked(data):
+		fighters["blades/champ"]={"kind":"Companion unlocked","name":"Champ"}
+		fighters["blades/champ_bond"]={"kind":"Bond Ultimate unlocked","name":"Six Paws, One Shadow"}
 	return fighters
 
 
