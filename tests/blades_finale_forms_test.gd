@@ -7,6 +7,7 @@ const B:=preload("res://scripts/blades/story_battle.gd")
 const Trio:=preload("res://scripts/blades/trio_battle.gd")
 const Stage:=preload("res://scripts/blades/practice_stage.gd")
 const WAVE:="excalibur_radiance"
+const TEMPEST:="fafnirs_tempest"
 var game:Control
 var view:SubViewport
 var opener:Control
@@ -23,7 +24,7 @@ func click(id:String):
 	if b!=null and not b.disabled:b.pressed.emit();await settle()
 func all_fit():
 	for b in opener.find_children("*","Button",true,false):
-		if b.is_visible_in_tree():check(Rect2(Vector2.ZERO,Vector2(view.size)).grow(2).encloses(b.get_global_rect()),"Button fits "+str(b.name)+" "+str(view.size))
+		if b.is_visible_in_tree():check(Rect2(Vector2.ZERO,Vector2(view.size)).grow(2).encloses(b.get_global_rect()),"Button fits "+str(b.name)+" "+str(view.size)+" "+str(b.get_global_rect())+" "+str(opener.practice.fighter if opener.practice!=null else ""))
 func run():
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST")!="1":quit(1);return
 	var data:=Save.initial()
@@ -35,7 +36,7 @@ func run():
 		var earlier:String={T.CORRUPTED:T.DRAGON,T.EXCALIBUR:T.JACKET,T.STAFFLESS:T.VYRDEN}[who]
 		check(T.basic_damage(who,false)>T.basic_damage(earlier,true),"Native attack exceeds earlier empowered form")
 		var p:=P.new(who)
-		check(p.known_moves.size()==4 and p.level==8 and p.target_hp==300,"Four native moves and Lv8 target")
+		check(p.known_moves.size()==(5 if who==T.CORRUPTED else 4) and p.level==8 and p.target_hp==300,"Native moves and Lv8 target")
 		check(p.act("activate")=="" and not p.can_activate(),"No transformation")
 		for id in p.known_moves:
 			var fresh:=P.new(who);var d:=T.definition(id)
@@ -82,6 +83,30 @@ func run():
 	var direct:=P.new(T.EXCALIBUR)
 	direct.act("excalibur_phoenix")
 	check(direct.formation==[75,90,75],"Other techniques do not gain splash")
+	# Pure AoE is independent of selected target, includes distant living
+	# slots and never revives or hits dead targets.
+	check(T.impact_damage(TEMPEST,51,[100,0,7,99,100],-1)=={0:51,2:7,3:51,4:51},"Every living foe, no primary requirement")
+	check(T.impact_damage(TEMPEST,51,[0,0],99).is_empty(),"No dead targets")
+	check(T.impact_damage(TEMPEST,0,[100,100],0).is_empty(),"Zero damage never hits")
+	check(T.impact_damage(TEMPEST,51,[100],0)=={0:51},"Single boss gets same damage")
+	for index in range(3):
+		var tempest:=P.new(T.CORRUPTED)
+		check(tempest.select_target(index),"Clover selects a dummy")
+		var result:=tempest.act(TEMPEST)
+		check(tempest.formation==[24,99,24] and tempest.target_hp==147 and tempest.last_hits=={0:51,1:51,2:51},"Identical 51 AoE regardless of selection")
+		check(result.contains("Left 51") and result.contains("Center 51") and result.contains("Right 51"),"All hits reported")
+		check(tempest.cooldowns[TEMPEST]==3 and tempest.act(TEMPEST)=="","Tempest cooldown enforced")
+		tempest.select_target(0);tempest.act("strike")
+		check(tempest.formation==[0,99,24],"Other moves remain single target")
+		tempest.act("guard");tempest.act("guard")
+		tempest.act(TEMPEST)
+		check(tempest.formation==[0,48,0] and tempest.last_hits=={1:51,2:24},"Dead foes excluded, splash cannot overkill")
+		var boss:=B.new()
+		check(boss.configure({"id":"tempest_boss","fighter":T.CORRUPTED,"enemy":"Boss","enemy_hp":300,"enemy_attack":24,"outcome":"win"},"normal"),"Native boss battle")
+		boss.act(TEMPEST)
+		check(boss.last_damage==51,"Expected damage to lone story boss")
+	for step in range(1,20):
+		check(absf(float(Stage.beat(T.CORRUPTED,TEMPEST,1.84*step/20.0,false).step))<.07,"Tempest remains ranged")
 	data.checkpoint="chapter26_complete"
 	for who in T.FINALE_FORMS:
 		check(T.actor_unlocked(data,who) and T.known(data,who)==T.starters(who),"Native kit ready on actual finale clear")
@@ -108,6 +133,11 @@ func run():
 				check(opener.practice.selected_target==0 and opener.practice.turn==0,"UI selects edge target without consuming a turn")
 			await click("BladesMoves");all_fit()
 			await click("BladesTechnique_"+T.starters(who)[0]);all_fit()
+			if who==T.CORRUPTED:
+				check(opener.practice.formation==[24,99,24],"UI Tempest hits whole enemy side")
+				var after=opener.find_child("BladesPracticeStage",true,false)
+				check(after.formation==[24,99,24] and after.last_hits=={0:51,1:51,2:51},"Tempest stage receives every hit")
+				check(Stage.TEMPEST_FLAMES!=null and Stage.TEMPEST_IGNITION!=null,"Generated inferno installed")
 			if who==T.EXCALIBUR:
 				check(opener.practice.formation==[4,136,75],"UI ranged attack applies neighbor splash")
 				var after=opener.find_child("BladesPracticeStage",true,false)
@@ -119,5 +149,5 @@ func run():
 		await click("BladesFinaleBack")
 	check(FileAccess.get_file_as_string(Save.PATH)==before,"Spoiler practice never alters save")
 	view.free();await settle(12)
-	print("BLADES FINALE: 3 actors, 12 techniques, 12 difficulty paths, desktop/mobile UI. Failures: ",failures)
+	print("BLADES FINALE: 3 actors, 13 techniques, 12 difficulty paths, desktop/mobile UI. Failures: ",failures)
 	quit(int(failures>0))

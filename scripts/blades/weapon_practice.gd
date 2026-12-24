@@ -19,8 +19,7 @@ var target_hp := MAX_TARGET_HP
 var active_turns := 0
 var known_moves: Array = []
 var cooldowns: Dictionary = {}
-# Native Excalibur's trial has three independent dummies totaling the same
-# 300 HP as the other finale trials; all other practice encounters stay solo.
+# Native area-attack trials use three independent dummies totaling 300 HP.
 var formation:Array[int]=[]
 var formation_max:Array[int]=[]
 var selected_target:=1
@@ -39,7 +38,7 @@ func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 		max_hp = Techniques.finale_base_hp(fighter) + damage_bonus*4
 		max_target_hp = 300
 		target_hp = max_target_hp
-		if chosen==Techniques.EXCALIBUR:
+		if chosen in [Techniques.EXCALIBUR,Techniques.CORRUPTED]:
 			formation_max=[75,150,75]
 			formation=formation_max.duplicate()
 	hp = max_hp
@@ -60,8 +59,7 @@ func _damage_target(id:String,amount:int)->String:
 	target_hp=0
 	for remaining in formation:target_hp+=remaining
 	var parts:=PackedStringArray()
-	parts.append("%s %d" % [TARGET_LABELS[last_target],int(last_hits.get(last_target,0))])
-	for index in [last_target-1,last_target+1]:
+	for index in formation.size():
 		if last_hits.has(index):parts.append("%s %d" % [TARGET_LABELS[index],int(last_hits[index])])
 	if formation[selected_target]<=0:
 		for distance in range(1,formation.size()):

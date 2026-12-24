@@ -4,6 +4,8 @@ extends Control
 ## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const TEMPEST_IGNITION := preload("res://assets/blades/practice/fafnirs_tempest_ignition.webp")
+const TEMPEST_FLAMES := preload("res://assets/blades/practice/fafnirs_tempest_flames.webp")
 const KICK_ATLAS := preload("res://assets/blades/practice/calysta_kick_atlas.png")
 const BREATH_ATLAS := preload("res://assets/blades/practice/clover_breath_atlas.png")
 const CLAW_IDLE := preload("res://assets/blades/practice/ch12_clover_claw.png")
@@ -131,6 +133,11 @@ func _play_action_audio() -> void:
 		_audio_at(timeline, duration * .38, "sword_clash" if empowered else "metal_hit", "ward", 1.0, -4.0)
 		if move in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally"]:
 			_audio_at(timeline, duration * .53, "punch_alt" if gold else "claw", "impact", 1.0, -3.0)
+	elif move=="fafnirs_tempest":
+		_audio_at(timeline,.10,"windup","charge",.76,-6.0)
+		_audio_at(timeline,duration*.29,"dragon_breath","fire",.76,-4.0)
+		_audio_at(timeline,duration*.48,"heavy_hit","impact",.85,-5.0)
+		_audio_at(timeline,duration*.63,"fire","fire",.88,-5.0)
 	elif move in ["dragon_breath", "half_dragon_breath", "corruption_breath", "black_flame_wave", "half_dragon_inferno", "corruption_gram"]:
 		_audio_at(timeline, duration * .18, "windup", "charge", .92, -7.0)
 		_audio_at(timeline, duration * .35, "dragon_breath" if "breath" in move else "fire", "fire", .88, -3.0)
@@ -167,6 +174,7 @@ static func _cue_length(action: String) -> float:
 		"dragon_breath", "half_dragon_breath", "corruption_breath": return 1.14
 		"black_flame_wave", "half_dragon_inferno", "corruption_gram": return 1.08
 		"excalibur_radiance":return 1.36
+		"fafnirs_tempest":return 1.84
 		"phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter": return 1.10
 		"turning_kick", "claw_rush", "radiant_break", "half_dragon_claw_dash", "jacket_roundhouse", "jacket_golden_slash": return 0.96
 		"street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally": return 0.85
@@ -212,6 +220,12 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.lift = .07*pulse
 		result.lean = -.06*pulse if cue_kind(action)=="guard" else .09*pulse
 		result.contact = pulse
+		return result
+	if action=="fafnirs_tempest":
+		var rise:=smoothstep(.04,.27,p)*(1.0-smoothstep(.66,.96,p))
+		result.lift=.10*rise
+		result.lean=-.08*rise
+		result.contact=smoothstep(.35,.50,p)*(1.0-smoothstep(.76,.99,p))
 		return result
 	if action=="excalibur_radiance":
 		# Swing from her own side; only the huge projectile crosses the field.
@@ -311,7 +325,7 @@ func _draw() -> void:
 	var target_index:=last_target if progress<1.0 else selected_target
 	var target_side:=minf(side*.73,size.x*.24) if many else side
 	if many:dummy=_formation_point(target_index,base,target_side)
-	if Techniques.is_finale(fighter) and move in ["staffless_whitefire","staffless_tempest","corruption_breath","excalibur_phoenix"] and progress>=.32 and progress<.78 and not reduced:
+	if Techniques.is_finale(fighter) and move in ["staffless_whitefire","staffless_tempest","corruption_breath","excalibur_phoenix","fafnirs_tempest"] and progress>=.32 and progress<.78 and not reduced:
 		pose_frame=3
 	if (fighter in [Techniques.DRAGON,Techniques.JACKET] or (Techniques.is_finale(fighter) and actions.get_width()>=frame_size.x*5)) and progress >= 1.0 and not reduced and fposmod(elapsed, 1.2) > 0.6:
 		pose_frame = 4
@@ -353,7 +367,7 @@ func _draw() -> void:
 	if active and progress >= 1.0:
 		if Techniques.is_vyrden(fighter):_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
 		else:_partner_idle(player, side, energy, gold)
-	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance"] and progress < 1.0 and not reduced and progress > 0.26:
+	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance", "fafnirs_tempest"] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
@@ -385,6 +399,9 @@ func _draw() -> void:
 					_crescent(orb,side*.35,-PI,PI*progress,side*.065,IVORY,Color.WHITE,glow)
 		_butterflies(player.lerp(spot,smoothstep(.18,.69,progress))-Vector2(0,side*.17),side*.55,progress*4.0,sin(progress*PI),empowered or move=="activate")
 		return
+	if move=="fafnirs_tempest":
+		_tempest_wall(player,base,side,progress,hit)
+		return
 	if move=="excalibur_radiance":
 		_radiant_wave(player,spot,side,progress,hit)
 		return
@@ -402,6 +419,41 @@ func _draw() -> void:
 func _formation_point(index:int,base:float,target_side:float)->Vector2:
 	# Stable horizontal slots, even when a middle dummy is knocked out.
 	return Vector2(size.x*(.61+.15*float(index)),base-target_side*(.05 if index==1 else .0))
+
+# Equal-area inferno: no selected target determines its geometry. A generated
+# flame wall rises across the entire enemy half, with moving ground fire,
+# layered plumes and drifting embers. All motion follows the existing cue.
+func _tempest_wall(at:Vector2,base:float,span:float,p:float,hit:float)->void:
+	var charge:=smoothstep(.02,.23,p)*(1.0-smoothstep(.29,.43,p))
+	_flames(at,span*.95,p,charge*.7)
+	if p<.20:return
+	var left:=size.x*.51
+	var right:=size.x*.99
+	var width:=right-left
+	var mid:=Vector2((left+right)*.5,base)
+	var ignition:=smoothstep(.20,.38,p)*(1.0-smoothstep(.79,1.0,p))
+	_oval(mid,Vector2(width*.49,span*.10),Color(FIRE_EDGE,.85*ignition),maxf(1,span*.018))
+	var shock_width:=width*(.32+.68*smoothstep(.20,.43,p)) if not reduced else width
+	var shock_h:=minf(span*.40,shock_width*.38)
+	var shock_rect:=Rect2(mid+Vector2(-shock_width*.5,-shock_h),Vector2(shock_width,shock_h))
+	draw_texture_rect(TEMPEST_IGNITION,shock_rect,false,Color(1,1,1,ignition))
+	var swell:=smoothstep(.27,.53,p)
+	var opacity:=smoothstep(.27,.40,p)*(1.0-smoothstep(.77,.99,p))
+	var h:=minf(base*.97,span*(.52+.73*swell))
+	var rect:=Rect2(Vector2(left,base-h),Vector2(width,h))
+	draw_texture_rect(TEMPEST_FLAMES,rect,false,Color(1,1,1,opacity))
+	if not reduced:
+		for i in range(7):
+			var x:=lerpf(left+width*.06,right-width*.06,float(i)/6.0)
+			var local:=smoothstep(.27+float(i%3)*.032,.49+float(i%3)*.026,p)*(1.0-smoothstep(.71,.99,p))
+			_flame_plume(Vector2(x,base),span*(.50+.13*sin(float(i)*2.1)),Vector2(sin(float(i)*2.0)*.25,-1),p+float(i)*.13,local*.74,4,.21)
+		for i in range(26):
+			var seed:=float(i)*2.399
+			var u:=fposmod(float(i)*.618+p*.20,1.0)
+			var y:=base-h*fposmod(float(i)*.237+p*1.16,1.0)
+			var pos:=Vector2(left+width*u+sin(seed+p*9.0)*span*.035,y)
+			draw_circle(pos,maxf(1.0,span*.012*(1.0+.5*sin(seed))),Color(FIRE_EDGE,opacity*.75))
+	_rays(mid-Vector2(0,h*.40),width*.44,12,-PI,TAU,p,FIRE_EDGE,hit*.48)
 
 func _radiant_wave(at:Vector2,spot:Vector2,span:float,p:float,hit:float)->void:
 	var origin:=at+Vector2(.18,-.58)*span

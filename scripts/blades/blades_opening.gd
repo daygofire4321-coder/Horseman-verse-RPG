@@ -1385,20 +1385,24 @@ func _toggle_techniques() -> void:
 
 
 func _move_buttons(box: VBoxContainer, battle: RefCounted, activate: Callable) -> void:
-	# Two columns replace the ordinary commands instead of adding a tall
-	# scrolling list. Cooldown/form requirements are visible on touch.
+	# Use three columns only for the expanded kit in short landscape,
+	# preserving two-column touch targets on portrait and taller displays.
+	var columns:=3 if battle.known_moves.size()>4 and get_viewport_rect().size.y<475 and get_viewport_rect().size.x>=600 else 2
 	var row: HBoxContainer
 	for i in battle.known_moves.size():
-		if i % 2 == 0:
+		if i % columns == 0:
 			row = HBoxContainer.new()
 			box.add_child(row)
 		var id: String = battle.known_moves[i]
 		var move := Techniques.definition(id)
 		var reason: String = battle.unavailable(id)
-		var title := str(move.name) + (" • " + reason if not reason.is_empty() else " • %d" % (int(move.damage) + int(battle.damage_bonus)))
+		var title := str(move.name) + (" • " + reason if not reason.is_empty() else " • %d%s" % [int(move.damage) + int(battle.damage_bonus), " each" if bool(move.get("all_enemies",false)) else ""])
 		var b := _button(row, "BladesTechnique_" + id, title, activate.bind(id))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = not battle.can_use(id)
+		if columns==3:
+			b.custom_minimum_size.y=34
+			b.add_theme_font_size_override("font_size",13)
 		b.tooltip_text = str(move.description) + " Cooldown %d turns." % int(move.cooldown)
 
 
@@ -1473,7 +1477,7 @@ func _practice_view() -> void:
 		_add_practice_stage(split, accent, Vector2(156 if not practice.formation.is_empty() else 112, 65))
 	else:
 		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
-	_text(header, "%s  •  %s" % [Techniques.display_name(practice.fighter), practice.partner], 21 if _compact() else 28, accent)
+	_text(header, "%s  •  %s" % [Techniques.display_name(practice.fighter), practice.partner], 17 if short else (21 if _compact() else 28), accent)
 	_text(header, "Lv%d HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.level, practice.hp, practice.max_hp,
 		practice.target_hp, practice.max_target_hp, practice.turn], 15, COLORS.quiet)
 	var finale := Techniques.is_finale(practice.fighter)
@@ -1511,7 +1515,7 @@ func _practice_view() -> void:
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
-		_text(box, preview_note if preview_note != "" else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if not practice.formation.is_empty() else ("All four native techniques are available." if finale else "Strike +25  •  Successful guard +35")), 13 if short else 15)
+		_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if not practice.formation.is_empty() else ("All native techniques are available." if finale else "Strike +25  •  Successful guard +35"))), 13 if short else 15)
 		if technique_menu and not practice.known_moves.is_empty():
 			_move_buttons(box, practice, _practice_act)
 		else:

@@ -13,6 +13,7 @@ const STAFFLESS := "vyrden_staffless"
 const FINALE_FORMS := [CORRUPTED,EXCALIBUR,STAFFLESS]
 const FINALE_STARTERS := {
 	CORRUPTED: [
+		{"id":"fafnirs_tempest","name":"Fafnir’s Tempest","damage":44,"counter":.85,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","all_enemies":true,"description":"Erupt the entire enemy side in black flames. 44 base damage to every living enemy, no primary bonus."},
 		{"id":"corruption_gram","name":"Gram: Black Cataclysm","damage":72,"counter":1.0,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"A devastating cleave wreathed in black flames. 72 damage."},
 		{"id":"corruption_breath","name":"Obsidian Torrent","damage":62,"counter":.85,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"A sustained torrent of Fafnir’s fire. 62 damage; reduced retaliation."},
 		{"id":"corruption_wing","name":"Dragon-Scale Ward","damage":28,"counter":.18,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Absorb the blow behind hardened scales and counter. 28 damage; take 18% retaliation."},
@@ -148,7 +149,12 @@ static func definition(id: String) -> Dictionary:
 # not skipped and a distant enemy cannot inherit the skipped hit.
 static func impact_damage(id:String, amount:int, health:Array, primary:int)->Dictionary:
 	var hits:Dictionary={}
-	if amount<=0 or primary<0 or primary>=health.size() or int(health[primary])<=0:return hits
+	if amount<=0:return hits
+	if bool(definition(id).get("all_enemies",false)):
+		for index in health.size():
+			if int(health[index])>0:hits[index]=mini(amount,int(health[index]))
+		return hits
+	if primary<0 or primary>=health.size() or int(health[primary])<=0:return hits
 	hits[primary]=mini(amount,int(health[primary]))
 	var splash:=roundi(float(amount)*float(definition(id).get("adjacent_splash",0.0)))
 	if splash>0:
