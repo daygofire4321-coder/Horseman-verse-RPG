@@ -16,7 +16,11 @@ const EXPECTED_PLATES := {
 }
 const EXPECTED_PORTRAITS := {
 	"eww":"alley_boy", "mother_thanks":"alley_boys_mother", "the_girl":"store_owners_daughter",
-	"owner_offers_help":"store_owner", "physician_handoff":"store_owner"
+	"owner_offers_help":"store_owner", "physician_handoff":"store_owner",
+	"second_chances":"calysta_compassion", "goodbye_mom":"calysta_excited", "wake_in_glass":"calysta_grief",
+	"not_yet":"calysta_curious", "the_choice_below":"calysta_resolve", "take_excalibur":"calysta_resolve",
+	"on_to_school":"calysta_excited", "relics_on_the_ground":"clover_dry", "a_different_life":"clover_grief",
+	"nothing_to_lose":"clover_wary", "before_the_bakery":"clover_facepalm", "for_annie_and_stephen":"clover_gentle"
 }
 var failures := 0
 var plate_checks := 0

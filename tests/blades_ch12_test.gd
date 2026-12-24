@@ -129,6 +129,18 @@ func _menu() -> bool:
 func _validate_page(page: Dictionary) -> void:
 	var id := str(page.get("id", ""))
 	_check(not str(page.get("text", "")).is_empty(), "Nonempty authored text: " + id)
+	var expression_beats := {
+		"ch04_accident": "calysta_grief", "ch04_sorry": "cali_phoenix_compassion",
+		"ch05_changed": "clover_angry", "ch06_shadow_first_duel": "calysta_early_blade_heroic",
+		"ch08_for_the_child": "clover_gentle", "ch09_streets": "clover_hood_claw_angry",
+		"ch10_excalibur_contact": "cali_phoenix_neutral", "ch10_choice": "calysta_early_blade_protective",
+		"ch10_no_choice": "clover_early_blade_frustrated", "ch11_siblings": "calysta_grief",
+		"ch12_soda_tease": "annie_mischievous", "ch12_soda_belch": "vyrden_flustered", "ch12_warehouse_fight": "clover_hood_claw_exhausted",
+	}
+	if expression_beats.has(id):
+		_check(page.get("portrait") == expression_beats[id], "Authored expression stays on its intended beat: " + id)
+	if id in ["ch04_less_conspicuous", "ch06_warning", "ch09_look_closer"]:
+		_check(not str(page.get("portrait", "")).begins_with("cali_phoenix_"), "Ring-form dialogue does not prematurely show a phoenix: " + id)
 	var art := _asset("story", str(page.get("art", "")))
 	_check(art != null, "Authored background exists: " + id)
 	if page.has("art_fallback"):

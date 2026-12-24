@@ -133,7 +133,8 @@
           "speaker": "Clover",
           "text": "Do you have a family? Does your kid love you? I’ll know if you lie.",
           "location": "Night alley",
-          "art": "ch08_alley"
+          "art": "ch08_alley",
+          "portrait": "clover_wary"
         },
         {
           "id": "ch08_father",
@@ -155,7 +156,8 @@
           "text": "Go home. Get a job. Be someone your daughter can count on. If you come back out here again, I’ll know.",
           "location": "Night alley",
           "art": "ch08_alley",
-          "action": "Let him go"
+          "action": "Let him go",
+          "portrait": "clover_wary"
         },
         {
           "id": "ch08_dragon_eyes",
@@ -176,14 +178,16 @@
           "speaker": "Clover",
           "text": "I didn’t spare him for his sake. I did it for hers. Maybe he just needed a reason to change.",
           "location": "Night alley",
-          "art": "ch08_alley"
+          "art": "ch08_alley",
+          "portrait": "clover_gentle"
         },
         {
           "id": "ch08_simple_goal",
           "speaker": "Clover",
           "text": "I just want to make a good life for my siblings. Earn enough money, clean up the streets. That’s all I need.",
           "location": "Night alley",
-          "art": "ch08_alley"
+          "art": "ch08_alley",
+          "portrait": "clover_grief"
         },
         {
           "id": "ch08_world_power",
@@ -198,7 +202,8 @@
           "text": "That isn’t what I want. But if the world ever stood between those two and happiness... I’d take you up on it.",
           "location": "Night alley",
           "art": "ch08_alley",
-          "action": "Head home"
+          "action": "Head home",
+          "portrait": "clover_grief"
         },
         {
           "id": "ch08_quiet_stairs",
@@ -220,7 +225,8 @@
           "speaker": "Clover",
           "text": "Shut up! ...Crap.",
           "location": "Clover’s home",
-          "art": "ch08_stairs"
+          "art": "ch08_stairs",
+          "portrait": "clover_angry"
         },
         {
           "id": "ch08_creg_arrives",
@@ -264,7 +270,8 @@
           "text": "I’m the one who keeps this house afloat. Don’t start with me again. And if you touch Annie or Stephen, next time won’t end like this.",
           "location": "Clover’s home",
           "art": "ch08_stairs",
-          "action": "Go upstairs"
+          "action": "Go upstairs",
+          "portrait": "clover_angry"
         },
         {
           "id": "ch08_old_maid",
@@ -285,7 +292,8 @@
           "speaker": "Annie",
           "text": "It’s quiet now...",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom"
+          "art": "clover_bedroom",
+          "portrait": "annie_concerned"
         },
         {
           "id": "ch08_crashing",
@@ -299,7 +307,8 @@
           "speaker": "Clover",
           "text": "We talked it out. If he gets loud when I’m gone, tell him you’ll tell me about it.",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom"
+          "art": "clover_bedroom",
+          "portrait": "clover_gentle"
         },
         {
           "id": "ch08_not_home",
@@ -313,7 +322,8 @@
           "speaker": "Narrator",
           "text": "Clover caught Annie’s knowing look. He hated that she saw straight through his reassurance. Then another feeling came over him: a sudden anxiety that belonged to Gram.",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom"
+          "art": "clover_bedroom",
+          "portrait": "annie_concerned"
         },
         {
           "id": "ch08_gram_alarm",
@@ -373,7 +383,8 @@
           "speaker": "Narrator",
           "text": "His necklace was gone. Gram’s black-and-silver blade filled his left hand. The night became a world of blue and gray, and the attacker seemed suddenly slower. Clover’s blazing sword arc scattered the knight into a cloud of black butterflies.",
           "location": "Back alley",
-          "art": "ch08_alley"
+          "art": "ch08_alley",
+          "portrait": "clover_early_blade_determined"
         },
         {
           "id": "ch08_catch",
@@ -409,7 +420,8 @@
           "text": "I’ll put the little thing in a jar. Then I’ve got to help Annie with her homework.",
           "location": "Back alley",
           "art": "ch08_alley",
-          "action": "Return home"
+          "action": "Return home",
+          "portrait": "clover_gentle"
         }
       ]
     },
@@ -437,7 +449,8 @@
           "speaker": "Calysta",
           "text": "It’s three thousand miles to the east coast, Cali. What if it’s in Europe?",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch09_direction",
@@ -451,7 +464,8 @@
           "speaker": "Calysta",
           "text": "Maybe it’s got a terrible sense of direction. We did hit it pretty hard.",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch09_outside",
@@ -474,7 +488,8 @@
           "speaker": "Calysta",
           "text": "No offense, but you’re smaller than my bike.",
           "location": "Calysta’s backyard",
-          "art": "ch09_backyard"
+          "art": "ch09_backyard",
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch09_pug",
@@ -489,7 +504,8 @@
           "speaker": "Calysta",
           "text": "You leave Mr. Pugington the Third out of this! He’s cute!",
           "location": "Calysta’s backyard",
-          "art": "ch09_backyard"
+          "art": "ch09_backyard",
+          "portrait": "calysta_resolve"
         },
         {
           "id": "ch09_concede",
@@ -520,7 +536,8 @@
           "text": "You’re made of fire... but I trust you. Alright, Cali. Onwards!",
           "location": "Calysta’s backyard",
           "art": "ch09_backyard",
-          "action": "Climb aboard"
+          "action": "Climb aboard",
+          "portrait": "calysta_excited"
         },
         {
           "id": "ch09_onwards",
@@ -549,7 +566,8 @@
           "location": "Above the clouds",
           "art": "ch09_phoenix",
           "art_has_lead": true,
-          "art_fallback": "ch07_city"
+          "art_fallback": "ch07_city",
+          "portrait": "calysta_excited"
         },
         {
           "id": "ch09_bond",
@@ -623,7 +641,8 @@
           "location": "The alley",
           "art": "ch09_meeting",
           "art_fallback": "ch08_alley",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch09_criminals",
@@ -632,7 +651,8 @@
           "location": "The alley",
           "art": "ch09_meeting",
           "art_fallback": "ch08_alley",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "clover_hood_claw_stern"
         },
         {
           "id": "ch09_different",
@@ -641,7 +661,8 @@
           "location": "The alley",
           "art": "ch09_meeting",
           "art_fallback": "ch08_alley",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "calysta_resolve"
         },
         {
           "id": "ch09_streets",
@@ -650,7 +671,8 @@
           "location": "The alley",
           "art": "ch09_meeting",
           "art_fallback": "ch08_alley",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "clover_hood_claw_angry"
         },
         {
           "id": "ch09_introduction",
@@ -659,7 +681,8 @@
           "location": "The alley",
           "art": "ch09_meeting",
           "art_fallback": "ch08_alley",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch09_disappear",
@@ -669,7 +692,8 @@
           "art": "ch09_meeting",
           "action": "Evade the fireball",
           "art_fallback": "ch08_alley",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "clover_hood_claw_stern"
         },
         {
           "id": "ch09_escape",
@@ -684,7 +708,8 @@
           "text": "I’ll call the authorities. He’s still a criminal, but he deserves to live.",
           "location": "The alley",
           "art": "ch08_alley",
-          "action": "Call for help"
+          "action": "Call for help",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch09_web_search",
@@ -699,7 +724,8 @@
           "speaker": "Calysta",
           "text": "Google, for starters. If I can’t find him online, I’ll ask around. The world isn’t smaller, just more connected.",
           "location": "City rooftops",
-          "art": "ch09_roofnight"
+          "art": "ch09_roofnight",
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch09_avalon",
@@ -714,7 +740,8 @@
           "text": "Like me? Then why is he using that power to take lives? ...Selfish.",
           "location": "City rooftops",
           "art": "ch09_roofnight",
-          "action": "Start searching"
+          "action": "Start searching",
+          "portrait": "calysta_resolve"
         }
       ]
     }

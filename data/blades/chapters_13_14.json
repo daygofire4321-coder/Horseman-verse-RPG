@@ -32,7 +32,8 @@
           "speaker": "Calysta",
           "text": "But how trustworthy can these sources be? They don't mention Cali becoming a cool fire bird, or Siegfried being covered in scales!",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch13_belief",
@@ -47,7 +48,8 @@
           "speaker": "Calysta",
           "text": "How do you make something like Excalibur?",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch13_viviane",
@@ -70,7 +72,8 @@
           "speaker": "Calysta",
           "text": "I know you're my partner, Cali. But you'll always be part of Arthur's legacy.",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch13_cali_faith",
@@ -92,7 +95,8 @@
           "speaker": "Calysta",
           "text": "How long do fae live?",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch13_age_reply",
@@ -107,7 +111,8 @@
           "speaker": "Calysta",
           "text": "You think Clover is cute, don't ya.",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch13_blushing",
@@ -129,7 +134,8 @@
           "speaker": "Calysta",
           "text": "A romance might convince him to join us! I'm not into him or anyone else like that, but I want other people to be happy.",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch13_envoy",
@@ -145,7 +151,8 @@
           "speaker": "Calysta",
           "text": "Take us there, Vyrden… He might need us.",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch13_lerna_warning",
@@ -160,7 +167,8 @@
           "speaker": "Calysta",
           "text": "Send me to Clover, then watch the site. Will you have enough power to summon me there when it wakes up?",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch13_teleport",
@@ -184,14 +192,16 @@
           "speaker": "Annie",
           "text": "You're a bit late, pretty sure the guy with weird ears already has dibs on him.",
           "location": "Clover’s front door",
-          "art": "ch10_entrance"
+          "art": "ch10_entrance",
+          "portrait": "annie_deadpan"
         },
         {
           "id": "ch13_annie_worry",
           "speaker": "Annie",
           "text": "He snuck out last night and didn't come back…",
           "location": "Clover’s front door",
-          "art": "ch10_entrance"
+          "art": "ch10_entrance",
+          "portrait": "annie_worried"
         },
         {
           "id": "ch13_promise_annie",

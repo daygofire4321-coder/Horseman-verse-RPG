@@ -31,14 +31,16 @@
           "speaker": "Calysta",
           "text": "I’m glad the shoppers made it out. I wonder if the people who did it could’ve turned their lives around if they’d been given the chance.",
           "location": "Calysta’s bedroom",
-          "art": "calysta_bedroom"
+          "art": "calysta_bedroom",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "goodbye_mom",
           "speaker": "Calysta",
           "text": "I’m leaving, Mom! I’ll be home around four!",
           "location": "Calysta’s home",
-          "art": "calysta_home"
+          "art": "calysta_home",
+          "portrait": "calysta_excited"
         },
         {
           "id": "moms_warning",
@@ -79,7 +81,8 @@
           "text": "So… I died. I hope that kid ended up safe…",
           "location": "Glass grounds",
           "art": "glass_grounds",
-          "checkpoint": true
+          "checkpoint": true,
+          "portrait": "calysta_grief"
         },
         {
           "id": "impossible_grass",
@@ -106,7 +109,8 @@
           "speaker": "Calysta",
           "text": "Won’t? So it hasn’t happened yet?",
           "location": "Glass grounds",
-          "art": "glass_grounds"
+          "art": "glass_grounds",
+          "portrait": "calysta_curious"
         },
         {
           "id": "second_voice",
@@ -130,7 +134,8 @@
           "text": "I choose to do it! Whatever spares him!",
           "location": "Crystal castle",
           "art": "glass_hall",
-          "action": "Go downstairs"
+          "action": "Go downstairs",
+          "portrait": "calysta_resolve"
         },
         {
           "id": "the_narrow_bridge",
@@ -179,7 +184,8 @@
           "text": "I want to protect him. But with Excalibur, I might be able to safeguard everyone. Let’s change the world.",
           "location": "Sword chamber",
           "art": "sword_chamber",
-          "action": "Take Excalibur"
+          "action": "Take Excalibur",
+          "portrait": "calysta_resolve"
         },
         {
           "id": "white_out",
@@ -250,7 +256,8 @@
           "text": "It was the least I could do. I’m happy I could help! Now I’ve got to get to school.",
           "location": "School shortcut",
           "art": "alley",
-          "action": "Finish the opening"
+          "action": "Finish the opening",
+          "portrait": "calysta_excited"
         }
       ]
     },
@@ -278,14 +285,16 @@
               "label": "Look at the relics",
               "text": "Swords, shields, and old books lay among the glass trees. Their faded colors stood out against everything that glittered."
             }
-          ]
+          ],
+          "portrait": "clover_dry"
         },
         {
           "id": "a_different_life",
           "speaker": "Clover",
           "text": "I could’ve been born smart… or strong. If only I’d been born with…",
           "location": "Glass grounds",
-          "art": "glass_grounds"
+          "art": "glass_grounds",
+          "portrait": "clover_grief"
         },
         {
           "id": "voice_of_power",
@@ -315,7 +324,8 @@
           "speaker": "Clover",
           "text": "I work two jobs to look after my brother and sister, and I’m a dropout at seventeen. I’m honestly not worried about your prices.",
           "location": "Outer glass grove",
-          "art": "glass_tree"
+          "art": "glass_tree",
+          "portrait": "clover_wary"
         },
         {
           "id": "gram_revealed",
@@ -368,7 +378,8 @@
           "location": "Clover’s bedroom",
           "art": "clover_bedroom",
           "action": "Finish Chapter One",
-          "checkpoint": true
+          "checkpoint": true,
+          "portrait": "clover_facepalm"
         }
       ]
     },
@@ -391,7 +402,8 @@
           "text": "Maybe I need a third job. At least the bakery’s warm and smells like cinnamon.",
           "location": "Employee lockers",
           "art": "grocery_lockers",
-          "action": "Take the register"
+          "action": "Take the register",
+          "portrait": "clover_gentle"
         },
         {
           "id": "trouble_at_the_door",

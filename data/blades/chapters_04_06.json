@@ -32,7 +32,8 @@
           "speaker": "Calysta",
           "text": "Well, I couldn’t exactly take a sword to school, could I?",
           "location": "Calysta’s bedroom",
-          "art": "ch04_bedroom_night"
+          "art": "ch04_bedroom_night",
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch04_determination",
@@ -46,7 +47,8 @@
           "speaker": "Calysta",
           "text": "I’d rather not give my teachers a heart attack. So… you really are Excalibur? Can I call you Cali?",
           "location": "Calysta’s bedroom",
-          "art": "ch04_bedroom_night"
+          "art": "ch04_bedroom_night",
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch04_name",
@@ -60,7 +62,8 @@
           "speaker": "Calysta",
           "text": "Nice to meet ya, Cali! What do mythical weapons do for fun?",
           "location": "Calysta’s bedroom",
-          "art": "ch04_bedroom_night"
+          "art": "ch04_bedroom_night",
+          "portrait": "calysta_excited"
         },
         {
           "id": "ch04_triumph",
@@ -89,7 +92,8 @@
           "text": "That sounds lovely. I thought I should share how I feel, too. It wouldn’t be fair if you were the only one opening up.",
           "location": "Calysta’s bedroom",
           "art": "ch04_bedroom_night",
-          "action": "Open the window"
+          "action": "Open the window",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch04_roof",
@@ -140,7 +144,8 @@
           "location": "Rooftop",
           "art": "ch04_rooftop_phoenix",
           "art_fallback": "ch04_rooftop",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch04_everyday",
@@ -157,14 +162,16 @@
           "speaker": "Calysta",
           "text": "Every day. He was a police officer, always smiling. I thought he could do anything.",
           "location": "Rooftop",
-          "art": "ch04_rooftop"
+          "art": "ch04_rooftop",
+          "portrait": "calysta_grief"
         },
         {
           "id": "ch04_accident",
           "speaker": "Calysta",
           "text": "He chased someone who had stolen a purse. The man drove into him rather than going around. Dad fought to live for weeks, but in the end…",
           "location": "Rooftop",
-          "art": "ch04_rooftop"
+          "art": "ch04_rooftop",
+          "portrait": "calysta_grief"
         },
         {
           "id": "ch04_sorry",
@@ -181,7 +188,8 @@
           "speaker": "Calysta",
           "text": "A little. I wish he’d faced consequences for what he did. But I still think he could have changed, given the chance.",
           "location": "Rooftop",
-          "art": "ch04_rooftop"
+          "art": "ch04_rooftop",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch04_will",
@@ -198,7 +206,8 @@
           "speaker": "Calysta",
           "text": "What was he like? King Arthur, I mean. I’d like to know more about you and him.",
           "location": "Rooftop",
-          "art": "ch04_rooftop"
+          "art": "ch04_rooftop",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch04_arthur_memory",
@@ -217,7 +226,8 @@
           "location": "Rooftop",
           "art": "ch04_rooftop_phoenix",
           "art_fallback": "ch04_rooftop",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch04_closing",
@@ -249,7 +259,8 @@
           "speaker": "Clover",
           "text": "Guess it worked out. Glad the kid’ll be alright, though. Would be pretty lame to die here.",
           "location": "Dark alley",
-          "art": "ch05_alley_night"
+          "art": "ch05_alley_night",
+          "portrait": "clover_gentle"
         },
         {
           "id": "ch05_sarcasm",
@@ -263,7 +274,8 @@
           "speaker": "Clover",
           "text": "I was shot, stupid!",
           "location": "Dark alley",
-          "art": "ch05_alley_night"
+          "art": "ch05_alley_night",
+          "portrait": "clover_angry"
         },
         {
           "id": "ch05_toss",
@@ -298,7 +310,8 @@
           "speaker": "Clover",
           "text": "What did you do to me?! How long before these things go away?",
           "location": "Dark alley",
-          "art": "ch05_alley_night"
+          "art": "ch05_alley_night",
+          "portrait": "clover_angry"
         },
         {
           "id": "ch05_cannot_undo",
@@ -319,7 +332,8 @@
           "speaker": "Clover",
           "text": "Then I guess I’ll use you for all you’re worth, Gram. Just gotta make sure Annie and Stephen are taken care of.",
           "location": "Dark alley",
-          "art": "ch05_alley_night"
+          "art": "ch05_alley_night",
+          "portrait": "clover_gentle"
         },
         {
           "id": "ch05_pickup",
@@ -334,7 +348,8 @@
           "text": "You’re a real prick, but at least our objectives align… for now.",
           "location": "Dark alley",
           "art": "ch05_alley_night",
-          "action": "Retrieve Gram and go home"
+          "action": "Retrieve Gram and go home",
+          "portrait": "clover_dry"
         },
         {
           "id": "ch05_carpet",
@@ -365,7 +380,8 @@
           "text": "I’d rather he do it to himself. I hope he finds his maker at the bottom of one of those bottles.",
           "location": "Clover’s living room",
           "art": "ch05_living_room",
-          "action": "Go upstairs"
+          "action": "Go upstairs",
+          "portrait": "clover_wary"
         },
         {
           "id": "ch05_itching",
@@ -387,7 +403,8 @@
           "speaker": "Clover",
           "text": "Even before you, Gram, it’d have been easy. But you’ve got me wrong, rusty.",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom"
+          "art": "clover_bedroom",
+          "portrait": "clover_dry"
         },
         {
           "id": "ch05_hiding_place",
@@ -408,7 +425,8 @@
           "speaker": "Clover",
           "text": "Ma would just bring home another jerk. I’m saving until I’m legally an adult so I can fight for custody of my siblings. If it means getting them through childhood, I can wait.",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom"
+          "art": "clover_bedroom",
+          "portrait": "clover_grief"
         },
         {
           "id": "ch05_money",
@@ -422,7 +440,8 @@
           "speaker": "Clover",
           "text": "That’s where you come in, old buddy. This neighborhood has plenty of criminals making life miserable. The police probably won’t ask about a thug’s missing cash.",
           "location": "Clover’s bedroom",
-          "art": "clover_bedroom"
+          "art": "clover_bedroom",
+          "portrait": "clover_dry"
         },
         {
           "id": "ch05_wolves",
@@ -438,7 +457,8 @@
           "location": "Clover’s bedroom",
           "art": "clover_bedroom",
           "action": "End the day",
-          "flag_on_complete": "blades_streets_unlocked"
+          "flag_on_complete": "blades_streets_unlocked",
+          "portrait": "clover_dry"
         }
       ]
     },
@@ -473,7 +493,8 @@
           "speaker": "Calysta",
           "text": "That’s good. I play a lot of video games.",
           "location": "School running track",
-          "art": "ch06_track"
+          "art": "ch06_track",
+          "portrait": "calysta_teasing"
         },
         {
           "id": "ch06_power",
@@ -488,7 +509,8 @@
           "speaker": "Calysta",
           "text": "How much could Arthur draw out?",
           "location": "School",
-          "art": "ch06_school"
+          "art": "ch06_school",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch06_skies",
@@ -510,7 +532,8 @@
           "text": "I’m not really interested in romance myself. What I want is a world where they can be safe, where their love can become something beautiful.",
           "location": "School",
           "art": "ch06_school",
-          "action": "Take the quiet back exit"
+          "action": "Take the quiet back exit",
+          "portrait": "calysta_compassion"
         },
         {
           "id": "ch06_podcast",
@@ -555,7 +578,8 @@
           "text": "Guess we’re about to put this new distance-running ability to the test!",
           "location": "Faculty parking lot",
           "art": "ch06_parking",
-          "action": "Lead the attacker away from school"
+          "action": "Lead the attacker away from school",
+          "portrait": "calysta_resolve"
         },
         {
           "id": "ch06_chase",
@@ -592,7 +616,8 @@
           "speaker": "Calysta",
           "text": "I’m not a murderer. Never said I wouldn’t throw hands!",
           "location": "Secluded alley",
-          "art": "alley"
+          "art": "alley",
+          "portrait": "calysta_resolve"
         },
         {
           "id": "ch06_call",
@@ -621,7 +646,8 @@
             "enemy_sprite": "ch06_shadow_swordsman",
             "initial_blade": true,
             "narrative": "Calysta shatters its dark blade with Excalibur and disperses the creature."
-          }
+          },
+          "portrait": "calysta_early_blade_heroic"
         },
         {
           "id": "ch06_butterflies",
@@ -630,7 +656,8 @@
           "location": "Secluded alley",
           "art": "ch06_shadow_shatter",
           "art_fallback": "alley",
-          "art_has_lead": true
+          "art_has_lead": true,
+          "portrait": "calysta_early_blade_weary"
         },
         {
           "id": "ch06_merlin",
@@ -672,7 +699,8 @@
           "speaker": "Calysta",
           "text": "Fae? A spark of magic? A week ago I could barely work my new phone!",
           "location": "Secluded alley",
-          "art": "alley"
+          "art": "alley",
+          "portrait": "calysta_curious"
         },
         {
           "id": "ch06_avalon",
@@ -703,7 +731,8 @@
           "text": "This is a story I’d read!",
           "location": "Secluded alley",
           "art": "alley",
-          "action": "Continue the story"
+          "action": "Continue the story",
+          "portrait": "calysta_excited"
         }
       ]
     }
