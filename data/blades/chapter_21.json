@@ -1,0 +1,654 @@
+{
+  "sections": [
+    {
+      "id": "chapter_21",
+      "title": "Chapter twenty-one: Catching up",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "ch21_models",
+          "speaker": "Narrator",
+          "text": "Clover carries two glasses of lemonade into the guest room he shares with Vyrden. Boxes of model trains belonging to Calysta’s late father nearly reach the ceiling. They remind Clover of his grandfather, and how long it has been since he last saw him.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Look at the trains",
+              "text": "A collection assembled over many years. The little engines and their accessories have been carefully stowed away in boxes."
+            }
+          ]
+        },
+        {
+          "id": "ch21_clover",
+          "speaker": "Vyrden",
+          "text": "Clover?",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch21_hoarder",
+          "speaker": "Clover",
+          "text": "Yeah, I was just thinking about my hoarder grandpa.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch21_insult",
+          "speaker": "Nadia",
+          "text": "Some people could take that as an insult, but you did save my daughter from a hydra, so I guess it evens out.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch21_adult",
+          "speaker": "Clover",
+          "text": "It’s not intended as one. My grandpa was the only adult in my life that’s ever really cared about my siblings and I.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_sealed",
+          "speaker": "Narrator",
+          "text": "Clover sees little point in hiding himself now. Whether Mordred or Fafnir brings his death, he feels his fate is sealed.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room"
+        },
+        {
+          "id": "ch21_memory",
+          "speaker": "Nadia",
+          "text": "I see, then I’m glad my late husband’s hobby could bring a fond memory back to you.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch21_train",
+          "speaker": "Vyrden",
+          "text": "I’m not sure what a train is, but he must have enjoyed them to have so many.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch21_gift",
+          "speaker": "Nadia",
+          "text": "I got him one as a joke gift when we were around Calysta’s age. I think he was humoring me at first, but by the time Calysta was born he was hooked on it.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch21_tender",
+          "speaker": "Narrator",
+          "text": "Her fingers graze the boxes with a kind of tenderness that is hard to put into words.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room"
+        },
+        {
+          "id": "ch21_meaning",
+          "speaker": "Vyrden",
+          "text": "It sounds like the gift meant a great deal to him. Collecting them probably reminded him of how much you cared.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_tinker",
+          "speaker": "Nadia",
+          "text": "I hope you’re right. While you’re here, feel free to tinker with them. They’ll probably just gather dust otherwise.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch21_maam",
+          "speaker": "Vyrden",
+          "text": "I will consider the offer, ma’am.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_friends",
+          "speaker": "Nadia",
+          "text": "Alright, I’ll leave you two alone. Enjoy the rest of your night, and thank you for being such good friends to Calysta…",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch21_alone",
+          "speaker": "Narrator",
+          "text": "She closes the door, leaving Clover and Vyrden alone.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room"
+        },
+        {
+          "id": "ch21_before",
+          "speaker": "Vyrden",
+          "text": "You’ve never mentioned your grandfather before.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch21_relevant",
+          "speaker": "Clover",
+          "text": "It’s never been relevant. It’s usually either a life or death situation, emotional trauma, or us trying to recover from the other two.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch21_now",
+          "speaker": "Vyrden",
+          "text": "It’s relevant now.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_engine",
+          "speaker": "Narrator",
+          "text": "Vyrden lifts the cab of a model train from one box, his rainbow-flecked eyes studying it with fascination. Clover wonders if a book about the Industrial Revolution might satisfy his curiosity.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room"
+        },
+        {
+          "id": "ch21_back_then",
+          "speaker": "Clover",
+          "text": "Back in the day, before things got bad, it was me, my ma, Annie and grandpa. Mom was never really attentive in private, but when she made bad personal decisions, grandpa tried to shield us from them.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_creg",
+          "speaker": "Clover",
+          "text": "After mom got knocked up with Stephen, his dad split and I guess mom was lonely or something, because she brought Creg into the house.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_custody",
+          "speaker": "Clover",
+          "text": "Grandpa didn’t like Creg and it caused issues in the family. Grandpa tried getting custody of me and the other two when things started really going to shit, but you see how that turned out.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_tried",
+          "speaker": "Vyrden",
+          "text": "Despite failing in his attempt, I’m glad he loved you three enough to try.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_world",
+          "speaker": "Clover",
+          "text": "I guess. Needless to say, we weren’t able to go see him after that. I’ve snuck over to see him a couple of times since then, kept an eye on him while I was killing criminals and such.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_if_only",
+          "speaker": "Clover",
+          "text": "I’ve spent a lot of time thinking about a reality where we had gone with him, wondering if I was more vocal, that world would have come to be.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch21_prison",
+          "speaker": "Vyrden",
+          "text": "In my experience, people tend to become stuck in their own opinions. They sink so deeply into their own self-created prison that the idea of change becomes an impossibility until their whole worldview has been shattered around them.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch21_humanity",
+          "speaker": "Clover",
+          "text": "Is that what you see in us, in humanity?",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_siblings",
+          "speaker": "Narrator",
+          "text": "Clover understands what Vyrden means. But the thought of leaving his siblings alone with the parents who have scarred them, despite his efforts to protect them, will not leave him.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room"
+        },
+        {
+          "id": "ch21_my_people",
+          "speaker": "Vyrden",
+          "text": "My people had completely written off the good in humanity. They closed themselves off in a pocket of reality disconnected from the real world, hidden in a veil of their magic and self-worship.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch21_get_that",
+          "speaker": "Clover",
+          "text": "I get that…",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_shoulder",
+          "speaker": "Narrator",
+          "text": "Clover lays a hand on Vyrden’s shoulder. He recognizes another man who feels alienated by the society he grew up in.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room"
+        },
+        {
+          "id": "ch21_changed",
+          "speaker": "Vyrden",
+          "text": "It’s alright though, because I’ll change their minds, just like you changed mine.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_anything",
+          "speaker": "Clover",
+          "text": "I haven’t done anything, Vyrden…",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_choices",
+          "speaker": "Vyrden",
+          "text": "You made your choices, you were sure of them and when met with new information, despite the hardship, despite the fact that carrying on with your chosen path would be easier, you changed.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_hope",
+          "speaker": "Vyrden",
+          "text": "I think that is amazing. In all honesty, when I arrived I wasn’t sure of my path. I wasn’t sure I could invoke such change within the hearts of others, but seeing your ability to adapt to even the greatest hardship filled me with hope.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_weep",
+          "speaker": "Narrator",
+          "text": "Tears fill Clover’s eyes. He wants to deny every word of that praise, but for once he wants someone to see him as the man Vyrden imagines he can be. So he stands there and weeps.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_crying"
+        },
+        {
+          "id": "ch21_meet",
+          "speaker": "Vyrden",
+          "text": "I’d like to meet your grandfather. He sounds like a good man, and even if he is only half as amazing as you, he is someone I would find worthwhile knowing.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_goodbye",
+          "speaker": "Narrator",
+          "text": "Calysta has spoken to her mother. Clover does not want to say goodbye to Creg or his own mother, and he cannot let Annie and Stephen see him like this. But there is someone he wishes to see.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room"
+        },
+        {
+          "id": "ch21_messy",
+          "speaker": "Clover",
+          "text": "I’d like you to. His house is a bit messy though.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_visit",
+          "speaker": "Vyrden",
+          "text": "So is my room back home. Why don’t we go visit him? By the time Mordred wakes my magic will have recovered.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_sure",
+          "speaker": "Clover",
+          "text": "Are you sure?",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_positive",
+          "speaker": "Vyrden",
+          "text": "I wouldn’t have asked if I wasn’t positive.",
+          "location": "Calysta’s guest room • Evening",
+          "art": "ch21_hobby_room",
+          "portrait": "vyrden_serene",
+          "action": "Visit Grandpa"
+        },
+        {
+          "id": "ch21_teleport",
+          "speaker": "Narrator",
+          "text": "Black butterflies gather around them like a shadowy blizzard. In an instant they are standing outside Clover’s grandfather’s home.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "checkpoint": true
+        },
+        {
+          "id": "ch21_how",
+          "speaker": "Clover",
+          "text": "How are we here?",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_magic",
+          "speaker": "Vyrden",
+          "text": "I used my magic to teleport us, as I have many times in the past.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch21_lock_on",
+          "speaker": "Clover",
+          "text": "How could you teleport to my grandpa’s house? You haven’t been here and there isn’t any magical artifact around for you to lock onto.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_falsehoods",
+          "speaker": "Vyrden",
+          "text": "Both of those things are falsehoods. Your grandfather does have a spark of magic buried within the depths of his soul, like you do. However, you are correct: that isn’t how I found this place.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_flustered"
+        },
+        {
+          "id": "ch21_watched",
+          "speaker": "Vyrden",
+          "text": "When I was watching over you, before Calysta won you over to our cause, I watched over you from the shadows. One of the times I did so, you came here.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch21_outside",
+          "speaker": "Vyrden",
+          "text": "When you spoke of your grandfather, this house came to mind, and I assumed it was this house. Though I must admit I am rather confused. When you came here, you didn’t go in.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch21_peek",
+          "speaker": "Clover",
+          "text": "Yeah…I just peeked through the window to check on him.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_followed",
+          "speaker": "Vyrden",
+          "text": "Did you know you were being followed?",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch21_balls",
+          "speaker": "Clover",
+          "text": "No, it’s because I never got the balls to see him…",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_why",
+          "speaker": "Vyrden",
+          "text": "May I inquire why?",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch21_murderer",
+          "speaker": "Clover",
+          "text": "His grandson is a murderer, someone who would rather pickpocket dead criminals than choose a life of law-abiding righteousness.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch21_phantom",
+          "speaker": "Narrator",
+          "text": "Clover looks at the house. Bathed in the waning evening light, it seems like a phantom of another life, something he could reach out and touch only to watch it dissolve.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house"
+        },
+        {
+          "id": "ch21_survive",
+          "speaker": "Vyrden",
+          "text": "His grandson did whatever it took to survive and to keep his siblings thriving, working by day, fighting by night and finding time in between to help them with their schooling. Now stop making me repeat myself.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch21_knock",
+          "speaker": "Narrator",
+          "text": "Unable to find an answer to Vyrden’s firm kindness, Clover walks to the door.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "action": "Knock on the door"
+        },
+        {
+          "id": "ch21_door",
+          "speaker": "Narrator",
+          "text": "For a moment Clover thinks his knock has gone unheard. Then the doorknob rustles, and a short, portly elderly man steps outside, his bathrobe fluttering over his sweatpants. He peers through round, wood-rimmed glasses.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house"
+        },
+        {
+          "id": "ch21_recognize",
+          "speaker": "Grandpa",
+          "text": "Clover?",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "ch21_grandpa_surprised"
+        },
+        {
+          "id": "ch21_hi",
+          "speaker": "Clover",
+          "text": "Hey, Grandpa…",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_hand",
+          "speaker": "Narrator",
+          "text": "A familiar hand touches Clover’s cheek. The man who once seemed so large now looks small, and Clover feels the warmth of tears again.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_reunion",
+          "art_has_lead": true,
+          "art_fallback": "ch21_grandpa_house"
+        },
+        {
+          "id": "ch21_eyes",
+          "speaker": "Grandpa",
+          "text": "Your eyes seem so tired. Please bring your friend inside. Have you had enough to eat, and what about Annie or Stephen, are they alright?",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "ch21_grandpa_concerned"
+        },
+        {
+          "id": "ch21_inside",
+          "speaker": "Clover",
+          "text": "Alright, Grandpa, we can talk inside…",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "clover_dragon_crying"
+        },
+        {
+          "id": "ch21_hungry",
+          "speaker": "Grandpa",
+          "text": "Is your friend hungry?",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "ch21_grandpa_warm"
+        },
+        {
+          "id": "ch21_partner",
+          "speaker": "Vyrden",
+          "text": "Partner.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_less_hungry",
+          "speaker": "Grandpa",
+          "text": "Well, that shouldn’t make you less hungry, son.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "ch21_grandpa_warm"
+        },
+        {
+          "id": "ch21_family",
+          "speaker": "Grandpa",
+          "text": "Welcome to the family. Anyone so close to Clover is as good as family to me.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "ch21_grandpa_warm"
+        },
+        {
+          "id": "ch21_appreciate",
+          "speaker": "Vyrden",
+          "text": "Thank you, I appreciate that.",
+          "location": "Grandfather’s house • Twilight",
+          "art": "ch21_grandpa_house",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_home",
+          "speaker": "Narrator",
+          "text": "They enter a house filled with books and knick-knacks. Grandpa gestures to a red recliner, sweeps an armful of possessions off the coffee table and goes to get drinks.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "checkpoint": true
+        },
+        {
+          "id": "ch21_kind",
+          "speaker": "Vyrden",
+          "text": "He seems like a kind man, though perhaps a bit on the nervous side.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch21_inconvenience",
+          "speaker": "Clover",
+          "text": "Probably an inconvenience for him.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_doubtful",
+          "speaker": "Vyrden",
+          "text": "Doubtful. He doesn’t look at you with loathing or scorn. Instead I see a nervous fear, much like that which dwells within your own heart.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch21_attributes",
+          "speaker": "Vyrden",
+          "text": "I’m surprised he hasn’t mentioned your…less than human attributes…",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "vyrden_flustered"
+        },
+        {
+          "id": "ch21_eyesight",
+          "speaker": "Clover",
+          "text": "His eyesight has never been great, probably worse with age…or he thinks it’s some weird new style the kids are wearing.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch21_orange_soda",
+          "speaker": "Narrator",
+          "text": "Grandpa brings three glasses of orange soda and lowers himself into his favorite chair with a groan. Clover remembers sitting in that chair as a little boy, hiding from his mother when she wanted to pull out his loose teeth. Simpler times.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "inspect": [
+            {
+              "label": "Look at the chair",
+              "text": "The chair is small to Clover now, but it was practically a fortress to him as a child."
+            }
+          ]
+        },
+        {
+          "id": "ch21_everything",
+          "speaker": "Grandpa",
+          "text": "If you’re free for a while…if it wouldn’t be a bother to you…I would like to know everything that has happened, everything that’s taken the sparkle from your eyes…",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "ch21_grandpa_solemn"
+        },
+        {
+          "id": "ch21_long_story",
+          "speaker": "Clover",
+          "text": "It’s a long story, but I can try…",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch21_salvation",
+          "speaker": "Narrator",
+          "text": "Clover does not want to cause the old man further pain. But perhaps some good may still come of his troubled life: a safer home for Annie and Stephen, even if Clover cannot be there to see it.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room"
+        },
+        {
+          "id": "ch21_time",
+          "speaker": "Grandpa",
+          "text": "I’m sure I have a few years left. Plenty of time.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "portrait": "ch21_grandpa_warm"
+        },
+        {
+          "id": "ch21_end",
+          "speaker": "Narrator",
+          "text": "Clover takes a deep breath and begins the long tale.",
+          "location": "Grandfather’s living room • Evening",
+          "art": "ch21_grandpa_living_room",
+          "action": "Continue to Chapter Twenty-Two"
+        }
+      ]
+    }
+  ]
+}

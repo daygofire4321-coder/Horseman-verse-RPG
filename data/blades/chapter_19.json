@@ -1,0 +1,238 @@
+{
+  "sections": [
+    {
+      "id": "chapter_19",
+      "title": "Chapter nineteen: From the shadows",
+      "lead": "morgan",
+      "pages": [
+        {
+          "id": "ch19_awaken",
+          "speaker": "Narrator",
+          "text": "Within the all-encompassing darkness, Morgan comes to her senses after centuries of rest. She longs to stretch, but has no limbs with which to do so.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study",
+          "checkpoint": true
+        },
+        {
+          "id": "ch19_death",
+          "speaker": "Morgan • Thought",
+          "text": "I see, so that damned boy did kill me.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_contingency",
+          "speaker": "Narrator",
+          "text": "She was wise to place a fraction of her soul inside her grimoire in case of her defeat and execution. Her body is gone, but her gift of magic remains.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_sleeping_son",
+          "speaker": "Narrator",
+          "text": "She senses Mordred sleeping mere yards away. The ruins beneath the land are enclosed by a barrier of Merlin’s making, most likely to keep him safe and asleep.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_barrier",
+          "speaker": "Morgan • Thought",
+          "text": "A pathetic testament to an old man’s unwavering loyalty to a failed king.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_masterpiece",
+          "speaker": "Narrator",
+          "text": "Her tendrils of magic graze the ancient barrier. Even deteriorated, it is a masterpiece, meant to ward off the passage of time and unwanted human attention. Not a witch like her.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_unravel",
+          "speaker": "Narrator",
+          "text": "With a few precise adjustments, she causes the barrier to crumble. Her old mentor had taught her too well.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_magic_scarce",
+          "speaker": "Narrator",
+          "text": "A world almost devoid of magic opens to her senses. The creatures of her era and those before lie buried beneath the land, much as she herself does.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_artifacts",
+          "speaker": "Narrator",
+          "text": "Far away, she feels two oceans of magic: one she had only heard whispers of, and one awful sword she knows far too well.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_fae",
+          "speaker": "Narrator",
+          "text": "Near them lies a soul bathed in magic eerily similar to Merlin’s. A powerful but inexperienced fae. She does not investigate too closely; now is not the time to reveal herself.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_circuits",
+          "speaker": "Narrator",
+          "text": "Morgan embraces Mordred with tendrils of magic. She recognizes the intricate circuits woven into his very being, having shaped them herself as he grew within her womb.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_firefly",
+          "speaker": "Morgan • Thought",
+          "text": "Wake now, my little Firefly, wake and consume the world with the flames of your malice.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_rumbling",
+          "speaker": "Narrator",
+          "text": "Her words echo in Mordred’s slumbering mind. Magic rumbles through the tectonic plates around them. Soon he will rise to destroy this world, and she will rule the new one as queen.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study",
+          "checkpoint": true
+        },
+        {
+          "id": "ch19_lost_destiny",
+          "speaker": "Narrator",
+          "text": "That destiny was taken from her by her brother, the false king, and by the boy she raised to clear a path to it. Vanquished by her own creation once, she intends to have what she strived for.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_pages",
+          "speaker": "Narrator",
+          "text": "Her magic forces the grimoire open. Its pages whirl through the stone study as she gathers all the power she has left.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_burst",
+          "art_fallback": "ch19_grimoire_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch19_marionette",
+          "speaker": "Narrator",
+          "text": "The pages converge into a body for her soul to use as a marionette. She envelops its crude shape in a layer of magic, restoring her own appearance.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_paper_body",
+          "art_fallback": "ch19_grimoire_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch19_puppet",
+          "speaker": "Morgan",
+          "text": "What is a body other than a puppet for the mind, after all?",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_paper_body",
+          "art_fallback": "ch19_grimoire_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch19_staff",
+          "speaker": "Narrator",
+          "text": "Morgan stretches her new limbs, sets the empty book cover in a pouch at her side, and stumbles toward the desk. There she finds the duplicate staff she kept in case she ever needed it.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_grimoire_study"
+        },
+        {
+          "id": "ch19_royal",
+          "speaker": "Narrator",
+          "text": "With a wave of the white staff, a brilliant royal dress studded with sapphires forms around her. The buried chamber fills with disembodied light.",
+          "location": "Camelot catacombs • Morgan’s study",
+          "art": "ch19_morgan_reborn",
+          "checkpoint": true,
+          "art_fallback": "ch19_lit_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch19_passage",
+          "speaker": "Narrator",
+          "text": "Morgan turns on her heel and walks down the passages to Mordred’s resting place. These tunnels seem to be all that is left of the castle she once wished to rule or see burned.",
+          "location": "Camelot catacombs • Passage",
+          "art": "ch19_catacombs"
+        },
+        {
+          "id": "ch19_ruin",
+          "speaker": "Morgan",
+          "text": "A shame I wasn’t the one to do it.",
+          "location": "Camelot catacombs • Passage",
+          "art": "ch19_catacombs",
+          "portrait": "ch19_morgan_royal_smug"
+        },
+        {
+          "id": "ch19_familiar",
+          "speaker": "Narrator",
+          "text": "The round chamber seems suspended in time. The familiar great table stands where it was left, with her sleeping son Mordred beneath fine silks.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_mordred_sleeps",
+          "checkpoint": true,
+          "art_fallback": "ch19_round_table",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch19_touch",
+          "speaker": "Narrator",
+          "text": "Morgan runs a hand gently down Mordred’s face, the touch of a disappointed mother to her selfish son.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_mordred_sleeps",
+          "art_fallback": "ch19_round_table",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch19_foolish",
+          "speaker": "Morgan",
+          "text": "You foolish boy… fear not, for we shall complete the quest you were too weak willed to handle before.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_round_table",
+          "portrait": "ch19_morgan_royal_maternal"
+        },
+        {
+          "id": "ch19_breath",
+          "speaker": "Narrator",
+          "text": "The words echo in the empty chamber, and Mordred’s delicate breath sounds like an orchestra.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_round_table"
+        },
+        {
+          "id": "ch19_trust",
+          "speaker": "Morgan",
+          "text": "Some of the fault does fall upon my shoulders, however. I trusted you, allowed you to have the personality that eventually led you to betray me.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_round_table",
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch19_hatred",
+          "speaker": "Narrator",
+          "text": "Morgan fills the chamber with magic and Mordred’s mind with the hatred she has felt all her life. The savage bloodlust is stronger than anything she instilled in her dying moments.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_round_table",
+          "portrait": "ch19_morgan_royal_casting"
+        },
+        {
+          "id": "ch19_monster",
+          "speaker": "Morgan",
+          "text": "This will not be an error I will repeat again, for this task, you must only be a monster, my monster born as a darkened doppelganger of the source of my loathing.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_round_table",
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch19_end",
+          "speaker": "Narrator",
+          "text": "Her hand lingers on her son’s throat for a moment. Then she withdraws it. Her work on his mind is finished.",
+          "location": "Camelot catacombs • Round Table chamber",
+          "art": "ch19_mordred_sleeps",
+          "action": "Continue to Chapter Twenty",
+          "art_fallback": "ch19_round_table",
+          "art_has_lead": true
+        }
+      ]
+    }
+  ]
+}

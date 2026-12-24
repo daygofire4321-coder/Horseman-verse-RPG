@@ -1,0 +1,618 @@
+{
+  "sections": [
+    {
+      "id": "chapter_22",
+      "title": "Chapter twenty-two: The greatest witch",
+      "lead": "vyrden",
+      "pages": [
+        {
+          "id": "ch22_tremor",
+          "speaker": "Narrator",
+          "text": "Vyrden falls to a knee in Calysta’s living room. The pain claws through his mind. Clover rushes to his side as he struggles to stand.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "checkpoint": true
+        },
+        {
+          "id": "ch22_stamina",
+          "speaker": "Vyrden",
+          "text": "Even with a life as fraught with challenge as his, he still finds the moral stamina to care for others.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch22_short",
+          "speaker": "Vyrden",
+          "text": "I’m fine, but our time is short and we should get going.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch22_dying_world",
+          "speaker": "Narrator",
+          "text": "Each tremor steals more of the life from the world to fuel its source. If all the beasts were to awaken, this land would become a desolate wasteland. Vyrden will not allow that.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home"
+        },
+        {
+          "id": "ch22_lets_go",
+          "speaker": "Calysta",
+          "text": "Alright, let’s go, Vyrden.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch22_summon",
+          "speaker": "Narrator",
+          "text": "Calysta summons Excalibur to her hands. Clover helps Vyrden to his feet.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home"
+        },
+        {
+          "id": "ch22_clover_coming",
+          "speaker": "Clover",
+          "text": "Let’s get going.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "id": "ch22_protest",
+          "speaker": "Calysta",
+          "text": "You aren’t going with us, Clover. If you hurt yourself anymore, you won’t be able to see Annie or Stephen again…",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch22_choice",
+          "speaker": "Clover",
+          "text": "If I don’t help, there won’t be a world for them to live in, you said that yourself. You don’t have a say in this, Calysta. I’ve already told Vyrden my decision. It’s time for me to make the right decision.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "id": "ch22_facade",
+          "speaker": "Narrator",
+          "text": "Vyrden sees through Clover’s cold facade. The idea of losing him brings tears to Vyrden’s eyes, but he will not make his friend a spectator.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home"
+        },
+        {
+          "id": "ch22_destiny",
+          "speaker": "Vyrden",
+          "text": "What he does with his life is his own choice. If he were to deny you your destiny, how would you feel?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch22_could_die",
+          "speaker": "Calysta",
+          "text": "He could die!",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch22_as_could_you",
+          "speaker": "Vyrden",
+          "text": "As could you, Calysta.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch22_cali_agrees",
+          "speaker": "Excalibur",
+          "text": "I think Vyrden is right. I won’t fight for their cause if that isn’t what you want, but Clover has a right to see the war that you invited him to join to its natural end.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "cali_phoenix_stern"
+        },
+        {
+          "id": "ch22_cali",
+          "speaker": "Calysta",
+          "text": "Cali…",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch22_knights",
+          "speaker": "Excalibur",
+          "text": "The knights of the Round aided Arthur not because they had to, but because they wished to. You have allies other than just me that are willing to give themselves to your cause, because it is not just your cause, but theirs as well.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch22_power",
+          "speaker": "Excalibur",
+          "text": "There is true power in that, a power I alone could never give you. Don’t squander it any more than you would my own strength.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "cali_phoenix_determined"
+        },
+        {
+          "id": "ch22_condition",
+          "speaker": "Calysta",
+          "text": "Alright…but I have one condition…",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch22_listening",
+          "speaker": "Clover",
+          "text": "I’m listening.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "id": "ch22_dont_die",
+          "speaker": "Calysta",
+          "text": "Just…don’t die…",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_grief"
+        },
+        {
+          "id": "ch22_promise",
+          "speaker": "Vyrden",
+          "text": "I will be there with you both, and I will do everything in my power to ensure neither of you have to die. I promise.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch22_fight_too",
+          "speaker": "Clover",
+          "text": "You’re going to fight too?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch22_shadows",
+          "speaker": "Vyrden",
+          "text": "I am. Something seems fishy about this situation. It’s unlikely that all the forgotten relics decided to awaken simultaneously on their own. Something else is afoot, hiding in the shadows.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch22_three",
+          "speaker": "Calysta",
+          "text": "Well, if it’s the three of us, nothing will be able to stop us!",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch22_hope",
+          "speaker": "Vyrden",
+          "text": "I certainly hope that’s true.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch22_england",
+          "speaker": "Vyrden",
+          "text": "Unsurprisingly, the tremors from Mordred are originating from England. If we don’t meet him when he wakes up, he will most likely walk to meet us, leaving a trail of destruction in his wake.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch22_calysta_wont",
+          "speaker": "Vyrden",
+          "text": "And we both know that Calysta wouldn’t be too keen on that.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch22_hurry",
+          "speaker": "Clover",
+          "text": "Sounds like we should get to it then. Let’s hurry up and go.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "id": "ch22_afterwards",
+          "speaker": "Clover",
+          "text": "After this I’mma go see Annie and Stephen. Hopefully they don’t freak out when they see me. Won’t be much of a problem after I’m fixed though, right?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch22_memory",
+          "speaker": "Narrator",
+          "text": "Vyrden remembers the night at Clover’s grandfather’s house. They spoke of the abuse and agreed that Annie and Stephen should no longer be in Creg and Madeline’s custody. He hopes Clover can live with his grandfather and care for his siblings.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home"
+        },
+        {
+          "id": "ch22_got_it",
+          "speaker": "Calysta",
+          "text": "You got it, Clover!",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch22_promise_cure",
+          "speaker": "Vyrden",
+          "text": "I will scour the world to free you of your affliction. When this is over, if we can find a way to save this land, I will make it my sole reason for living.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch22_thanks",
+          "speaker": "Clover",
+          "text": "Thanks, Vyrden. I appreciate that.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch22_reason",
+          "speaker": "Narrator",
+          "text": "Those words had come from the deepest part of Vyrden’s heart. Pizza, boiled soda, helping Annie with schoolwork, and ordinary conversations: he wants those days back.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home"
+        },
+        {
+          "id": "ch22_teleport",
+          "speaker": "Narrator",
+          "text": "With a wave of his staff, his winged manifestations surround them. He teleports his friends to England.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "action": "Travel to England",
+          "checkpoint": true
+        },
+        {
+          "id": "ch22_britain",
+          "speaker": "Narrator",
+          "text": "Warm late-spring air greets them. The wide rolling hills gleam gold in the morning light. Vyrden wonders how a land with such a bloody history can look so beautiful.",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills"
+        },
+        {
+          "id": "ch22_history",
+          "speaker": "Vyrden",
+          "text": "A shame history will repeat itself…",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch22_home",
+          "speaker": "Clover",
+          "text": "I wouldn’t mind living in a place like this one day. Beautiful and far away from people.",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "id": "ch22_goals",
+          "speaker": "Vyrden",
+          "text": "If we accomplish both our goals, we could certainly make that happen.",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch22_earthquake",
+          "speaker": "Clover",
+          "text": "Is that an earthquake?",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch22_huge",
+          "speaker": "Vyrden",
+          "text": "Whatever is causing this is huge…",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch22_how_big",
+          "speaker": "Calysta",
+          "text": "How big?",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch22_impossible",
+          "speaker": "Vyrden",
+          "text": "It feels like an entire castle, but that’s not possible.",
+          "location": "England • Rolling hills",
+          "art": "ch22_hills",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch22_camelot",
+          "speaker": "Excalibur",
+          "text": "Camelot.",
+          "location": "England • Rolling hills",
+          "art": "ch22_castle",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch22_rise",
+          "speaker": "Narrator",
+          "text": "The ground cracks. The towers of the fabled castle rise into the morning sky, towering above every structure around them. The ground finally settles. Within, Vyrden senses two presences.",
+          "location": "England • Rolling hills",
+          "art": "ch22_castle",
+          "checkpoint": true
+        },
+        {
+          "id": "ch22_other",
+          "speaker": "Vyrden",
+          "text": "We have to tread carefully. Mordred isn’t alone. I feel the presence of someone else with magic.",
+          "location": "England • Rolling hills",
+          "art": "ch22_castle",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch22_magic",
+          "speaker": "Calysta",
+          "text": "I thought magic was basically non-existent nowadays.",
+          "location": "England • Rolling hills",
+          "art": "ch22_castle",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch22_split",
+          "speaker": "Vyrden",
+          "text": "I don’t know how this person exists in this era. Perhaps they are the last living relic of real magic in this world. Maybe they kept themselves concealed with magic. Regardless, I will be the one handling them while you begin the battle with Mordred.",
+          "location": "England • Rolling hills",
+          "art": "ch22_castle",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch22_safe",
+          "speaker": "Clover",
+          "text": "Alright, just be safe while you do. Can’t have you dying on us, Vee.",
+          "location": "England • Rolling hills",
+          "art": "ch22_castle",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch22_husband",
+          "speaker": "Calysta",
+          "text": "We believe in you. You gotta live so we can cure your future husband.",
+          "location": "England • Rolling hills",
+          "art": "ch22_castle",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch22_gates",
+          "speaker": "Narrator",
+          "text": "Calysta faces the ancient doors. Vyrden senses a vast source of magic falling from above.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch22_warning",
+          "speaker": "Clover",
+          "text": "Calysta!",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "clover_dragon_angry"
+        },
+        {
+          "id": "ch22_impact",
+          "speaker": "Narrator",
+          "text": "Clover streaks forward and snatches her away just as a black-armored warrior crashes down where she stood, like a meteor from the heavens.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch22_thanks_clover",
+          "speaker": "Calysta",
+          "text": "Thanks, Clover…",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch22_fast",
+          "speaker": "Vyrden",
+          "text": "Good reaction time, Clover.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch22_farewell",
+          "speaker": "Vyrden",
+          "text": "Be safe, be careful, and I will see you again after I handle the mage on the roof.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch22_eyes",
+          "speaker": "Narrator",
+          "text": "The black-armored man has no humanity in his eyes, no fear or compassion. Vyrden summons his butterflies and vanishes, leaving Clover and Calysta to face Mordred.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch22_arrival",
+          "speaker": "Narrator",
+          "text": "Vyrden appears atop the castle. Opposite him stands a woman with impossibly long black hair, a brilliant white gown studded with sapphires, and a matching staff.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "checkpoint": true
+        },
+        {
+          "id": "ch22_name",
+          "speaker": "Vyrden",
+          "text": "Rare to see a mage in this era. May I ask for a name?",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch22_morgan",
+          "speaker": "Morgan",
+          "text": "Morgan La Fey, the greatest mage from a much greater era. Who do I have the pleasure of killing today?",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch22_understudy",
+          "speaker": "Vyrden",
+          "text": "I’m Vyrden of the fae. A pleasure to meet Merlin’s understudy. Then again, back in your day wizards were a dime a dozen.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch22_magic_rises",
+          "speaker": "Narrator",
+          "text": "Both raise their staffs. For the first time since Vyrden entered this world, the air becomes rich with magic. Morgan attacks without hesitation. He rolls aside and retaliates with raw magic; she deflects it.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop"
+        },
+        {
+          "id": "ch22_fledgling",
+          "speaker": "Morgan",
+          "text": "You’re just a boy. I was mentored by the best of your race. Compared to him, you’re just a fledgling flapping its wings for the first time.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "portrait": "ch19_morgan_royal_smug"
+        },
+        {
+          "id": "ch22_particles",
+          "speaker": "Narrator",
+          "text": "Black smoke fills the air. Vyrden filters what he thinks is a gas from his lungs. A spike of solid black material strikes his side. He realizes the mist is millions of particles, ready to gather and attack from any direction.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop"
+        },
+        {
+          "id": "ch22_spellcraft",
+          "speaker": "Vyrden",
+          "text": "Clever spellcrafting. How many lives has it taken?",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch22_lives",
+          "speaker": "Morgan",
+          "text": "More than I cared to count. Few had the foresight you did to filter the particles out of your lungs. Usually that would spell the end for my enemies.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "portrait": "ch19_morgan_royal_smug"
+        },
+        {
+          "id": "ch22_underestimated",
+          "speaker": "Vyrden",
+          "text": "It seems that I vastly underestimated you earlier. Your talent must have been top notch to become such an incredible example of a mage.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch22_duel",
+          "speaker": "Narrator",
+          "text": "Vyrden keeps Morgan occupied. Read her particle attacks and survive six exchanges; this is the opening clash, not the end of their duel.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop",
+          "action": "Face Morgan La Fey",
+          "battle": {
+            "id": "ch22_morgan_duel",
+            "label": "Morgan La Fey • The greatest witch",
+            "fighter": "vyrden",
+            "enemy": "Morgan",
+            "enemy_hp": 180,
+            "enemy_attack": 13,
+            "player_hp": 100,
+            "outcome": "survive",
+            "turns": 6,
+            "enemy_sprite": "ch22_morgan",
+            "enemy_action_sprite": "ch22_morgan_cast",
+            "narrative": "Survive 6 exchanges. Guard when black particles condense."
+          }
+        },
+        {
+          "id": "ch22_fireball",
+          "speaker": "Narrator",
+          "text": "Vyrden sends a massive white fireball at Morgan. She gathers her particles into a wall, just as he hoped. The fireball detonates against the black shield and destroys the tower.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_tower_blast",
+          "art_fallback": "ch22_rooftop",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch22_fall",
+          "speaker": "Narrator",
+          "text": "Both mages fall with great chunks of debris. Vyrden teleports to a second tower, where Morgan is desperately patting flames from the grimoire at her side.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop"
+        },
+        {
+          "id": "ch22_interference",
+          "speaker": "Narrator",
+          "text": "The mist disperses, but Morgan can gather it again. She looks toward the fight below, raises her staff, and sends a sea of black lightning at Vyrden’s friends.",
+          "location": "Camelot • Tower rooftop",
+          "art": "ch22_rooftop"
+        },
+        {
+          "id": "ch22_barrier",
+          "speaker": "Narrator",
+          "text": "Vyrden teleports between the lightning and his friends. Slamming his staff into the ground, he summons a transparent barrier. The staff cracks under the strain.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_barrier",
+          "art_fallback": "ch22_gates",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch22_spells",
+          "speaker": "Narrator",
+          "text": "Ignoring his pain, he casts two more spells: one gathers the obsidian lightning, and the other teleports Clover, Calysta and Mordred far away, where Morgan cannot interfere.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_barrier",
+          "art_fallback": "ch22_gates",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch22_cry",
+          "speaker": "Clover",
+          "text": "Vyrden!",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch22_alone",
+          "speaker": "Narrator",
+          "text": "The sphere of condensed lightning explodes along with Vyrden’s staff. He is left alone, unarmed, before the most powerful witch in all of English history.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_staff_shattered",
+          "action": "Finish Chapter Twenty-two",
+          "art_fallback": "ch22_gates",
+          "art_has_lead": true
+        }
+      ]
+    }
+  ]
+}

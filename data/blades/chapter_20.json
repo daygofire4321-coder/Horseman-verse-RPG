@@ -1,0 +1,478 @@
+{
+  "sections": [
+    {
+      "id": "chapter_20",
+      "title": "Chapter twenty: Mother and Daughter things",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch20_resolve",
+          "speaker": "Narrator",
+          "text": "Calysta sits in the living room. In a matter of days she must save the world. Not all fairy tales end happily for their heroines, and she knows Mordred may take her life.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "checkpoint": true
+        },
+        {
+          "id": "ch20_fears",
+          "speaker": "Narrator",
+          "text": "She senses Cali’s fear. Calysta doesn’t want to die, but how could she weigh her life against all the lives that would be lost if she backed down?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_door",
+          "speaker": "Narrator",
+          "text": "The front doorknob jiggles. Unlike Mordred, she has a mother who loves her. She needs to be as honest as she can before facing what comes next.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_together",
+          "speaker": "Excalibur",
+          "text": "It’s alright. I’m here with you, regardless if the path ends in a long life of victory or a story cut short. We will see it through together.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch20_promise",
+          "speaker": "Narrator",
+          "text": "The reassuring voice steadies her. She still wants to help Clover escape Fafnir’s curse and Vyrden realize his dream. For those reasons and countless more, she cannot give in.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_arrival",
+          "speaker": "Narrator",
+          "text": "Her mother enters, dressed in a classy suit with a long skirt. Since her father’s death, she has worked hard to provide for Calysta. Seeing Clover’s struggles has made Calysta appreciate her all the more.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_hello",
+          "speaker": "Calysta’s mother",
+          "text": "Oh, hello Calysta.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch20_talk",
+          "speaker": "Calysta",
+          "text": "Hey mom, I know you’ve had a long day, but can we talk?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch20_trouble",
+          "speaker": "Calysta’s mother",
+          "text": "Oh, alright, hopefully I’m not in trouble.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch20_topic",
+          "speaker": "Calysta’s mother",
+          "text": "What do you want to talk about?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch20_unsure",
+          "speaker": "Narrator",
+          "text": "Calysta pats the cushion and shifts so her mother can have her favorite spot. She struggles to explain the extraordinary people she has met.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_well",
+          "speaker": "Calysta",
+          "text": "Well…",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch20_knows",
+          "speaker": "Calysta’s mother",
+          "text": "Is this about your fae friend and the dragon boy?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_what",
+          "speaker": "Calysta",
+          "text": "W-whaaaaattttttt?!",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_calysta_startled"
+        },
+        {
+          "id": "ch20_flies",
+          "speaker": "Calysta’s mother",
+          "text": "…Calysta…mind your jaw or flies might fly in…",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch20_how",
+          "speaker": "Calysta",
+          "text": "How do you know? What do you know?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch20_inheritance",
+          "speaker": "Narrator",
+          "text": "Calysta wonders if this is her family’s secret inheritance: a chosen bloodline born to fight the evils of the land.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_greece",
+          "speaker": "Calysta’s mother",
+          "text": "I was home when Vyrden dragged you both home from Greece…he couldn’t really hide your friend’s scales or his magic butterflies…",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_wings",
+          "speaker": "Calysta’s mother",
+          "text": "Honey, you all slept in the living room last night…Clover has wings…",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_secret",
+          "speaker": "Calysta",
+          "text": "Oh…so no crazy family secrets that will turn my worldview on its head?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch20_meatloaf",
+          "speaker": "Calysta’s mother",
+          "text": "Your grandma’s meatloaf was from the back of a soup can she brought thirty years ago.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_laughing"
+        },
+        {
+          "id": "ch20_unsettling",
+          "speaker": "Calysta",
+          "text": "That’s…not exactly what I meant, but that’s also deeply unsettling.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_calysta_betrayed"
+        },
+        {
+          "id": "ch20_chair",
+          "speaker": "Narrator",
+          "text": "Calysta relaxes, glancing at her father’s old chair.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_meet",
+          "speaker": "Calysta",
+          "text": "Would you like to meet her?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch20_her",
+          "speaker": "Calysta’s mother",
+          "text": "Her?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_cali",
+          "speaker": "Calysta",
+          "text": "Cal…er…Excalibur.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch20_sword",
+          "speaker": "Calysta’s mother",
+          "text": "The magic sword you’re bonded to is a she?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_surprised"
+        },
+        {
+          "id": "ch20_person",
+          "speaker": "Calysta",
+          "text": "She’s a sentient being with her own hopes, dreams, likes and dislikes.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch20_debut",
+          "speaker": "Narrator",
+          "text": "Calysta silently asks Cali to appear. Unburning flames and jeweled embers spiral into the form of a great phoenix; the embers vanish before touching the carpet.",
+          "location": "Calysta’s living room",
+          "art": "ch20_phoenix_reveal",
+          "checkpoint": true,
+          "art_has_lead": true,
+          "art_fallback": "ch20_living_room"
+        },
+        {
+          "id": "ch20_ask",
+          "speaker": "Excalibur",
+          "text": "Ask if I might also be part of the conversation.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "cali_phoenix_neutral"
+        },
+        {
+          "id": "ch20_translation",
+          "speaker": "Calysta",
+          "text": "Cali…Excalibur wants to know if she can also be part of the conversation from here on.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch20_consent",
+          "speaker": "Calysta",
+          "text": "Cali can only speak through telepathy. Clover and Vyrden had to agree to let her inside their minds too before they could hear her…it’s not invasive.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch20_ponder",
+          "speaker": "Narrator",
+          "text": "Her mother thinks it over. Calysta knows this kind of trust might be difficult for someone who has never experienced magic.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_trust",
+          "speaker": "Calysta’s mother",
+          "text": "Alright, if you trust her inside your head, so do I.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_warm"
+        },
+        {
+          "id": "ch20_greet",
+          "speaker": "Excalibur",
+          "text": "Hello, Nadia Brenhinllys, it’s a pleasure to make your acquaintance.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "cali_phoenix_neutral"
+        },
+        {
+          "id": "ch20_likewise",
+          "speaker": "Nadia",
+          "text": "Likewise, Ex…Cali…to say your reputation precedes you would be an understatement.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_surprised"
+        },
+        {
+          "id": "ch20_question",
+          "speaker": "Calysta",
+          "text": "So, uh, an important question regarding current events.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch20_listening",
+          "speaker": "Nadia",
+          "text": "I’m listening.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_kitten",
+          "speaker": "Calysta",
+          "text": "Would it offend you if you found out we took in a kitten?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch20_too_late",
+          "speaker": "Nadia",
+          "text": "I assume it’s too late to say no.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_big_kitty",
+          "speaker": "Calysta",
+          "text": "It’s kinda’ve a big kitty.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch20_maine_coon",
+          "speaker": "Nadia",
+          "text": "Like a Maine coon?",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_dismiss",
+          "speaker": "Narrator",
+          "text": "Cali scatters into a handful of flames and reforms as the ring on Calysta’s finger. Nadia flinches.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room"
+        },
+        {
+          "id": "ch20_close",
+          "speaker": "Calysta",
+          "text": "You’re not too far off.",
+          "location": "Calysta’s living room",
+          "art": "ch20_living_room",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch20_yard",
+          "speaker": "Narrator",
+          "text": "Calysta leads her mother outside to a seemingly empty backyard.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "checkpoint": true
+        },
+        {
+          "id": "ch20_empty",
+          "speaker": "Nadia",
+          "text": "I don’t see anything.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "ch20_nadia_concerned"
+        },
+        {
+          "id": "ch20_clover",
+          "speaker": "Calysta",
+          "text": "Clover!",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch20_lemonade",
+          "speaker": "Narrator",
+          "text": "Through the kitchen door she spots Clover, pouring a pitcher of lemonade into two glasses.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch20_yes",
+          "speaker": "Clover",
+          "text": "Yes, Calysta?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "id": "ch20_husband",
+          "speaker": "Calysta",
+          "text": "Before you take your lemonade upstairs to your husband, could you make Champ show herself?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch20_not_husband",
+          "speaker": "Clover",
+          "text": "Not my husband, Calysta.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_angry"
+        },
+        {
+          "id": "ch20_disagree",
+          "speaker": "Excalibur",
+          "text": "Agree to disagree.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "cali_phoenix_amused"
+        },
+        {
+          "id": "ch20_glare",
+          "speaker": "Narrator",
+          "text": "Clover gives the ring a deadly glare.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch20_lick",
+          "speaker": "Clover",
+          "text": "Champ, lick her face off.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch20_tackle",
+          "speaker": "Narrator",
+          "text": "The grass rustles. An invisible force tackles Calysta; Champ becomes visible just in time to assault her face with the prickly tongue of a very affectionate giant six-legged cat.",
+          "location": "Calysta’s backyard",
+          "art": "ch20_champ_reveal",
+          "art_has_lead": true,
+          "art_fallback": "ch09_backyard"
+        },
+        {
+          "id": "ch20_stray",
+          "speaker": "Nadia",
+          "text": "Is that…the stray?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "ch20_nadia_surprised"
+        },
+        {
+          "id": "ch20_nap",
+          "speaker": "Clover",
+          "text": "Yepp, Calysta will be alright. Champ’ll eventually get bored and go nap.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "id": "ch20_deserve",
+          "speaker": "Nadia",
+          "text": "Well, she did sort of deserve it…",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "ch20_nadia_laughing"
+        },
+        {
+          "id": "ch20_betrayal",
+          "speaker": "Narrator",
+          "text": "Nadia laughs until tears run down her face. Calysta has been betrayed by her own mother!",
+          "location": "Calysta’s backyard",
+          "art": "ch20_champ_reveal",
+          "checkpoint": true,
+          "art_has_lead": true,
+          "art_fallback": "ch09_backyard",
+          "action": "Finish Chapter Twenty"
+        }
+      ]
+    }
+  ]
+}

@@ -32,13 +32,14 @@ const INVASION_RESOLUTION := [
 	{"speaker":"Vyrden","text":"I believe the mountain failed to make an appointment.","portrait":"vyrden_amused"},
 	{"speaker":"Calysta","text":"Everyone's safe. That was quite a detour! Let's head home.","portrait":"calysta_jacket_confident"}
 ]
-const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json", "res://data/blades/chapters_18.json"]
-const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17", "chapter_18"]
+const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json", "res://data/blades/chapters_18.json", "res://data/blades/chapter_19.json", "res://data/blades/chapter_20.json", "res://data/blades/chapter_21.json", "res://data/blades/chapter_22.json"]
+const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17", "chapter_18", "chapter_19", "chapter_20", "chapter_21", "chapter_22"]
 const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
 const CH12_COMPLETE := "chapter12_complete"
 const CH14_COMPLETE := "chapter14_complete"
 const CH17_COMPLETE := "chapter17_complete"
 const CH18_COMPLETE := "chapter18_complete"
+const CH22_COMPLETE := "chapter22_complete"
 # Game-scale values for the manuscript's two explicit cash deposits.
 const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
@@ -165,7 +166,7 @@ static func jacket_unlocked(data: Dictionary) -> bool:
 
 static func opening_passed(data: Dictionary) -> bool:
 	var key := str(data.get("checkpoint", ""))
-	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_", "ch15_", "ch16_", "ch17_", "ch18_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
+	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_", "ch15_", "ch16_", "ch17_", "ch18_", "ch19_", "ch20_", "ch21_", "ch22_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
 
 
 func _checkpoint_index() -> int:
@@ -296,17 +297,17 @@ func _menu_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "BLADES OF COURAGE AND FEROCITY", 21 if _compact() else 31, COLORS.calysta)
-	_text(box, "Chapters 1–18 • Calysta, Clover & Vyrden", 14 if _compact() else 18, COLORS.quiet)
+	_text(box, "Chapters 1–22 • Calysta, Clover & Vyrden", 14 if _compact() else 18, COLORS.quiet)
 	var key := str(progress["checkpoint"])
 	var begun := not key.is_empty()
-	var complete := key == CH18_COMPLETE
+	var complete := key == CH22_COMPLETE
 	if complete:
-		_text(box, "Chapter Eighteen complete", 15, COLORS.paper)
+		_text(box, "Chapter Twenty-two complete", 15, COLORS.paper)
 	if Save.is_blocked():
 		_text(box, "The Blades save cannot be used. The original file won’t be replaced.", 15, Color("#ffc2a8"))
 	elif not complete:
-		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE] or _checkpoint_index() >= 0)
-		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else ("Continue Chapter Fifteen" if key == CH14_COMPLETE else ("Continue Chapter Eighteen" if key==CH17_COMPLETE else "Continue story"))))
+		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE] or _checkpoint_index() >= 0)
+		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else ("Continue Chapter Fifteen" if key == CH14_COMPLETE else ("Continue Chapter Eighteen" if key==CH17_COMPLETE else ("Continue Chapter Nineteen" if key==CH18_COMPLETE else "Continue story")))))
 		var start := _button(box, "BladesContinue" if begun else "BladesBegin", title, _open_story)
 		start.disabled = not valid
 		if not valid:
@@ -339,6 +340,8 @@ func _cleared_sections() -> Array[Dictionary]:
 	elif progress["checkpoint"] == CH17_COMPLETE:
 		boundary = _section_start("chapter_18")
 	elif progress["checkpoint"] == CH18_COMPLETE:
+		boundary = _section_start("chapter_19")
+	elif progress["checkpoint"] == CH22_COMPLETE:
 		boundary = story_pages.size()
 	var start := 0
 	while start < boundary:
@@ -418,7 +421,7 @@ func leave_replay() -> void:
 
 
 func resume_from_title() -> void:
-	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE] and _checkpoint_index() >= 0:
+	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE] and _checkpoint_index() >= 0:
 		_open_story()
 
 
@@ -429,8 +432,8 @@ func _open_story() -> void:
 	story_battle = null
 	story_battle_spec.clear()
 	var index := _checkpoint_index()
-	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE]:
-		index = _section_start({COMPLETE:"chapter_04", CH12_COMPLETE:"chapter_13", CH14_COMPLETE:"chapter_15", CH17_COMPLETE:"chapter_18"}[progress["checkpoint"]])
+	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE]:
+		index = _section_start({COMPLETE:"chapter_04", CH12_COMPLETE:"chapter_13", CH14_COMPLETE:"chapter_15", CH17_COMPLETE:"chapter_18", CH18_COMPLETE:"chapter_19"}[progress["checkpoint"]])
 		if index < 0 or not _save_checkpoint(index):
 			return
 	if index < 0:
@@ -443,9 +446,9 @@ func _open_story() -> void:
 	story_text_page = 0
 	_go("story")
 
-func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false, fourteen_finish := false, seventeen_finish := false) -> bool:
+func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false, fourteen_finish := false, seventeen_finish := false, eighteen_finish := false) -> bool:
 	var data := progress.duplicate(true)
-	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if fourteen_finish else (CH17_COMPLETE if seventeen_finish else (CH18_COMPLETE if next >= story_pages.size() else story_pages[next]["id"]))))
+	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if fourteen_finish else (CH17_COMPLETE if seventeen_finish else (CH18_COMPLETE if eighteen_finish else (CH22_COMPLETE if next >= story_pages.size() else story_pages[next]["id"])))))
 	data["checkpoint"] = key
 	var flags: Dictionary = data["flags"]
 	match key:
@@ -466,6 +469,7 @@ func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false
 			flags["chapter18_complete"]=true
 			flags["ch18_trio_unlocked"]=true
 			flags["ch18_champ_adopted"]=true
+		CH22_COMPLETE: flags["chapter22_complete"] = true
 		"ch16_fafnir_reveal": flags["ch16_fafnir_revealed"] = true
 		"ch14_gram_transforms": flags["ch14_dragon_revealed"] = true
 		"ch13_annie_door": flags["ch13_jacket_revealed"] = true
@@ -543,6 +547,10 @@ func _advance_story_page() -> void:
 		if _save_checkpoint(next, false, false, false, true):
 			_go("menu")
 		return
+	if not replaying and next == _section_start("chapter_19"):
+		if _save_checkpoint(next, false, false, false, false, true):
+			_go("menu")
+		return
 	if next >= story_pages.size():
 		if _save_checkpoint(next):
 			_go("menu")
@@ -615,6 +623,7 @@ func _story_battle_view() -> void:
 	_spacer(true)
 	var box := _panel(870)
 	var memory := bool(story_battle.spec.get("memory_duel", false))
+	var holdout := story_battle.is_morgan_duel()
 	var accent: Color = COLORS.calysta if memory else COLORS.get(story_battle.fighter, COLORS.quiet)
 	var short := get_viewport_rect().size.y < 475
 	var header := box
@@ -636,7 +645,7 @@ func _story_battle_view() -> void:
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	area.add_child(stage)
 	_text(header, str(story_battle.spec.get("label", "Encounter")), 17 if _compact() else 24, accent)
-	_text(header, "%s Lv%d %d/%d HP  •  %s %d/%d HP" % [Techniques.display_name(story_battle.fighter), story_battle.level, story_battle.hp, story_battle.max_hp, story_battle.enemy, story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
+	_text(header, "%s Lv%d %d/%d HP  •  %s %d/%d HP" % [Techniques.display_name(story_battle.fighter), story_battle.level, story_battle.hp, story_battle.max_hp, story_battle.enemy + (" ward" if holdout else ""), story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
 	if story_battle.allow_blade:
 		var status := "%s gauge: %d%%" % [story_battle.partner, story_battle.gauge]
 		if story_battle.active_turns > 0:
@@ -651,11 +660,16 @@ func _story_battle_view() -> void:
 	var message := story_battle.message if not story_battle.message.is_empty() else (str(story_battle.narrative) if not story_battle.narrative.is_empty() else "Choose an action.")
 	if bool(story_battle.spec.get("hydra_duet", false)) and not story_battle.finished() and (story_battle.turn + 1) % 3 == 0:
 		message += " Emerald fire is gathering — guard!"
-	if memory and not story_battle.finished():
+	if holdout and not story_battle.finished():
+		message = "%s • %d/%d exchanges" % [story_battle.morgan_telegraph(), story_battle.turn + 1, story_battle.turn_limit]
+		if story_battle.turn>0:message = "%d dealt / %d taken • " % [story_battle.last_damage,story_battle.last_counter] + message
+	elif memory and not story_battle.finished():
 		message += "  •  Exchange %d / %d" % [story_battle.turn + 1, story_battle.turn_limit]
 	if story_battle.finished():
 		message = "The encounter reaches its story conclusion." if story_battle.result == "story_defeat" else ("Encounter complete." if story_battle.success() else "Defeated. Retry the encounter without changing story progress.")
-		if memory:
+		if holdout and story_battle.success():
+			message = "Vyrden finds an opening. The battle continues in the story."
+		elif memory:
 			message = "Arthur cannot bring himself to take his son’s life. The memory continues."
 		if street_battle and story_battle.success():
 			message = "Enemies knocked out, still alive." if adventure_actor == "calysta" else "Enemies defeated."

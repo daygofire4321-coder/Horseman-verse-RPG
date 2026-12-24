@@ -191,6 +191,14 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		return result
 	var p := clampf(time / length, 0.0, 1.0)
 	result.progress = p
+	if who == Techniques.VYRDEN:
+		# The fae casts from range, rather than sliding into sword range.
+		var pulse := smoothstep(.12,.46,p) * (1.0-smoothstep(.68,.99,p))
+		result.step = -.055*pulse if cue_kind(action)=="guard" else .055*pulse
+		result.lift = .07*pulse
+		result.lean = -.06*pulse if cue_kind(action)=="guard" else .09*pulse
+		result.contact = pulse
+		return result
 	if action in ["dragon_breath", "half_dragon_breath"]:
 		# This is a ranged exhalation; don't slide the fighter into melee.
 		var inhale := smoothstep(0.0, 0.29, p) * (1.0 - smoothstep(0.32, 0.46, p))

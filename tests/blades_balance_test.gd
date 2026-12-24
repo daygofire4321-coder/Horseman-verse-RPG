@@ -7,7 +7,7 @@ const O:=preload("res://scripts/blades/blades_opening.gd")
 const P:=preload("res://scripts/blades/weapon_practice.gd")
 const Save:=preload("res://scripts/blades/blades_save.gd")
 const Solver:=preload("res://tests/blades_balance_solver.gd")
-const PATHS:=["res://data/blades/opening.json","res://data/blades/chapters_04_06.json","res://data/blades/chapters_07_09.json","res://data/blades/chapters_10_12.json","res://data/blades/chapters_13_14.json","res://data/blades/chapters_15_17.json","res://data/blades/chapters_18.json"]
+const PATHS:=["res://data/blades/opening.json","res://data/blades/chapters_04_06.json","res://data/blades/chapters_07_09.json","res://data/blades/chapters_10_12.json","res://data/blades/chapters_13_14.json","res://data/blades/chapters_15_17.json","res://data/blades/chapters_18.json","res://data/blades/chapter_19.json","res://data/blades/chapter_20.json","res://data/blades/chapter_21.json","res://data/blades/chapter_22.json"]
 var failures:=0
 func check(ok:bool,note:String):
 	if not ok:failures+=1;push_error(note)
@@ -30,7 +30,6 @@ func _initialize():
 		var p:=P.new(who,[],1);p.active_turns=2
 		var old:=p.target_hp;p.act("strike")
 		check(old-p.target_hp==T.basic_damage(who,true),"Practice matches authored strike "+who)
-		if who==T.VYRDEN:continue
 		var s:=B.new();s.configure({"fighter":who,"enemy":"Test","enemy_hp":200,"enemy_attack":1,"initial_blade":true})
 		s.act("strike");check(s.last_damage==T.basic_damage(who,true),"Solo matches same strike "+who)
 	for path in PATHS:
@@ -59,6 +58,11 @@ func _initialize():
 							if b.finished():break
 							b.act("strike")
 						check(b.result=="story_defeat","Canonical loss preserved")
+					elif b.is_morgan_duel():
+						for i in 6:
+							if b.finished():break
+							b.act("guard" if i % 2 == 1 else "strike")
+						check(b.result=="survived" and b.hp>0 and b.target_hp>0,"Holdout is winnable without killing Morgan")
 					else:
 						# Every compulsory fight must be passable at its exact
 						# no-grind story level without requiring optional training.

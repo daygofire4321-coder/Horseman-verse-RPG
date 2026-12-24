@@ -98,6 +98,8 @@ static func actor_has(who: String, id: String) -> bool:
 
 static func completed_chapter(data: Dictionary) -> int:
 	var key := str(data.get("checkpoint", ""))
+	if key == "chapter22_complete":
+		return 22
 	if key == "chapter18_complete":
 		return 18
 	if key == "chapter17_complete":
@@ -109,7 +111,7 @@ static func completed_chapter(data: Dictionary) -> int:
 	if key == "opening_complete":
 		return 3
 	if key.begins_with("ch") and key.length() >= 5 and key.substr(2, 2).is_valid_int() and key[4] == "_":
-		return clampi(int(key.substr(2, 2)) - 1, 0, 17)
+		return clampi(int(key.substr(2, 2)) - 1, 0, 21)
 	return 3 if bool(data.get("flags", {}).get("grocery_store_resolved", false)) else 0
 
 static func entry(data: Dictionary, who: String) -> Dictionary:

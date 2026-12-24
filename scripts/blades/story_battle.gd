@@ -4,7 +4,7 @@ extends RefCounted
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
-const PARTNERS := {"clover": "Gram", "calysta": "Excalibur", Techniques.DRAGON: "Gram", Techniques.JACKET:"Excalibur"}
+const PARTNERS := {"clover": "Gram", "calysta": "Excalibur", Techniques.DRAGON: "Gram", Techniques.JACKET:"Excalibur", Techniques.VYRDEN:"White Butterflies"}
 const MODES := {
 	"story": Vector2(0.75, 0.65),
 	"normal": Vector2(1.0, 1.0),
@@ -79,7 +79,7 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	spec = data.duplicate(true)
 	difficulty = mode.to_lower() if MODES.has(mode.to_lower()) else "normal"
 	var scale: Vector2 = MODES[difficulty]
-	level = _bounded_int(data.get("player_level", 1), 1, Adventures.MAX_LEVEL) if outcome == "win" else 1
+	level = _bounded_int(data.get("player_level", 1), 1, Adventures.MAX_LEVEL) if outcome == "win" or is_morgan_duel() else 1
 	damage_bonus = level - 1
 	max_hp = maxi(1, _bounded_int(data.get("player_hp", 100), 1, 300)) + 4 * damage_bonus
 	hp = max_hp
@@ -155,6 +155,14 @@ func unavailable(move: String) -> String:
 func can_use(move: String) -> bool:
 	return not finished() and unavailable(move).is_empty()
 
+# An authored holdout, not a killable main antagonist. Dramatic spike
+# counters are visible one exchange in advance; defensive skill is rewarded.
+func is_morgan_duel() -> bool:
+	return spec.get("id", "") == "ch22_morgan_duel" and fighter == Techniques.VYRDEN and outcome == "survive"
+
+func morgan_telegraph() -> String:
+	return "Black particles condense — guard the spike!" if (turn + 1) % 2 == 0 else "Morgan gathers raw magic"
+
 func act(move: String) -> String:
 	if is_hydra(): return _act_hydra(move)
 	var technique := Techniques.definition(move)
@@ -172,9 +180,9 @@ func act(move: String) -> String:
 	if activated:
 		active_turns = 2
 		gauge = 0
-		note = "%s answers. Blade mode: 2 turns." % partner
+		note = "Vyrden’s butterflies turn white. Empowered: 2 turns." if fighter == Techniques.VYRDEN else "%s answers. Blade mode: 2 turns." % partner
 	elif not technique.is_empty():
-		last_damage = mini(int(technique.damage) + damage_bonus, target_hp)
+		last_damage = mini(int(technique.damage) + damage_bonus, maxi(0, target_hp - (1 if is_morgan_duel() else 0)))
 		target_hp -= last_damage
 		note = "%s deals %d damage." % [technique.name, last_damage]
 		if allow_blade and not active_before:
@@ -185,7 +193,7 @@ func act(move: String) -> String:
 			power = 34 if turn % 2 == 0 else 26
 		# The canon interrupt isn't an enemy the player can kill. Preserve
 		# the attack and its damage without allowing a contradictory victory.
-		last_damage = mini(power, target_hp - (1 if outcome == "scripted_loss" else 0))
+		last_damage = mini(power, target_hp - (1 if outcome == "scripted_loss" or is_morgan_duel() else 0))
 		last_damage = maxi(0, last_damage)
 		target_hp -= last_damage
 		note = ("Clarent’s golden wave deals %d damage." if fighter == "arthur" and turn % 2 == 0 else "Strike deals %d damage.") % last_damage
@@ -198,7 +206,8 @@ func act(move: String) -> String:
 		var ratio := 0.375 if guarding or ward else 1.0
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
-		last_counter = mini(hp, maxi(1, ceili(float(enemy_attack) * ratio)))
+		var force_multiplier := 1.5 if is_morgan_duel() and turn % 2 == 0 else 1.0
+		last_counter = mini(hp, maxi(1, ceili(float(enemy_attack) * ratio * force_multiplier)))
 		hp -= last_counter
 		note += " %s counters: %d HP." % [enemy, last_counter]
 		if allow_blade and guarding and not active_before:
@@ -210,6 +219,13 @@ func act(move: String) -> String:
 		result = "story_defeat"
 		hp = 0
 		note += " The story interruption ends the fight."
+	elif is_morgan_duel():
+		if hp <= 0:
+			result = "retry"
+			note += " Retry the holdout and guard the particle spikes."
+		elif turn >= turn_limit:
+			result = "survived"
+			note += " Vyrden finds an opening."
 	elif outcome == "survive" and (turn >= turn_limit or target_hp <= 0 or hp <= 0):
 		result = "survived"
 		note += " The encounter moves into its story resolution."

@@ -22,6 +22,8 @@ var enemy_name := ""
 var countered := false
 var player_defeated := false
 var always_blade := false
+var morgan_duel := false
+var morgan_spike := false
 var lead_hp_ratio := 1.0
 var enemy_hp_ratio := 1.0
 static var _regions: Dictionary = {}
@@ -33,6 +35,8 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	name = "BladesStoryBattleStage"
 	scenery = background
 	enemy_name = battle.enemy
+	morgan_duel = battle.is_morgan_duel()
+	morgan_spike = battle.turn % 2 == 0
 	countered = battle.last_counter > 0 and not cue.is_empty()
 	audio_counter = countered
 	audio_result = ("victory" if battle.success() and str(battle.result) != "story_defeat" else "defeat") if battle.finished() and not cue.is_empty() else ""
@@ -64,9 +68,9 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	enemy_action_texture = _load_story_texture(attack_path)
 	if enemy_action_texture != null:
 		enemy_action_region = _region_for(attack_path, enemy_action_texture)
-	if battle.fighter == "arthur":
-		var windup_path := _texture_path("ch17_mordred_windup")
-		var guard_path := _texture_path("ch17_mordred_guard")
+	if battle.fighter == "arthur" or battle.is_morgan_duel():
+		var windup_path := _texture_path("ch22_morgan_windup" if battle.is_morgan_duel() else "ch17_mordred_windup")
+		var guard_path := _texture_path("ch22_morgan_guard" if battle.is_morgan_duel() else "ch17_mordred_guard")
 		enemy_windup_texture = _load_story_texture(windup_path)
 		enemy_guard_texture = _load_story_texture(guard_path)
 		if enemy_windup_texture != null: enemy_windup_region = _region_for(windup_path, enemy_windup_texture)
@@ -141,6 +145,7 @@ func pose_texture(frame: int, progress: float) -> Texture2D:
 
 func _draw() -> void:
 	super._draw()
+	if morgan_duel and countered: _draw_morgan_counter()
 	if sprite == null or size.x < 10.0 or size.y < 10.0:
 		return
 	# Small unobtrusive meters over the settled formation. Numeric health
@@ -156,6 +161,34 @@ func _draw() -> void:
 	if target_present:
 		_health_line(Vector2(size.x * 0.74, top), side, enemy_hp_ratio, Color("#eb957f"))
 
+
+## Morgan's particles travel as black mineral shards; a condensed spike is
+## deliberately distinct from ordinary raw-magic counter fire.
+func _draw_morgan_counter() -> void:
+	var phase := beat(fighter,move,elapsed,reduced)
+	var p:float = phase.progress
+	var begin := .30 if cue_kind(move)=="guard" else .55
+	if p<begin or p>=.98:return
+	var t:=clampf((p-begin)/(.98-begin),0.,1.)
+	var side:=minf(size.y*.76,size.x*.42)
+	var base:=size.y-clampf(size.y*.046,5.,13.)
+	var source:=Vector2(size.x*.70,base-side*.64)
+	var target:=Vector2(size.x*.27,base-side*.47)
+	var alpha:=sin(t*PI)
+	if reduced:
+		t=.60;alpha=.8
+	var count:=14 if morgan_spike else 7
+	for i in count:
+		var offset:=Vector2(cos(float(i)*2.4),sin(float(i)*2.4))*side*.15*(1.0-t)
+		var pos:=source.lerp(target,t)+offset
+		var length:=side*(.12 if morgan_spike else .055)*(1.+.15*sin(i))
+		var tip:=pos+Vector2(-length,0)
+		var shard:=PackedVector2Array([tip,pos+Vector2(length*.24,-length*.20),pos+Vector2(length*.66,0),pos+Vector2(length*.24,length*.20)])
+		draw_colored_polygon(shard,Color(.06,.035,.11,alpha))
+		draw_line(tip,pos+Vector2(length*.24,-length*.20),Color(.71,.51,.92,alpha*.78),maxf(1.,side*.008),true)
+	if morgan_spike and t>.48:
+		var flash:=sin((t-.48)/.52*PI)
+		draw_arc(target,side*.27,PI*.65,PI*1.35,16,Color(.82,.64,1.,flash*.78),maxf(1.,side*.022),true)
 
 func _health_line(at: Vector2, side: float, fraction: float, fill: Color) -> void:
 	var width := maxf(20.0, side * 0.40)
@@ -207,7 +240,7 @@ func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 		return
 	# Counterattacks use a separate recovery/approach beat. In reduced-motion
 	# mode hold the stationary pose; the UI still reports the exact damage.
-	if countered and not reduced and target_present and cue_kind(move) != "guard":
+	if countered and not reduced and target_present and cue_kind(move) != "guard" and not morgan_duel:
 		var reach := smoothstep(0.56, 0.72, p) * (1.0 - smoothstep(0.72, 0.99, p))
 		at.x -= side * 0.18 * reach
 		tilt -= reach * 0.10

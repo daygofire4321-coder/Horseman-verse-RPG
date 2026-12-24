@@ -1,4 +1,4 @@
-# Blades: chapters 1–18
+# Blades: chapters 1–22
 
 Choose **Blades of Courage and Ferocity** from Select Campaign. The existing three-section opening retains its Calysta-first presentation and original checkpoint IDs; its chapter labels now match the numbered manuscript (Calysta's sword chapter is Chapter Two, Clover's store chapter is Chapter Three). Complete it, then select **Continue Chapter Four** to play through Chapter Twelve, then continue to Chapter Thirteen and Chapter Fifteen from the normal campaign menu.
 
@@ -48,3 +48,10 @@ Choose **Blades of Courage and Ferocity** from Select Campaign. The existing thr
 - Trio HP adaptation drops from +28 to +16 per level above Lv4; learned moves and leveling make a more tangible difference without flattening the lowest-level challenge. Rare Tarasque's armor/exposure and 1% roll are unchanged.
 - Balance baseline and verified results: all 24 authored battle/difficulty paths work without grinding (scripted defeats remain authored). All 348 solo encounter/level/difficulty variants have a valid winning route. At Lv1 Nightmare, unpowered strike spam now fails 4 of 29 solo encounters (previously 0); optimal play wins all 29, with hardest Clover/Calysta margins of 10 and 22 HP. The no-grind Black Knight Nightmare clear is 14/104 HP. All 384 trio encounter/level/difficulty/training variants win with the audit strategy; Lv4 Nightmare strike-spam loses all 16. Mean final party HP on Nightmare grows from 34% at Lv4 to 46% at Lv8 versus the old 34%→40%, and mean rounds fall. These are synthetic deterministic battle simulations backed by the real Godot engine, not a substitute for player testing.
 - Existing saves derive story base levels from their checkpoints; there are no repeatable story EXP payouts, no changes to street savings or rare-boss reward counts, and no new grinding requirement.
+
+
+## Chapters Nineteen–Twenty-two: The greatest witch
+- Chapter 19 depicts Morgan awakening in her grimoire, constructing her paper body and restoring Mordred’s malice. Chapter 20 introduces Nadia to Cali and Champ; Chapter 21 preserves Clover’s grandfather reunion and the decision about his siblings. Chapter 22 follows the trio to Camelot and ends after Vyrden’s staff shatters while teleporting his friends and Mordred away.
+- 243 illustrated story beats, with twelve new portrait expressions for Morgan, Nadia and Clover’s grandfather plus two additional Calysta expressions. Location plates contain no actors; the authored action/character illustrations are foreground cut-ins.
+- Vyrden’s rooftop battle against Morgan is a six-exchange holdout with his earned level, training and White Butterfly gauge. Every second exchange telegraphs a condensed-particle spike (150% counter force); guarding reduces it. Morgan's ward cannot fall below one, so the subsequent white-fire explosion, teleport and barrier scene remain canonical. Defeat retries the attempt; victory is survival, not killing Morgan. No permanent antagonist unlocks or changes to Champ's role.
+- Existing Chapter 18 saves continue at Chapter 19. Clearing Chapter 22 adds its independent completion marker; Chapter Select remains replay-only with no duplicate rewards or progression. Daily experience, lost savings, flags and Love Beyond remain unchanged.
