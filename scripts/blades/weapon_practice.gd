@@ -63,7 +63,7 @@ func act(move: String) -> String:
 		if active_turns == 0:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		damage = ((33 if active_turns>0 else 17) if fighter==Techniques.DRAGON else ((20 if active_turns>0 else 15) if fighter==Techniques.JACKET else (26 if fighter==Techniques.VYRDEN and active_turns>0 else (16 if fighter==Techniques.VYRDEN else (29 if fighter=="clover" and active_turns>0 else 14))))) + damage_bonus
+		damage = Techniques.basic_damage(fighter,active_turns>0)+damage_bonus
 		target_hp = maxi(0, target_hp - damage)
 		note = "Strike deals %d damage." % damage
 		if active_turns == 0:

@@ -44,6 +44,18 @@ const PATHS := {
 	]
 }
 
+## Single source for strike balance in practice, solo, duet and trio.
+## Excalibur's base wielder gets a modest empowered damage increase as
+## well as its defensive ward, while Gram remains the offense specialist.
+static func basic_damage(who:String,active:bool)->int:
+	match who:
+		DRAGON:return 33 if active else 17
+		JACKET:return 23 if active else 15
+		VYRDEN:return 26 if active else 16
+		"clover":return 29 if active else 14
+		"calysta":return 19 if active else 14
+		_:return 14
+
 static func display_name(who: String) -> String:
 	return "Clover (Half-Dragon)" if who == DRAGON else ("Calysta (Jacket)" if who==JACKET else who.capitalize())
 

@@ -189,11 +189,18 @@ static func xp(data: Dictionary, who: String) -> int:
 	return completed(data,who)*XP_PER_EVENT+(invasion_wins(data)*INVASION_BONUS if who=="tremors" or who in Techniques.CURRENT_TRIO else 0)
 
 
+static func story_base_level(data:Dictionary,who:String)->int:
+	# Story milestones grow both original protagonists equally; derive from
+	# authored progress, never grant or mutate the daily EXP ledger.
+	if who in Techniques.CURRENT_TRIO or who=="tremors":return 4
+	if who not in ["clover","calysta"]:return 1
+	var cleared:=Techniques.completed_chapter(data)
+	return 1+int(cleared>=6)+int(cleared>=8)+int(cleared>=12)
+
 static func level(data: Dictionary, who: String) -> int:
-	# The separate later incarnation starts at a fixed join level. No
-	# legacy street earnings are copied into its independent progression.
-	if who in Techniques.CURRENT_TRIO or who=="tremors": return clampi(4+int(float(xp(data,who))/XP_PER_LEVEL),4,MAX_LEVEL)
-	return clampi(1 + int(float(xp(data, who)) / XP_PER_LEVEL), 1, MAX_LEVEL)
+	# Later incarnations retain independent progression at their Lv4 entry.
+	# Existing optional EXP is additive, so no saved progress can be lost.
+	return clampi(story_base_level(data,who)+int(float(xp(data,who))/XP_PER_LEVEL),1,MAX_LEVEL)
 
 
 static func progress_text(data: Dictionary, who: String) -> String:

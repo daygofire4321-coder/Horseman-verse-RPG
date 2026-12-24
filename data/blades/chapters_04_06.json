@@ -641,8 +641,8 @@
             "label": "First confrontation",
             "outcome": "win",
             "fighter": "calysta",
-            "enemy_hp": 70,
-            "enemy_attack": 7,
+            "enemy_hp": 78,
+            "enemy_attack": 8,
             "enemy_sprite": "ch06_shadow_swordsman",
             "initial_blade": true,
             "narrative": "Calysta shatters its dark blade with Excalibur and disperses the creature."

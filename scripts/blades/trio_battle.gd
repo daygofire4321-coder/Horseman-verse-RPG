@@ -58,7 +58,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 		var max_hp := (112 if who==T.DRAGON else (106 if who==T.JACKET else 94)) + (level-1)*4
 		var learned := T.known(data,who,18)
 		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
-	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*28.0)*scale.x))
+	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
 	if practice: enemy_max = maxi(enemy_max,950)
 	enemy_hp = enemy_max
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
@@ -179,9 +179,7 @@ func act(action: String) -> String:
 		var technique:=T.definition(action)
 		var damage:=0
 		if action=="strike":
-			var normal:=17 if who==T.DRAGON else (15 if who==T.JACKET else 16)
-			var empowered:=33 if who==T.DRAGON else (23 if who==T.JACKET else 26)
-			damage=(empowered if power else normal)+level_bonus
+			damage=T.basic_damage(who,power)+level_bonus
 			_charge(who,25)
 		else:
 			damage=int(technique.damage)+level_bonus

@@ -86,8 +86,12 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	# Keep optional enemies relevant as the player grows; never scale a
 	# scripted story encounter to new daily stats.
 	if bool(data.get("daily_adventure", false)):
-		raw_hp += 4 * damage_bonus
-		raw_attack += int(float(damage_bonus) / 2.0)
+		# Optional solo fights should teach weapon charge and guarding,
+		# not always be a string of unpowered strikes. Keep Story gentle
+		# and retain a real advantage from earned levels.
+		var pressure:Vector2i={"story":Vector2i(0,0),"normal":Vector2i(6,1),"hard":Vector2i(12,2),"nightmare":Vector2i(18,3)}.get(difficulty,Vector2i.ZERO)
+		raw_hp += 3 * damage_bonus + pressure.x
+		raw_attack += int(float(damage_bonus) / 3.0) + pressure.y
 	max_target_hp = maxi(1, roundi(raw_hp * scale.x))
 	target_hp = max_target_hp
 	enemy_attack = maxi(1, roundi(raw_attack * scale.y))
@@ -176,7 +180,7 @@ func act(move: String) -> String:
 		if allow_blade and not active_before:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		var power := ((33 if active_before else 17) if fighter==Techniques.DRAGON else ((20 if active_before else 15) if fighter==Techniques.JACKET else (29 if fighter=="clover" and active_before else 14)))+damage_bonus
+		var power := Techniques.basic_damage(fighter,active_before)+damage_bonus
 		if fighter == "arthur":
 			power = 34 if turn % 2 == 0 else 26
 		# The canon interrupt isn't an enemy the player can kill. Preserve
@@ -281,7 +285,7 @@ func _act_hydra(move: String) -> String:
 		charge=35
 		note+="braces."
 	else:
-		damage=(int(entry.damage) if not entry.is_empty() else ((20 if powered else 15) if is_cali and hydra_ally_actor==Techniques.JACKET else (14 if is_cali else (33 if powered else 17))))+bonus
+		damage=(int(entry.damage) if not entry.is_empty() else Techniques.basic_damage(actor,powered))+bonus
 		charge=int(entry.charge) if not entry.is_empty() else 25
 		if not entry.is_empty() and float(entry.counter)<1.0:
 			hydra_guard[actor]={"ally":"","ratio":float(entry.counter)}

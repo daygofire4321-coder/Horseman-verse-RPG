@@ -1,4 +1,5 @@
 extends SceneTree
+const BalanceSolver:=preload("res://tests/blades_balance_solver.gd")
 const Game := preload("res://scenes/prototype_story_v29.tscn")
 const Adv := preload("res://scripts/blades/adventures.gd")
 const Save := preload("res://scripts/blades/blades_save.gd")
@@ -88,6 +89,13 @@ func pure_checks() -> void:
 						if b.finished():
 							break
 						b.act("strike")
+					if not b.success():
+						# The toughest solo foes are meant to punish strike
+						# spam. Confirm a legal guard/Blade route instead.
+						var route:=BalanceSolver.best_route(spec,difficulty)
+						check(not route.is_empty(),"Tactical route exists")
+						b.configure(spec,difficulty)
+						for action in route.get("path",[]):b.act(action)
 					check(b.success() and b.target_hp == 0 and b.hp > 0, "every encounter winnable %s %s Lv%d" % [event.id,difficulty,lv])
 		check(combat == (22 if who == "clover" else 7), "correct combat/dialogue distribution")
 	var seen := {"clover": {}, "calysta": {}}

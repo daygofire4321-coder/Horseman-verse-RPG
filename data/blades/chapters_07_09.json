@@ -371,8 +371,8 @@
             "label": "Drive back the black knight",
             "outcome": "win",
             "fighter": "clover",
-            "enemy_hp": 92,
-            "enemy_attack": 10,
+            "enemy_hp": 100,
+            "enemy_attack": 11,
             "initial_blade": true,
             "enemy_sprite": "ch08_black_knight",
             "narrative": "Gram manifests in Clover’s left hand. He pulls free, confronts the construct, and wins with a blazing arc of black and red fire."

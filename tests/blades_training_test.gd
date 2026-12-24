@@ -154,7 +154,7 @@ func _run() -> void:
 	bounds(game, view.size)
 	await click("BladesTechnique_dragon_breath")
 	var real_battle: RefCounted = game.get("_blades_opening").get("story_battle")
-	check(real_battle != null and real_battle.last_damage == 18 and real_battle.turn == 1,
+	check(real_battle != null and real_battle.last_damage == 18+real_battle.damage_bonus and real_battle.turn == 1,
 		"street battle accepts learned dragon breath")
 	await click("BladesStoryBattleLeave")
 	check(FileAccess.get_file_as_string(Save.PATH) == street_before, "abandoning outing never writes training or rewards")
