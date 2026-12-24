@@ -3,6 +3,9 @@ extends SceneTree
 ## assets; no save writer or Love Beyond system is imported.
 const Battle := preload("res://scripts/blades/story_battle.gd")
 const Stage := preload("res://scripts/blades/story_battle_stage.gd")
+const Adv:=preload("res://scripts/blades/adventures.gd")
+const Save:=preload("res://scripts/blades/blades_save.gd")
+const Solver:=preload("res://tests/blades_balance_solver.gd")
 var errors := 0
 
 func _initialize() -> void:
@@ -33,6 +36,8 @@ func _verify_authored_data(b: RefCounted) -> void:
 			for page in section.get("pages", []):
 				if page.has("battle"):
 					var spec: Dictionary = page.battle.duplicate(true)
+					var milestone:=Save.initial();milestone.checkpoint=str(page.id)
+					spec["player_level"]=Adv.level(milestone,str(spec.fighter))
 					# Match the controller's presentation and canon gates.
 					if spec.get("initial_blade", false):
 						spec["always_blade"] = true
@@ -65,10 +70,16 @@ func _verify_authored_data(b: RefCounted) -> void:
 			stage.free()
 		for mode in ["story", "normal", "hard", "nightmare"]:
 			_expect(b.configure(spec, mode), "actual chapter battle validates: " + str(spec.id))
-			for i in 25:
-				if b.finished():
-					break
-				b.act("strike")
+			# The no-grind milestone must remain achievable, but newly
+			# challenging bosses are not required to lose to strike spam.
+			if spec.outcome=="win":
+				var route:=Solver.best_route(spec,mode)
+				for action in route.get("path",[]):
+					b.act(action)
+			else:
+				for i in 25:
+					if b.finished():break
+					b.act("strike")
 			_expect(b.success() and b.hp >= 0 and b.target_hp >= 0,
 				"authored fight has a valid canon outcome on " + mode + ": " + str(spec.id))
 			if b.outcome == "scripted_loss":
@@ -118,7 +129,7 @@ func _run() -> void:
 	_expect(b.gauge == 0 and b.active_turns == 2 and b.turn == 4,
 		"activate consumes gauge and leaves two turns")
 	b.act("strike")
-	_expect(b.last_damage == 29 and b.active_turns == 1, "Gram empowered strike")
+	_expect(b.last_damage == 28 and b.active_turns == 1, "Gram empowered strike reduced by Watchful once")
 	b.act("strike")
 	_expect(b.last_damage == 29 and b.active_turns == 0, "last powered turn remains powered")
 	b.act("strike")

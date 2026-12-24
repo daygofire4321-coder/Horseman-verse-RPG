@@ -39,7 +39,38 @@ func round_actions(b:B,actions:Array):
 	for act in actions:
 		if b.finished() or b.round_number!=round_now:break
 		check(not b.act(act).is_empty(),"Accepted "+act)
+# Alternate teams lack Threefold Dawn; against Nightmare Mordred, use
+# the charging round for activation, intercept endangered teammates and
+# respect the devastating wave instead of spending turns on unnecessary
+# defensive actions. No fixture, gauge or enemy HP manipulation.
+func nightmare_champ_strategy(b:B):
+	for step in 180:
+		if b.finished():break
+		var who:=b.actor()
+		var state:Dictionary=b.members[who]
+		var ratio:=float(state.hp)/float(state.max_hp)
+		var attack:=b.next_spell()
+		var acted:=false
+		for id in b.bonds:
+			if b.can_bond(id):b.act("bond:"+id);acted=true;break
+		if acted:continue
+		var best:="strike"
+		var power:=T.basic_damage(who,int(state.active)>0)
+		for id in state.moves:
+			var d:=T.definition(id)
+			if b.unavailable(id).is_empty() and int(d.damage)>power:best=id;power=int(d.damage)
+		if attack.scope=="all":
+			if ratio<.1888:best="guard"
+		elif attack.scope in ["single","adjacent"]:
+			if b.can_cover(b.planned_target) and ratio>.3019 and float(b.members[b.planned_target].hp)/float(b.members[b.planned_target].max_hp)<.3965:
+				best="cover:"+b.planned_target
+			elif who==b.planned_target and (attack.id==M.WAVE or ratio<.5054):best="guard"
+		if attack.scope=="none" and b.can_activate():best="activate"
+		b.act(best)
 func strategy(b:B):
+	if b.abilities.difficulty=="nightmare" and b.lineup!="trio":
+		nightmare_champ_strategy(b)
+		return
 	for step in 180:
 		if b.finished():break
 		var who:=b.actor()
@@ -90,7 +121,7 @@ func run():
 	round_actions(sequence,["guard","guard","guard"])
 	check(sequence.last_enemy_hits.is_empty() and sequence.last_enemy_spell.id=="crimson_charge","Charge leaves real opening")
 	sequence.planned_target=sequence.party[1]
-	var attack:=roundi(float(sequence.enemy_attack)*1.85)
+	var attack:=roundi(float(sequence.enemy_attack)*1.85)+4
 	round_actions(sequence,["strike","strike","strike"])
 	check(sequence.last_enemy_spell.id==M.WAVE and sequence.last_enemy_hits.size()==3,"Wave hits primary and immediate neighbors")
 	check(sequence.last_enemy_hits.get(sequence.party[1],0)==attack and sequence.last_enemy_hits.get(sequence.party[0],0)==roundi(float(attack)*.2) and sequence.last_enemy_hits.get(sequence.party[2],0)==roundi(float(attack)*.2),"Wave 20% adjacent damage")

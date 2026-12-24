@@ -3,10 +3,12 @@ extends RefCounted
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
+const PassiveAbilities := preload("res://scripts/blades/passive_abilities.gd")
 const LIMIT := 100
 const MAX_HP := 100
 const MAX_TARGET_HP := 122
 const PARTNERS := {"calysta":"Excalibur", "clover":"Gram", Techniques.DRAGON:"Gram", Techniques.JACKET:"Excalibur",Techniques.VYRDEN:"White Butterflies"}
+var abilities := PassiveAbilities.new()
 var fighter := ""
 var partner := ""
 var gauge := 0
@@ -49,6 +51,7 @@ func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 			formation_max=[75,150,75]
 			formation=formation_max.duplicate()
 	hp = max_hp
+	abilities.configure([fighter], {"enemy": "Training dummy"})
 
 func select_target(index:int)->bool:
 	if finished() or index<0 or index>=formation.size() or formation[index]<=0:return false
@@ -97,12 +100,14 @@ func act(move: String) -> String:
 	if move == "activate" and not can_activate():
 		return ""
 	turn += 1
+	abilities.begin_action()
 	visual_damage=0;visual_counter=0
-	var before_hp:=hp;var before_target:=target_hp
+	var before_target:=target_hp
 	helmet_just_broke=false
 	last_hits.clear()
 	last_target=selected_target
 	var guarding := move == "guard"
+	var defensive := guarding or str(technique.get("cue", "")) == "guard"
 	var activated := move == "activate"
 	var damage := 0
 	var note := ""
@@ -113,11 +118,13 @@ func act(move: String) -> String:
 			"A protective ward holds" if Techniques.is_calysta(fighter) else "Your strikes burn stronger"]
 	elif not technique.is_empty():
 		damage = int(technique.damage) + damage_bonus
+		damage = abilities.attack(fighter, damage, PassiveAbilities.context(hp,max_hp,turn,active_turns>0,defensive))
 		note = "%s deals %s." % [technique.name,_damage_target(move,damage)]
 		if active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
 		damage = Techniques.basic_damage(fighter,active_turns>0)+damage_bonus
+		damage = abilities.attack(fighter, damage, PassiveAbilities.context(hp,max_hp,turn,active_turns>0,defensive))
 		note = "Strike deals %s." % _damage_target(move,damage)
 		if active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + 25)
@@ -136,12 +143,18 @@ func act(move: String) -> String:
 				helmet_intact=false;helmet_just_broke=true;incoming=0
 				note+=" Fafnir’s Armor absorbed the heavy counter! Helmet shattered."
 			else:incoming=maxi(1,ceili(float(incoming)*Mordred.PLAYER_DEFENSE))
+		incoming = abilities.defend(fighter, incoming, PassiveAbilities.context(hp,max_hp,turn,active_turns>0,defensive))
+		visual_counter = mini(hp,incoming)
 		hp = maxi(0, hp - incoming)
-		note += " Counter: %d HP." % incoming
+		if visual_counter > 0 and hp > 0:
+			hp = abilities.recover(fighter, hp, max_hp, turn)
+		note += " Counter: %d HP." % visual_counter
 		if guarding and active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + 35)
 	if not activated and active_turns > 0:
 		active_turns -= 1
 	Techniques.tick(cooldowns, move)
-	visual_damage=before_target-target_hp;visual_counter=before_hp-hp
+	visual_damage=before_target-target_hp
+	var feedback:=abilities.feedback()
+	if not feedback.is_empty():note += " • " + feedback
 	return note

@@ -303,7 +303,7 @@ func _run() -> void:
 	_check(live.gauge == 100 and live.turn == 4 and not _button(game, "BladesActivate").disabled, "Guard and strike fill personal gauge")
 	_press(game, "BladesActivate")
 	await _settle()
-	_check(live.gauge == 0 and live.turn == 5 and live.active_turns == 2 and live.hp == 75, "Excalibur spends one turn and immediately wards")
+	_check(live.gauge == 0 and live.turn == 5 and live.active_turns == 2 and live.hp == 77, "Excalibur wards immediately; two Heroic Resolve guards each reduce damage by one")
 	_press(game, "BladesPracticeBack")
 	await _settle()
 	_press(game, "BladesPracticeClover")

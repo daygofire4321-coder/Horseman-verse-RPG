@@ -12,6 +12,7 @@ const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const Journal := preload("res://scripts/blades/field_journal.gd")
+const Passives:=preload("res://scripts/blades/passive_abilities.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
@@ -73,6 +74,9 @@ var journal_page:=0
 var journal_key:=""
 var journal_artist:="calysta"
 var journal_lore:=false
+var ability_modal_open:=false
+var ability_modal_selected:=""
+var ability_modal:Control
 var trio_battle: Trio
 var trio_practice := false
 var trio_spec: Dictionary = {}
@@ -248,6 +252,132 @@ func _render() -> void:
 		"story_battle": _story_battle_view()
 		"trio_battle": _trio_battle_view()
 		_: _menu_view()
+	if ability_modal_open:_show_ability_modal()
+
+## One compact read-only inspector shared by all combat variants. It has a
+## fixed three-slot page and a character dropdown, so even a four-combatant
+## fight doesn't add scrolling or new command rows to the battlefield.
+func _ability_runtime():
+	if mode=="story_battle" and story_battle!=null:return story_battle.get("abilities")
+	if mode=="practice" and practice!=null:return practice.get("abilities")
+	if mode=="trio_battle" and trio_battle!=null:return trio_battle.get("abilities")
+	return null
+
+func _ability_heading(parent:Node,caption:String,font_size:int,tint:Color)->void:
+	var row:=HBoxContainer.new()
+	row.add_theme_constant_override("separation",5)
+	parent.add_child(row)
+	var label:=_text(row,caption,font_size,tint)
+	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	label.tooltip_text=caption
+	if _compact():label.max_lines_visible=1;label.clip_text=true
+	var runtime=_ability_runtime()
+	var feedback:String=runtime.feedback() if runtime!=null else ""
+	var button:=_button(row,"BladesAbilities","Abilities" if feedback.is_empty() else "Abilities ✦",_open_ability_modal)
+	button.autowrap_mode=TextServer.AUTOWRAP_OFF
+	button.custom_minimum_size=Vector2(90 if _compact() else 120,29 if _compact() else 34)
+	button.add_theme_font_size_override("font_size",12 if _compact() else 15)
+	button.tooltip_text="Three innate ability slots." if feedback.is_empty() else feedback
+	if not feedback.is_empty():button.add_theme_color_override("font_color",COLORS.calysta)
+
+func _ability_roster()->Dictionary:
+	var runtime=_ability_runtime()
+	if runtime!=null:return runtime.profiles
+	var output:Dictionary={}
+	if mode=="finale_pick":
+		for who in Techniques.NATIVE_FORMS:output[who]=Passives.player_slots(who)
+	else:
+		for who in ["clover","calysta",Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP]+Techniques.NATIVE_FORMS:
+			if Techniques.actor_unlocked(progress,who):output[who]=Passives.player_slots(who)
+		if mode=="tremor_party":
+			output.clear()
+			for who in [Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP]:
+				if Techniques.actor_unlocked(progress,who):output[who]=Passives.player_slots(who)
+	return output
+
+func _ability_label(who:String)->String:
+	if who!=Passives.ENEMY:return Techniques.display_name(who)
+	if mode=="story_battle" and story_battle!=null:return str(story_battle.enemy)
+	if mode=="trio_battle" and trio_battle!=null:return str(trio_battle.enemy)
+	return "Training target"
+
+func _open_ability_modal()->void:
+	ability_modal_open=true
+	ability_modal_selected=""
+	if mode=="story_battle" and story_battle!=null:ability_modal_selected=story_battle.hydra_actor if story_battle.is_duet() else story_battle.fighter
+	elif mode=="practice" and practice!=null:ability_modal_selected=practice.fighter
+	elif mode=="trio_battle" and trio_battle!=null:ability_modal_selected=trio_battle.actor()
+	_show_ability_modal()
+
+func _close_ability_modal()->void:
+	ability_modal_open=false
+	if is_instance_valid(ability_modal):ability_modal.queue_free()
+
+func _ability_select(index:int,keys:Array)->void:
+	if index>=0 and index<keys.size():
+		ability_modal_selected=str(keys[index]);_show_ability_modal()
+
+func _show_ability_modal()->void:
+	if not ability_modal_open:return
+	if is_instance_valid(ability_modal):
+		if ability_modal.get_parent()==self:remove_child(ability_modal)
+		ability_modal.queue_free()
+	var profiles:=_ability_roster()
+	if profiles.is_empty():ability_modal_open=false;return
+	var keys:Array=profiles.keys()
+	if ability_modal_selected not in keys:ability_modal_selected=str(keys[0])
+	var short:=get_viewport_rect().size.y<395
+	var shade:=ColorRect.new()
+	shade.name="BladesAbilityInspector";shade.color=Color("#0e101deF")
+	shade.mouse_filter=Control.MOUSE_FILTER_STOP;shade.z_index=50
+	add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);ability_modal=shade
+	var center:=CenterContainer.new();shade.add_child(center);center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter=Control.MOUSE_FILTER_STOP
+	var panel:=PanelContainer.new()
+	panel.custom_minimum_size.x=minf(680,get_viewport_rect().size.x-20)
+	var style:StyleBoxFlat=game._panel_style()
+	style.bg_color=Color("#1e223bf9");style.border_color=COLORS.calysta;style.set_content_margin_all(8 if short else 13)
+	panel.add_theme_stylebox_override("panel",style);center.add_child(panel)
+	var body:=VBoxContainer.new()
+	body.add_theme_constant_override("separation",4 if short else 8);panel.add_child(body)
+	_text(body,"INNATE ABILITIES  •  3 SLOTS",17 if _compact() else 23,COLORS.calysta,true)
+	var select:=OptionButton.new()
+	select.name="BladesAbilityCombatant"
+	select.fit_to_longest_item=false
+	select.custom_minimum_size.y=30 if short else 38
+	select.add_theme_font_size_override("font_size",13 if _compact() else 16)
+	for i in keys.size():select.add_item(_ability_label(str(keys[i])),i)
+	select.select(keys.find(ability_modal_selected))
+	select.item_selected.connect(_ability_select.bind(keys));body.add_child(select)
+	var slots:Array=profiles[ability_modal_selected]
+	for index in Passives.SLOT_COUNT:
+		var panel_slot:=PanelContainer.new()
+		var background:=StyleBoxFlat.new()
+		background.bg_color=Color("#2d324a") if index<slots.size() else Color("#24273a")
+		background.border_color=Color("#626980") if index<slots.size() else Color("#40445b")
+		background.set_border_width_all(1);background.set_corner_radius_all(4);background.set_content_margin_all(5 if short else 8)
+		panel_slot.add_theme_stylebox_override("panel",background)
+		panel_slot.name="BladesAbilitySlot_"+str(index)
+		body.add_child(panel_slot)
+		var slot:=VBoxContainer.new();slot.add_theme_constant_override("separation",1);panel_slot.add_child(slot)
+		if index<slots.size():
+			var def:Dictionary=slots[index]
+			if not def.is_empty():
+				_text(slot,"%d  •  %s" % [index+1,str(def.name)],14 if _compact() else 18,COLORS.paper).name="BladesAbilityName"
+				_text(slot,str(def.description),12 if short else (14 if _compact() else 16),COLORS.quiet).name="BladesAbilityDescription"
+			else:_text(slot,"%d  •  Empty" % (index+1),13,COLORS.quiet)
+		else:_text(slot,"%d  •  Empty" % (index+1),13,COLORS.quiet).name="BladesEmptyAbility"
+	var runtime=_ability_runtime()
+	var latest:String=runtime.feedback() if runtime!=null else ""
+	if not latest.is_empty():
+		var note:=_text(body,latest,11 if short else 13,COLORS.calysta)
+		note.name="BladesAbilityFeedback";note.tooltip_text=latest
+		note.max_lines_visible=1 if short else 2;note.clip_text=true
+	elif ability_modal_selected==Passives.ENEMY:
+		_text(body,"Story difficulty softens enemy ability effects.",11 if short else 13,COLORS.quiet)
+	var done:=_button(body,"BladesAbilityClose","Close",_close_ability_modal)
+	done.custom_minimum_size.y=29 if short else 42
+	done.add_theme_font_size_override("font_size",13 if short else 16)
 
 func _panel(width := 720.0) -> VBoxContainer:
 	var panel := PanelContainer.new()
@@ -301,6 +431,7 @@ func _spacer(fill := false) -> void:
 	stack.add_child(space)
 
 func _go(target: String) -> void:
+	ability_modal_open=false;ability_modal_selected=""
 	if target != "story":
 		_vn_stop()
 		previous_story_art="";previous_story_portrait=""
@@ -703,7 +834,7 @@ func _story_battle_view() -> void:
 	story_battle_was_powered = false
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	area.add_child(stage)
-	_text(header, str(story_battle.spec.get("label", "Encounter")), 17 if _compact() else 24, accent)
+	_ability_heading(header,str(story_battle.spec.get("label","Encounter")),17 if _compact() else 24,accent)
 	_text(header, "%s Lv%d %d/%d HP  •  %s %d/%d HP" % [Techniques.display_name(story_battle.fighter), story_battle.level, story_battle.hp, story_battle.max_hp, story_battle.enemy + (" ward" if holdout else ""), story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
 	if story_battle.allow_blade:
 		var status := "%s gauge: %d%%" % [story_battle.partner, story_battle.gauge]
@@ -732,7 +863,9 @@ func _story_battle_view() -> void:
 			message = "Arthur cannot bring himself to take his son’s life. The memory continues."
 		if street_battle and story_battle.success():
 			message = "Enemies knocked out, still alive." if adventure_actor == "calysta" else "Enemies defeated."
-	_text(box, message, 13 if short else 15, COLORS.quiet)
+	var battle_log:=_text(box,message,13 if short else 15,COLORS.quiet)
+	battle_log.tooltip_text=message
+	if short:battle_log.max_lines_visible=2;battle_log.clip_text=true
 	if story_battle.finished():
 		if story_battle.success():
 			_button(box, "BladesStoryBattleContinue", "Continue" if street_battle else "Continue the story", _finish_story_battle)
@@ -772,7 +905,7 @@ func _hydra_battle_view() -> void:
 	var short:=get_viewport_rect().size.y<475
 	var wide:=get_viewport_rect().size.x>=600 and get_viewport_rect().size.x>get_viewport_rect().size.y
 	var finale:=story_battle.is_finale_duet()
-	_text(box,"MORDRED • TREMENDOUS MIGHT" if finale else "LERNAEAN HYDRA • THE TIME TO ACT",16 if _compact() else 24,COLORS.calysta)
+	_ability_heading(box,"MORDRED • TREMENDOUS MIGHT" if finale else "LERNAEAN HYDRA • THE TIME TO ACT",16 if _compact() else 24,COLORS.calysta)
 	var header:=box
 	var arena_parent:Control=box
 	if wide:
@@ -1507,7 +1640,7 @@ func _practice_picker() -> void:
 	_spacer(true)
 	var box := _panel()
 	var short:=get_viewport_rect().size.y<390
-	_text(box, "WEAPON PARTNER PRACTICE", 16 if short else (21 if _compact() else 28), COLORS.calysta)
+	_ability_heading(box,"WEAPON PARTNER PRACTICE",16 if short else (21 if _compact() else 28),COLORS.calysta)
 	_text(box, "Practice only • no save changes." if short else "Trial only. A personal gauge, separate from team combos. No story or save changes.", 13 if short else 15, COLORS.quiet)
 	var choices:=GridContainer.new()
 	choices.columns=3 if Techniques.actor_unlocked(progress,Techniques.CHAMP) and get_viewport_rect().size.x>=600 and get_viewport_rect().size.y<390 else 2
@@ -1539,7 +1672,7 @@ func _finale_picker()->void:
 		return
 	_spacer(true)
 	var box:=_panel()
-	_text(box,"FINALE FORMS",21 if _compact() else 28,COLORS.calysta)
+	_ability_heading(box,"FINALE FORMS",21 if _compact() else 28,COLORS.calysta)
 	_text(box,"Non-canon practice • Lv8 • Native power, no transformation or Bond Ultimates.",15,COLORS.quiet)
 	var forms:=GridContainer.new()
 	forms.columns=2 if get_viewport_rect().size.x>=600 else 1
@@ -1574,7 +1707,7 @@ func _practice_view() -> void:
 		_add_practice_stage(split, accent, Vector2(156 if not practice.formation.is_empty() else 112, 65))
 	else:
 		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
-	_text(header, "%s  •  %s" % [Techniques.display_name(practice.fighter), practice.partner], 17 if short else (21 if _compact() else 28), accent)
+	_ability_heading(header,"%s  •  %s" % [Techniques.display_name(practice.fighter),practice.partner],17 if short else (21 if _compact() else 28),accent)
 	_text(header, "Lv%d HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.level, practice.hp, practice.max_hp,
 		practice.target_hp, practice.max_target_hp, practice.turn], 15, COLORS.quiet)
 	var finale := Techniques.is_finale(practice.fighter)
@@ -1612,7 +1745,9 @@ func _practice_view() -> void:
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
-		_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Magic’s True Nature: choose one target for concentrated damage." if practice.fighter==Techniques.STAFFLESS else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if practice.fighter==Techniques.EXCALIBUR else ("Crimson Cataclysm: 20% adjacent splash. Heavy counter every third turn." if practice.fighter==Techniques.MORDRED else "Strike +25  •  Successful guard +35")))), 13 if short else 15)
+		var practice_log:=_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Magic’s True Nature: choose one target for concentrated damage." if practice.fighter==Techniques.STAFFLESS else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if practice.fighter==Techniques.EXCALIBUR else ("Crimson Cataclysm: 20% adjacent splash. Heavy counter every third turn." if practice.fighter==Techniques.MORDRED else "Strike +25  •  Successful guard +35")))), 13 if short else 15)
+		practice_log.tooltip_text=practice_log.text
+		if short:practice_log.max_lines_visible=2;practice_log.clip_text=true
 		if technique_menu and not practice.known_moves.is_empty():
 			_move_buttons(box, practice, _practice_act)
 		else:
@@ -1979,7 +2114,7 @@ func _tremor_party_view()->void:
 	_spacer(true)
 	var box:=_panel()
 	var short:=get_viewport_rect().size.y<395
-	_text(box,"TREMOR COMBAT PARTY",18 if short else 24,COLORS.calysta)
+	_ability_heading(box,"TREMOR COMBAT PARTY",18 if short else 24,COLORS.calysta)
 	var header:=HBoxContainer.new();box.add_child(header)
 	var portrait:=TextureRect.new()
 	portrait.name="BladesChampPortrait"
@@ -2042,7 +2177,7 @@ func _trio_battle_view()->void:
 	var box:=_panel(980)
 	var short:=get_viewport_rect().size.y<395
 	var compact:=_compact()
-	_text(box,b.label+"  •  Round "+str(b.round_number),16 if short else (20 if compact else 23),COLORS.calysta)
+	_ability_heading(box,b.label+"  •  Round "+str(b.round_number),16 if short else (20 if compact else 23),COLORS.calysta)
 	var stage:=TrioStage.new()
 	stage.custom_minimum_size=Vector2(0,((73 if not trio_submenu.is_empty() else 93) if b.morgan or b.mordred else (87 if not trio_submenu.is_empty() else 108)) if short else (156 if compact else 212))
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2075,7 +2210,10 @@ func _trio_battle_view()->void:
 		var active_text:="  •  Companion" if actor==Techniques.CHAMP else ("  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge)
 		var conditions:=b.active_statuses(actor)
 		_text(box,Trio.LABELS[actor]+"'s turn"+active_text+("  •  "+conditions if not conditions.is_empty() else ""),14 if short else 17,COLORS.calysta).name="BladesTrioActorStatus"
-		if not short and not b.message.is_empty():_text(box,b.message,13 if compact else 15)
+		if not short and not b.message.is_empty():
+			var log_line:=_text(box,b.message,13 if compact else 15)
+			log_line.tooltip_text=b.message
+			if compact:log_line.max_lines_visible=3;log_line.clip_text=true
 		if trio_submenu=="bonds":
 			var row:HBoxContainer
 			var i:=0

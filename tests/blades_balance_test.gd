@@ -14,6 +14,25 @@ func check(ok:bool,note:String):
 func _initialize():
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST")!="1":quit(1);return
 	var story_paths:=0;var solo_paths:=0;var trio_paths:=0;var spam_losses:=0;var trio_spam_losses:=0
+	# A spent first-hit trigger, low-health damage threshold, and periodic
+	# counter are all future-relevant. A replay after restore must be exact.
+	var probe:=B.new()
+	check(probe.configure({"fighter":"clover","enemy":"Black Knight","enemy_sprite":"ch08_black_knight","enemy_hp":200,"enemy_attack":10}),"State-key probe configures")
+	var initial:=Solver.snapshot(probe);var period:=Solver.period_for(probe)
+	check(period==3,"Black Knight periodic phase retained")
+	probe.act("strike")
+	var after:=Solver.snapshot(probe)
+	check(not after.spent.is_empty(),"First-hit triggers spent")
+	var alternate:=after.duplicate(true);alternate.spent.clear()
+	check(Solver.state_key(after,period)!=Solver.state_key(alternate,period),"Spent trigger distinguishes otherwise-identical branches")
+	alternate=after.duplicate(true);alternate.hp-=1
+	check(Solver.state_key(after,period)!=Solver.state_key(alternate,period),"Exact HP distinguishes low-health passive branches")
+	alternate=after.duplicate(true);alternate.turn+=1
+	check(Solver.state_key(after,period)!=Solver.state_key(alternate,period),"Periodic phase distinguishes future counters")
+	alternate.turn+=period-1
+	check(Solver.state_key(after,period)==Solver.state_key(alternate,period),"Equivalent repeating phases merge")
+	Solver.restore(probe,initial);probe.act("strike")
+	check(Solver.snapshot(probe)==after,"Restore reproduces actions and one-use passives exactly")
 	# Derived milestone levels don't double-award XP or damage old saved XP.
 	var data:=Save.initial()
 	var milestones:Dictionary={"opening_complete":1,"ch07_story":2,"ch09_story":3,"chapter12_complete":4}
@@ -29,9 +48,10 @@ func _initialize():
 		check(T.basic_damage(who,true)>T.basic_damage(who,false),"Every empowered state improves "+who)
 		var p:=P.new(who,[],1);p.active_turns=2
 		var old:=p.target_hp;p.act("strike")
-		check(old-p.target_hp==T.basic_damage(who,true),"Practice matches authored strike "+who)
-		var s:=B.new();s.configure({"fighter":who,"enemy":"Test","enemy_hp":200,"enemy_attack":1,"initial_blade":true})
-		s.act("strike");check(s.last_damage==T.basic_damage(who,true),"Solo matches same strike "+who)
+		var active_bonus:=1 if who in [T.DRAGON,T.JACKET] else 0
+		check(old-p.target_hp==T.basic_damage(who,true)+active_bonus,"Practice matches authored strike with powered innate passives "+who)
+		var s:=B.new();s.configure({"fighter":who,"enemy":"Training dummy","enemy_hp":200,"enemy_attack":1,"initial_blade":true})
+		s.act("strike");check(s.last_damage==T.basic_damage(who,true)+active_bonus,"Solo matches same strike with powered innate passives "+who)
 	for path in PATHS:
 		var story:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(path))
 		for section in story.sections:
@@ -66,9 +86,12 @@ func _initialize():
 					else:
 						# Every compulsory fight must be passable at its exact
 						# no-grind story level without requiring optional training.
-						for i in 30:
-							if b.finished():break
-							b.act("strike")
+						var best:=Solver.best_route(spec,mode)
+						check(not best.is_empty(),"Legal no-grind tactical route "+str(spec.id)+" "+mode)
+						for action in best.get("path",[]):
+							check(not b.act(action).is_empty(),"Authored solver produced legal action")
+						if not best.is_empty():
+							check(b.hp==int(best.hp) and b.turn==int(best.turns),"Authored solver replay reproduces HP and turn count")
 					check(b.success(),"No-grind "+str(spec.id)+" "+mode);story_paths+=1
 	for who in ["calysta","clover"]:
 		for e in A.catalog(who):
@@ -80,7 +103,7 @@ func _initialize():
 					check(not best.is_empty(),"Legal winning route "+str(e.id)+" "+mode+" Lv"+str(lv))
 					var b:=B.new();b.configure(spec,mode)
 					for action in best.get("path",[]):b.act(action)
-					check(b.success() and b.hp>0,"Replay optimal route through actual engine")
+					check(b.success() and b.hp>0 and b.hp==int(best.get("hp",-1)) and b.turn==int(best.get("turns",-1)),"Replay optimal route through actual engine "+str(e.id)+" "+mode+" Lv"+str(lv))
 					solo_paths+=1
 					if mode=="nightmare" and lv==1:
 						b.configure(spec,mode)

@@ -105,7 +105,7 @@ func run():
 		var boss:=B.new()
 		check(boss.configure({"id":"tempest_boss","fighter":T.CORRUPTED,"enemy":"Boss","enemy_hp":300,"enemy_attack":24,"outcome":"win"},"normal"),"Native boss battle")
 		boss.act(TEMPEST)
-		check(boss.last_damage==51,"Expected damage to lone story boss")
+		check(boss.last_damage==50,"Expected damage to lone story boss")
 	for step in range(1,20):
 		check(absf(float(Stage.beat(T.CORRUPTED,TEMPEST,1.84*step/20.0,false).step))<.07,"Tempest remains ranged")
 	# Vyrden specializes in a concentrated single-target blast, not splash.

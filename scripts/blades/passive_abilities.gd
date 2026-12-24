@@ -1,0 +1,249 @@
+extends RefCounted
+## Three fixed innate slots per combatant. Definitions are shared by every
+## Blades battle model; only this encounter-local runtime consumes triggers.
+## Native mechanical traits describe existing authored behavior without
+## applying the same modifier twice.
+const T:=preload("res://scripts/blades/techniques.gd")
+const SLOT_COUNT:=3
+const ENEMY:="enemy"
+
+static func ability_row(id:String,title:String,trigger:String,value:int,description:String,threshold:=.35,period:=3)->Dictionary:
+	return {"id":id,"name":title,"trigger":trigger,"value":value,"description":description,"threshold":threshold,"period":period}
+
+static func player_slots(who:String)->Array:
+	match who:
+		"clover":
+			return [ability_row("street_instinct","Street Instinct","def_first",2,"Reduce the first damaging counter in each battle by 2."),
+				ability_row("scrappy","Cornered Fighter","atk_low",2,"Deal +2 damage with ordinary moves below 35% HP.")]
+		"calysta":
+			return [ability_row("heroic_resolve","Heroic Resolve","def_guard",1,"Reduce direct damage by 1 while guarding."),
+				ability_row("cali_ward","Cali’s Protection","native",0,"Excalibur’s Blade Mode supplies its existing protective ward.")]
+		T.DRAGON:
+			return [ability_row("dragon_hide","Dragon Scales","def_first",3,"Reduce the first damaging hit of each battle by 3."),
+				ability_row("dragon_ferocity","Draconic Ferocity","atk_low",3,"Deal +3 move damage below 35% HP."),
+				ability_row("gram_instinct","Gram’s Instinct","atk_active",1,"Deal +1 damage with ordinary moves while Blade Mode is active.")]
+		T.JACKET:
+			return [ability_row("guardian","Stand With Me","def_cover",2,"Take 2 less direct damage while intercepting an ally’s hit."),
+				ability_row("heroic_flame","Cali’s Flame","atk_active",1,"Deal +1 move damage while Blade Mode is active."),
+				ability_row("cali_ward","Cali’s Protection","native",0,"Excalibur’s Blade Mode supplies its existing protective ward.")]
+		T.VYRDEN:
+			return [ability_row("fae_focus","Fae Discipline","def_guard",1,"Take 1 less direct damage when guarding."),
+				ability_row("swarm_rhythm","Butterfly Convergence","atk_period",2,"Deal +2 damage with moves every third turn."),
+				ability_row("white_manifestation","White Manifestation","native",0,"White Butterfly mode empowers his magic for two turns.")]
+		T.CHAMP:
+			return [ability_row("invisible","Vanishing Instinct","def_first",4,"Her invisibility reduces the first incoming damaging hit by 4."),
+				ability_row("six_paw","Six-Paw Momentum","atk_always",3,"Deal +3 damage with every ordinary damaging move."),
+				ability_row("companion","Loyal Companion","def_cover",3,"Take 3 less damage while covering an ally.")]
+		T.CORRUPTED:
+			return [ability_row("fury","Fafnir’s Wrath","atk_low",6,"Deal +6 damage below 35% HP."),
+				ability_row("obsidian_hide","Obsidian Hide","def_heavy",3,"Reduce direct hits of at least 30 damage by 3.",.35,30),
+				ability_row("unbound_form","Unbound Dragon","native",0,"Full corruption is permanent; no Blade or Bond gauge.")]
+		T.EXCALIBUR:
+			return [ability_row("excalibur_aegis","Excalibur’s Aegis","native",0,"Full Excalibur Bond grants its existing 35% reduction."),
+				ability_row("unyielding","Unyielding Courage","heal_low_once",8,"Once per battle, heal 8% max HP when surviving a hit at 25% HP or below.",.25),
+				ability_row("radiant_resolve","Radiant Resolve","atk_low",4,"Deal +4 move damage below 35% HP.")]
+		T.STAFFLESS:
+			return [ability_row("fae_sanctuary","Butterfly Sanctuary","def_guard",2,"Take 2 less direct damage when using a defensive move."),
+				ability_row("magic_resolve","Pure Resolve","atk_low",5,"Deal +5 move damage below 35% HP."),
+				ability_row("unbound_fae","Unbound White Magic","native",0,"White Butterflies remain manifested; no Blade or Bond gauge.")]
+		T.MORDRED:
+			return [ability_row("fafnir_armor","Fafnir’s Armor","native",0,"First heavy hit of at least 45 damage is nullified; helmet breaks."),
+				ability_row("berserker_hide","Berserker’s Endurance","native",0,"Existing armor reduces incoming damage by 28%."),
+				ability_row("relentless","Relentless Fury","atk_low",5,"Deal +5 move damage below 35% HP.")]
+		"arthur":
+			return [ability_row("king_resolve","King’s Resolve","atk_low",2,"Deal +2 move damage below 35% HP."),
+				ability_row("clarent_rhythm","Clarent’s Rhythm","native",0,"Golden waves alternate with precise sword strikes in the memory duel.")]
+		_:return [ability_row("steady","Steady Footing","def_first",1,"Reduce the first damaging hit by 1.")]
+
+# Enemy slots are keyed by the real encounter sprite; named bosses and
+# playable incarnations intentionally have different profiles.
+static func enemy_slots(record:Dictionary)->Array:
+	var key:=str(record.get("enemy_sprite",""))
+	var name:=str(record.get("enemy",""))
+	if name in ["Training echo","Training dummy","Practice dummy"]:
+		return [ability_row("training","Practice Target","native",0,"Retaliates predictably to let you test your techniques.")]
+	match key:
+		"adventure_hoodie":
+			return [ability_row("cheap_shot","Cheap Shot","atk_first",1,"First damaging hit deals +1 damage.")]
+		"adventure_brawler":
+			return [ability_row("haymaker","Haymaker","atk_period",2,"Every third turn, direct hits deal +2 damage.")]
+		"adventure_rival":
+			return [ability_row("read_motion","Read the Motion","def_first",3,"First incoming attack deals 3 less damage.")]
+		"adventure_lookout":
+			return [ability_row("quickstep","Quickstep","def_first",2,"Avoid 2 damage from the first successful attack.")]
+		"adventure_gang":
+			return [ability_row("gang_pressure","Gang Pressure","atk_period",2,"Every third turn, the gang’s attack deals +2 damage.")]
+		"adventure_trespasser":
+			return [ability_row("desperation","Desperation","atk_low",2,"Deal +2 damage below 35% HP.")]
+		"ch06_shadow_swordsman":
+			return [ability_row("shadow_cloak","Shadow Cloak","def_first",4,"First damaging blow deals 4 less damage."),
+				ability_row("shadow_hunger","Shadow Hunger","atk_low",2,"Deals +2 damage below 35% HP.")]
+		"ch08_black_knight":
+			return [ability_row("black_plate","Black Plate","def_first",5,"First attack is reduced by 5."),
+				ability_row("black_knight_charge","Relentless Pursuit","atk_period",2,"Every third turn deals +2 damage."),
+				ability_row("death_throes","Last Stand","atk_low",2,"Deal +2 damage below 35% HP.")]
+		"ch12_warehouse_criminal":
+			return [ability_row("surround","Surrounded","atk_first",3,"First counter deals +3 damage."),
+				ability_row("numbers","Strength in Numbers","atk_period",2,"Every third turn, direct hits deal +2 damage.")]
+		"ch18_champ":
+			return [ability_row("wild_invisibility","Wampus Invisibility","def_first",5,"First damaging strike deals 5 less damage."),
+				ability_row("wild_pounce","Wild Pounce","atk_period",2,"Every third turn deals +2 damage.")]
+		"ch14_hydra":
+			return [ability_row("hydra_regen","Regenerating Necks","native",0,"Regenerates defenses unless both allies attack; only the joint finisher can end the fight."),
+				ability_row("many_heads","Many-Headed Fury","atk_period",2,"Every third round, the emerald inferno deals +2 direct damage."),
+				ability_row("hydra_last","Lerna’s Defiance","atk_low",3,"When defenses fall below 35%, direct attacks deal +3 damage.")]
+		"ch22_morgan":
+			return [ability_row("dark_magic","Black Witch","native",0,"Her existing spells weaken, expose or poison opponents; brace to resist."),
+				ability_row("morgan_spike","Condensed Malice","atk_period",2,"Every third round or exchange, direct spell damage increases by 2."),
+				ability_row("morgan_ward","Royal Ward","def_first",6,"First damaging blow is reduced by 6.")]
+		"ch17_mordred","mordred_berserker","mordred_berserker_unmasked":
+			var armor:=ability_row("boss_armor","Fafnir’s Armor","native",0,"A heavy blow can shatter the helmet while nullifying that hit.")
+			if key=="mordred_berserker_unmasked" or key=="ch17_mordred":armor=ability_row("berserker_will","Berserker’s Will","def_first",5,"The first damaging attack is reduced by 5.")
+			return [armor,ability_row("boss_berserk","Berserker Rage","atk_period",4,"Every fourth exchange or round, direct damage increases by 4.",.35,4),
+				ability_row("boss_fury","Crimson Fury","atk_low",3,"When below 35% HP, direct hits deal +3 damage.")]
+		"tremor_tarasque":
+			return [ability_row("shell","Armored Shell","native",0,"Braced shell reduces damage; exposed belly is vulnerable."),
+				ability_row("living_bulwark","Living Bulwark","def_first",8,"First damaging attack is reduced by 8."),
+				ability_row("stampede","Mountain Stampede","atk_period",3,"Every third round, direct attacks deal +3 damage.")]
+		"tremor_basilisk":
+			return [ability_row("deadly_stare","Deadly Stare","atk_period",2,"Every second round, direct attacks deal +2 damage.",.35,2),
+				ability_row("scales","Venomous Scales","def_first",4,"First damaging attack is reduced by 4.")]
+		"tremor_cockatrice":
+			return [ability_row("plumage","Startled Plumage","def_first",4,"First damaging attack is reduced by 4."),
+				ability_row("fright","Panic Peck","atk_low",2,"Deal +2 damage below 35% HP.")]
+		"tremor_amphisbaena":
+			return [ability_row("two_heads","Two-Headed Assault","atk_period",2,"Every second round, both heads build pressure: +2 damage.",.35,2)]
+		"tremor_manticore":
+			return [ability_row("tail","Thorned Tail","atk_first",3,"First attack deals +3 damage."),
+				ability_row("hunter","Cornered Hunter","atk_low",3,"Deal +3 damage below 35% HP.")]
+		"tremor_chimera":
+			return [ability_row("three_heads","Three-Headed Fury","atk_period",3,"Every third round deals +3 damage."),
+				ability_row("hide","Composite Hide","def_first",5,"First attack deals 5 less damage."),
+				ability_row("wildfire","Wildfire","atk_low",3,"Deal +3 damage below 35% HP.")]
+		"tremor_kelpie":
+			return [ability_row("water_form","Water Form","def_first",4,"First incoming blow is reduced by 4."),
+				ability_row("lure","Treacherous Current","atk_period",2,"Every third round deals +2 damage.")]
+		"tremor_nuckelavee":
+			return [ability_row("blight","Blighted Breath","atk_period",3,"Every third round deals +3 damage."),
+				ability_row("dread","Dread Presence","atk_first",2,"First attack deals +2 damage."),
+				ability_row("sea_skin","Sea-Born Endurance","def_low",3,"Reduce direct hits by 3 below 35% HP.")]
+		"tremor_redcap":
+			return [ability_row("redcap_fury","Bloodied Fury","atk_low",3,"Deal +3 damage below 35% HP.")]
+		"tremor_kappa":
+			return [ability_row("kappa_shell","Shell Guard","def_first",5,"First hit deals 5 less damage.")]
+		"tremor_tengu":
+			return [ability_row("mountain_wind","Mountain Wind","atk_period",2,"Every third round deals +2 damage."),
+				ability_row("tengu_reflex","Swift Reflexes","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_anzu":
+			return [ability_row("storm","Storm Wings","atk_period",3,"Every third round deals +3 damage."),
+				ability_row("leonine","Leonine Ferocity","atk_low",3,"Deal +3 damage below 35% HP."),
+				ability_row("feathers","Storm Plumage","def_first",5,"First hit deals 5 less damage.")]
+		"tremor_ahuizotl":
+			return [ability_row("tail_grasp","Grasping Tail","atk_period",2,"Every second round deals +2 damage.",.35,2)]
+		"tremor_leucrocota":
+			return [ability_row("mimic","Mimic’s Ambush","atk_first",3,"First attack deals +3 damage."),
+				ability_row("jaws","Powerful Jaws","atk_low",2,"Deal +2 damage below 35% HP.")]
+		"tremor_bonnacon":
+			return [ability_row("escape","Defensive Burst","atk_low",3,"Deal +3 damage below 35% HP.")]
+		"tremor_bunyip":
+			return [ability_row("mud","Muddy Hide","def_low",3,"Direct hits are reduced by 3 below 35% HP."),
+				ability_row("ambush","Pool Ambush","atk_first",2,"First attack deals +2 damage.")]
+		"tremor_griffin":return [ability_row("gold_guard","Hoard Guardian","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_hippocampus":return [ability_row("swim","Sea-Born","def_first",2,"First hit deals 2 less damage.")]
+		"tremor_sphinx":return [ability_row("riddle","Mindful Guardian","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_puca":return [ability_row("shape","Shapeshifter","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_catsith","tremor_nekomata":return [ability_row("cat_step","Feline Grace","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_selkie":return [ability_row("seal_skin","Sea Skin","def_first",2,"First hit deals 2 less damage.")]
+		"tremor_brownie":return [ability_row("shy","Shy Spirit","def_first",2,"First hit deals 2 less damage.")]
+		"tremor_wisp":return [ability_row("wisp_glow","Flickering Light","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_kitsune":return [ability_row("illusion","Fox Illusion","def_first",4,"First hit deals 4 less damage.")]
+		"tremor_tanuki":return [ability_row("disguise","Disguise","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_baku":return [ability_row("dream","Dream Veil","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_qilin":return [ability_row("gentle","Auspicious Presence","def_first",3,"First hit deals 3 less damage.")]
+		"tremor_simurgh":return [ability_row("wisdom","Ancient Wisdom","def_first",4,"First hit deals 4 less damage.")]
+		"tremor_makara":return [ability_row("water_guard","Water Guardian","def_first",4,"First hit deals 4 less damage.")]
+		_:return [ability_row("watchful","Watchful","def_first",1,"First attack deals 1 less damage.")]
+
+var profiles:Dictionary={}
+var spent:Dictionary={}
+var events:Array[String]=[]
+var difficulty:="normal"
+
+func configure(players:Array,record:Dictionary,mode:="normal")->void:
+	profiles.clear();spent.clear();events.clear();difficulty=mode
+	for who in players:profiles[str(who)]=player_slots(str(who))
+	profiles[ENEMY]=enemy_slots(record)
+
+func begin_action()->void:
+	events.clear()
+
+func slots(who:String)->Array:
+	var result:Array=profiles.get(who,[]).duplicate(true)
+	while result.size()<SLOT_COUNT:result.append({})
+	return result.slice(0,SLOT_COUNT)
+
+static func context(hp:int,max_hp:int,turn:int,active:=false,guarding:=false,covering:=false,bond:=false)->Dictionary:
+	return {"hp":hp,"max_hp":max_hp,"turn":turn,"active":active,"guarding":guarding,"covering":covering,"bond":bond}
+
+func _value(who:String,a:Dictionary)->int:
+	# The baseline description is Normal. Base enemy stats already grow with difficulty.
+	# Story softens extra enemy effects; never double-scale or scale player passives.
+	var multiplier:=1.0
+	if who==ENEMY:multiplier=float({"story":.60,"normal":1.0,"hard":1.0,"nightmare":1.0}.get(difficulty,1.0))
+	return maxi(1,roundi(float(a.value)*multiplier))
+
+func _qualifies(who:String,a:Dictionary,ctx:Dictionary,amount:int)->bool:
+	var trigger:=str(a.trigger)
+	var low:=float(ctx.get("hp",1))/maxf(1.0,float(ctx.get("max_hp",1)))<=float(a.threshold)
+	if trigger.begins_with("atk_") and bool(ctx.get("bond",false)):return false
+	match trigger:
+		"atk_first","def_first","heal_low_once":
+			if spent.has(who+":"+str(a.id)):return false
+			return low if trigger=="heal_low_once" else amount>0
+		"atk_low","def_low":return low
+		"atk_always":return true
+		"atk_active":return bool(ctx.get("active",false))
+		"atk_period":return int(ctx.get("turn",1))%maxi(1,int(a.period))==0
+		"def_guard":return bool(ctx.get("guarding",false))
+		"def_cover":return bool(ctx.get("covering",false))
+		"def_heavy":return amount>=int(a.period)
+		_:return false
+
+func _announce(who:String,a:Dictionary,change:String)->void:
+	var text:="%s: %s" % [a.name,change]
+	if text not in events:events.append(text)
+	if str(a.trigger) in ["atk_first","def_first","heal_low_once"]:spent[who+":"+str(a.id)]=true
+
+func attack(who:String,amount:int,ctx:Dictionary)->int:
+	if amount<=0:return amount
+	var result:=amount
+	for a in profiles.get(who,[]):
+		if str(a.trigger).begins_with("atk_") and _qualifies(who,a,ctx,amount):
+			var extra:=_value(who,a)
+			result+=extra;_announce(who,a,"+%d damage" % extra)
+	return result
+
+func defend(who:String,amount:int,ctx:Dictionary)->int:
+	if amount<=0:return amount
+	var result:=amount
+	for a in profiles.get(who,[]):
+		if str(a.trigger).begins_with("def_") and _qualifies(who,a,ctx,amount):
+			var reduction:=mini(result-1,_value(who,a))
+			if reduction>0:
+				result-=reduction;_announce(who,a,"−%d damage" % reduction)
+			elif str(a.trigger)=="def_first":spent[who+":"+str(a.id)]=true
+	return result
+
+## Healing is at most once per encounter, only if alive after a direct hit.
+## It never revives, alters poison ticks, or fills any gauge.
+func recover(who:String,hp:int,max_hp:int,turn:int)->int:
+	if hp<=0 or hp>=max_hp:return hp
+	var ctx:=context(hp,max_hp,turn)
+	for a in profiles.get(who,[]):
+		if a.trigger=="heal_low_once" and _qualifies(who,a,ctx,1):
+			var heal:=mini(max_hp-hp,maxi(1,roundi(float(max_hp)*float(_value(who,a))/100.0)))
+			hp+=heal;_announce(who,a,"+%d HP" % heal)
+	return hp
+
+func feedback()->String:
+	return " • ".join(events)

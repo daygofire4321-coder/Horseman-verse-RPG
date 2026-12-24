@@ -34,7 +34,36 @@ func battle(data:Dictionary,lineup:String="champ_calysta",difficulty:String="nor
 	var b:=B.new()
 	check(b.configure({"enemy":"Echo","enemy_sprite":"ch06_shadow_swordsman","enemy_hp":280,"enemy_attack":9,"lineup":lineup},data,difficulty,true),"Configures "+lineup)
 	return b
+# On Nightmare, the stronger passive-equipped creatures reward spending
+# turns on attacks and protecting each other instead of activating as soon
+# as a gauge fills. Every action below uses the normal public battle API.
+func nightmare_strategy(b:B):
+	for i in 110:
+		if b.finished():break
+		var acted:=false
+		for id in b.bonds:
+			if b.can_bond(id):b.act("bond:"+id);acted=true;break
+		if acted:continue
+		var who:=b.actor()
+		var state:Dictionary=b.members[who]
+		var hp_ratio:=float(state.hp)/float(state.max_hp)
+		var target:=b.planned_target
+		var best:="strike"
+		var power:=T.basic_damage(who,int(state.active)>0)
+		for id in state.moves:
+			var d:=T.definition(id)
+			if b.unavailable(id).is_empty() and int(d.damage)>power:best=id;power=int(d.damage)
+		if b.wide_round():
+			if hp_ratio<.7652:best="guard"
+		elif b.can_cover(target) and hp_ratio>.3855 and float(b.members[target].hp)/float(b.members[target].max_hp)<.7619:
+			best="cover:"+target
+		elif who==target and hp_ratio<.2029:best="guard"
+		if best=="guard" and who==CAT and b.unavailable("champ_fade").is_empty():best="champ_fade"
+		b.act(best)
 func strategy(b:B):
+	if b.abilities.difficulty=="nightmare":
+		nightmare_strategy(b)
+		return
 	for i in 110:
 		if b.finished():break
 		var acted:=false

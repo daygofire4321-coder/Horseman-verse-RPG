@@ -5,6 +5,7 @@ const T := preload("res://scripts/blades/techniques.gd")
 const A := preload("res://scripts/blades/adventures.gd")
 const Morgan := preload("res://scripts/blades/morgan_boss.gd")
 const Mordred := preload("res://scripts/blades/mordred_boss.gd")
+const Passive := preload("res://scripts/blades/passive_abilities.gd")
 const MODES := {"story":Vector2(.82,.68),"normal":Vector2(1,1),"hard":Vector2(1.12,1.18),"nightmare":Vector2(1.25,1.38)}
 const TEAM := [T.DRAGON,T.JACKET,T.VYRDEN]
 # Three combat slots are preserved. The original trio remains the default;
@@ -64,6 +65,7 @@ var last_enemy_spell:Dictionary={}
 var last_status_hits:Dictionary={}
 var last_poison_hits:Dictionary={}
 var spec: Dictionary = {}
+var abilities := Passive.new()
 
 func configure(record: Dictionary, data: Dictionary, difficulty := "normal", practice := false) -> bool:
 	configured = false
@@ -107,6 +109,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	trio_used=false; ward=false; slow=false; exposed=false; guarding.clear();cover.clear()
 	round_number=1;planned_target=T.DRAGON;message="Choose your actions. The enemy's next target is shown."
 	result="";last_actor="";last_action="";last_members.clear();last_enemy_hits.clear();last_damage=0
+	abilities.configure(party,spec,difficulty)
 	configured=true
 	return true
 
@@ -197,6 +200,7 @@ func _damage(amount: int) -> int:
 	if invasion and amount>0:
 		if round_number%3==2:amount=maxi(1,roundi(float(amount)*.70))
 		elif round_number%3==0:amount=roundi(float(amount)*1.35)
+	amount=abilities.defend(Passive.ENEMY,amount,Passive.context(enemy_hp,enemy_max,round_number))
 	var damage:=mini(enemy_hp,maxi(0,amount))
 	enemy_hp-=damage
 	last_damage+=damage
@@ -209,6 +213,7 @@ func _heal(percent: float) -> void:
 			state.hp=mini(int(state.max_hp),int(state.hp)+ceili(float(state.max_hp)*percent))
 func _bond(id: String) -> String:
 	if not can_bond(id):return ""
+	abilities.begin_action()
 	var info:Dictionary=PAIRS[id]
 	last_actor=actor();last_action="bond";last_members=info.members.duplicate()
 	last_damage=0;_clear_enemy_feedback()
@@ -232,6 +237,8 @@ func _bond(id: String) -> String:
 	elif id=="trio":message+=" The trio is warded for the next volley."
 	elif id=="clover_champ" and exposed:message+=" Exposed: next damaging hit +15%."
 	_end_round()
+	var feedback:=abilities.feedback()
+	if not feedback.is_empty():message+="  •  "+feedback
 	return message
 func act(action: String) -> String:
 	if action.begins_with("bond:"):return _bond(action.substr(5))
@@ -241,6 +248,7 @@ func act(action: String) -> String:
 	if action=="activate" and not can_activate():return ""
 	if action.begins_with("cover:") and not can_cover(action.substr(6)):return ""
 	if action not in ["strike","guard","activate"] and not action.begins_with("cover:") and not unavailable(action).is_empty():return ""
+	abilities.begin_action()
 	last_actor=who;last_action=action;last_members=[who];last_damage=0;_clear_enemy_feedback()
 	var activated:=action=="activate"
 	var power:=int(state.active)>0
@@ -266,13 +274,18 @@ func act(action: String) -> String:
 			damage=int(technique.damage)+level_bonus
 			_charge(who,int(technique.charge))
 			if float(technique.counter)<1.0:guarding[who]=minf(float(guarding.get(who,1.0)),float(technique.counter))
+		damage=abilities.attack(who,damage,Passive.context(int(state.hp),int(state.max_hp),round_number,power))
 		var inflicted:=_damage(_outgoing(damage,[who]))
 		if inflicted>0:_gain_bond(who,21)
 		message="%s deals %d damage." % [LABELS[who] if action=="strike" else str(technique.name),inflicted]
 		if helmet_just_broke:message+=" Fafnir’s Armor absorbed the blow! Helmet shattered."
 	_spend(who,action,activated)
 	_end_round()
+	var feedback:=abilities.feedback()
+	if not feedback.is_empty():message+="  •  "+feedback
 	return message
+func _enemy_power(base:int)->int:
+	return abilities.attack(Passive.ENEMY,base,Passive.context(enemy_hp,enemy_max,round_number))
 func _enemy_hit(who: String, base: int, status_id:String="",allow_cover:bool=true) -> void:
 	if not alive(who):return
 	var actual:=who
@@ -288,8 +301,10 @@ func _enemy_hit(who: String, base: int, status_id:String="",allow_cover:bool=tru
 	if ward:multiplier*=.65
 	if slow:multiplier*=.76
 	if remaining_status(actual,Morgan.NEEDLES)>0:multiplier*=Morgan.NEEDLE_MULTIPLIER
-	var hit:=mini(int(state.hp),maxi(1,ceili(float(base)*multiplier)))
-	state.hp=int(state.hp)-hit
+	var damage:=maxi(1,ceili(float(base)*multiplier))
+	damage=abilities.defend(actual,damage,Passive.context(int(state.hp),int(state.max_hp),round_number,int(state.active)>0,guarding.has(actual),actual!=who))
+	var hit:=mini(int(state.hp),damage)
+	state.hp=abilities.recover(actual,int(state.hp)-hit,int(state.max_hp),round_number)
 	last_enemy_hits[actual]=int(last_enemy_hits.get(actual,0))+hit
 	if guarding.has(actual):_charge(actual,35)
 	message+=" %s −%d HP." % [LABELS[actual],hit]
@@ -308,7 +323,7 @@ func _cast_morgan()->void:
 	var spell:=next_spell()
 	last_enemy_spell=spell.duplicate()
 	message+=" Morgan casts %s!" % spell.name
-	var amount:=maxi(1,roundi(float(enemy_attack)*float(spell.power)))
+	var amount:=_enemy_power(maxi(1,roundi(float(enemy_attack)*float(spell.power))))
 	if spell.scope=="all":
 		for who in party:_enemy_hit(who,amount,str(spell.status))
 	else:_enemy_hit(planned_target,amount,str(spell.status))
@@ -334,7 +349,7 @@ func _cast_mordred()->void:
 	last_enemy_spell=attack.duplicate()
 	message+=" Mordred uses %s!" % attack.name
 	if attack.scope=="none":return
-	var amount:=maxi(1,roundi(float(enemy_attack)*float(attack.power)))
+	var amount:=_enemy_power(maxi(1,roundi(float(enemy_attack)*float(attack.power))))
 	if attack.scope=="all":
 		for who in party:_enemy_hit(who,amount)
 	else:
@@ -353,15 +368,16 @@ func _end_round() -> void:
 		_tick_poison()
 	elif mordred:_cast_mordred()
 	elif round_number%3==0:
-		for who in party:_enemy_hit(who,maxi(1,roundi(enemy_attack*.68)))
+		var amount:=_enemy_power(maxi(1,roundi(enemy_attack*.68)))
+		for who in party:_enemy_hit(who,amount)
 	else:
-		_enemy_hit(planned_target,enemy_attack)
+		_enemy_hit(planned_target,_enemy_power(enemy_attack))
 		# A lighter follow-up makes long fights meaningful without one-shotting.
 		var target_index:=party.find(planned_target)
 		for i in range(1,party.size()):
 			var who:String=party[(target_index+i)%party.size()]
 			if alive(who):
-				_enemy_hit(who,maxi(1,roundi(enemy_attack*.33)))
+				_enemy_hit(who,_enemy_power(maxi(1,roundi(enemy_attack*.33))))
 				break
 	guarding.clear();cover.clear();ward=false;slow=false
 	round_number+=1

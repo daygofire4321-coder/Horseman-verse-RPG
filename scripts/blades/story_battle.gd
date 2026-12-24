@@ -5,6 +5,8 @@ const Morgan := preload("res://scripts/blades/morgan_boss.gd")
 const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
+const Passive := preload("res://scripts/blades/passive_abilities.gd")
+var abilities = Passive.new()
 const LIMIT := 100
 const PARTNERS := {"clover": "Gram", "calysta": "Excalibur", Techniques.DRAGON: "Gram", Techniques.JACKET:"Excalibur", Techniques.VYRDEN:"White Butterflies"}
 const MODES := {
@@ -103,7 +105,7 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 		# Optional solo fights should teach weapon charge and guarding,
 		# not always be a string of unpowered strikes. Keep Story gentle
 		# and retain a real advantage from earned levels.
-		var pressure:Vector2i={"story":Vector2i(0,0),"normal":Vector2i(6,1),"hard":Vector2i(12,2),"nightmare":Vector2i(18,3)}.get(difficulty,Vector2i.ZERO)
+		var pressure:Vector2i={"story":Vector2i(0,0),"normal":Vector2i(6,1),"hard":Vector2i(12,2),"nightmare":Vector2i(18,4)}.get(difficulty,Vector2i.ZERO)
 		raw_hp += 3 * damage_bonus + pressure.x
 		raw_attack += int(float(damage_bonus) / 3.0) + pressure.y
 	max_target_hp = maxi(1, roundi(raw_hp * scale.x))
@@ -133,6 +135,7 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 		hydra_ally_moves=Techniques.sanitize_known(hydra_ally_actor,data.get("ally_moves",[]))
 		hydra_ally_cooldowns.clear()
 		hydra_last_actor="";hydra_last_counter=0;hydra_last_ally_counter=0;hydra_last_regenerated=0
+	abilities.configure([fighter,hydra_ally_actor] if is_duet() else [fighter],spec,difficulty)
 	configured = true
 	return true
 
@@ -182,6 +185,44 @@ func is_morgan_duel() -> bool:
 func morgan_telegraph() -> String:
 	return "Black particles condense — guard the spike!" if (turn + 1) % 2 == 0 else "Morgan gathers raw magic"
 
+# Encounter-local passive triggers never modify checkpoint or progression state.
+func _enemy_ctx(exchange:int)->Dictionary:
+	return Passive.context(target_hp,max_target_hp,exchange)
+
+func _actor_ctx(actor:String,exchange:int,powered:=false,guarding:=false,covering:=false)->Dictionary:
+	var ally:=is_duet() and actor==hydra_ally_actor
+	return Passive.context(hydra_ally_hp if ally else hp,hydra_ally_max_hp if ally else max_hp,exchange,powered,guarding,covering)
+
+func _append_passives(note:String)->String:
+	var feedback:String=abilities.feedback()
+	return note if feedback.is_empty() else note+" ["+feedback+"]"
+
+func _outgoing(actor:String,amount:int,exchange:int,powered:bool,cap:int,armor:=1.0)->int:
+	if amount<=0 or cap<=0:return 0
+	amount=abilities.attack(actor,amount,_actor_ctx(actor,exchange,powered))
+	amount=maxi(1,roundi(float(amount)*armor))
+	return mini(cap,abilities.defend(Passive.ENEMY,amount,_enemy_ctx(exchange)))
+
+func _incoming(force:float,ratio:float,exchange:int,hit_scale:=1.0)->int:
+	# Enemy passive bonuses are applied to the full blow before the
+	# native ward or guard scales the hit.
+	var raw:=maxi(1,ceili(force))
+	raw=abilities.attack(Passive.ENEMY,raw,_enemy_ctx(exchange))
+	# Preserve exact native rounding when no passive modifies the blow.
+	return maxi(1,ceili((force+float(raw-maxi(1,ceili(force))))*ratio*hit_scale))
+
+func _take_hit(actor:String,incoming:int,exchange:int,guarding:=false,covering:=false)->int:
+	if incoming<=0:return 0
+	var ally:=is_duet() and actor==hydra_ally_actor
+	var current:=hydra_ally_hp if ally else hp
+	if current<=0:return 0
+	var amount:int=abilities.defend(actor,incoming,_actor_ctx(actor,exchange,false,guarding,covering))
+	amount=mini(current,amount)
+	current=abilities.recover(actor,current-amount,hydra_ally_max_hp if ally else max_hp,exchange)
+	if ally:hydra_ally_hp=current
+	else:hp=current
+	return amount
+
 func act(move: String) -> String:
 	if is_finale_duet():return _act_finale_duet(move)
 	if is_finale_holdout():return _act_finale_solo(move)
@@ -191,6 +232,7 @@ func act(move: String) -> String:
 		return ""
 	if move == "activate" and not can_activate():
 		return ""
+	abilities.begin_action()
 	turn += 1
 	helmet_just_broke=false
 	last_damage = 0
@@ -204,7 +246,7 @@ func act(move: String) -> String:
 		gauge = 0
 		note = "Vyrden’s butterflies turn white. Empowered: 2 turns." if fighter == Techniques.VYRDEN else "%s answers. Blade mode: 2 turns." % partner
 	elif not technique.is_empty():
-		last_damage = mini(int(technique.damage) + damage_bonus, maxi(0, target_hp - (1 if is_morgan_duel() else 0)))
+		last_damage = _outgoing(fighter,int(technique.damage)+damage_bonus,turn,active_before,maxi(0,target_hp-(1 if is_morgan_duel() or outcome=="scripted_loss" else 0)))
 		target_hp -= last_damage
 		note = "%s deals %d damage." % [technique.name, last_damage]
 		if allow_blade and not active_before:
@@ -215,8 +257,7 @@ func act(move: String) -> String:
 			power = 34 if turn % 2 == 0 else 26
 		# The canon interrupt isn't an enemy the player can kill. Preserve
 		# the attack and its damage without allowing a contradictory victory.
-		last_damage = mini(power, target_hp - (1 if outcome == "scripted_loss" or is_morgan_duel() else 0))
-		last_damage = maxi(0, last_damage)
+		last_damage = _outgoing(fighter,power,turn,active_before,maxi(0,target_hp-(1 if outcome=="scripted_loss" or is_morgan_duel() else 0)))
 		target_hp -= last_damage
 		note = ("Clarent’s golden wave deals %d damage." if fighter == "arthur" and turn % 2 == 0 else "Strike deals %d damage.") % last_damage
 		if allow_blade and not active_before:
@@ -230,14 +271,13 @@ func act(move: String) -> String:
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
 		var force_multiplier := 1.5 if is_morgan_duel() and turn % 2 == 0 else 1.0
-		var incoming:=maxi(1,ceili(float(enemy_attack)*ratio*force_multiplier))
+		var incoming:=_incoming(float(enemy_attack)*force_multiplier,ratio,turn)
 		if fighter==Techniques.MORDRED:
 			if helmet_intact and Mordred.heavy(incoming):
 				incoming=0;helmet_intact=false;helmet_just_broke=true
 				note+=" Fafnir’s Armor shattered!"
 			else:incoming=maxi(1,ceili(float(incoming)*Mordred.PLAYER_DEFENSE))
-		last_counter = mini(hp,incoming)
-		hp -= last_counter
+		last_counter = _take_hit(fighter,incoming,turn,guarding or (not technique.is_empty() and float(technique.counter)<1.0))
 		note += " %s counters: %d HP." % [enemy, last_counter]
 		if allow_blade and guarding and not active_before:
 			gauge = mini(LIMIT, gauge + 35)
@@ -266,7 +306,7 @@ func act(move: String) -> String:
 			result = "retry"
 			note += " Retry this encounter to continue."
 	Techniques.tick(cooldowns, move)
-	message = note
+	message = _append_passives(note)
 	return message
 
 ## Lerna: two separately controlled allies, one enemy turn after the pair.
@@ -297,6 +337,7 @@ func _act_hydra(move: String) -> String:
 	if finished():return ""
 	if move=="bond":
 		if not can_bond_finish():return ""
+		abilities.begin_action()
 		hydra_last_actor="both";last_damage=target_hp;target_hp=0
 		hydra_bond=0;gauge=0;hydra_ally_gauge=0
 		last_counter=0;hydra_last_counter=0;hydra_last_ally_counter=0
@@ -305,6 +346,7 @@ func _act_hydra(move: String) -> String:
 		return message
 	if move not in ["strike","guard","guard_ally","activate"] and not can_use(move):return ""
 	if move=="activate" and not can_activate():return ""
+	abilities.begin_action()
 	var is_cali:=hydra_actor==hydra_ally_actor
 	var actor:=hydra_actor
 	var partner_actor:=Techniques.DRAGON if is_cali else hydra_ally_actor
@@ -334,7 +376,7 @@ func _act_hydra(move: String) -> String:
 		charge=int(entry.charge) if not entry.is_empty() else 25
 		if not entry.is_empty() and float(entry.counter)<1.0:
 			hydra_guard[actor]={"ally":"","ratio":float(entry.counter)}
-		last_damage=mini(damage,maxi(0,target_hp-1))
+		last_damage=_outgoing(actor,damage,hydra_round,powered,maxi(0,target_hp-1))
 		target_hp-=last_damage;hydra_attacks+=1
 		hydra_bond=mini(LIMIT,hydra_bond+18)
 		note+=("%s breaks %d of the Hydra's defense." % [entry.name if not entry.is_empty() else "Strike",last_damage])
@@ -349,8 +391,8 @@ func _act_hydra(move: String) -> String:
 	turn+=1
 	if not is_cali:
 		hydra_actor=hydra_ally_actor
-		message=note
-		return note
+		message=_append_passives(note)
+		return message
 	# Enemy turn after BOTH fighters have acted. A coordinated pair of
 	# attacks prevents the regeneration tick; choosing defense has a cost.
 	if hydra_attacks<2 and target_hp<max_target_hp:
@@ -371,19 +413,18 @@ func _act_hydra(move: String) -> String:
 			ratio=float(protect_row.get("ratio",.4))
 			hydra_bond=mini(LIMIT,hydra_bond+10)
 			note+=" "+Techniques.display_name(protector)+" intercepts!"
-		var incoming:=maxi(1,ceili(float(enemy_attack)*(1.4 if hydra_round%3==0 else 1.0)*ratio))
-		if receiver==Techniques.DRAGON:
-			incoming=mini(hp,incoming);hp-=incoming;hydra_last_counter+=incoming
-		else:
-			incoming=mini(hydra_ally_hp,incoming);hydra_ally_hp-=incoming;hydra_last_ally_counter+=incoming
+		var incoming:=_incoming(float(enemy_attack)*(1.4 if hydra_round%3==0 else 1.0),ratio,hydra_round)
+		incoming=_take_hit(receiver,incoming,hydra_round,receiver==target and str(guard_row.get("ally","")).is_empty() and guard_row.has("ratio"),receiver!=target)
+		if receiver==Techniques.DRAGON:hydra_last_counter+=incoming
+		else:hydra_last_ally_counter+=incoming
 	last_counter=hydra_last_counter+hydra_last_ally_counter
 	note+=" Hydra counters: %d / %d HP." % [hydra_last_counter,hydra_last_ally_counter]
 	hydra_round+=1;hydra_actor=Techniques.DRAGON
 	hydra_attacks=0;hydra_guard.clear()
 	if hp<=0 or hydra_ally_hp<=0:
 		result="retry";note+=" Both are needed for the finishing strike. Retry."
-	message=note
-	return note
+	message=_append_passives(note)
+	return message
 
 # Chapter 23: two allies hold off a foe they refuse/cannot kill.
 func is_finale_duet()->bool:
@@ -420,6 +461,7 @@ func _act_finale_duet(move:String)->String:
 	if move=="activate" and not can_activate():return ""
 	if move=="guard_ally" and not can_duet_cover():return ""
 	if move not in ["strike","guard","guard_ally","activate"] and not can_use(move):return ""
+	abilities.begin_action()
 	var is_cali:=hydra_actor==hydra_ally_actor
 	var actor:=hydra_actor
 	var actor_name:="Calysta" if is_cali else "Clover"
@@ -441,11 +483,12 @@ func _act_finale_duet(move:String)->String:
 		var amount:=(int(entry.damage) if not entry.is_empty() else Techniques.basic_damage(actor,powered))+(hydra_ally_level-1 if is_cali else damage_bonus)
 		charge=int(entry.charge) if not entry.is_empty() else 25
 		if not entry.is_empty() and float(entry.counter)<1.0:hydra_guard[actor]={"ally":"","ratio":float(entry.counter)}
+		if target_hp>1:amount=abilities.attack(actor,amount,_actor_ctx(actor,hydra_round,powered))
 		if enemy_helmet and Mordred.heavy(amount):
 			enemy_helmet=false;enemy_helmet_broke=true
 			note+="Fafnir’s Armor absorbs the blow! The helmet cracks."
 		else:
-			last_damage=mini(maxi(0,target_hp-1),maxi(1,roundi(float(amount)*Mordred.DEFENSE)))
+			last_damage=mini(maxi(0,target_hp-1),abilities.defend(Passive.ENEMY,maxi(1,roundi(float(amount)*Mordred.DEFENSE)),_enemy_ctx(hydra_round))) if target_hp>1 else 0
 			target_hp-=last_damage;note+="%d damage." % last_damage
 	if not is_cali and move!="activate":
 		if active_turns>0:active_turns-=1
@@ -453,7 +496,7 @@ func _act_finale_duet(move:String)->String:
 	Techniques.tick(current_cooldowns(),move)
 	turn+=1
 	if not is_cali:
-		hydra_actor=hydra_ally_actor;message=note;return message
+		hydra_actor=hydra_ally_actor;message=_append_passives(note);return message
 	var attack:=finale_enemy_action()
 	finale_last_spell=attack.duplicate()
 	var targets:Array=[]
@@ -469,11 +512,10 @@ func _act_finale_duet(move:String)->String:
 		if attack.scope=="single" and str(other.get("ally",""))==target:receiver=protector;ratio=float(other.ratio)
 		if receiver==hydra_ally_actor:ratio=minf(ratio,.65)
 		var scale:=.20 if attack.scope=="adjacent" and target!=main_target else 1.0
-		var incoming:=maxi(1,ceili(float(enemy_attack)*float(attack.power)*ratio*scale))
-		if receiver==Techniques.DRAGON:
-			incoming=mini(hp,incoming);hp-=incoming;hydra_last_counter+=incoming
-		else:
-			incoming=mini(hydra_ally_hp,incoming);hydra_ally_hp-=incoming;hydra_last_ally_counter+=incoming
+		var incoming:=_incoming(float(enemy_attack)*float(attack.power),ratio,hydra_round,scale)
+		incoming=_take_hit(receiver,incoming,hydra_round,receiver==target and str(row.get("ally","")).is_empty() and row.has("ratio"),receiver!=target)
+		if receiver==Techniques.DRAGON:hydra_last_counter+=incoming
+		else:hydra_last_ally_counter+=incoming
 	last_counter=hydra_last_counter+hydra_last_ally_counter
 	note+=" Mordred: %s. %d / %d HP lost." % [attack.name,hydra_last_counter,hydra_last_ally_counter]
 	var completed:=hydra_round>=turn_limit
@@ -483,12 +525,13 @@ func _act_finale_duet(move:String)->String:
 		if enemy_helmet:
 			enemy_helmet=false;enemy_helmet_broke=true;note+=" Calysta finds a weakness in the helmet."
 		result="survived";note+=" The fight continues in the story."
-	message=note;return message
+	message=_append_passives(note);return message
 
 # Chapters 24 and 25: an authored finishing move / holdout. Ordinary attacks
 # cannot skip the confrontation, nor can a KO be treated as a canon victory.
 func _act_finale_solo(move:String)->String:
 	if finished() or move=="activate" or (move not in ["strike","guard"] and not can_use(move)):return ""
+	abilities.begin_action()
 	var attack:=finale_enemy_action()
 	turn+=1
 	last_damage=0;last_counter=0;finale_poison_hit=0
@@ -501,9 +544,10 @@ func _act_finale_solo(move:String)->String:
 		Techniques.tick(cooldowns,move)
 		return message
 	var amount:=0 if move=="guard" else (int(entry.damage) if not entry.is_empty() else Techniques.basic_damage(fighter,false))+damage_bonus
+	if target_hp>1:amount=abilities.attack(fighter,amount,_actor_ctx(fighter,turn))
 	if is_morgan_finale() and int(finale_status.get(Morgan.MIST,0))>=turn:amount=roundi(float(amount)*Morgan.MIST_MULTIPLIER)
 	if is_mordred_finale():amount=roundi(float(amount)*Mordred.DEFENSE)
-	last_damage=mini(maxi(0,target_hp-1),amount)
+	last_damage=mini(maxi(0,target_hp-1),abilities.defend(Passive.ENEMY,amount,_enemy_ctx(turn))) if target_hp>1 else 0
 	target_hp-=last_damage
 	note="Guard." if move=="guard" else "%d damage." % last_damage
 	var ratio:=.375 if move=="guard" else float(entry.get("counter",1.0))
@@ -518,8 +562,8 @@ func _act_finale_solo(move:String)->String:
 			# the authored cinematic, not a premature normal defeat screen.
 			if is_mordred_finale():power=minf(power,1.55)
 			if is_morgan_finale() and int(finale_status.get(Morgan.NEEDLES,0))>=turn:power*=Morgan.NEEDLE_MULTIPLIER
-			last_counter=mini(hp,maxi(1,ceili(float(enemy_attack)*power*ratio)))
-			hp-=last_counter;note+=" %s: −%d HP." % [attack.name,last_counter]
+			last_counter=_take_hit(fighter,_incoming(float(enemy_attack)*power,ratio,turn),turn,move=="guard" or float(entry.get("counter",1.0))<1.0)
+			note+=" %s: −%d HP." % [attack.name,last_counter]
 			var status:=str(attack.get("status",""))
 			if is_morgan_finale() and not status.is_empty() and ratio>.38 and hp>0:
 				finale_status[status]=turn+(Morgan.POISON_DURATION if status==Morgan.POISON else Morgan.STATUS_DURATION)
@@ -532,4 +576,4 @@ func _act_finale_solo(move:String)->String:
 		if int(finale_status[status])<=turn:finale_status.erase(status)
 	if hp<=0:result="retry";note+=" Retry the encounter."
 	elif is_mordred_finale() and turn>=turn_limit:result="survived";note+=" The confrontation moves into its story conclusion."
-	Techniques.tick(cooldowns,move);message=note;return message
+	Techniques.tick(cooldowns,move);message=_append_passives(note);return message

@@ -103,7 +103,7 @@ func _run() -> void:
 			var move := Tech.definition(id)
 			var practice := Practice.new(who, Tech.known(all, who))
 			var story := Story.new()
-			check(story.configure({"fighter":who,"enemy":"test","enemy_hp":220,"enemy_attack":12,"known_moves":Tech.known(all, who)}), "configure story skills")
+			check(story.configure({"fighter":who,"enemy":"Training dummy","enemy_hp":220,"enemy_attack":12,"known_moves":Tech.known(all, who)}), "configure story skills")
 			var other := "calysta" if who == "clover" else "clover"
 			check(not Practice.new(other, [id]).can_use(id), "no cross-fighter skills")
 			check(not Practice.new(who).can_use(id), "no unlearned skill")
