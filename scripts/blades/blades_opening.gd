@@ -45,6 +45,7 @@ const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
 	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"), Techniques.JACKET: Color("#f4c76c"), Techniques.VYRDEN: Color("#e8e0f2"),
+	Techniques.CORRUPTED: Color("#aab2ff"), Techniques.EXCALIBUR: Color("#ffdf85"), Techniques.STAFFLESS: Color("#f2ecff"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
 
@@ -222,6 +223,7 @@ func _render() -> void:
 		"adventure": _adventure_view()
 		"tremor_invasion": _invasion_view()
 		"pick": _practice_picker()
+		"finale_pick": _finale_picker()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
 		"trio_battle": _trio_battle_view()
@@ -580,6 +582,7 @@ func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
 	# techniques there regardless of later training.
 	var chapter_cap := 12 if optional_street else maxi(0, SECTION_IDS.find(story_pages[page_index]["section"]))
 	spec["known_moves"] = Techniques.known(progress, str(spec.get("fighter", "")), chapter_cap)
+	if Techniques.is_finale(str(spec.get("fighter",""))):spec["known_moves"]=Techniques.starters(str(spec.fighter))
 	if spec.get("hydra_duet", false):
 		spec["known_moves"] = Techniques.starters(Techniques.DRAGON)
 		spec["ally_fighter"] = Techniques.JACKET
@@ -694,6 +697,8 @@ func _story_battle_view() -> void:
 			activate.disabled = not story_battle.can_activate()
 			if not story_battle.known_moves.is_empty():
 				_button(other, "BladesMoves", "Techniques", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		elif not story_battle.known_moves.is_empty():
+			_button(commands,"BladesMoves","Techniques",_toggle_techniques).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var footer: Node = box
 	if technique_menu and not story_battle.finished() and not story_battle.known_moves.is_empty():
 		var buttons := HBoxContainer.new()
@@ -1423,13 +1428,30 @@ func _practice_picker() -> void:
 	if Techniques.actor_unlocked(progress,Techniques.VYRDEN):
 		_button(choices,"BladesPracticeVyrden","Vyrden · White Butterflies",_begin_practice.bind(Techniques.VYRDEN)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(choices,"BladesPracticeTrio","Trio Bond Practice",_practice_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.finale_preview_unlocked(progress):
+		_button(box,"BladesFinalePreview","Finale forms • Spoiler practice",_go.bind("finale_pick"))
 	_button(box, "BladesPracticePickerBack", "Back to Blades", _go.bind("menu"))
 	if get_viewport_rect().size.y<390:
 		for b in box.find_children("*","Button",true,false):b.custom_minimum_size.y=34
 	_spacer(true)
 
+func _finale_picker()->void:
+	if not Techniques.finale_preview_unlocked(progress):
+		_go("pick")
+		return
+	_spacer(true)
+	var box:=_panel()
+	_text(box,"FINALE FORMS",21 if _compact() else 28,COLORS.calysta)
+	_text(box,"Non-canon practice • Lv8 • Native power, no transformation or Bond Ultimates.",15,COLORS.quiet)
+	for who in Techniques.FINALE_FORMS:
+		_button(box,"BladesFinale_"+who,Techniques.display_name(who),_begin_practice.bind(who))
+	_button(box,"BladesFinaleBack","Back to practice",_go.bind("pick"))
+	if get_viewport_rect().size.y<390:
+		for b in box.find_children("*","Button",true,false):b.custom_minimum_size.y=34
+	_spacer(true)
+
 func _begin_practice(fighter: String) -> void:
-	if not opening_passed(progress) or not Techniques.actor_unlocked(progress, fighter):
+	if not opening_passed(progress) or not (Techniques.actor_unlocked(progress, fighter) or (Techniques.is_finale(fighter) and Techniques.finale_preview_unlocked(progress))):
 		return
 	practice = Practice.new(fighter, Techniques.known(progress, fighter), Adventures.level(progress, fighter))
 	_go("practice")
@@ -1453,26 +1475,30 @@ func _practice_view() -> void:
 		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
 	_text(header, "%s  •  %s" % [Techniques.display_name(practice.fighter), practice.partner], 21 if _compact() else 28, accent)
 	_text(header, "Lv%d HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.level, practice.hp, practice.max_hp,
-		practice.target_hp, Practice.MAX_TARGET_HP, practice.turn], 15, COLORS.quiet)
-	var status := ("Fae gauge  %d%%" if practice.fighter==Techniques.VYRDEN else "Weapon gauge  %d%%") % practice.gauge
-	if practice.active_turns > 0:
-		status = "%s active  •  %d turns left" % [practice.partner, practice.active_turns]
-	_text(header, status, 17, accent).name = "BladesGaugeText"
-	var meter := ProgressBar.new()
-	meter.name = "BladesGauge"
-	meter.custom_minimum_size.y = 10
-	meter.show_percentage = false
-	meter.value = practice.gauge
-	var shine := StyleBoxFlat.new()
-	shine.bg_color = accent
-	shine.set_corner_radius_all(3)
-	meter.add_theme_stylebox_override("fill", shine)
-	header.add_child(meter)
+		practice.target_hp, practice.max_target_hp, practice.turn], 15, COLORS.quiet)
+	var finale := Techniques.is_finale(practice.fighter)
+	if finale:
+		_text(header,"Native power • No transformation",15,accent)
+	else:
+		var status := ("Fae gauge  %d%%" if practice.fighter==Techniques.VYRDEN else "Weapon gauge  %d%%") % practice.gauge
+		if practice.active_turns > 0:
+			status = "%s active  •  %d turns left" % [practice.partner, practice.active_turns]
+		_text(header, status, 17, accent).name = "BladesGaugeText"
+		var meter := ProgressBar.new()
+		meter.name = "BladesGauge"
+		meter.custom_minimum_size.y = 10
+		meter.show_percentage = false
+		meter.value = practice.gauge
+		var shine := StyleBoxFlat.new()
+		shine.bg_color = accent
+		shine.set_corner_radius_all(3)
+		meter.add_theme_stylebox_override("fill", shine)
+		header.add_child(meter)
 	if practice.finished():
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
-		_text(box, preview_note if preview_note != "" else "Strike +25  •  Successful guard +35", 15)
+		_text(box, preview_note if preview_note != "" else ("All four native techniques are available." if finale else "Strike +25  •  Successful guard +35"), 15)
 		if technique_menu and not practice.known_moves.is_empty():
 			_move_buttons(box, practice, _practice_act)
 		else:
@@ -1482,9 +1508,10 @@ func _practice_view() -> void:
 			_button(commands, "BladesGuard", "Guard", _practice_act.bind("guard")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var other := HBoxContainer.new()
 			box.add_child(other)
-			var activate := _button(other, "BladesActivate", "Activate %s" % practice.partner, _practice_act.bind("activate"))
-			activate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			activate.disabled = not practice.can_activate()
+			if not finale:
+				var activate := _button(other, "BladesActivate", "Activate %s" % practice.partner, _practice_act.bind("activate"))
+				activate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				activate.disabled = not practice.can_activate()
 			if not practice.known_moves.is_empty():
 				_button(other, "BladesMoves", "Techniques", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var footer: Node = box
@@ -1493,7 +1520,7 @@ func _practice_view() -> void:
 		box.add_child(buttons)
 		footer = buttons
 		_button(footer, "BladesMovesBack", "Basic actions", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(footer, "BladesPracticeBack", "Back to practice selection", _go.bind("pick")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesPracticeBack", "Back to practice selection", _go.bind("finale_pick" if finale else "pick")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_spacer(true)
 
 func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void:

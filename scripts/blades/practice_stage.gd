@@ -76,11 +76,17 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 		blade_actions=load("res://assets/blades/practice/vyrden_blade_action_atlas.png")
 	elif who==Techniques.JACKET:
 		sprite=JACKET_IDLE;actions=JACKET_ACTIONS;blade_sprite=JACKET_BLADE;blade_actions=JACKET_BLADE_ACTIONS;frame_size=DRAGON_FRAME
+	elif Techniques.is_finale(who):
+		sprite=load("res://assets/blades/practice/"+who+".png")
+		actions=load("res://assets/blades/practice/"+who+"_action_atlas.png")
+		blade_sprite=sprite
+		blade_actions=actions
+		frame_size=DRAGON_FRAME
 	accent = tint
 	move = cue
-	active = charged
+	active = charged or Techniques.is_finale(who)
 	target_present = target_alive
-	empowered = was_powered or charged
+	empowered = was_powered or active
 	reduced = bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
 	name = "BladesPracticeStage"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -108,7 +114,7 @@ func _play_action_audio() -> void:
 	var kind := cue_kind(move)
 	var impact := duration * .51
 	var gold := Techniques.is_calysta(fighter) or fighter == "arthur"
-	if fighter==Techniques.VYRDEN:
+	if Techniques.is_vyrden(fighter):
 		_audio_at(timeline,.05,"magic_light" if kind=="activate" else "windup","charge",1.08,-6.0)
 		_audio_at(timeline,impact,"magic_burst" if kind=="strike" else "magic_light","ward",1.02,-4.0)
 	elif kind == "activate":
@@ -118,19 +124,19 @@ func _play_action_audio() -> void:
 		_audio_at(timeline, duration * .38, "sword_clash" if empowered else "metal_hit", "ward", 1.0, -4.0)
 		if move in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally"]:
 			_audio_at(timeline, duration * .53, "punch_alt" if gold else "claw", "impact", 1.0, -3.0)
-	elif move in ["dragon_breath", "half_dragon_breath", "black_flame_wave", "half_dragon_inferno"]:
+	elif move in ["dragon_breath", "half_dragon_breath", "corruption_breath", "black_flame_wave", "half_dragon_inferno", "corruption_gram"]:
 		_audio_at(timeline, duration * .18, "windup", "charge", .92, -7.0)
 		_audio_at(timeline, duration * .35, "dragon_breath" if "breath" in move else "fire", "fire", .88, -3.0)
 		_audio_at(timeline, duration * .58, "heavy_hit", "impact", .9, -6.0)
-	elif move in ["phoenix_shelter", "jacket_phoenix_aegis"]:
+	elif move in ["phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter"]:
 		_audio_at(timeline, .08, "dragon_wing", "charge", 1.25, -8.0)
 		_audio_at(timeline, impact, "magic_light", "ward", 1.1, -3.0)
-	elif move in ["radiant_break", "jacket_golden_slash"]:
+	elif move in ["radiant_break", "jacket_golden_slash", "excalibur_radiance", "excalibur_phoenix"]:
 		_audio_at(timeline, duration * .22, "blade_whoosh", "blade", 1.18, -6.0)
 		_audio_at(timeline, impact, "magic_light", "impact", 1.0, -3.0)
 	else:
 		_audio_at(timeline, duration * .20, "windup", "charge", 1.04, -8.0)
-		var hit := "sword_slash" if empowered else ("claw" if move in ["claw_rush", "half_dragon_claw_dash"] else ("punch_alt" if gold else "punch"))
+		var hit := "sword_slash" if empowered else ("claw" if move in ["claw_rush", "half_dragon_claw_dash", "corruption_claw"] else ("punch_alt" if gold else "punch"))
 		if move in ["turning_kick", "jacket_roundhouse"]:
 			hit = "heavy_hit"
 		_audio_at(timeline, impact, hit, "blade" if empowered else "impact", 1.04 if gold else .93, -3.0)
@@ -151,9 +157,9 @@ static func cue_kind(action: String) -> String:
 
 static func _cue_length(action: String) -> float:
 	match action:
-		"dragon_breath", "half_dragon_breath": return 1.14
-		"black_flame_wave", "half_dragon_inferno": return 1.08
-		"phoenix_shelter", "jacket_phoenix_aegis": return 1.10
+		"dragon_breath", "half_dragon_breath", "corruption_breath": return 1.14
+		"black_flame_wave", "half_dragon_inferno", "corruption_gram": return 1.08
+		"phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter": return 1.10
 		"turning_kick", "claw_rush", "radiant_break", "half_dragon_claw_dash", "jacket_roundhouse", "jacket_golden_slash": return 0.96
 		"street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally": return 0.85
 	return STRIKE_TIME if action == "strike" else (GUARD_TIME if action == "guard" else ACTIVATE_TIME)
@@ -191,7 +197,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		return result
 	var p := clampf(time / length, 0.0, 1.0)
 	result.progress = p
-	if who == Techniques.VYRDEN:
+	if Techniques.is_vyrden(who):
 		# The fae casts from range, rather than sliding into sword range.
 		var pulse := smoothstep(.12,.46,p) * (1.0-smoothstep(.68,.99,p))
 		result.step = -.055*pulse if cue_kind(action)=="guard" else .055*pulse
@@ -199,7 +205,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.lean = -.06*pulse if cue_kind(action)=="guard" else .09*pulse
 		result.contact = pulse
 		return result
-	if action in ["dragon_breath", "half_dragon_breath"]:
+	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix"]:
 		# This is a ranged exhalation; don't slide the fighter into melee.
 		var inhale := smoothstep(0.0, 0.29, p) * (1.0 - smoothstep(0.32, 0.46, p))
 		var exhale := smoothstep(0.31, 0.46, p) * (1.0 - smoothstep(0.73, 0.98, p))
@@ -225,7 +231,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		elif p < 0.51:
 			var release := smoothstep(0.28, 0.51, p)
 			result.step = lerpf(-0.09 if gold else -0.14, 0.86 if gold else 0.92, release)
-			result.lift = (0.25 if who == Techniques.DRAGON else (0.115 if gold else 0.035)) * sin(release * PI)
+			result.lift = (0.25 if who in [Techniques.DRAGON,Techniques.CORRUPTED] else (0.115 if gold else 0.035)) * sin(release * PI)
 			result.lean = lerpf(-0.11, 0.13 if gold else 0.20, release)
 		else:
 			var retreat := 1.0 - smoothstep(0.61, 1.0, p)
@@ -248,7 +254,7 @@ static func frame_at(action: String, progress: float, still: bool) -> int:
 	var kind := cue_kind(action)
 	if progress >= 1.0 or (still and kind == "strike"):
 		return -1
-	if action in ["dragon_breath", "half_dragon_breath"]:
+	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath"]:
 		return 1 if progress > 0.32 and progress < 0.85 else (0 if progress > 0.035 and progress < 0.94 else -1)
 	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally"]:
 		if progress > 0.38 and progress < 0.73:
@@ -284,7 +290,9 @@ func _draw() -> void:
 	var progress: float = phase.progress
 	var hit: float = phase.contact
 	var pose_frame := frame_at(move, progress, reduced)
-	if fighter in [Techniques.DRAGON,Techniques.JACKET] and progress >= 1.0 and not reduced and fposmod(elapsed, 1.2) > 0.6:
+	if Techniques.is_finale(fighter) and move in ["staffless_whitefire","staffless_tempest","corruption_breath","excalibur_phoenix"] and progress>=.32 and progress<.78 and not reduced:
+		pose_frame=3
+	if (fighter in [Techniques.DRAGON,Techniques.JACKET] or (Techniques.is_finale(fighter) and actions.get_width()>=frame_size.x*5)) and progress >= 1.0 and not reduced and fposmod(elapsed, 1.2) > 0.6:
 		pose_frame = 4
 	var path := maxf(0.0, dummy.x - home.x - side * 0.28)
 	# Keep a long lunge where a wide stage allows it, without making the feet clip
@@ -306,25 +314,38 @@ func _draw() -> void:
 		var counter := sin(smoothstep(0.04, 0.53, progress) * PI) if kind == "guard" and not reduced else 0.0
 		_dummy(dummy + Vector2(shove - side * 0.11 * counter, 0), side, dummy_alpha, shove / side)
 	if active and progress >= 1.0:
-		if fighter==Techniques.VYRDEN:_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
+		if Techniques.is_vyrden(fighter):_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
 		else:_partner_idle(player, side, energy, gold)
-	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath"] and progress < 1.0 and not reduced and progress > 0.26:
+	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix"] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
 			_pose(player - Vector2(distance, 0), side, height, float(phase.lean) * 0.65,
 					Color(energy if empowered else STEEL, maxf(0.0, velocity * (0.31 - 0.064 * i))),
 					frame_at(move, progress - i * 0.048, false), progress - i * 0.048)
-	if move == "activate" and not gold and fighter!=Techniques.VYRDEN and progress < 1.0:
+	if move == "activate" and not gold and not Techniques.is_vyrden(fighter) and progress < 1.0:
 		var kindling := smoothstep(0.0, 0.29, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
 		_flames(player, side * 1.19, progress, kindling)
-	if move in ["phoenix_shelter","jacket_phoenix_aegis"] and progress < 1.0:
+	if move in ["phoenix_shelter","jacket_phoenix_aegis","excalibur_shelter","excalibur_phoenix"] and progress < 1.0:
 		_phoenix_wings(player, side, progress, hit)
 	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame, progress)
 
 	if progress >= 1.0:
 		return
-	if fighter==Techniques.VYRDEN:
+	if Techniques.is_vyrden(fighter):
+		if fighter==Techniques.STAFFLESS:
+			var glow:=sin(progress*PI)
+			if kind=="guard":
+				_oval(player-Vector2(0,side*.45),Vector2(side*.42,side*.52),Color(IVORY,glow*.6),maxf(1,side*.012))
+				_rays(player-Vector2(0,side*.45),side*.50,10,-PI,TAU,progress,Color.WHITE,glow)
+			else:
+				var orb:=player.lerp(spot,smoothstep(.20,.68,progress))-Vector2(0,side*.12)
+				if move=="staffless_whitefire":
+					draw_circle(orb,side*.17*glow,Color(IVORY,.30*glow))
+					draw_circle(orb,side*.09*glow,Color(Color.WHITE,glow))
+					_rays(spot,side*.60,15,-PI,TAU,progress,Color.WHITE,hit)
+				elif move=="staffless_tempest":
+					_crescent(orb,side*.35,-PI,PI*progress,side*.065,IVORY,Color.WHITE,glow)
 		_butterflies(player.lerp(spot,smoothstep(.18,.69,progress))-Vector2(0,side*.17),side*.55,progress*4.0,sin(progress*PI),empowered or move=="activate")
 		return
 	if not Techniques.definition(move).is_empty():
@@ -347,13 +368,13 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 	if hit < 0.015 and charge < 0.015:
 		return
 	match id:
-		"street_counter", "half_dragon_wing_guard":
+		"street_counter", "half_dragon_wing_guard", "corruption_wing":
 			# Close-range strike-and-block: steel arc, compact two-hit shock.
 			if p < 0.40:
 				_guard(at, span, p, charge, false)
 			_crescent(spot, span * 0.29, -1.4, 1.36, span * 0.10, STEEL, Color.WHITE, hit)
 			_rays(spot, span * 0.35, 6, -2.0, 3.0, travel, STEEL, hit)
-		"dragon_breath", "half_dragon_breath":
+		"dragon_breath", "half_dragon_breath", "corruption_breath":
 			# Exhale from the head (mouth aligned with authored sprite) in a
 			# long curling jet; separate target flames rise on impact.
 			var mouth := at + (Vector2(0.17, -0.75) if reduced else Vector2(0.39, -0.67)) * span
@@ -365,7 +386,7 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 			var aim := line.normalized()
 			_flame_plume(mouth, reach * 1.66, aim, p + 0.18, hit, 7, 0.13, 0.47)
 			_flames(spot + Vector2(0.0, 0.30) * span, span * 0.88, p + 0.4, hit * travel)
-		"black_flame_wave", "half_dragon_inferno":
+		"black_flame_wave", "half_dragon_inferno", "corruption_gram":
 			# Wide Gram slash; dark fire rolls along the cut instead of rays.
 			_flame_plume(origin, span * 0.65, Vector2(0.36, -1.0), p, charge * 0.84, 5, 0.3)
 			_crescent(spot, span * 0.49, -2.92, -2.90 + 3.72 * travel,
@@ -373,7 +394,7 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 			_flame_plume(spot - Vector2(0.42, -0.07) * span, span * 1.12,
 				Vector2(1.0, -0.31), p, hit, 7, 0.37, 0.82)
 			_flames(spot + Vector2(0, 0.30) * span, span * 0.96, p, hit * 0.86)
-		"claw_rush", "half_dragon_claw_dash":
+		"claw_rush", "half_dragon_claw_dash", "corruption_claw":
 			for i in 3:
 				var offset := Vector2(-0.04 + i * 0.09, -0.18 + i * 0.11) * span
 				_talon(spot + offset, Vector2(0.65, 0.52).normalized() * span * 0.79,
@@ -384,12 +405,17 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 			var foot := at + Vector2(0.43, -0.51) * span
 			_crescent(foot, span * 0.30, -1.56, 1.58, span * 0.085, STEEL, Color.WHITE, hit)
 			_rays(spot, span * 0.44, 8, -2.05, 3.2, travel, STEEL, hit)
-		"calis_guidance", "jacket_cali_rally":
+		"calis_guidance", "jacket_cali_rally", "excalibur_parry":
 			if p < 0.40:
 				_guard(at, span, p, charge, true)
 			_crescent(spot, span * 0.42, -1.5, 1.5, span * 0.075, GOLD, IVORY, hit)
 			_rays(spot, span * 0.35, 7, -2.2, 3.3, travel, GOLD, hit)
-		"radiant_break", "jacket_golden_slash":
+		"excalibur_phoenix":
+			var flight:=origin.lerp(spot,smoothstep(.22,.68,p))
+			# A separate soaring golden-feather spread, rather than another sword slash.
+			_phoenix_wings(flight+Vector2(0,span*.52),span*1.1,p,hit)
+			_rays(spot,span*.64,16,-PI,TAU,travel,GOLD,hit)
+		"radiant_break", "jacket_golden_slash", "excalibur_radiance":
 			_rays(origin, span * 0.28, 7, -2.6, 4.8, 1.0 - charge, GOLD, charge)
 			_crescent(spot, span * 0.57, -2.95, -2.90 + 3.77 * travel,
 				span * 0.17, GOLD, IVORY, hit)
@@ -397,7 +423,7 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 				-2.71 + 3.60 * travel, span * 0.06, IVORY, GOLD, hit * 0.65)
 			_rays(spot, span * 0.58, 12, -3.1, 5.8, travel, GOLD, hit)
 			_diamond(spot, span * 0.10 * hit, Color(IVORY, hit))
-		"phoenix_shelter", "jacket_phoenix_aegis":
+		"phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter":
 			var bloom := maxf(charge * 0.5, hit)
 			_oval(at, Vector2(0.38, 0.08) * span, Color(GOLD, bloom), maxf(1.0, span * 0.014))
 			_crescent(spot, span * 0.29, -1.55, 1.55, span * 0.078, GOLD, IVORY, hit)
@@ -429,10 +455,10 @@ func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color, f
 	# Soft transforms accent movement without replacing the authored silhouettes.
 	draw_set_transform(at, tilt * (0.38 if frame >= 0 else 1.0))
 	var texture := pose_texture(frame, progress)
-	if fighter in [Techniques.DRAGON,Techniques.JACKET] and texture in [blade_sprite, blade_actions]:
+	if fighter in [Techniques.DRAGON,Techniques.JACKET,Techniques.CORRUPTED,Techniques.EXCALIBUR] and texture in [blade_sprite, blade_actions]:
 		# Larger wings need a wider cell; compensate for their extra
 		# padding so Clover does not shrink during transformation.
-		var factor:=1.34 if fighter==Techniques.DRAGON else 1.22
+		var factor:=1.34 if fighter in [Techniques.DRAGON,Techniques.CORRUPTED] else 1.22
 		width *= factor
 		height *= factor
 	var dest := Rect2(Vector2(-width * 0.50, -height * 0.985), Vector2(width, height))

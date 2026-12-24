@@ -14,6 +14,7 @@ var hp := MAX_HP
 var max_hp := MAX_HP
 var level := 1
 var damage_bonus := 0
+var max_target_hp := MAX_TARGET_HP
 var target_hp := MAX_TARGET_HP
 var active_turns := 0
 var known_moves: Array = []
@@ -21,18 +22,22 @@ var cooldowns: Dictionary = {}
 
 func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 	fighter = chosen
-	partner = PARTNERS.get(chosen, "")
-	known_moves = Techniques.sanitize_known(chosen, learned)
-	level = clampi(player_level, 1, Adventures.MAX_LEVEL)
+	partner = Techniques.finale_partner(chosen) if Techniques.is_finale(chosen) else PARTNERS.get(chosen, "")
+	known_moves = Techniques.starters(chosen) if Techniques.is_finale(chosen) else Techniques.sanitize_known(chosen, learned)
+	level = Adventures.MAX_LEVEL if Techniques.is_finale(chosen) else clampi(player_level, 1, Adventures.MAX_LEVEL)
 	damage_bonus = level - 1
 	max_hp = (112 if fighter == Techniques.DRAGON else (106 if fighter==Techniques.JACKET else (94 if fighter==Techniques.VYRDEN else MAX_HP))) + damage_bonus * 4
+	if Techniques.is_finale(fighter):
+		max_hp = Techniques.finale_base_hp(fighter) + damage_bonus*4
+		max_target_hp = 300
+		target_hp = max_target_hp
 	hp = max_hp
 
 func finished() -> bool:
 	return hp == 0 or target_hp == 0
 
 func can_activate() -> bool:
-	return partner != "" and not finished() and gauge == LIMIT and active_turns == 0
+	return not Techniques.is_finale(fighter) and partner != "" and not finished() and gauge == LIMIT and active_turns == 0
 
 func unavailable(move: String) -> String:
 	return Techniques.unavailable(fighter, move, known_moves, cooldowns, active_turns > 0)
@@ -60,13 +65,13 @@ func act(move: String) -> String:
 		damage = int(technique.damage) + damage_bonus
 		target_hp = maxi(0, target_hp - damage)
 		note = "%s deals %d damage." % [technique.name, damage]
-		if active_turns == 0:
+		if active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
 		damage = Techniques.basic_damage(fighter,active_turns>0)+damage_bonus
 		target_hp = maxi(0, target_hp - damage)
 		note = "Strike deals %d damage." % damage
-		if active_turns == 0:
+		if active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + 25)
 	else:
 		note = "You brace for the counter."
@@ -74,10 +79,11 @@ func act(move: String) -> String:
 		var ratio := 0.375 if guarding or (Techniques.is_calysta(fighter) and active_turns > 0) else 1.0
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
-		var incoming := maxi(1, ceili(8.0 * ratio))
+		if fighter==Techniques.EXCALIBUR:ratio=minf(ratio,.65)
+		var incoming := maxi(1, ceili((20.0 if Techniques.is_finale(fighter) else 8.0) * ratio))
 		hp = maxi(0, hp - incoming)
 		note += " Counter: %d HP." % incoming
-		if guarding and active_turns == 0:
+		if guarding and active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + 35)
 	if not activated and active_turns > 0:
 		active_turns -= 1

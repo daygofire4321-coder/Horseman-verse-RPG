@@ -192,6 +192,7 @@ static func xp(data: Dictionary, who: String) -> int:
 static func story_base_level(data:Dictionary,who:String)->int:
 	# Story milestones grow both original protagonists equally; derive from
 	# authored progress, never grant or mutate the daily EXP ledger.
+	if Techniques.is_finale(who):return MAX_LEVEL
 	if who in Techniques.CURRENT_TRIO or who=="tremors":return 4
 	if who not in ["clover","calysta"]:return 1
 	var cleared:=Techniques.completed_chapter(data)

@@ -5,6 +5,32 @@ const DRAGON := "clover_dragon"
 const JACKET := "calysta_jacket"
 const VYRDEN := "vyrden"
 const CURRENT_TRIO := [DRAGON,JACKET,VYRDEN]
+# The finale incarnations are native forms, never temporarily empowered
+# versions of the earlier trio. The original pair/tri-Bond roster is unchanged.
+const CORRUPTED := "clover_corrupted"
+const EXCALIBUR := "calysta_excalibur"
+const STAFFLESS := "vyrden_staffless"
+const FINALE_FORMS := [CORRUPTED,EXCALIBUR,STAFFLESS]
+const FINALE_STARTERS := {
+	CORRUPTED: [
+		{"id":"corruption_gram","name":"Gram: Black Cataclysm","damage":72,"counter":1.0,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"A devastating cleave wreathed in black flames. 72 damage."},
+		{"id":"corruption_breath","name":"Obsidian Torrent","damage":62,"counter":.85,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"A sustained torrent of Fafnir’s fire. 62 damage; reduced retaliation."},
+		{"id":"corruption_wing","name":"Dragon-Scale Ward","damage":28,"counter":.18,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Absorb the blow behind hardened scales and counter. 28 damage; take 18% retaliation."},
+		{"id":"corruption_claw","name":"Ruinous Talons","damage":55,"counter":.65,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"A wing-propelled claw assault. 55 damage; take 65% retaliation."}
+	],
+	EXCALIBUR: [
+		{"id":"excalibur_radiance","name":"Excalibur: Radiant Verdict","damage":64,"counter":.75,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"A tremendous golden sword arc. 64 damage."},
+		{"id":"excalibur_phoenix","name":"Golden Phoenix","damage":53,"counter":.65,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"Cali’s golden flames sweep the battlefield. 53 damage."},
+		{"id":"excalibur_shelter","name":"Wings of Sanctuary","damage":25,"counter":.12,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"A radiant shield and counter. 25 damage; take 12% retaliation."},
+		{"id":"excalibur_parry","name":"Heroine’s Resolve","damage":38,"counter":.25,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Deflect and return a golden blow. 38 damage; take 25% retaliation."}
+	],
+	STAFFLESS: [
+		{"id":"staffless_whitefire","name":"White Inferno","damage":68,"counter":.90,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"White butterflies converge into a brilliant fireball. 68 damage."},
+		{"id":"staffless_tempest","name":"Fae Tempest","damage":56,"counter":.70,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"A swirl of white magic and wind. 56 damage; reduce retaliation."},
+		{"id":"staffless_reflection","name":"Spell Reflection","damage":35,"counter":.15,"charge":0,"cooldown":3,"form":"any","cue":"guard","description":"Turn the incoming magic back upon its source. 35 damage; take 15% retaliation."},
+		{"id":"staffless_barrier","name":"Butterfly Sanctuary","damage":22,"counter":.10,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"White butterflies form a protective barrier. 22 damage; take 10% retaliation."}
+	]
+}
 const VYRDEN_STARTERS := [
 	{"id":"vyrden_butterfly_volley","name":"Butterfly Volley","damage":21,"counter":.90,"charge":24,"cooldown":2,"form":"any","cue":"strike","description":"A burst of fae butterflies. 21 damage and +24 gauge outside White Butterfly mode."},
 	{"id":"vyrden_white_swarm","name":"White Swarm","damage":34,"counter":.8,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"Brilliant white butterflies concentrate fae magic. 34 damage; empowered only."}
@@ -49,6 +75,9 @@ const PATHS := {
 ## well as its defensive ward, while Gram remains the offense specialist.
 static func basic_damage(who:String,active:bool)->int:
 	match who:
+		CORRUPTED:return 48
+		EXCALIBUR:return 40
+		STAFFLESS:return 42
 		DRAGON:return 33 if active else 17
 		JACKET:return 23 if active else 15
 		VYRDEN:return 26 if active else 16
@@ -56,13 +85,32 @@ static func basic_damage(who:String,active:bool)->int:
 		"calysta":return 19 if active else 14
 		_:return 14
 
+static func is_finale(who:String)->bool:
+	return who in FINALE_FORMS
+
+static func is_vyrden(who:String)->bool:
+	return who in [VYRDEN,STAFFLESS]
+
+static func finale_partner(who:String)->String:
+	return str({CORRUPTED:"Gram",EXCALIBUR:"Excalibur",STAFFLESS:"White Butterflies"}.get(who,""))
+
+static func finale_base_hp(who:String)->int:
+	return int({CORRUPTED:150,EXCALIBUR:142,STAFFLESS:122}.get(who,100))
+
+static func finale_preview_unlocked(data:Dictionary)->bool:
+	return completed_chapter(data)>=22
+
 static func display_name(who: String) -> String:
+	if who==CORRUPTED:return "Clover (Full Corruption)"
+	if who==EXCALIBUR:return "Calysta (Full Excalibur Bond)"
+	if who==STAFFLESS:return "Vyrden (Staffless)"
 	return "Clover (Half-Dragon)" if who == DRAGON else ("Calysta (Jacket)" if who==JACKET else who.capitalize())
 
 static func is_calysta(who: String) -> bool:
-	return who in ["calysta",JACKET]
+	return who in ["calysta",JACKET,EXCALIBUR]
 
 static func actor_unlocked(data: Dictionary, who: String) -> bool:
+	if is_finale(who):return completed_chapter(data)>=26
 	if not PATHS.has(who):return false
 	if who==VYRDEN:return bool(data.get("flags",{}).get("ch18_trio_unlocked",false)) or completed_chapter(data)>=18
 	if who==DRAGON:return bool(data.get("flags", {}).get("ch14_dragon_revealed", false)) or completed_chapter(data)>=14
@@ -72,6 +120,9 @@ static func actor_unlocked(data: Dictionary, who: String) -> bool:
 
 static func starters(who: String) -> Array:
 	var ids: Array = []
+	if is_finale(who):
+		for entry in FINALE_STARTERS[who]:ids.append(entry.id)
+		return ids
 	if who == VYRDEN:
 		for entry in VYRDEN_STARTERS: ids.append(entry.id)
 	if who == DRAGON:
@@ -81,6 +132,9 @@ static func starters(who: String) -> Array:
 	return ids
 
 static func definition(id: String) -> Dictionary:
+	for who in FINALE_FORMS:
+		for entry in FINALE_STARTERS[who]:
+			if entry.id==id:return entry
 	for entry in DRAGON_STARTERS+JACKET_STARTERS+VYRDEN_STARTERS:
 		if entry.id == id: return entry
 	for who in PATHS:
@@ -98,6 +152,7 @@ static func actor_has(who: String, id: String) -> bool:
 
 static func completed_chapter(data: Dictionary) -> int:
 	var key := str(data.get("checkpoint", ""))
+	if key == "chapter26_complete":return 26
 	if key == "chapter22_complete":
 		return 22
 	if key == "chapter18_complete":
@@ -111,7 +166,7 @@ static func completed_chapter(data: Dictionary) -> int:
 	if key == "opening_complete":
 		return 3
 	if key.begins_with("ch") and key.length() >= 5 and key.substr(2, 2).is_valid_int() and key[4] == "_":
-		return clampi(int(key.substr(2, 2)) - 1, 0, 21)
+		return clampi(int(key.substr(2, 2)) - 1, 0, 25)
 	return 3 if bool(data.get("flags", {}).get("grocery_store_resolved", false)) else 0
 
 static func entry(data: Dictionary, who: String) -> Dictionary:
@@ -125,8 +180,9 @@ static func next_move(data: Dictionary, who: String) -> Dictionary:
 			return move
 	return {}
 
-static func known(data: Dictionary, who: String, chapter_cap := 18) -> Array:
+static func known(data: Dictionary, who: String, chapter_cap := 26) -> Array:
 	if not actor_unlocked(data, who): return []
+	if is_finale(who):return starters(who) if chapter_cap>=26 else []
 	var result: Array = starters(who) if chapter_cap >= (18 if who==VYRDEN else 13) else []
 	var cap := mini(completed_chapter(data), chapter_cap)
 	for move in PATHS.get(who, []):

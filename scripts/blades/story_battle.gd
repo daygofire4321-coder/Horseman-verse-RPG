@@ -64,7 +64,7 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	result = ""
 	message = ""
 	fighter = str(data.get("fighter", ""))
-	partner = str(PARTNERS.get(fighter, ""))
+	partner = Techniques.finale_partner(fighter) if Techniques.is_finale(fighter) else str(PARTNERS.get(fighter, ""))
 	enemy = str(data.get("enemy", "")).strip_edges()
 	outcome = str(data.get("outcome", "win"))
 	narrative = str(data.get("narrative", ""))
@@ -79,9 +79,9 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	spec = data.duplicate(true)
 	difficulty = mode.to_lower() if MODES.has(mode.to_lower()) else "normal"
 	var scale: Vector2 = MODES[difficulty]
-	level = _bounded_int(data.get("player_level", 1), 1, Adventures.MAX_LEVEL) if outcome == "win" or is_morgan_duel() else 1
+	level = Adventures.MAX_LEVEL if Techniques.is_finale(fighter) else (_bounded_int(data.get("player_level", 1), 1, Adventures.MAX_LEVEL) if outcome == "win" or is_morgan_duel() else 1)
 	damage_bonus = level - 1
-	max_hp = maxi(1, _bounded_int(data.get("player_hp", 100), 1, 300)) + 4 * damage_bonus
+	max_hp = maxi(1, _bounded_int(data.get("player_hp", Techniques.finale_base_hp(fighter) if Techniques.is_finale(fighter) else 100), 1, 300)) + 4 * damage_bonus
 	hp = max_hp
 	# Keep optional enemies relevant as the player grows; never scale a
 	# scripted story encounter to new daily stats.
@@ -97,9 +97,9 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	enemy_attack = maxi(1, roundi(raw_attack * scale.y))
 	turn_limit = 0 if outcome == "win" else maxi(1, _bounded_int(data.get("turns", 3), 1, 20))
 	gauge = 0
-	allow_blade = fighter != "arthur" and data.get("allow_blade", true) != false
+	allow_blade = fighter != "arthur" and not Techniques.is_finale(fighter) and data.get("allow_blade", true) != false
 	active_turns = 2 if allow_blade and data.get("initial_blade", false) == true else 0
-	known_moves = Techniques.sanitize_known(fighter, data.get("known_moves", [])) if allow_blade and outcome != "scripted_loss" else []
+	known_moves = Techniques.starters(fighter) if Techniques.is_finale(fighter) else (Techniques.sanitize_known(fighter, data.get("known_moves", [])) if allow_blade and outcome != "scripted_loss" else [])
 	cooldowns.clear()
 	turn = 0
 	last_damage = 0
@@ -109,7 +109,7 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 		hydra_round = 1; hydra_bond = 0; hydra_attacks = 0
 		hydra_guard.clear()
 		hydra_ally_actor=str(data.get("ally_fighter","calysta"))
-		if not Techniques.is_calysta(hydra_ally_actor):hydra_ally_actor="calysta"
+		if hydra_ally_actor not in ["calysta",Techniques.JACKET]:hydra_ally_actor="calysta"
 		hydra_ally_level = _bounded_int(data.get("ally_level",1),1,Adventures.MAX_LEVEL)
 		hydra_ally_max_hp = (106 if hydra_ally_actor==Techniques.JACKET else 100) + 4*(hydra_ally_level-1)
 		hydra_ally_hp=hydra_ally_max_hp
@@ -204,6 +204,7 @@ func act(move: String) -> String:
 	if target_hp > 0:
 		var ward := Techniques.is_calysta(fighter) and active_turns > 0
 		var ratio := 0.375 if guarding or ward else 1.0
+		if fighter==Techniques.EXCALIBUR:ratio=minf(ratio,.65)
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
 		var force_multiplier := 1.5 if is_morgan_duel() and turn % 2 == 0 else 1.0
