@@ -58,6 +58,14 @@ func _test_secret_pose_actions(game: Node, id: String, size: Vector2i) -> void:
 
 
 func _autoplay(engine: RefCounted) -> bool:
+	# Michael now grows stronger by round; Uriel must use his weaken and
+	# ward tools, not merely spam the highest-power attack.
+	if engine.secret_rule == "uriel_michael":
+		for id in ["lantern_disruption","lantern_ward","secret_guard","lantern_disruption","lantern_ward","lantern_ray"]:
+			if engine.finished: return engine.victory
+			var valid: Array = engine.targets(id)
+			if not engine.use_move(id,valid[0] if not valid.is_empty() else -1).get("ok",false): break
+		if engine.finished: return engine.victory
 	for i in range(160):
 		if engine.finished:
 			return engine.victory

@@ -3,6 +3,7 @@ extends RefCounted
 ## The original scripted duel, bear rescue and Cliffside waves remain untouched.
 const ContentStore = preload("res://scripts/core/content_store.gd")
 const EncounterBalance = preload("res://scripts/core/encounter_balance.gd")
+const LoveAbilities = preload("res://scripts/core/love_abilities.gd")
 const BOSS_RULES := ["wyvern_dive", "azrael_gravity", "demon_feast", "tavia_duel", "false_vanguard"]
 const BOSS_GUARD := {
 	"id": "boss_guard", "name": "Guard", "kind": "guard", "power": 0,
@@ -117,7 +118,8 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 		var foe := {
 			"id":str(creature.get("id", "")), "name":str(creature.get("name", "Enemy")),
 			"hp":hp, "max_hp":hp, "ai_damage":maxi(0, int(creature.get("ai", {}).get("damage", 10))),
-			"level":1, "defense":0
+			"level":1, "defense":0, "full_power":bool(creature.get("full_power",false)),
+			"passive_spent":{}
 		}
 		# Earlier test battles and scripted story encounters preserve their
 		# original stats unless a progression-aware story part is passed in.
@@ -125,8 +127,13 @@ func setup(active_ids: Array, reserve_ids: Array, sheets: Dictionary, enemy_ids:
 			foe.merge(EncounterBalance.enemy_stats(creature,
 				maxi(0, int(difficulty.get("story_part", 0))), difficulty), true)
 		if not budget.is_empty():
+			foe["passive_damage_scale"] = float(budget.get("damage",1.0))
+			foe["passive_defense_scale"] = float(budget.get("hp",1.0))
 			foe["max_hp"] = maxi(1, roundi(float(foe["max_hp"]) * float(budget.get("hp", 1.0))))
 			foe["hp"] = foe["max_hp"]
+		if secret_rule == "forest_intruders":
+			foe["passive_damage_scale"] = .35
+			foe["passive_defense_scale"] = .5
 		var rule := str(creature.get("boss_rule", ""))
 		if rule in BOSS_RULES:
 			foe["boss_rule"] = rule
@@ -173,7 +180,9 @@ func _member_from_sheet(sheet: Dictionary) -> Dictionary:
 		"cooldowns": {}, "ward": 0,
 		"items":sheet.get("item_slot_details", [{}, {}, {}]).duplicate(true),
 		"damage_reduction":maxi(0, int(sheet.get("damage_reduction", 0))),
-		"guard":false, "ability":sheet.get("ability", {}).duplicate(true)
+		"guard":false, "ability":sheet.get("ability", {}).duplicate(true),
+		"inherited_power":str(sheet.get("inherited_power","")),
+		"full_power":bool(sheet.get("full_power",false)), "passive_spent":{}
 	}
 
 
@@ -316,19 +325,19 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 
 	var power := maxi(0, int(move.get("power", 0)))
 	var log_line := ""
+	var passive_notes:Array[String]=[]
 	if kind == "damage":
 		var foe: Dictionary = enemies[target_index]
 		# Prototype ATK stat gives a modest boost on top of the move's power.
 		var attack_bonus := maxi(0, int((int(actor.get("attack", 20)) - 20) / 5))
-		if str(actor.get("id", "")) == "asmodeus" and str(move_id).begins_with("black_ice"):
-			attack_bonus += 2  # Black Ice Affinity: prototype team-mode passive
 		# Higher-level opponents withstand a little more damage, while
 		# grinding player levels and stronger learned moves remain useful.
 		var level_bonus := maxi(0, int(actor.get("level", 1)) - 1) if level_scaling_enabled else 0
 		var enemy_armor := maxi(0, int(foe.get("defense", 0)) - _move_effect(move, "pierce", 20))
 		var food_bonus := household_damage_bonus if str(actor["id"]) in ["asmodeus", "haniel"] else 0
 		var expose := int(foe.get("exposed", 0))
-		var damage := maxi(1, power + attack_bonus + level_bonus - enemy_armor + food_bonus + expose) if power > 0 else 0
+		var direct_power := LoveAbilities.attack(actor,power+attack_bonus+level_bonus,round_number,move_id,false,passive_notes) if power>0 else 0
+		var damage := maxi(1,direct_power+food_bonus+expose-enemy_armor) if direct_power>0 else 0
 		if secret_rule == "militia_gate" and foe["id"] == "militia_guard" and int(enemies[0]["hp"]) > 0:
 			damage = maxi(1, ceili(damage * 0.65))
 		if damage > 0 and foe.get("boss_rule") == "tavia_duel" and foe.get("boss_phase") == "marked" and _move_effect(move, "pierce", 20) == 0:
@@ -360,10 +369,12 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 			if foe.get("boss_phase") == "marked" and move_id in tactical.get("interrupt_moves", []) and not bool(foe.get("dive_chilled", false)):
 				foe["dive_chilled"] = true
 				response += " The ice chills the coming dive."
+		damage=LoveAbilities.defend(foe,damage,round_number,bool(foe.get("guard",false)),true,passive_notes)
 		var dealt := mini(damage, int(foe["hp"]))
 		if damage > 0:
 			foe["exposed"] = 0
 			foe["hp"] = maxi(0, int(foe["hp"]) - damage)
+			LoveAbilities.recover(foe,true,passive_notes)
 		log_line = "%s used %s on %s%s." % [actor["name"], move.get("name", move_id), foe["name"],
 			(": %d damage" % dealt) if power > 0 else ""]
 		log_line += response
@@ -390,8 +401,9 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 			for i in range(enemies.size()):
 				var next: Dictionary = enemies[i]
 				if i != target_index and int(next["hp"]) > 0:
-					var grazed := mini(splash, int(next["hp"]))
+					var grazed := mini(LoveAbilities.defend(next,splash,round_number,bool(next.get("guard",false)),true,passive_notes),int(next["hp"]))
 					next["hp"] = int(next["hp"]) - grazed
+					LoveAbilities.recover(next,true,passive_notes)
 					log_line += " %s takes %d splash damage." % [next["name"], grazed]
 					break
 	elif kind == "heal":
@@ -401,8 +413,8 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 			friend["ward"] = maxi(int(friend.get("ward", 0)), ward)
 			log_line = "%s wards %s for the next enemy phase." % [actor["name"], friend["name"]]
 		else:
-			if str(actor.get("id", "")) == "haniel":
-				power += 3  # Angelic Grace: prototype healing passive
+			if int(friend["hp"])<int(friend["max_hp"]):
+				power=LoveAbilities.heal_power(actor,power,false,passive_notes)
 			var restored: int = mini(power, int(friend["max_hp"]) - int(friend["hp"]))
 			friend["hp"] = int(friend["hp"]) + restored
 			log_line = "%s healed %s for %d HP." % [actor["name"], friend["name"], restored]
@@ -418,6 +430,7 @@ func use_move(move_id: String, target_index: int = -1) -> Dictionary:
 	if recovers > 0:
 		actor["cooldowns"][move_id] = round_number + recovers + 1
 	last_log = log_line
+	if not passive_notes.is_empty():last_log+="\n"+" • ".join(passive_notes)
 	_advance_after_action()
 	return {"ok":true, "message":last_log, "finished":finished, "victory":victory}
 
@@ -626,13 +639,15 @@ func use_bond(id: String, target_index: int = -1) -> Dictionary:
 	var messages: Array[String] = ["%s and %s used %s." % [actor["name"], partner["name"], option.get("name", id)]]
 	var enemy_deltas := {}
 	var ally_deltas := {}
+	var passive_notes:Array[String]=[]
 	for index in targets_now:
 		var foe: Dictionary = enemies[index]
 		var hp := int(foe["hp"])
-		var damage := mini(hp, _bond_damage(option, actor, partner, foe))
+		var damage := mini(hp, LoveAbilities.defend(foe,_bond_damage(option,actor,partner,foe),round_number,bool(foe.get("guard",false)),true,passive_notes))
 		if damage > 0:
 			foe["exposed"] = 0
 			foe["hp"] = hp - damage
+			LoveAbilities.recover(foe,true,passive_notes)
 			enemy_deltas[index] = -damage
 			messages.append("%s takes %d damage." % [foe["name"], damage])
 		if int(foe["hp"]) > 0:
@@ -656,6 +671,7 @@ func use_bond(id: String, target_index: int = -1) -> Dictionary:
 	last_bond_resolution = {"id": id, "actor_id": actor_id, "partner_id": partner_id,
 		"target_index": target_index, "enemy_deltas": enemy_deltas, "ally_deltas": ally_deltas}
 	last_log = " ".join(messages)
+	if not passive_notes.is_empty():last_log+="\n"+" • ".join(passive_notes)
 	_advance_after_action()
 	return {"ok": true, "message": last_log, "finished": finished, "victory": victory}
 
@@ -848,7 +864,11 @@ func _enemy_phase() -> void:
 		if secret_rule == "militia_gate" and foe["id"] == "militia_guard" and round_number % 2 == 0 and not is_guarding:
 			force *= 0.66
 			if _apply_slow(victim,8):messages.append("Herbal resistance softens the slowing strike.")
-		var raw := int(roundf(float(foe.get("ai_damage", 10)) * enemy_damage_scale * (1.0 - weaken) * force))
+		var passive_notes:Array[String]=[]
+		var base:=int(foe.get("ai_damage",10))
+		var attack_bonus:=LoveAbilities.attack(foe,base,round_number,"",true,passive_notes)-base if enemy_damage_scale>0 else 0
+		# Scaling already affects native damage; do not scale fixed passives twice.
+		var raw := int(roundf((float(base)*enemy_damage_scale+attack_bonus)*(1.0-weaken)*force))
 		var defense_reduction := maxi(0, int((int(victim.get("defense", 20)) - 20) / 6))
 		if _household_member(victim):defense_reduction+=household_defense_bonus
 		var ward_reduction := maxi(0, int(victim.get("damage_reduction", 0)))
@@ -865,11 +885,16 @@ func _enemy_phase() -> void:
 			var earned := _charge_bond_pair(protector_id, victim_id, 10, true)
 			messages.append("%s blocks for %s%s." % [protector["name"], victim["name"],
 				" (+%d Bond)" % earned if earned > 0 else ""])
+		# Guard/Bond/item eligibility is determined by actual cover before a
+		# passive can change the receiving unit’s final damage.
+		var intercepted:=covered and taken<unprotected
+		taken=LoveAbilities.defend(victim,taken,round_number,self_guard,false,passive_notes)
 		var actual_taken := mini(taken, int(victim["hp"]))
 		victim["hp"] = maxi(0, int(victim["hp"]) - taken)
+		LoveAbilities.recover(victim,false,passive_notes)
 		# Only an actual intercepted attack qualifies; state is on the battle
 		# member, so swapping and saving cannot reset the one-time trigger.
-		if covered and taken < unprotected and int(victim["hp"]) > 0 and not protector.get("vanguard_protection_used", false):
+		if intercepted and int(victim["hp"]) > 0 and not protector.get("vanguard_protection_used", false):
 			for item: Dictionary in protector.get("items", []):
 				if item.get("id") == "vanguards_insignia":
 					protector["vanguard_protection_used"] = true
@@ -924,6 +949,7 @@ func _enemy_phase() -> void:
 				if resisted:messages.append("Herbal resistance softens gravity's Slow.")
 		else:
 			messages.append("%s struck %s for %d." % [foe["name"], victim["name"], taken])
+		if not passive_notes.is_empty():messages.append(" • ".join(passive_notes))
 	if secret_rule in ["uriel_michael", "azrael_michael", "joren_spar"] and round_number % 3 == 2:
 		messages.append("White flame gathers. Guard next round!" if secret_rule != "joren_spar" else "Alric squares up. Guard next round!")
 	ally_guards.clear()
@@ -945,7 +971,7 @@ func _enemy_phase() -> void:
 	elif secret_round_goal > 0 and round_number >= secret_round_goal:
 		finished = true
 		victory = true
-		last_log = "Your opponent lowers their weapon. You held your ground."
+		last_log += "\nYour opponent lowers their weapon. You held your ground."
 
 
 

@@ -61,6 +61,15 @@ jobs:
           timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/arc1_balance_test.gd 2>&1 | tee "$RUNNER_TEMP/balance.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/balance.log"
 
+      - name: Verify Love Beyond passive slots and permanent power recovery
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 90s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/love_abilities_test.gd 2>&1 | tee "$RUNNER_TEMP/love-abilities.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/love-abilities.log"
+
       - name: Run campaign roster training tests (isolated save)
         env:
           PALEVERSE_ISOLATED_TEST: "1"

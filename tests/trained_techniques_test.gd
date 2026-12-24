@@ -126,8 +126,8 @@ func _check_combat_effects() -> void:
 	var joren_hp := int(b.allies[0]["hp"])
 	b.use_move("pocket_sand", 0)
 	_check(int(b.enemies[0]["hp"]) == foe_hp, "Pocket Sand is a pure non-damaging action.")
-	_check(joren_hp - int(b.allies[0]["hp"]) == 9 and int(b.enemies[0]["weaken_percent"]) == 0,
-		"Pocket Sand weakens the next hit once: 16 damage becomes 9.")
+	_check(joren_hp - int(b.allies[0]["hp"]) == 7 and int(b.enemies[0]["weaken_percent"]) == 0,
+		"Pocket Sand weakens the next hit once: 16 damage becomes 9, then Quickfooted reduces it to 7.")
 	b.setup(["alric"], [], {"alric": alric}, ["bandit_heavy"], {"trained_tactics": true})
 	b.use_move("brace_breaker", 0)
 	var before := int(b.enemies[0]["hp"])

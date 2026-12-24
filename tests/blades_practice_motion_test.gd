@@ -110,9 +110,9 @@ func _run() -> void:
 			_check(stage.call("pose_texture", 3, 0.5).resource_path == base_path + "_blade_action_atlas.png" and
 				stage.call("pose_texture", -1, 1.0).resource_path == base_path + "_blade.png",
 				"Partner summons the visible weapon and retains it in idle Blade mode: " + fighter)
-			var hp := 75 if fighter == "Calysta" else 70
+			var hp := 77 if fighter == "Calysta" else 72
 			_check(practice.turn == 5 and practice.hp == hp and practice.target_hp == 94 and practice.active_turns == 2 and practice.gauge == 0,
-					"Strike/guard/activation retain the existing turn, HP and gauge rules.")
+					"Strike/guard/activation retain turn and gauge rules; HP reflects innate defense.")
 			_press(game, "BladesStrike")
 			await _settle()
 			_press(game, "BladesStrike")

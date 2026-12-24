@@ -20,9 +20,10 @@ const KITS := {
 		["seraphic_volley", "Seraphic Volley", "Volley"],
 	],
 }
-const COUNTER_BONUS := 30
+# Reward the telegraphed guard enough to overcome the full-power rival’s
+# native mitigation/recovery on Nightmare, without improving strike spam.
+const COUNTER_BONUS := 42
 
-var round_number := 1
 var cooldown := 0
 var counter_ready := false
 var ended := false
@@ -35,6 +36,10 @@ func setup(player_data: Dictionary, enemy_data: Dictionary, difficulty: Dictiona
 	var lead := player_data.duplicate(true)
 	var rival := enemy_data.duplicate(true)
 	var limit: Array = MODES.get(str(difficulty.get("id", "normal")), MODES["normal"])
+	lead["full_power"]=true
+	rival["full_power"]=true
+	lead.erase("inherited_power")
+	rival.erase("inherited_power")
 	lead["max_hp"] = FULL_POWER_HP
 	rival["max_hp"] = limit[0]
 	var kit: Array = KITS.get(str(lead.get("id", "")), KITS["asmodeus"])
@@ -80,6 +85,10 @@ func take_turn(move_id: String) -> Dictionary:
 	last_enemy_action = ""
 	last_player_delta = 0
 	last_enemy_delta = 0
+	last_player_recovered = 0
+	last_enemy_recovered = 0
+	_sync_units()
+	var notes:Array=[]
 	var move := _find_move(move_id)
 	var actor := str(player["name"])
 	var rival := str(enemy["name"])
@@ -91,24 +100,22 @@ func take_turn(move_id: String) -> Dictionary:
 	if not guard:
 		var damage := int(move["power"]) + (COUNTER_BONUS if counter_ready else 0)
 		counter_ready = false
-		var before := enemy_hp
-		enemy_hp = maxi(0, enemy_hp - damage)
-		last_player_delta = enemy_hp - before
+		damage=Abilities.attack(player,damage,round_number,move_id,false,notes)
+		damage=Abilities.defend(enemy,damage,round_number,false,true,notes)
+		_hit_enemy(damage,notes)
 		report = "%s uses %s for %d damage." % [actor, move["name"], -last_player_delta]
 		if enemy_hp == 0:
 			ended = true
 			won = true
-			return _outcome(report, true, true)
-	var reply := charged_power if charged else reply_power
+			return _outcome(_passive_text(report,notes), true, true)
+	var reply := Abilities.attack(enemy,charged_power if charged else reply_power,round_number,"attack",true,notes)
 	last_enemy_action = "charged" if charged else "strike"
 	if guard:
 		reply = ceili(float(reply) * 0.24)
 		counter_ready = counter_ready or charged
-	var before := player_hp
-	player_hp = maxi(0, player_hp - reply)
-	last_enemy_delta = player_hp - before
+	_hit_player(reply,guard,notes)
 	report += "\n%s %s for %d damage." % [rival,
 		"unleashes a charged strike" if charged else "strikes", -last_enemy_delta]
 	round_number += 1
 	ended = player_hp == 0
-	return _outcome(report, ended, false)
+	return _outcome(_passive_text(report,notes), ended, false)

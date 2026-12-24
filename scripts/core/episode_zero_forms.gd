@@ -3,6 +3,7 @@ extends RefCounted
 ## treat these IDs as campaign party slots or writable character progress.
 
 const ContentStore := preload("res://scripts/core/content_store.gd")
+const LoveAbilities := preload("res://scripts/core/love_abilities.gd")
 const ARC_CLEAR := 17
 const FORM_IDS := ["asmodeus_full_power", "haniel_full_power"]
 const BASE_FORMS := {
@@ -41,4 +42,6 @@ static func sheet(id: String, completed_part: int) -> Dictionary:
 	# loadout; the corresponding Survival fighter's progress is not read.
 	entry["hp"] = entry["max_hp"]
 	entry["battle_moves"] = entry.get("moves", []).duplicate(true)
+	entry["inherited_power"] = ""
+	entry["ability_slots"] = LoveAbilities.slots(entry)
 	return entry

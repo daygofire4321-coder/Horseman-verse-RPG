@@ -5,6 +5,7 @@ extends RefCounted
 const ContentStore = preload("res://scripts/core/content_store.gd")
 const LevelCurve = preload("res://scripts/core/character_leveling.gd")
 const InventoryEngine = preload("res://scripts/core/inventory_engine.gd")
+const LoveAbilities = preload("res://scripts/core/love_abilities.gd")
 const TRAINING_CATALOG := "res://data/training/love_beyond.json"
 const INVENTORY_CATALOG := "res://data/items/love_beyond.json"
 const MAX_ACTIVE := 3
@@ -246,7 +247,7 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 	var move_slots: Array = []
 	for i in range(MAX_MOVES):
 		move_slots.append(moves[i].duplicate(true) if i < moves.size() else {})
-	return {
+	var result := {
 		"id":character_id,
 		"name":display_name(character_id,save_data),
 		"role":str(definition.get("role", "")),
@@ -259,6 +260,7 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 		"defense":int(base.get("defense", 10)) + (level - 1) * 2 + int(bonuses.get("defense", 0)),
 		"speed":int(base.get("speed", 10)) + (level - 1) + int(bonuses.get("speed", 0)),
 		"ability":definition.get("ability", {}),
+		"inherited_power":LoveAbilities.inherited(save_data, character_id),
 		"moves":move_slots,
 		"battle_moves":moves,
 		"learned_move_count":known.size(),
@@ -270,3 +272,5 @@ func sheet(character_id: String, save_data: Dictionary) -> Dictionary:
 		"unlocked":is_unlocked(character_id),
 		"unlock_after_part":int(definition.get("unlock_after_part", 0))
 	}
+	result["ability_slots"] = LoveAbilities.slots(result)
+	return result

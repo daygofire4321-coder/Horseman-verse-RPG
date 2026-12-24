@@ -694,7 +694,7 @@ func _run_tests() -> void:
 	var replay = TeamCombat.new()
 	replay.setup(["asmodeus"], [], battle_sheets, ["wild_boar"])
 	var attack_ok: Dictionary = replay.use_move("black_ice_lance", 0)
-	_expect(bool(attack_ok.get("ok", false)) and int(replay.enemies[0]["hp"]) == 20, "Trained move is usable with character stat and affinity bonuses")
+	_expect(bool(attack_ok.get("ok", false)) and int(replay.enemies[0]["hp"]) == 22, "Trained move applies stat and affinity bonuses and boar Thick Hide")
 
 	var bench = TeamCombat.new()
 	bench.setup(["asmodeus", "haniel"], ["alric"], battle_sheets, ["wild_boar"])

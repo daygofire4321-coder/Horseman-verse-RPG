@@ -42,6 +42,13 @@ const SHAPES := [Vector2i(1280, 720), Vector2i(360, 640), Vector2i(818, 320)]
 var scenarios_tested := 0
 
 func _open_bedtime(view: SubViewport, game: Node) -> bool:
+	# A legitimate first-level-up offers an independent permanent choice.
+	# Defer it here so this suite continues testing bedtime navigation.
+	for i in 2:
+		var deferred := game.find_child("LoveDeferInheritance",true,false) as Button
+		if deferred == null or not deferred.is_visible_in_tree(): break
+		_click(view,deferred)
+		await _frames()
 	var bedtime := _node(game, "Daily_Bedtime") as Button
 	if is_instance_valid(bedtime) and not bedtime.is_visible_in_tree():
 		_click(view, _node(game, "RoutineManageTab"))
@@ -67,6 +74,7 @@ func _check_fit(view: SubViewport, button: Button, label: String) -> bool:
 	return good
 
 func _case(view: SubViewport, game: Node, id: String, part: int, day: int, shape: Vector2i) -> void:
+	if is_instance_valid(game._love_abilities) and game._love_abilities.visible: game._love_abilities.dismiss()
 	view.size = shape
 	await _frames()
 	var fixture := Save.new_save()

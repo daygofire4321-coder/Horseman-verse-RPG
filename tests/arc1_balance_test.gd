@@ -245,7 +245,7 @@ func _test_canon_alley() -> void:
 		result = wave.take_turn("ice_guard" if target == -1 else "black_ice", target)
 		if result["finished"]:
 			break
-	_assert(result["finished"] and result["won"] and wave.alric_hp == 3,
+	_assert(result["finished"] and result["won"] and wave.alric_hp == 4,
 		"Nightmare alley wave 2 is winnable: focus thugs, then guard on the sixth turn.")
 	_assert(Balance.alley_profile(modes.back(), 1) == modes.back(), "Wave 1 retains authored difficulty.")
 	print("NIGHTMARE ALLEY WAVE 2: %d turns, Asmodeus %d HP, Alric %d HP" % [

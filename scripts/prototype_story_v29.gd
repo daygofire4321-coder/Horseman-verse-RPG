@@ -31,6 +31,8 @@ const BondConversations := preload("res://scripts/core/bond_conversations.gd")
 const SaveSlots := preload("res://scripts/core/save_slots.gd")
 const VnArchive := preload("res://scripts/core/vn_archive.gd")
 const VnArchiveView := preload("res://scripts/core/vn_archive_view.gd")
+const LoveAbilities := preload("res://scripts/core/love_abilities.gd")
+const LoveAbilityPanel := preload("res://scripts/core/love_ability_panel.gd")
 const ChapterReadiness := preload("res://scripts/core/chapter_readiness.gd")
 
 var visual_catalog: Dictionary = {}
@@ -55,6 +57,11 @@ var _unlock_known := {}
 var _unlock_roster_cache := {}
 var _game_audio: GameAudio
 var _intro_music_stopped := false
+var _love_abilities: LoveAbilityPanel
+var _ability_seen := {}
+var _ability_queue: Array[String] = []
+var _ability_showing := ""
+
 
 
 func _ready() -> void:
@@ -66,6 +73,16 @@ func _ready() -> void:
 	_unlock_scroll = UnlockScroll.new()
 	add_child(_unlock_scroll)
 	_seed_unlocks()
+	var abilities_layer := CanvasLayer.new()
+	abilities_layer.name = "LoveAbilityLayer"
+	abilities_layer.layer = 135
+	add_child(abilities_layer)
+	_love_abilities = LoveAbilityPanel.new()
+	abilities_layer.add_child(_love_abilities)
+	_love_abilities.closed.connect(_ability_closed)
+	_love_abilities.chosen.connect(_ability_chosen)
+	for who in LoveAbilities.pending(save_data):
+		_ability_seen[who] = true
 	var pause_layer := CanvasLayer.new()
 	pause_layer.name = "PauseLayer"
 	pause_layer.layer = 120
@@ -318,6 +335,8 @@ func _clear_frontend() -> void:
 
 
 func _show_title_home() -> void:
+	if is_instance_valid(_love_abilities) and _love_abilities.visible:
+		_love_abilities.dismiss()
 	if _home_test_active:_home_test_restore()
 	_home_hub_active=false
 	_devotee_banter_clear()
@@ -445,6 +464,11 @@ func _show_love_campaign() -> void:
 		chapters.name = "LoveChapterSelect"
 		var begin := content.get_node("LoveBegin")
 		content.move_child(chapters, begin.get_index() + 1)
+		if not LoveAbilities.pending(save_data).is_empty():
+			var recover := _front_button(content, "RECOVER POWER", _open_pending_power, 45)
+			recover.name = "LoveRecoverPower"
+			content.move_child(recover, chapters.get_index() + 1)
+	call_deferred("_offer_queued_power")
 
 
 const EARLY_CHAPTER_TITLES := [
@@ -531,6 +555,15 @@ func _write_campaign_save(data: Dictionary) -> bool:
 	var committed := super._write_campaign_save(data)
 	if committed and is_instance_valid(_unlock_scroll):
 		_note_committed_unlocks(data)
+	if committed and is_instance_valid(_love_abilities) and selected_campaign == "love_beyond":
+		for who in LoveAbilities.LEADS:
+			if not LoveAbilities.eligible(data,who) and LoveAbilities.inherited(data,who).is_empty():
+				_ability_seen.erase(who)
+				_ability_queue.erase(who)
+		for who in LoveAbilities.pending(data):
+			if not _ability_seen.has(who):
+				_ability_seen[who] = true
+				_ability_queue.append(who)
 	return committed
 
 
@@ -1436,6 +1469,7 @@ func _draw_interlude() -> void:
 	if _home_test_active and not _home_test_launching:
 		_home_test_exit();return
 	super._draw_interlude()
+	call_deferred("_offer_queued_power")
 	var cliffside := frontend_body.find_child("CliffsideContinueStory", true, false) as Button
 	if cliffside != null:
 		var part := _current_story_part() + 1
@@ -1498,6 +1532,11 @@ func _draw_interlude() -> void:
 		var care_button := _front_button(daily_wyvern, "WYVERN CARE  •  " + str(companion.name), _wyvern_care, 46)
 		care_button.name = "DailyWyvernCare"
 		care_button.tooltip_text = "Care for your household wyvern. No daily action cost."
+	if _ability_safe() and not LoveAbilities.pending(save_data).is_empty():
+		var daily_power := scroller.get_child(0).get_child(0) as VBoxContainer
+		var recovery := _front_button(daily_power, "RECOVER POWER", _open_pending_power, 46)
+		recovery.name = "DailyRecoverPower"
+		recovery.tooltip_text = "Choose a fragment of your original power. Free, permanent, once per protagonist."
 	var daily_state:Dictionary=interlude_engine.snapshot()
 	if _is_homestead_day():daily_state["day"]=HomeLife.day(save_data)+1
 	RoutineScreens.daily(self, scroller, daily_state, lead.capitalize(),
@@ -1844,6 +1883,10 @@ func _result(won: bool) -> void:
 
 
 func _show_event() -> void:
+	# A scripted screen transition must never leave an obsolete modal over
+	# the next story event. Unchosen powers remain available in the menu.
+	if is_instance_valid(_love_abilities) and _love_abilities.visible:
+		_love_abilities.dismiss()
 	_devotee_banter_clear()
 	_clear_story_illustration()
 	if _replay_part != 0 and event_index >= _replay_end:
@@ -2179,6 +2222,7 @@ func _inspect_hunt() -> void:
 	_clear_buttons()
 	speaker.text = hunt_enemy_name.to_upper()
 	message.text = "HP %d/%d. %s" % [duel.enemy_hp, duel.enemy_max_hp, EnemyIntel.note(duel.enemy)]
+	_button("Abilities", _love_combat_abilities)
 	_button("Back", _draw_hunt)
 
 
@@ -2424,6 +2468,18 @@ func _draw_battle() -> void:
 		button.tooltip_text = ("%s. Two-turn cooldown." % move.name if int(move.get("cooldown", 0)) > 0 else str(move.name))
 		button.disabled = wait > 0
 	(_intro_duel.get_meta(&"duel_log") as IntroDuelLog).fit_commands()
+	if _intro_duel.get_node_or_null("EpisodeAbilityInspect") == null:
+		var inspect := Button.new()
+		inspect.name = "EpisodeAbilityInspect"
+		inspect.text = "Abilities"
+		inspect.add_theme_font_size_override("font_size", 12)
+		_intro_duel.add_child(inspect)
+		inspect.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		inspect.offset_left = -80
+		inspect.offset_right = -4
+		inspect.offset_top = 3
+		inspect.offset_bottom = 28
+		inspect.pressed.connect(_love_combat_abilities)
 
 
 func _show_intro_duel(actor_id: String, target_id: String) -> void:
@@ -2814,6 +2870,8 @@ func _secret_launch() -> void:
 		var hp := 225 if row["allies"].size() == 1 else 160
 		if row["id"] == "azrael_michael":
 			hp = 264
+		elif row["id"] == "forest_intruders":
+			hp = 237
 		sheets[id] = {"id":id,"name":source.get("name", id.capitalize()),"hp":hp,"max_hp":hp,
 			"attack":22,"defense":24,"speed":22,"level":maxi(2, int(row["part"]) / 2),"moves":moves}
 	var opponents := []
@@ -3095,6 +3153,7 @@ func _inspect_enemy(index: int) -> void:
 	if living.size() > 1:
 		_front_button(row, "Prev", _inspect_enemy.bind(page - 1), 42).name = "InspectPrev"
 		_front_button(row, "Next", _inspect_enemy.bind(page + 1), 42).name = "InspectNext"
+	_front_button(row, "Abilities", _love_combat_abilities.bind(foe), 42).name = "InspectAbilities"
 	_front_button(row, "Back", _party_battle_draw, 42).name = "InspectBack"
 
 func _show_love_extras() -> void:
@@ -3150,6 +3209,7 @@ func _inspect_bear() -> void:
 	_clear_buttons()
 	speaker.text = "GRIZZLY BEAR"
 	message.text = "HP %d/%d. Guard to reduce hits. Survive the scripted encounter." % [duel.enemy_hp, duel.enemy_max_hp]
+	_button("Abilities", _love_combat_abilities)
 	_button("Back", _draw_battle)
 
 func _inspect_alley() -> void:
@@ -3160,6 +3220,7 @@ func _inspect_alley() -> void:
 	message.text = wave_engine.enemy_summary() + "\nAlric assists automatically. Focus the remaining thugs; Joren is protected until his crew is down."
 	if wave_engine.wave == 1:
 		message.text = wave_engine.enemy_summary() + "\nAlric assists automatically. Focus the remaining thugs."
+	_button("Abilities", _love_combat_abilities)
 	_button("Back", _draw_alley)
 
 # Optional conversations never alter the story or the battle Bond gauge.
@@ -3312,6 +3373,9 @@ func _title_set_slot(slot: int) -> void:
 		return
 	# Embedded playtest scene; same non-destructive slot load.
 	save_data = SaveStore.load_save()
+	_ability_seen.clear()
+	_ability_queue.clear()
+	for who in LoveAbilities.pending(save_data): _ability_seen[who] = true
 	selected_profile = _find_profile(str(save_data.get("settings",{}).get("difficulty","normal")))
 	party_engine = null
 	inventory_engine = null
@@ -6104,3 +6168,114 @@ func _audio_context() -> Dictionary:
 	if selected_campaign == "love_beyond" and interlude_mode:
 		return {"ambience": "fire_crackle" if _home_hub_active else ""}
 	return {}
+
+
+# Love Beyond passive slots. Recovery uses the normal live-save gate, never
+# the disposable chapter replay or Extras test context.
+func _ability_safe() -> bool:
+	return is_instance_valid(_love_abilities) and selected_campaign == "love_beyond" and _replay_part == 0 and not _home_test_active and not party_battle_active and not hunt_mode and not bear_mode and not alley_mode and not busy_animating
+
+func _offer_queued_power() -> void:
+	if not _ability_safe() or _love_abilities.visible:
+		return
+	# Never interrupt a story line, secret-choice screen or battle results.
+	var daily := frontend_body.find_child("DailyActivitiesScroll",true,false) as Control
+	var hub := frontend_body.find_child("LoveBegin",true,false) as Control
+	if (daily == null or not daily.is_visible_in_tree()) and (hub == null or not hub.is_visible_in_tree()):
+		return
+	while not _ability_queue.is_empty():
+		var who: String = _ability_queue.pop_front()
+		if LoveAbilities.eligible(save_data, who):
+			_open_power_recovery(who)
+			return
+
+func _open_pending_power() -> void:
+	if not _ability_safe(): return
+	var pending := LoveAbilities.pending(save_data)
+	if not pending.is_empty(): _open_power_recovery(pending[0])
+
+func _open_power_recovery(who: String) -> void:
+	if not _ability_safe() or not LoveAbilities.eligible(save_data, who): return
+	_ability_showing = who
+	_love_abilities.offer(who)
+
+func _ability_closed() -> void:
+	_ability_showing = ""
+	call_deferred("_offer_queued_power")
+
+func _ability_chosen(who: String, id: String) -> void:
+	if not _ability_safe() or who != _ability_showing: return
+	var candidate := save_data.duplicate(true)
+	if not LoveAbilities.choose(candidate, who, id):
+		_love_abilities.fail("This power cannot be selected."); return
+	if not _write_campaign_save(candidate):
+		_love_abilities.fail("Could not save your choice. Please retry."); return
+	save_data = candidate
+	_ability_queue.erase(who)
+	_love_abilities.dismiss()
+	# Updating the current screen removes a spent recovery button without
+	# advancing story or spending a daily action.
+	if is_instance_valid(frontend_body.find_child("CharacterAbilitySlots", true, false)):
+		_show_character_sheet(who)
+	elif is_instance_valid(frontend_body.find_child("LoveRecoverPower", true, false)):
+		_show_love_campaign()
+	elif is_instance_valid(frontend_body.find_child("DailyRecoverPower", true, false)):
+		_draw_interlude()
+
+func _show_character_sheet(id: String) -> void:
+	super._show_character_sheet(id)
+	if party_engine == null or not party_engine.is_unlocked(id): return
+	var scroller := frontend_body.find_child("PartyPanelScroll", true, false) as ScrollContainer
+	if scroller == null or scroller.get_child_count() == 0: return
+	var content := scroller.get_child(0).get_child(0) as VBoxContainer
+	var sheet: Dictionary = party_engine.sheet(id, save_data)
+	if sheet.is_empty(): return
+	var index := content.get_child_count()
+	for child in content.get_children():
+		if child is Label and child.text.begins_with("UNIQUE ABILITY — "):
+			index = child.get_index()
+			child.hide()
+			if index + 1 < content.get_child_count(): content.get_child(index+1).hide()
+			break
+	var count := 0
+	for slot in LoveAbilities.slots(sheet):
+		if not slot.is_empty(): count += 1
+	var button := _front_button(content, "INNATE ABILITIES  •  %d / 3" % count,
+		_love_abilities.inspect.bind([{"name":sheet.get("name",id),"unit":sheet,"enemy":false}]), 42)
+	button.name = "CharacterAbilitySlots"
+	content.move_child(button, mini(index, content.get_child_count()-1))
+	if LoveAbilities.eligible(save_data,id) and _ability_safe():
+		var recover := _front_button(content, "RECOVER ONE POWER", _open_power_recovery.bind(id), 42)
+		recover.name = "CharacterRecoverPower"
+		content.move_child(recover, button.get_index()+1)
+
+func _love_combat_abilities(focus: Dictionary = {}) -> void:
+	if not is_instance_valid(_love_abilities): return
+	var rows: Array = []
+	var selected := 0
+	var feedback := ""
+	if party_battle_active and party_battle != null:
+		for unit in party_battle.allies:
+			rows.append({"name":unit.get("name","Ally"),"unit":unit,"enemy":false})
+		for unit in party_battle.enemies:
+			if not focus.is_empty() and unit == focus: selected = rows.size()
+			rows.append({"name":unit.get("name","Enemy"),"unit":unit,"enemy":true})
+		feedback = party_battle.last_log
+	elif alley_mode and wave_engine != null:
+		rows.append({"name":wave_engine.player.get("name","Hero"),"unit":wave_engine.player,"enemy":false})
+		rows.append({"name":"Alric","unit":wave_engine.alric,"enemy":false})
+		for unit in wave_engine.enemies: rows.append({"name":unit.get("name","Enemy"),"unit":unit,"enemy":true})
+	elif duel != null:
+		rows.append({"name":duel.player.get("name","Hero"),"unit":duel.player,"enemy":false})
+		rows.append({"name":duel.enemy.get("name","Enemy"),"unit":duel.enemy,"enemy":true})
+	_love_abilities.inspect(rows, selected, feedback)
+
+func _start_hunt() -> void:
+	super._start_hunt()
+	if hunt_mode and duel != null and _replay_part == 0 and not _home_test_active:
+		duel.player["inherited_power"] = LoveAbilities.inherited(save_data,str(duel.player.get("id","")))
+
+func _start_alley_wave(number: int, background_name: String) -> void:
+	super._start_alley_wave(number, background_name)
+	if alley_mode and wave_engine != null and _replay_part == 0 and not _home_test_active:
+		wave_engine.player["inherited_power"] = LoveAbilities.inherited(save_data,str(wave_engine.player.get("id","")))
