@@ -128,6 +128,7 @@ func run():
 	check(b.configure(M.record(),fixture(4),"normal",true) and b.helmet_intact and not b.helmet_just_broke,"Retry resets armor")
 	var trials:=0
 	for lineup in B.LINEUPS:
+		if not B.allowed_lineup(fixture(4),lineup): continue # Binder has its own recruited-party coverage.
 		for difficulty in B.MODES:
 			for lv in [4,6,8]:
 				var sim:=boss(lineup,difficulty,lv)

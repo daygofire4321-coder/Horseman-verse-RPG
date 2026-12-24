@@ -1,12 +1,15 @@
 extends "res://scripts/blades/practice_stage.gd"
 ## Independent three-fighter battlefield. Sprites remain grounded, HP stays
 ## visible, and each action swaps only its actual participants' poses.
-const Trio := preload("res://scripts/blades/trio_battle.gd")
 const MORGAN_CAST_TIME:=1.28
 const MORGAN_FOG:=preload("res://assets/blades/practice/morgan_spell_fog.webp")
 const MORGAN_NEEDLES:=preload("res://assets/blades/practice/morgan_spell_needles.webp")
 const MORGAN_LIGHTNING:=preload("res://assets/blades/practice/morgan_spell_lightning.webp")
 const CHAMP_BOND_FX := preload("res://assets/blades/practice/bond_clover_champ_fx.webp")
+const BINDER_ID:="tremor_binder"
+const SEAL_INK:=Color("#a43547")
+const SEAL_PAPER:=Color("#f4dfac")
+const SEAL_LIGHT:=Color("#eac784")
 var state: RefCounted
 var backdrop: Texture2D
 var foe: Texture2D
@@ -28,10 +31,54 @@ var combat_cue := ""
 var bond_id := ""
 var participants: Array = []
 var last_powered: Dictionary = {}
+var binder_poses:Dictionary={}
+var bound_beast:Texture2D
+var bound_beast_region:=Rect2()
+var bound_species:=""
+var binder_move:Dictionary={}
+var binder_success:=false
+var first_bound:=false
+var first_bound_phase:=1
+var first_bound_seal_ready:=false
+var first_bound_unbound:Texture2D
+var first_bound_unbound_region:=Rect2()
+
+func _sprite(key:String)->Texture2D:
+	if key.is_empty() or not key.is_valid_identifier():return null
+	var path:="res://assets/blades/practice/"+key+".png"
+	return load(path) if ResourceLoader.exists(path) else null
+
+func _used_region(texture:Texture2D)->Rect2:
+	if texture==null:return Rect2()
+	var pixels:=texture.get_image()
+	if pixels==null:return Rect2(Vector2.ZERO,texture.get_size())
+	if pixels.is_compressed():pixels.decompress()
+	var region:=Rect2(pixels.get_used_rect())
+	return region if region.has_area() else Rect2(Vector2.ZERO,texture.get_size())
+
 
 func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,background:Texture2D)->void:
 	state=battle; backdrop=background; combat_cue=cue; last_powered=previous_power.duplicate()
-	enemy_spell=state.last_enemy_spell.duplicate() if (state.morgan or state.mordred) and not cue.is_empty() else {}
+	first_bound=bool(state.get("first_bound"))
+	if first_bound:
+		first_bound_phase=clampi(int(state.get("first_bound_phase")),1,3)
+		first_bound_seal_ready=bool(state.get("first_bound_seal_ready"))
+		first_bound_unbound=_sprite("first_bound_unbound")
+		first_bound_unbound_region=_used_region(first_bound_unbound)
+	enemy_spell=state.last_enemy_spell.duplicate() if (state.morgan or state.mordred or first_bound) and not cue.is_empty() else {}
+	if BINDER_ID in state.party:
+		var raw_species:Variant=state.get("binder_species_key")
+		bound_species=str(raw_species) if raw_species!=null else ""
+		# Display the currently commanded creature only, never an independent
+		# party member or an extra HP bar.
+		bound_beast=_sprite(bound_species)
+		bound_beast_region=_used_region(bound_beast)
+		var pending:Variant=state.get("binding_pending")
+		var confirmed:Variant=state.get("binding_confirmed")
+		binder_success=(pending!=null and not str(pending).is_empty()) or (confirmed!=null and not str(confirmed).is_empty()) or (first_bound and bool(state.get("first_bound_sealed")))
+		if str(state.last_actor)==BINDER_ID and state.has_method("move_definition"):
+			binder_move=state.move_definition(cue)
+
 	var acting:=str(state.last_actor) if not str(state.last_actor).is_empty() else Techniques.DRAGON
 	var animation:="guard" if cue.begins_with("cover:") else cue
 	if cue.begins_with("bond:"):
@@ -42,6 +89,14 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 	name="BladesTrioBattleStage"
 	for who in state.party:
 		var prefix:="res://assets/blades/practice/"+str(who)
+		if who==BINDER_ID:
+			normal[who]=_sprite(BINDER_ID)
+			powered[who]=normal[who]
+			atlases[who]=null;empowered_atlases[who]=null
+			for key in ["tag","guard","observe"]:
+				var pose:=_sprite(BINDER_ID+"_"+key)
+				if pose!=null:binder_poses[key]=pose
+			continue
 		normal[who]=load(prefix+".png")
 		powered[who]=normal[who] if who==Techniques.CHAMP else load(prefix+"_blade.png")
 		atlases[who]=load(prefix+"_action_atlas.png")
@@ -64,6 +119,7 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 			helmet_before_region=Rect2(img.get_used_rect())
 	var action_key:=("morgan_cast_"+str(enemy_spell.fx)) if state.morgan and not enemy_spell.is_empty() else str(state.spec.get("enemy_action_sprite",""))
 	if state.mordred:action_key=enemy_key+"_attack"
+	if first_bound:action_key="first_bound_action"
 	if not action_key.is_empty() and action_key.is_valid_identifier():
 		var action_path:="res://assets/blades/practice/"+action_key+".png"
 		if ResourceLoader.exists(action_path):
@@ -74,9 +130,10 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_action_region=Rect2(bitmap.get_used_rect())
 			if foe_action_region.size.x<1:foe_action_region=Rect2(Vector2.ZERO,foe_action.get_size())
 
-	if state.morgan or state.mordred:
+	if state.morgan or state.mordred or first_bound:
 		var windup_key:=str(state.spec.get("enemy_windup_sprite",""))
 		if state.mordred:windup_key=enemy_key+"_windup"
+		if first_bound:windup_key="first_bound_windup"
 		var windup_path:="res://assets/blades/practice/"+windup_key+".png"
 		if windup_key.is_valid_identifier() and ResourceLoader.exists(windup_path):
 			foe_windup=load(windup_path)
@@ -86,7 +143,7 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_windup_region=Rect2(bitmap.get_used_rect())
 			if foe_windup_region.size.x<1:foe_windup_region=Rect2(Vector2.ZERO,foe_windup.get_size())
 
-	if not state.morgan and not state.mordred:
+	if not state.morgan and not state.mordred and not first_bound:
 		var prefix:="res://assets/blades/practice/"+str(state.enemy_texture)+"_polish_"
 		for key in ["windup","attack","recover"]:
 			var image_path:String=prefix+str(key)+".png"
@@ -100,7 +157,14 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 			elif key=="recover":foe_recover=visual;foe_recover_region=region
 
 func _player_time()->float:
-	return MoveFX.bond_duration(bond_id) if not bond_id.is_empty() else _cue_length(move)
+	if not bond_id.is_empty():return MoveFX.bond_duration(bond_id)
+	if state!=null and str(state.last_actor)==BINDER_ID:
+		match combat_cue:
+			"binder_observe":return 1.10
+			"binder_tag","binder_seal":return 1.28
+			"binder_command":return 1.08
+		return 1.38
+	return _cue_length(move)
 func _ready()->void:
 	if not bond_id.is_empty():
 		var timeline:=create_tween()
@@ -116,7 +180,12 @@ func _ready()->void:
 			_audio_at(timeline,_player_time()*.66,"claw","claw",.95,-4)
 			_audio_at(timeline,_player_time()*.76,"heavy_hit","impact",.90,-5)
 	elif not combat_cue.is_empty():
-		if state.last_actor==Techniques.CHAMP:
+		if state.last_actor==BINDER_ID:
+			var timeline:=create_tween()
+			_audio_at(timeline,.08,"magic_light","charge",.94,-7)
+			_audio_at(timeline,_player_time()*.45,"magic_launch","blade",1.08,-7)
+			_audio_at(timeline,_player_time()*.67,"magic_burst","impact",.91,-7)
+		elif state.last_actor==Techniques.CHAMP:
 			var timeline:=create_tween()
 			_audio_at(timeline,.10,"windup","charge",1.04,-7)
 			_audio_at(timeline,.42,"claw" if cue_kind(move)=="strike" else "magic_light","claw" if cue_kind(move)=="strike" else "ward",1.08,-4)
@@ -124,7 +193,7 @@ func _ready()->void:
 	if not enemy_spell.is_empty():
 		var timeline:=create_tween()
 		_audio_at(timeline,_player_time()+.08,"windup","charge",.79,-6)
-		var cue:="heavy_hit" if state.mordred else ("storm" if enemy_spell.fx=="lightning" else ("magic_burst" if enemy_spell.fx=="needles" else "dust"))
+		var cue:="magic_burst" if first_bound else ("heavy_hit" if state.mordred else ("storm" if enemy_spell.fx=="lightning" else ("magic_burst" if enemy_spell.fx=="needles" else "dust")))
 		_audio_at(timeline,_player_time()+.40,cue,"impact",.83,-4)
 		_audio_at(timeline,_player_time()+.59,"heavy_hit","impact",.90,-7)
 	set_process(not reduced)
@@ -145,6 +214,9 @@ func _back()->void:
 
 func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p:float,enemy_at:Vector2,cover_point:Vector2)->void:
 	var info:Dictionary=state.members[who]
+	if who==BINDER_ID:
+		_binder_draw(at,span,info,animated,p,cover_point)
+		return
 	var is_alive:=int(info.hp)>0
 	var empowered_now:=who!=Techniques.CHAMP and (int(info.active)>0 or (animated and bool(last_powered.get(who,false)) and p<1.0) or (animated and is_bond and p<1.0))
 	var frame:=-1
@@ -233,7 +305,7 @@ func _draw()->void:
 		state.party[1]:Vector2(size.x*.13,base),
 		state.party[2]:Vector2(size.x*.245,base-span*(.20 if state.party[2]==Techniques.CHAMP else .31))
 	}
-	var enemy_at:=Vector2(size.x*(.755 if state.invasion else .78),base)
+	var enemy_at:=Vector2(size.x*(.755 if state.invasion or first_bound else .78),base)
 	var is_bond:=not bond_id.is_empty()
 	var length:=_player_time()
 	var p:=1.0 if reduced or combat_cue.is_empty() else clampf(elapsed/maxf(.1,length),0,1)
@@ -242,28 +314,35 @@ func _draw()->void:
 	var casting:=not enemy_spell.is_empty() and spell_p>0.0 and spell_p<1.0
 	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.75 if is_bond else .55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
-		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
+		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred or first_bound) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
 		var texture:Texture2D=foe_action if striking else foe
 		var region:Rect2=foe_action_region if striking else foe_region
+		if first_bound and first_bound_phase>=3 and first_bound_unbound!=null:
+			texture=first_bound_unbound;region=first_bound_unbound_region
 		if casting and (spell_p<.25 or (state.mordred and enemy_spell.scope=="none")) and foe_windup!=null:texture=foe_windup;region=foe_windup_region
-		if not state.morgan and not state.mordred and not state.last_enemy_hits.is_empty():
+		if not state.morgan and not state.mordred and not first_bound and not state.last_enemy_hits.is_empty():
 			if p>=.42 and p<.58 and foe_windup!=null:texture=foe_windup;region=foe_windup_region
 			elif p>=.78 and p<.96 and foe_recover!=null:texture=foe_recover;region=foe_recover_region
 		if helmet_before!=null and not reduced and p<.59:texture=helmet_before;region=helmet_before_region
-		var fit:=minf(size.x*(.46 if state.invasion else .38)/region.size.x,size.y*(.94 if state.invasion else .86)/region.size.y)
+		var fit:=minf(size.x*(.46 if state.invasion or first_bound else .38)/region.size.x,size.y*(.86 if first_bound else (.94 if state.invasion else .86))/region.size.y)
 		var dims:=region.size*fit
 		var bob:=0.0 if reduced else sin(elapsed*3.0)*span*.012
 		var foe_position:=enemy_at
-		if not state.morgan and not state.mordred and p<1 and not state.last_enemy_hits.is_empty():
+		if not state.morgan and not state.mordred and not first_bound and p<1 and not state.last_enemy_hits.is_empty():
 			bob+=span*.04*sin(p*PI)
 			var strike_lunge:=smoothstep(.58,.77,p)*(1.0-smoothstep(.80,.99,p))
 			foe_position.x-=minf(span*.34,size.x*.07)*strike_lunge
 		if state.mordred and casting and str(enemy_spell.fx) in ["smash","cleave"] and not reduced:
 			foe_position.x-=span*.30*smoothstep(.22,.55,spell_p)*(1-smoothstep(.68,.98,spell_p))
+		if first_bound and casting and not reduced:
+			var flex:=sin(smoothstep(.12,.81,spell_p)*PI)
+			foe_position.y-=span*.045*flex
+			if str(enemy_spell.scope)=="single":foe_position.x-=span*.19*flex
 		_shadow(foe_position,dims.x*.66,alpha)
 		draw_texture_rect_region(texture,Rect2(foe_position-Vector2(dims.x*.5,dims.y+bob),dims),region,Color(1,1,1,alpha))
 		if state.invasion and state.round_number%3==2 and int(state.enemy_hp)>0:
 			draw_arc(foe_position-Vector2(0,dims.y*.38), minf(dims.x*.42,dims.y*.58),-2.8,.2,28,Color(.94,.68,.31,.74),2.1,true)
+		if first_bound:_first_bound_runes(foe_position,dims,span,alpha)
 		if p>=1 or reduced:_meter(enemy_at-Vector2(0,dims.y+6),dims.x*.58,float(state.enemy_hp)/float(state.enemy_max),Color("#e88373"))
 		if state.mordred and helmet_before!=null and p>=.59 and p<1.0:_helmet_burst(enemy_at-Vector2(0,dims.y*.80),span,p,.59)
 		if state.mordred and state.helmet_intact:_diamond(enemy_at-Vector2(0,dims.y+13),span*.043,Color("#f2d6ab"))
@@ -277,11 +356,14 @@ func _draw()->void:
 			if homes.has(who):
 				var target_point:Vector2=homes[who]-Vector2(0,span*.61)
 				if casting:_floating_hit(target_point,int(state.last_enemy_hits[who]),span,spell_p,Color("#ffa8a8"),.45)
-				elif not state.morgan and not state.mordred:_floating_hit(target_point,int(state.last_enemy_hits[who]),span,p,Color("#ffa8a8"),.67)
+				elif not state.morgan and not state.mordred and not first_bound:_floating_hit(target_point,int(state.last_enemy_hits[who]),span,p,Color("#ffa8a8"),.67)
 	if p>=1.0:
 		if casting:
-			if state.mordred:_mordred_attack_fx(enemy_at,homes,span,spell_p)
+			if first_bound:_first_bound_attack_fx(enemy_at,homes,span,spell_p)
+			elif state.mordred:_mordred_attack_fx(enemy_at,homes,span,spell_p)
 			else:_morgan_spell_fx(enemy_at,homes,span,spell_p)
+		if reduced and str(state.last_actor)==BINDER_ID and homes.has(BINDER_ID) and not combat_cue.is_empty():
+			_binder_fx(homes[BINDER_ID],enemy_at,span,.68,true)
 		return
 	var hit:=sin(smoothstep(.38,.96,p)*PI) if is_bond else sin(smoothstep(.18,.90,p)*PI)
 	var target:=enemy_at-Vector2(0,span*.50)
@@ -289,7 +371,7 @@ func _draw()->void:
 	elif combat_cue.begins_with("cover:") and homes.has(combat_cue.substr(6)):
 		var protected:Vector2=homes[combat_cue.substr(6)]
 		MoveFX.shield(self,protected+Vector2(span*.18,-span*.42),span,p,MoveFX.color(str(state.last_actor)),"parry")
-	elif state.last_actor in homes:
+	elif state.last_actor in homes and state.last_actor!=BINDER_ID:
 		MoveFX.effect(self,str(state.last_actor),move,homes[state.last_actor],target,span,p,int(state.last_damage),reduced,bool(last_powered.get(state.last_actor,false)) or move=="activate")
 	if is_bond and bond_id=="clover_champ":
 		var clover_origin:Vector2=homes[Techniques.DRAGON]-Vector2(0,span*.37)
@@ -316,7 +398,9 @@ func _draw()->void:
 	elif state.last_actor in homes:
 		var last_actor:String=state.last_actor
 		var origin:Vector2=homes[last_actor]
-		if last_actor==Techniques.CHAMP:
+		if last_actor==BINDER_ID:
+			_binder_fx(origin,enemy_at,span,p,false)
+		elif last_actor==Techniques.CHAMP:
 			# Natural claws and canon invisibility; no weapon transformation.
 			var mark:=smoothstep(.38,.50,p)*(1.0-smoothstep(.65,.99,p))
 			var center:=target if cue_kind(move)=="strike" else origin-Vector2(0,span*.30)
@@ -335,7 +419,7 @@ func _draw()->void:
 			if not combat_cue.begins_with("cover:"):_guard(origin,span,p,hit,Techniques.is_calysta(last_actor))
 		elif move=="activate":_activation(origin,span,p,hit,Techniques.is_calysta(last_actor))
 		else:_strike(origin,target,span,p,hit,Techniques.is_calysta(last_actor))
-		if not state.morgan and not state.mordred and not state.last_enemy_hits.is_empty() and p>.60:
+		if not state.morgan and not state.mordred and not first_bound and not state.last_enemy_hits.is_empty() and p>.60:
 			for who in state.last_enemy_hits:
 				_rays(homes[who]-Vector2(0,span*.36),span*.28,8,-2.3,3.8,p,Color("#eea494"),hit)
 
@@ -420,3 +504,176 @@ func _mordred_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->v
 			var at:Vector2=homes[who]-Vector2(0,span*.42)
 			_crescent(at,span*.45,-2,1.5,span*.11,tint,Color("#ffdab8"),impact)
 			_rays(at,span*.51,12,-PI,TAU,p,tint,impact)
+
+# The binder has only one slot. His beast appears as a temporary projection
+# during its actual commanded move and has no separate health or target marker.
+func _binder_draw(at:Vector2,span:float,info:Dictionary,animated:bool,p:float,cover_point:Vector2)->void:
+	var alive:=int(info.hp)>0
+	var moving:=at
+	var pose:="tag"
+	if combat_cue=="binder_observe":pose="observe"
+	elif combat_cue=="guard" or combat_cue.begins_with("cover:"):pose="guard"
+	var action_window:=animated and alive and not reduced and p>.12 and p<.83
+	var tex:Texture2D=binder_poses.get(pose,normal[BINDER_ID]) if action_window else normal[BINDER_ID]
+	if tex==null:return
+	if action_window:
+		if combat_cue.begins_with("cover:"):
+			moving=at.lerp(cover_point+Vector2(span*.20,0),MoveFX.pulse(p,.04,.25,.68,.96))
+		else:
+			var gesture:=sin(p*PI)
+			moving+=Vector2(-span*.025*gesture,-span*.025*gesture)
+	elif alive and not reduced:
+		moving.y-=sin(elapsed*2.75)*span*.010
+	if state.last_enemy_hits.has(BINDER_ID) and not reduced and not combat_cue.is_empty():
+		var retaliation:=clampf((elapsed-_player_time())/MORGAN_CAST_TIME,0,1) if not enemy_spell.is_empty() else clampf((p-.60)/.40,0,1)
+		moving-=MoveFX.recoil(retaliation,int(state.last_enemy_hits[BINDER_ID])>0,span)
+	var tint:=Color.WHITE if alive else Color(.55,.55,.66,.45)
+	var dims:=Vector2.ONE*span
+	if not alive:dims.y*=.72
+	_shadow(at,span,1.0 if alive else .35)
+	draw_texture_rect(tex,Rect2(moving-Vector2(dims.x*.50,dims.y*.985),dims),false,tint)
+	if p>=1.0 or reduced:
+		_meter(at-Vector2(0,dims.y*.99),span*.42,float(info.hp)/float(info.max_hp),Color("#a4d8bc"))
+		if state.actor()==BINDER_ID and alive:
+			draw_arc(at-Vector2(0,span*.10),span*.28,0,TAU,28,Color("#f4d88a"),1.7,true)
+
+# Abstract red glyphs on small parchment tags. The marks are original visual
+# motifs, not text or labels; the quest's dialogue supplies the meaning.
+func _paper_seal(at:Vector2,span:float,rotation:float,alpha:float)->void:
+	if alpha<=.005:return
+	var half:=Vector2(span*.060,span*.110)
+	draw_set_transform(at,rotation)
+	var points:=PackedVector2Array([Vector2(-half.x,-half.y),Vector2(half.x,-half.y),Vector2(half.x,half.y*.84),Vector2(half.x*.60,half.y),Vector2(-half.x,half.y)])
+	draw_colored_polygon(points,Color(SEAL_PAPER,alpha))
+	var outline:=points.duplicate();outline.append(points[0])
+	draw_polyline(outline,Color(SEAL_INK,alpha),maxf(1,span*.009),true)
+	draw_line(Vector2(0,-half.y*.65),Vector2(0,half.y*.65),Color(SEAL_INK,alpha),maxf(1,span*.012),true)
+	for i in 3:
+		var y:=half.y*(-.50+.5*i)
+		draw_polyline(PackedVector2Array([Vector2(-half.x*.60,y-.10*half.y),Vector2(0,y+.13*half.y),Vector2(half.x*.59,y-.10*half.y)]),Color(SEAL_INK,alpha),maxf(1,span*.009),true)
+	draw_set_transform(Vector2.ZERO)
+
+func _seal_circle(at:Vector2,r:float,color:Color,alpha:float,angle:float)->void:
+	if alpha<=.005:return
+	draw_arc(at,r,0,TAU,48,Color(color,alpha*.68),maxf(1,r*.045),true)
+	draw_arc(at,r*.86,0,TAU,48,Color(color,alpha*.34),maxf(1,r*.025),true)
+	for i in 6:
+		var a:=angle+i*TAU/6
+		var v:=Vector2.from_angle(a)*r
+		_diamond(at+v,maxf(1.5,r*.045),Color(color,alpha))
+		draw_line(at+v*.73,at+v*.86,Color(color,alpha*.65),maxf(1,r*.022),true)
+
+func _beast_tint()->Color:
+	if bound_species in ["tremor_bunyip","tremor_hippocampus","tremor_kelpie","tremor_kappa","tremor_makara","tremor_selkie","tremor_ahuizotl"]:return Color("#70d8dd")
+	if bound_species in ["tremor_anzu","tremor_tengu","tremor_griffin","tremor_simurgh"]:return Color("#cbe8c6")
+	if bound_species in ["tremor_wisp","tremor_basilisk","tremor_chimera","tremor_bonnacon","tremor_cockatrice"]:return Color("#ffb665")
+	if bound_species in ["tremor_kitsune","tremor_nuckelavee","tremor_nekomata","tremor_puca","tremor_catsith"]:return Color("#c5b3fb")
+	return SEAL_LIGHT
+
+func _binder_fx(origin:Vector2,enemy_at:Vector2,span:float,p:float,still:bool)->void:
+	if combat_cue in ["guard","strike"] or combat_cue.begins_with("cover:"):return
+	var from:=origin-Vector2(-span*.16,span*.60)
+	var target:=enemy_at-Vector2(0,span*.48)
+	var tint:=_beast_tint()
+	var surge:=smoothstep(.22,.50,p)*(1.0-smoothstep(.78,.99,p))
+	if still:surge=.75
+	if combat_cue in ["binder_observe","binder_tag","binder_seal"]:
+		var progress:=smoothstep(.18,.60,p)
+		var landing:=from.lerp(target,progress)+Vector2(0,-span*.20*sin(progress*PI))
+		if still:landing=target
+		var visible:=smoothstep(.06,.19,p)*(1.0-smoothstep(.82,.99,p)) if not still else .82
+		if combat_cue=="binder_observe":
+			_seal_circle(target,span*.27,Color("#b0e9ec"),surge,p*TAU*.24)
+			_oval(target,Vector2(span*.36,span*.16),Color("#b0e9ec",surge*.50),maxf(1,span*.013))
+			_diamond(from,span*.042,Color(SEAL_LIGHT,visible))
+		else:
+			_paper_seal(landing,span*1.3,-.35+.7*sin(progress*PI),visible)
+			if progress>.70 or still:
+				var seal_tint:=Color("#94e4bf") if binder_success else SEAL_LIGHT
+				_seal_circle(target,span*.35,seal_tint,surge,p*TAU*.20)
+				for i in 4:
+					var a:=float(i)*TAU/4+p*.36
+					_paper_seal(target+Vector2.from_angle(a)*span*.37,span*.70,a-PI/2,surge*.80)
+				_rays(target,span*.52,12,-PI,TAU,p,seal_tint,surge*.63)
+		return
+	# A spirit projection uses the already collected species art. All combat
+	# remains attributed to Binder, and this visual is gone before the HUD
+	# returns; reduced motion uses a stationary compact echo by his slot.
+	var kind:=str(binder_move.get("kind",""))
+	var offensive:=kind in ["damage","weaken","slow"]
+	var command:=combat_cue=="binder_command"
+	var ranged:=str(binder_move.get("cue","")) in ["ranged","magic","fire","breath","projectile"]
+	if combat_cue in ["cockatrice_gaze","basilisk_gaze","tengu_air","bonnacon_dust","kelpie_current","chimera_flame","nuckelavee_breath","nuckelavee_dread","anzu_storm","redcap_roar","leucrocota_mimic"]:ranged=true
+	var reveal:=smoothstep(.10,.30,p)*(1.0-smoothstep(.77,.98,p)) if not still else .66
+	var travel:=smoothstep(.28,.55,p)*(1.0-smoothstep(.65,.94,p)) if offensive and not ranged and not still else 0.0
+	var home:=origin+Vector2(span*.28,-span*.02)
+	var at:=home.lerp(enemy_at-Vector2(span*.22,0),travel*.88)
+	at.x=clampf(at.x,span*.20,size.x-span*.20)
+	if bound_beast!=null and bound_beast_region.has_area() and reveal>.01:
+		var fit:=minf(span*.91/bound_beast_region.size.x,span*.67/bound_beast_region.size.y)
+		if still:fit*=.70
+		var dims:=bound_beast_region.size*fit
+		draw_set_transform(at,0,Vector2(-1,1))
+		draw_texture_rect_region(bound_beast,Rect2(-dims.x*.50,-dims.y,dims.x,dims.y),bound_beast_region,Color(1,1,1,reveal*.92))
+		draw_set_transform(Vector2.ZERO)
+		_oval(at,Vector2(dims.x*.56,span*.09),Color(tint,reveal*.72),maxf(1,span*.010))
+		_paper_seal(at-Vector2(0,dims.y*.80),span*.58,-.11,reveal)
+	_paper_seal(from,span*.70,.20,reveal*.75)
+	if offensive:
+		_seal_circle(target,span*.25,tint,surge,p*TAU*.24)
+		if bound_species in ["tremor_anzu","tremor_tengu","tremor_griffin","tremor_simurgh"]:
+			_crescent(target,span*.41,-2.7,1.2,span*.075,tint,Color.WHITE,surge)
+		elif bound_species in ["tremor_bunyip","tremor_hippocampus","tremor_kelpie","tremor_kappa","tremor_makara","tremor_selkie","tremor_ahuizotl"]:
+			for i in 3:_oval(target+Vector2(0,float(i)*span*.07),Vector2(span*(.25+.10*i),span*.09),Color(tint,surge*.76),maxf(1,span*.012))
+		else:
+			_rays(target,span*.38,10,-PI,TAU,p,tint,surge)
+	elif kind in ["guard","ward","heal"] or command:
+		_seal_circle(origin-Vector2(0,span*.40),span*.30,tint,surge,p*TAU*.22)
+		_oval(origin,Vector2(span*.38,span*.08),Color(tint,surge*.8),maxf(1,span*.014))
+
+# The First Bound progressively sheds seals; the telegraph stays below the
+# health meter and never paints across the move controls.
+func _first_bound_runes(at:Vector2,dims:Vector2,span:float,alpha:float)->void:
+	if alpha<=.01:return
+	var center:=at-Vector2(0,dims.y*.42)
+	var pulse:=.72 if reduced else .72+.17*sin(elapsed*3.1)
+	var n:=maxi(0,4-first_bound_phase)
+	var tint:=SEAL_LIGHT if first_bound_seal_ready else (Color("#f29e70") if first_bound_phase>=3 else Color("#b8d1cf"))
+	for i in n:
+		var angle:=-PI*.82+PI*1.64*(float(i)+.5)/float(n)
+		var tag_at:=center+Vector2(cos(angle)*dims.x*.41,sin(angle)*dims.y*.29)
+		_paper_seal(tag_at,span*.75,angle*.34,alpha*pulse*.88)
+	if first_bound_seal_ready:
+		_seal_circle(center,minf(dims.x*.37,dims.y*.38),tint,alpha*pulse*.74,elapsed*.6 if not reduced else 0)
+	elif first_bound_phase>=3:
+		_oval(at,Vector2(dims.x*.41,span*.07),Color(tint,alpha*pulse*.64),maxf(1,span*.014))
+
+func _first_bound_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->void:
+	var kind:=str(enemy_spell.get("fx",""))
+	var scope:=str(enemy_spell.get("scope",""))
+	var from:=enemy_at-Vector2(0,span*.57)
+	var charge:=smoothstep(.04,.26,p)*(1.0-smoothstep(.35,.54,p))
+	var impact:=smoothstep(.33,.53,p)*(1.0-smoothstep(.74,.99,p))
+	var tint:=Color("#f2ac76") if first_bound_phase>=3 else SEAL_LIGHT
+	_seal_circle(from,span*.37,tint,charge,p*TAU*.2)
+	if scope=="none":
+		_seal_circle(from,span*.47,tint,impact,p*TAU*.30)
+		for i in 5:
+			var a:=float(i)*TAU/5+p*.5
+			_paper_seal(from+Vector2.from_angle(a)*span*.44,span*.82,a,impact)
+		return
+	for who in state.last_enemy_hits:
+		if not homes.has(who):continue
+		var at:Vector2=homes[who]-Vector2(0,span*.40)
+		var progress:=smoothstep(.24,.53,p)
+		if kind in ["sigil_wave","binding_storm","last_resolve"]:
+			var traveling:=from.lerp(at,progress)
+			_seal_circle(traveling,span*.24,tint,impact,p*TAU*.20)
+			_paper_seal(traveling,span*.85,.38,impact*.86)
+			if kind=="binding_storm":
+				for i in 3:_paper_seal(at+Vector2(-.14+.14*i,-.12)*span,span*.73,float(i-1)*.52,impact)
+		else:
+			_paper_seal(at-Vector2(0,span*.26),span*1.06,-.12,impact)
+			_crescent(at,span*.37,-2.8,.40,span*.07,tint,SEAL_PAPER,impact)
+		_seal_circle(at,span*.30,tint,impact*.76,p*TAU*.20)
+		_rays(at,span*.40,8,-PI,TAU,p,tint,impact*.75)

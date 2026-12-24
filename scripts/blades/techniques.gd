@@ -5,6 +5,7 @@ const DRAGON := "clover_dragon"
 const JACKET := "calysta_jacket"
 const VYRDEN := "vyrden"
 const CHAMP := "champ"
+const BINDER := "tremor_binder"
 const CURRENT_TRIO := [DRAGON,JACKET,VYRDEN]
 # The finale incarnations are native forms, never temporarily empowered
 # versions of the earlier trio. The original pair/tri-Bond roster is unchanged.
@@ -123,6 +124,7 @@ static func finale_preview_unlocked(data:Dictionary)->bool:
 
 static func display_name(who: String) -> String:
 	if who==CHAMP:return "Champ"
+	if who==BINDER:return "Tremor Binder"
 	if who==MORDRED:return "Mordred (Berserker)"
 	if who==CORRUPTED:return "Clover (Full Corruption)"
 	if who==EXCALIBUR:return "Calysta (Full Excalibur Bond)"
@@ -134,6 +136,9 @@ static func is_calysta(who: String) -> bool:
 
 static func actor_unlocked(data: Dictionary, who: String) -> bool:
 	if is_finale(who):return completed_chapter(data)>=26
+	if who==BINDER:
+		var binder: Variant = data.get("tremor_binder", {})
+		return binder is Dictionary and binder.get("recruited", false) == true
 	if not PATHS.has(who):return false
 	if who==CHAMP:return completed_chapter(data)>=18 or bool(data.get("flags",{}).get("ch18_champ_adopted",false))
 	if who==VYRDEN:return bool(data.get("flags",{}).get("ch18_trio_unlocked",false)) or completed_chapter(data)>=18

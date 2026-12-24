@@ -12,6 +12,7 @@ const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const Journal := preload("res://scripts/blades/field_journal.gd")
+const Binder := preload("res://scripts/blades/tremor_binder.gd")
 const Passives:=preload("res://scripts/blades/passive_abilities.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
@@ -74,6 +75,61 @@ var journal_page:=0
 var journal_key:=""
 var journal_artist:="calysta"
 var journal_lore:=false
+var binder_dialog_lines:Array=[]
+var binder_dialog_index:=0
+var binder_dialog_title:=""
+var binder_dialog_action:=""
+var binder_dialog_return:="binder_research"
+var binder_shrine_replay:=false
+var binder_party_return:="routines"
+const BINDER_RECRUIT_LINES := [
+	{"speaker":"Tremor Binder","portrait":"binder_excited","text":"You're the actual Tremor investigators, right? I have so many questions. My grandfather said six was the minimum."},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"Six what? Six creatures? Can we help?"},
+	{"speaker":"Tremor Binder","portrait":"binder_thoughtful","text":"Six completed field-journal entries. Minimum for what? I have no idea! He left me these paper tags made with inherited binding spells."},
+	{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"You don't even know what you're looking for?"},
+	{"speaker":"Tremor Binder","portrait":"binder_excited","text":"Exactly! I have a theory. Those creatures might be following a migration route that nobody can see. My grandfather's notes have circles inside circles. Coincidence?"},
+	{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"Possibly. A theory is not proof, young man."},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"We'll show you our journal when there are six creatures!"},
+]
+const BINDER_JOIN_LINES := [
+	{"speaker":"Tremor Binder","portrait":"binder_excited","text":"Six different creatures! No cap? This journal is absolutely cracked!"},
+	{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"Cracked? The cover and binding appear intact."},
+	{"speaker":"Tremor Binder","portrait":"binder_thoughtful","text":"My grandfather's paper tags suppress a creature long enough to bind its power. One creature at a time. The stronger ones may need another seal."},
+	{"speaker":"Clover","portrait":"clover_dragon_neutral","text":"Right. And when the thing eats you, who's responsible?"},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"Let him cook, Clover! We could learn so much!"},
+	{"speaker":"Vyrden","portrait":"vyrden_serene","text":"Do we have cooking utensils?"},
+	{"speaker":"Tremor Binder","portrait":"binder_neutral","text":"I don't know where every Tremor comes from. But I want to understand these creatures instead of simply destroying them. May I travel with you?"},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"Of course! Let's do it together."}
+]
+const BINDER_RESEARCH_LINES := [
+	{"speaker":"Tremor Binder","portrait":"binder_thoughtful","text":"These reports show a giant shelled creature near a distortion. We can observe from a safe distance. No need to provoke it."},
+	{"speaker":"Vyrden","portrait":"vyrden_serene","text":"A Tarasque. Its enormous shell protects it. The softer underside is vulnerable, but we should not test that today."},
+	{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"For once, that mountain can stay over there."},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"I got a really good look at it! That fills the last missing sketch."}
+]
+const BINDER_CLUE_NAMES := ["Inspect the worn carvings","Examine the broken sigil","Read the inner threshold"]
+const BINDER_CLUE_LINES := [
+	[{"speaker":"Tremor Binder","portrait":"binder_excited","text":"Look! The same marks repeat around the entrance. This is deliberate. Somebody studied these creatures long before us."},{"speaker":"Vyrden","portrait":"vyrden_serene","text":"The inscriptions describe a restraint. They do not tell us the creatures’ origin."}],
+	[{"speaker":"Tremor Binder","portrait":"binder_thoughtful","text":"This sigil is low-key fire. The markings match the ones outside, but one portion has fractured."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"Fire? Should we extinguish it?"},{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"No, Vyrden. He means it’s really cool."}],
+	[{"speaker":"Clover","portrait":"clover_dragon_neutral","text":"That thing on the other side isn't sleeping, is it?"},{"speaker":"Tremor Binder","portrait":"binder_worried","text":"I think the seal is failing. Whatever is inside deserves care, but first we need to keep everyone safe."},{"speaker":"Vyrden","portrait":"vyrden_serene","text":"Then we shall approach it together."}]
+]
+const BINDER_BOSS_INTRO := [
+	{"speaker":"Narrator","text":"A deep tremor runs through the chamber. The ancient seal fractures, and the creature lifts its head."},
+	{"speaker":"Tremor Binder","portrait":"binder_worried","text":"The First Bound. We cannot force it into submission forever. Watch how it moves; when it weakens, give me an opening."},
+	{"speaker":"Clover","portrait":"clover_dragon_neutral","text":"Fine. Just try not to get flattened."},
+	{"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"We'll protect you. Let's help it."}
+]
+const BINDER_END_LINES := [
+	{"speaker":"Narrator","text":"The creature lowers its head. The broken seal settles into stillness."},
+	{"speaker":"Tremor Binder","portrait":"binder_worried","text":"I thought finding answers would make me feel clever. That thing had been alone for so long."},
+	{"speaker":"Vyrden","portrait":"vyrden_serene","text":"Knowledge can lead us to empathy, my friend. You chose to see a living creature rather than a mystery to solve."},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"And you didn't have to do it alone."},
+	{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"Yeah, professor. Don't get all sappy on me."},
+	{"speaker":"Tremor Binder","portrait":"binder_neutral","text":"Thank you. I won't pretend this seal solves every question. But I want to keep learning, and make sure nobody gets hurt."},
+	{"speaker":"Tremor Binder","portrait":"binder_excited","text":"Also, I am now seventy percent certain the migration follows a gigantic invisible goose."},
+	{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"There it is."},
+	{"speaker":"Vyrden","portrait":"vyrden_serene","text":"An invisible goose. A rather bold hypothesis."}
+]
 var ability_modal_open:=false
 var ability_modal_selected:=""
 var ability_modal:Control
@@ -240,6 +296,11 @@ func _render() -> void:
 		"chapters": _chapters_view()
 		"routines": _routine_view()
 		"tremor_party": _tremor_party_view()
+		"binder_research":_binder_research_view()
+		"binder_dialogue":_binder_dialogue_view()
+		"binder_shrine":_binder_shrine_view()
+		"binder_archive":_binder_archive_view()
+		"binder_binding":_binder_binding_view()
 		"field_journal":_journal_view()
 		"journal_entry":_journal_entry_view()
 		"training": _training_view()
@@ -287,15 +348,17 @@ func _ability_roster()->Dictionary:
 	if mode=="finale_pick":
 		for who in Techniques.NATIVE_FORMS:output[who]=Passives.player_slots(who)
 	else:
-		for who in ["clover","calysta",Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP]+Techniques.NATIVE_FORMS:
+		for who in ["clover","calysta",Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP,Binder.BINDER]+Techniques.NATIVE_FORMS:
 			if Techniques.actor_unlocked(progress,who):output[who]=Passives.player_slots(who)
 		if mode=="tremor_party":
 			output.clear()
 			for who in [Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP]:
 				if Techniques.actor_unlocked(progress,who):output[who]=Passives.player_slots(who)
+			if Binder.recruited(progress):output[Binder.BINDER]=Passives.player_slots(Binder.BINDER)
 	return output
 
 func _ability_label(who:String)->String:
+	if who==Binder.BINDER:return "Tremor Binder"
 	if who!=Passives.ENEMY:return Techniques.display_name(who)
 	if mode=="story_battle" and story_battle!=null:return str(story_battle.enemy)
 	if mode=="trio_battle" and trio_battle!=null:return str(trio_battle.enemy)
@@ -442,6 +505,7 @@ func _go(target: String) -> void:
 
 func leave_scene_for_menu() -> void:
 	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+	binder_shrine_replay=false;binder_party_return="routines"
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
@@ -471,7 +535,7 @@ func _menu_view() -> void:
 	_button(box, "BladesChapterSelect", "Chapter Select", _enter_chapters)
 	if opening_passed(progress):
 		_button(box, "BladesRoutines", "Daily routines", _go.bind("routines"))
-		_button(box, "BladesPractice", "Weapon Partner Practice", _go.bind("pick"))
+		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) else "Weapon Partner Practice", _go.bind("pick"))
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -1358,9 +1422,27 @@ func _start_adventure(who: String) -> void:
 	adventure_event = event.duplicate(true)
 	adventure_phase = "intro"
 	adventure_lines = adventure_event.intro.duplicate(true)
+	if who=="tremors":_insert_binder_banter()
 	adventure_line = 0
 	_go("adventure")
 
+
+# A few stable, optional exchanges after the authored Vyrden lore.
+# This never mutates event data, choices, rewards, or the field journal.
+func _insert_binder_banter()->void:
+	if not Binder.recruited(progress) or Binder.BINDER not in Trio.LINEUPS.get(Trio.selected_lineup(progress),[]):return
+	var cursor:=Adventures.cursor(progress)
+	if cursor%5!=2:return
+	var exchanges:=[
+		[{"speaker":"Tremor Binder","portrait":"binder_excited","text":"Bro, that thing has negative rizz."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"Is rizz a unit of measurement?"},{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"Please don't teach him."}],
+		[{"speaker":"Tremor Binder","portrait":"binder_thoughtful","text":"What if all these creatures are secretly following the same invisible migration route?"},{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"Ooh! We could draw a map!"},{"speaker":"Vyrden","portrait":"vyrden_serene","text":"Let us collect evidence before drawing conclusions."}],
+		[{"speaker":"Tremor Binder","portrait":"binder_excited","text":"That is actually cracked."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"Where? I do not see a fracture."},{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"He means it's impressive, Vyrden!"}]
+	]
+	var selected:Array=exchanges[floori(float(cursor)/5.0)%exchanges.size()]
+	for index in adventure_lines.size():
+		if str(adventure_lines[index].get("speaker",""))=="Vyrden":
+			for j in selected.size():adventure_lines.insert(index+1+j,selected[j].duplicate(true))
+			return
 
 func _adventure_view() -> void:
 	if adventure_event.is_empty() or adventure_lines.is_empty():
@@ -1656,6 +1738,8 @@ func _practice_picker() -> void:
 		_button(choices,"BladesPracticeTrio","Trio Bond Practice",_practice_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.actor_unlocked(progress,Techniques.CHAMP):
 		_button(choices,"BladesPracticeChamp","Champ • Bond Practice",_practice_champ).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Binder.recruited(progress):
+		_button(choices,"BladesBinderArchive","Special Encounters • Tremor Binder",_go.bind("binder_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(choices,"BladesPracticeMorgan","Morgan • Boss Practice",_practice_morgan).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(choices,"BladesPracticeMordred","Mordred • Boss Practice",_practice_mordred).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1914,6 +1998,11 @@ func _tremor_routines(box:VBoxContainer)->void:
 	var heading:=HBoxContainer.new();box.add_child(heading)
 	var day_label:=_text(heading,"Day %d  •  Explore Tremors" % int(progress.day),15,COLORS.quiet)
 	day_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	day_label.text="Day %d" % int(progress.day) if _compact() else day_label.text
+	var research:=_button(heading,"BladesBinderResearch","Research" if _compact() else "Tremor Research",_go.bind("binder_research"))
+	research.custom_minimum_size=Vector2(82 if _compact() else 130,32 if get_viewport_rect().size.y<395 else 38)
+	research.autowrap_mode=TextServer.AUTOWRAP_OFF;research.add_theme_font_size_override("font_size",13 if _compact() else 16)
+	research.tooltip_text="Six Pages of the Unknown • recruitment and field research."
 	var journal:=_button(heading,"BladesFieldJournal","Field journal",_enter_journal)
 	journal.custom_minimum_size=Vector2(106 if _compact() else 140,32 if get_viewport_rect().size.y<395 else 38)
 	journal.autowrap_mode=TextServer.AUTOWRAP_OFF
@@ -1940,8 +2029,8 @@ func _tremor_routines(box:VBoxContainer)->void:
 	_text(box,"One shared outing a day. You can decline dangerous tremors.",13,COLORS.quiet)
 	var row:=HBoxContainer.new();box.add_child(row)
 	_button(row,"BladesTraining","Training",_go.bind("training")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	if Techniques.actor_unlocked(progress,Techniques.CHAMP):
-		_button(row,"BladesTremorParty","Party",_go.bind("tremor_party")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.actor_unlocked(progress,Techniques.CHAMP) or Binder.recruited(progress):
+		_button(row,"BladesTremorParty","Party",_open_tremor_party.bind("routines")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(row,"BladesNextDay","Next day",_next_day).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(row,"BladesRoutineBack","Back",_go.bind("menu")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
@@ -2108,8 +2197,12 @@ func _journal_entry_view()->void:
 		lore.custom_minimum_size.y=32;back.custom_minimum_size.y=32
 	_spacer(true)
 
+func _open_tremor_party(return_mode:String)->void:
+	binder_party_return=return_mode
+	_go("tremor_party")
+
 func _tremor_party_view()->void:
-	if not Techniques.actor_unlocked(progress,Techniques.CHAMP):
+	if not Techniques.actor_unlocked(progress,Techniques.CHAMP) and not Binder.recruited(progress):
 		_go("routines");return
 	_spacer(true)
 	var box:=_panel()
@@ -2117,21 +2210,30 @@ func _tremor_party_view()->void:
 	_ability_heading(box,"TREMOR COMBAT PARTY",18 if short else 24,COLORS.calysta)
 	var header:=HBoxContainer.new();box.add_child(header)
 	var portrait:=TextureRect.new()
-	portrait.name="BladesChampPortrait"
-	portrait.texture=_art_texture("portraits","champ_happy")
+	portrait.name="BladesChampPortrait" if not Binder.recruited(progress) else "BladesBinderPartyPortrait"
+	portrait.texture=_art_texture("portraits","binder_neutral" if Binder.recruited(progress) else "champ_happy")
 	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.custom_minimum_size=Vector2(68,58) if short else Vector2(120,100)
 	header.add_child(portrait)
 	var detail:=VBoxContainer.new();detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(detail)
-	_text(detail,"Champ is ready to explore!",16,COLORS[Techniques.CHAMP])
-	_text(detail,"Choose three fighters. Reserved allies still appear in story dialogue and share outing XP.",13 if short else 15,COLORS.quiet)
+	var caption:="Choose your expedition!"
+	if Binder.recruited(progress):
+		var creature:=Binder.species(Binder.companion(progress))
+		caption="Binder • "+str(creature.get("name","No creature bound"))+(" • "+str(creature.get("role","")) if not creature.is_empty() else "")
+	_text(detail,caption,14 if short else 16,COLORS[Techniques.CHAMP])
+	_text(detail,"Choose three fighters. Reserved allies still appear in story dialogue and share outing XP.",12 if short else 15,COLORS.quiet)
+	var grid:=GridContainer.new()
+	grid.columns=2 if Binder.recruited(progress) and get_viewport_rect().size.x>=520 else 1
+	box.add_child(grid)
 	for id in Trio.LINEUPS:
+		if not Trio.allowed_lineup(progress,id):continue
 		var chosen:bool=Trio.selected_lineup(progress)==id
-		var button:=_button(box,"BladesLineup_"+id,("✓  " if chosen else "")+str(Trio.LINEUP_LABELS[id]),_choose_tremor_lineup.bind(id))
-		button.disabled=chosen
-		if short:button.custom_minimum_size.y=33
-	_button(box,"BladesPartyBack","Back",_go.bind("routines"))
+		var button:=_button(grid,"BladesLineup_"+id,("✓  " if chosen else "")+str(Trio.LINEUP_LABELS[id]),_choose_tremor_lineup.bind(id))
+		button.disabled=chosen;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		if short:button.custom_minimum_size.y=30;button.add_theme_font_size_override("font_size",12)
+	var back:=_button(box,"BladesPartyBack","Back",_go.bind(binder_party_return))
+	if short:back.custom_minimum_size.y=30
 	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
 	_spacer(true)
 
@@ -2139,7 +2241,7 @@ func _choose_tremor_lineup(id:String)->void:
 	if mode!="tremor_party" or not Trio.allowed_lineup(progress,id):return
 	var data:=progress.duplicate(true)
 	data["tremor_lineup"]=id
-	if _commit(data):_go("routines")
+	if _commit(data):_go(binder_party_return)
 
 func _practice_mordred()->void:
 	if not Techniques.finale_preview_unlocked(progress):return
@@ -2179,9 +2281,9 @@ func _trio_battle_view()->void:
 	var compact:=_compact()
 	_ability_heading(box,b.label+"  •  Round "+str(b.round_number),16 if short else (20 if compact else 23),COLORS.calysta)
 	var stage:=TrioStage.new()
-	stage.custom_minimum_size=Vector2(0,((73 if not trio_submenu.is_empty() else 93) if b.morgan or b.mordred else (87 if not trio_submenu.is_empty() else 108)) if short else (156 if compact else 212))
+	stage.custom_minimum_size=Vector2(0,((73 if not trio_submenu.is_empty() else 93) if b.morgan or b.mordred or b.first_bound else (87 if not trio_submenu.is_empty() else 108)) if short else (156 if compact else 212))
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var scene:=str(b.spec.get("location","ch22_rooftop")) if b.morgan or b.mordred else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins")
+	var scene:=str(b.spec.get("location","binder_shrine_chamber")) if b.spec.get("boss_profile","")=="first_bound" else (str(b.spec.get("location","ch22_rooftop")) if b.morgan or b.mordred else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins"))
 	var lastcue:=trio_cue
 	stage.setup_trio(b,lastcue,trio_prior_power,_art_texture("story",scene))
 	trio_cue="";trio_prior_power.clear()
@@ -2189,6 +2291,8 @@ func _trio_battle_view()->void:
 	var hp_line:="%s %d/%d  |  %s" % [b.enemy,b.enemy_hp,b.enemy_max,b.telegraph() if not b.finished() else "Encounter concluded"]
 	if b.exposed and not b.finished():hp_line+="  •  Exposed"
 	if b.mordred and not b.finished():hp_line+=" • "+("Armor ready" if b.helmet_intact else "Helmet shattered")
+	if b.spec.get("boss_profile","")=="first_bound" and not b.finished():
+		hp_line+=" • Seal ready" if b.first_bound_seal_ready else " • Phase %d" % b.first_bound_phase
 	_text(box,hp_line,12 if short else 15,COLORS.quiet).name="BladesTrioEnemyStatus"
 	if (b.morgan or b.mordred) and not b.finished():
 		_text(box,str(b.next_spell().hint),11 if short else 13,Color("#ff8e90") if b.mordred else Color("#e5b9f7")).name="BladesMordredTelegraph" if b.mordred else "BladesMorganTelegraph"
@@ -2199,7 +2303,9 @@ func _trio_battle_view()->void:
 		members_text.append("%s %d/%d%s" % [Trio.LABELS[who],info.hp,info.max_hp,(" ("+effect+")") if not effect.is_empty() else ""])
 	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
 	if b.finished():
-		_text(box,("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.") if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
+		var success_text:="The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")
+		if not b.binding_confirmed.is_empty():success_text=str(Binder.species(b.binding_confirmed).get("name","Creature"))+" bound! Continue the investigation."
+		_text(box,success_text if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
 		if b.success():
 			_button(box,"BladesTrioContinue","Return to practice" if trio_practice else "Continue",_finish_trio)
 		else:_button(box,"BladesTrioRetry","Retry",_begin_trio.bind(trio_spec,trio_practice))
@@ -2207,7 +2313,7 @@ func _trio_battle_view()->void:
 	else:
 		var actor:=b.actor()
 		var status:Dictionary=b.members[actor]
-		var active_text:="  •  Companion" if actor==Techniques.CHAMP else ("  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge)
+		var active_text:="  •  "+("No creature bound" if Binder.companion(progress).is_empty() else str(Binder.species(Binder.companion(progress)).get("name","Bound creature"))) if actor==Binder.BINDER else ("  •  Companion" if actor==Techniques.CHAMP else ("  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge))
 		var conditions:=b.active_statuses(actor)
 		_text(box,Trio.LABELS[actor]+"'s turn"+active_text+("  •  "+conditions if not conditions.is_empty() else ""),14 if short else 17,COLORS.calysta).name="BladesTrioActorStatus"
 		if not short and not b.message.is_empty():
@@ -2228,23 +2334,43 @@ func _trio_battle_view()->void:
 			_button(box,"BladesTrioBackActions","Back to actions",_trio_switch.bind(""))
 		elif trio_submenu=="moves":
 			var row:HBoxContainer
-			for i in status.moves.size():
-				if i%2==0:row=HBoxContainer.new();box.add_child(row)
-				var id:String=status.moves[i]
-				var info:=Techniques.definition(id)
+			var listed:Array=status.moves.filter(func(id):return id not in ["binder_tag","binder_seal"])
+			var columns:=3 if short and get_viewport_rect().size.x>=600 and listed.size()>4 else 2
+			for i in listed.size():
+				if i%columns==0:row=HBoxContainer.new();box.add_child(row)
+				var id:String=listed[i]
+				var info:Dictionary=b.move_definition(id)
 				var reason:=b.unavailable(id)
 				var button:=_button(row,"BladesTrioMove_"+id,str(info.name)+( " • "+reason if not reason.is_empty() else ""),_trio_act.bind(id))
 				button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.disabled=not reason.is_empty();button.tooltip_text=str(info.description)
 			_button(box,"BladesTrioBackActions","Back to actions",_trio_switch.bind(""))
 		else:
 			var first:=HBoxContainer.new();box.add_child(first)
-			_button(first,"BladesTrioStrike","Strike",_trio_act.bind("strike")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			if actor==Binder.BINDER:
+				var first_bound:bool=bool(b.spec.get("boss_profile","")=="first_bound")
+				if first_bound:
+					var seal:=_button(first,"BladesBinderSeal","Seal",_trio_act.bind("binder_seal"))
+					seal.disabled=not b.first_bound_seal_ready;seal.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+					seal.tooltip_text="Wait until the First Bound is weakened and the seal is ready."
+				else:
+					var chance:int=b.binding_chance()
+					var description:String=b.binding_reason()
+					var species:Dictionary=Binder.species(str(b.spec.get("enemy_sprite","")))
+					if bool(species.get("requires_seal",false)) and not bool(Binder.state(progress).get("seal",false)):
+						description="Ancestral Seal required for this creature."
+					var bind:=_button(first,"BladesTrioBind","Bind %d%% (%d left)" % [chance,b.binding_attempts],_trio_act.bind("binder_tag"))
+					bind.disabled=chance<=0;bind.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bind.tooltip_text=description
+					if chance<=0:
+						var reason:=_text(box,description,11 if short else 12,COLORS.quiet)
+						reason.tooltip_text=description
+						if short:reason.max_lines_visible=1;reason.clip_text=true
+			else:_button(first,"BladesTrioStrike","Strike",_trio_act.bind("strike")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_button(first,"BladesTrioGuard","Guard",_trio_act.bind("guard")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			var protect:=_button(first,"BladesTrioCover","Area spell" if (b.morgan or b.mordred) and b.wide_round() else "Cover "+str(Trio.LABELS.get(b.planned_target,"Ally")),_trio_act.bind("cover:"+b.planned_target))
 			protect.size_flags_horizontal=Control.SIZE_EXPAND_FILL;protect.disabled=not b.can_cover(b.planned_target)
 			protect.tooltip_text="Intercept the telegraphed attack on your ally. Successful cover adds 10% to their pair Bond."
 			var second:=HBoxContainer.new();box.add_child(second)
-			if actor!=Techniques.CHAMP:
+			if actor not in [Techniques.CHAMP,Binder.BINDER]:
 				var activate:=_button(second,"BladesTrioActivate","White Butterflies" if actor==Techniques.VYRDEN else "Blade Mode",_trio_act.bind("activate"))
 				activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
 			_button(second,"BladesTrioMoves","Techniques",_trio_switch.bind("moves")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2266,6 +2392,11 @@ func _trio_act(action:String)->void:
 	for who in trio_battle.party:previous[who]=int(trio_battle.members[who].active)>0
 	if trio_battle.act(action).is_empty():return
 	trio_cue=action;trio_prior_power=previous;trio_submenu=""
+	if not trio_battle.binding_pending.is_empty():
+		_go("binder_binding");return
+	if not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)) and trio_battle.last_actor==Binder.BINDER:
+		var binder_time:=1.10 if action=="binder_observe" else (1.28 if action in ["binder_tag","binder_seal"] else (1.08 if action=="binder_command" else (1.38 if trio_battle.binder_moves.has(action) else 0.0)))
+		trio_cinematic_until=maxi(trio_cinematic_until,Time.get_ticks_msec()+roundi(binder_time*1000.0))
 	if action.begins_with("bond:"):
 		trio_cinematic_until=Time.get_ticks_msec()+(1650 if bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)) else roundi(PracticeStage.MoveFX.bond_duration(action.substr(5))*1000.0))
 	if (trio_battle.morgan or trio_battle.mordred) and not trio_battle.last_enemy_spell.is_empty() and not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
@@ -2299,18 +2430,41 @@ func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
 	var training:=trio_practice
 	var rare:=trio_battle.invasion
+	var shrine:bool=trio_spec.get("boss_profile","")=="first_bound"
+	var captured:String=trio_battle.binding_confirmed
+	if shrine and not binder_shrine_replay:
+		var data:=progress.duplicate(true)
+		if not Binder.record_first_bound(data) or not Binder.seal_reward(data) or not _commit(data):return
 	trio_battle=null;trio_spec.clear();trio_submenu=""
-	if training:_go("pick")
+	if shrine:
+		var replay:=binder_shrine_replay;binder_shrine_replay=false
+		_binder_dialog("THE FIRST BOUND",BINDER_END_LINES,"replay_end" if replay else "seal_end","binder_archive" if replay else "binder_research")
+	elif training:_go("pick")
 	elif rare:
 		invasion_win=true
 		adventure_phase="resolution";adventure_lines=INVASION_RESOLUTION.duplicate(true);adventure_line=0
+		_go("adventure")
+	elif not captured.is_empty():
+		# A captured creature is not slain or driven away. Preserve the
+		# encounter's normal completion reward without contradictory dialogue.
+		var creature:=str(Binder.species(captured).get("name","creature"))
+		adventure_phase="resolution";adventure_line=0
+		adventure_lines=[
+			{"speaker":"Narrator","text":"The "+creature+" settles as the paper tag completes its binding."},
+			{"speaker":"Tremor Binder","portrait":"binder_excited","text":"It worked! We'll study its abilities safely. One creature, one binding."},
+			{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"Amazing! That's a much better ending than another fight."},
+			{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"Sure. Just don't let it eat our stuff."}]
 		_go("adventure")
 	else:_adventure_resolution([])
 
 func _leave_trio()->void:
 	var rare:=bool(trio_spec.get("invasion",false))
+	var shrine:bool=trio_spec.get("boss_profile","")=="first_bound"
 	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
-	if trio_practice:_go("pick")
+	if shrine:
+		var replay:=binder_shrine_replay;binder_shrine_replay=false
+		_go("binder_archive" if replay else "binder_shrine")
+	elif trio_practice:_go("pick")
 	elif rare:_invasion_retreat()
 	else:_leave_adventure()
 
@@ -2360,3 +2514,268 @@ func _invasion_retreat()->void:
 	# The group waits for the invader to move on, then continues the original
 	# authored outing at its saved dialogue cursor. No reward or second roll.
 	_go("adventure")
+
+# Optional Binder questline. All persistent transitions are explicit atomic
+# commits of a copied campaign save. Dialogue replay and archive battles never
+# call these mutators.
+func _binder_small_buttons(box:Node)->void:
+	if get_viewport_rect().size.y<395:
+		for b in box.find_children("*","Button",true,false):
+			b.custom_minimum_size.y=31;b.add_theme_font_size_override("font_size",12)
+
+func _binder_warning(box:Node)->void:
+	save_warning=_text(box,"",12,Color("#ffc2a8"));save_warning.hide()
+
+func _binder_research_view()->void:
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):
+		_go("routines");return
+	_spacer(true)
+	var box:=_panel(800)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"TREMOR RESEARCH",18 if short else 26,COLORS.calysta)
+	if not Binder.recruited(progress):
+		_text(box,"Six Pages of the Unknown",16 if short else 21,COLORS.paper)
+		_text(box,"Completed investigations: %d / 3  •  Distinct sightings: %d / 6" % [mini(3,Binder.completed_missions(progress)),Binder.recruit_progress(progress)],13 if short else 16,COLORS.quiet).name="BladesBinderRecruitProgress"
+		_text(box,"A young researcher is looking for a team with first-hand experience of unusual creatures. Existing journal entries count.",13 if short else 15,COLORS.quiet)
+		var met:=bool(progress.get("flags",{}).get("binder_met",false))
+		var meet:=_button(box,"BladesBinderMeet","Show six journal entries" if met else "Meet the researcher",_binder_start_recruit)
+		meet.disabled=not Binder.recruit_available(progress) or (met and Binder.recruit_progress(progress)<6)
+		meet.tooltip_text="Complete three investigations and unlock six distinct journal entries."
+	else:
+		var state:Dictionary=Binder.state(progress)
+		var header:=HBoxContainer.new();box.add_child(header)
+		var portrait:=TextureRect.new();portrait.texture=_art_texture("portraits","binder_neutral")
+		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size=Vector2(63,61) if short else Vector2(100,110);header.add_child(portrait)
+		var detail:=VBoxContainer.new();detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(detail)
+		_text(detail,"Tremor Binder • Recruited",16 if short else 21,COLORS.calysta)
+		_text(detail,"Journal: %d / 33 creatures" % Binder.journal_progress(progress),13 if short else 16,COLORS.quiet).name="BladesBinderJournalProgress"
+		var key:String=Binder.companion(progress)
+		var beast:Dictionary=Binder.species(key)
+		_text(detail,"Bound: "+str(beast.get("name","None"))+(" • "+str(beast.get("role","")) if not beast.is_empty() else ""),13 if short else 15,COLORS.quiet)
+		if bool(state.get("seal",false)):
+			_text(detail,"Ancestral Seal earned • Critical binding unlocked",12 if short else 15,COLORS.calysta)
+		var actions:=HBoxContainer.new();box.add_child(actions)
+		var party:=_button(actions,"BladesBinderParty","Select party",_open_tremor_party.bind("binder_research"));party.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var shrine:=_button(actions,"BladesBinderShrine","Ancestral Shrine",_go.bind("binder_shrine"))
+		shrine.size_flags_horizontal=Control.SIZE_EXPAND_FILL;shrine.disabled=not Binder.shrine_available(progress) and not bool(state.get("seal",false))
+		shrine.tooltip_text="Complete all 33 field-journal creature entries to find the shrine."
+		if Binder.research_available(progress):
+			_button(box,"BladesBinderTarasqueResearch","Observe the rare Tarasque safely",_binder_start_research)
+		elif Binder.journal_progress(progress)<33:
+			_text(box,"Complete the field journal to locate the shrine. Rare sightings can be researched without battle once the ordinary catalogue is complete.",12 if short else 14,COLORS.quiet)
+		_button(box,"BladesBinderArchive","Optional quest archive",_go.bind("binder_archive"))
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	_button(footer,"BladesBinderJournal","Field journal",_enter_journal).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesBinderBack","Daily routines",_go.bind("routines")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_binder_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _binder_start_recruit()->void:
+	if mode!="binder_research" or not Binder.recruit_available(progress):return
+	var met:=bool(progress.get("flags",{}).get("binder_met",false))
+	var ready:=Binder.recruit_progress(progress)>=6
+	if met and not ready:return
+	var lines:Array=[] if met else BINDER_RECRUIT_LINES.duplicate(true)
+	if ready:lines.append_array(BINDER_JOIN_LINES)
+	_binder_dialog("SIX PAGES OF THE UNKNOWN",lines,"recruit" if ready else "meet","binder_research")
+
+func _binder_start_research()->void:
+	if mode!="binder_research" or not Binder.research_available(progress):return
+	_binder_dialog("A DISTANT TARASQUE",BINDER_RESEARCH_LINES,"tarasque","binder_research")
+
+func _binder_dialog(title:String,lines:Array,action:String,back:String)->void:
+	binder_dialog_title=title;binder_dialog_lines=lines.duplicate(true);binder_dialog_index=0
+	binder_dialog_action=action;binder_dialog_return=back
+	_go("binder_dialogue")
+
+func _binder_dialogue_view()->void:
+	if binder_dialog_lines.is_empty():
+		_go(binder_dialog_return);return
+	var short:=get_viewport_rect().size.y<395
+	var chapter_art:="tarasque_invasion" if binder_dialog_action=="tarasque" else ("binder_shrine_chamber" if binder_dialog_action in ["boss","replay_boss","seal_end","replay_end"] else ("binder_shrine_exterior" if binder_dialog_action.begins_with("clue:") else "ch17_quiet_ruins"))
+	underlay.texture=_art_texture("story",chapter_art)
+	if binder_dialog_action in ["boss","replay_boss"] and binder_dialog_index==0:
+		var reveal:=_art_texture("story","binder_first_bound")
+		if reveal!=null:underlay.texture=reveal
+	underlay.modulate=Color(.73,.73,.8)
+	_spacer(true)
+	var box:=_panel(900)
+	_text(box,binder_dialog_title,17 if short else 26,COLORS.calysta)
+	var line:Dictionary=binder_dialog_lines[binder_dialog_index]
+	var row:=HBoxContainer.new();box.add_child(row)
+	var art:=_art_texture("practice","tremor_tarasque") if binder_dialog_action=="tarasque" else _art_texture("portraits",str(line.get("portrait","")))
+	if art!=null:
+		var portrait:=TextureRect.new();portrait.texture=art
+		if binder_dialog_action=="tarasque":portrait.name="BladesBinderTarasqueSighting"
+		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size=Vector2(68,86) if short else Vector2(105 if _compact() else 152,140 if _compact() else 180)
+		row.add_child(portrait)
+	var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(words)
+	_text(words,str(line.speaker),15 if short else 18,COLORS.calysta)
+	_text(words,str(line.text),14 if short else (16 if _compact() else 19),COLORS.paper).name="BladesBinderDialogue"
+	_text(words,"%d / %d" % [binder_dialog_index+1,binder_dialog_lines.size()],12,COLORS.quiet)
+	var label:="Continue"
+	if binder_dialog_index+1>=binder_dialog_lines.size():
+		match binder_dialog_action:
+			"recruit":label="Recruit Tremor Binder"
+			"meet":label="Return with six entries"
+			"tarasque":label="Record the sighting"
+			"boss","replay_boss":label="Enter the chamber"
+			"seal_end":label="Ancestral Seal acquired"
+			_:label="Finish"
+	_button(box,"BladesBinderDialogueNext",label,_binder_dialog_next)
+	_button(box,"BladesBinderDialogueBack","Back",_go.bind(binder_dialog_return))
+	_binder_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _binder_dialog_next()->void:
+	if mode!="binder_dialogue":return
+	if binder_dialog_index+1<binder_dialog_lines.size():
+		binder_dialog_index+=1;_render();return
+	var action:=binder_dialog_action
+	if action=="boss" or action=="replay_boss":
+		_binder_start_shrine_battle(action=="replay_boss");return
+	if action in ["meet","recruit","tarasque"] or action.begins_with("clue:"):
+		var data:=progress.duplicate(true)
+		var changed:=false
+		if action=="meet":
+			data.flags["binder_met"]=true;changed=true
+		elif action=="recruit":
+			changed=Binder.recruit(data)
+			if changed:data.flags["binder_met"]=true
+		elif action=="tarasque":changed=Binder.research_tarasque(data)
+		else:changed=Binder.clue(data,int(action.substr(5)))
+		if not changed or not _commit(data):return
+	_go(binder_dialog_return)
+
+func _binder_shrine_view()->void:
+	if not Binder.recruited(progress):
+		_go("binder_research");return
+	var state:Dictionary=Binder.state(progress)
+	if not Binder.shrine_available(progress) and not bool(state.get("seal",false)):
+		_go("binder_research");return
+	underlay.texture=_art_texture("story","binder_shrine_exterior");underlay.modulate=Color(.7,.7,.78)
+	_spacer(true)
+	var box:=_panel(810)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"THE ANCESTRAL SHRINE",18 if short else 27,COLORS.calysta)
+	if bool(state.get("seal",false)):
+		_text(box,"The First Bound • Complete",16,COLORS.paper)
+		_text(box,"The Ancestral Seal is already earned. Replay the encounter in the archive without changing your save.",13 if short else 16,COLORS.quiet)
+		_button(box,"BladesBinderShrineArchive","Open quest archive",_go.bind("binder_archive"))
+	elif bool(state.get("first_bound_sealed",false)):
+		_text(box,"The First Bound is sealed. The Ancestral Seal awaits.",14,COLORS.quiet)
+		_button(box,"BladesBinderClaimSeal","Claim Ancestral Seal",_binder_claim_seal)
+	else:
+		var found:=int(state.get("shrine_clues",0))
+		_text(box,"Clues investigated: %d / 3" % found,14 if short else 17,COLORS.quiet).name="BladesBinderClueProgress"
+		if found<3:
+			for i in BINDER_CLUE_NAMES.size():
+				var button:=_button(box,"BladesBinderClue%d" % i,("✓ " if i<found else "")+BINDER_CLUE_NAMES[i],_binder_choose_clue.bind(i))
+				button.disabled=i!=found
+		else:
+			_text(box,"The First Bound waits beyond the threshold. Binder is required to complete the seal.",13 if short else 16,COLORS.quiet)
+			var lineup:=Trio.selected_lineup(progress)
+			var has_binder:bool=Binder.BINDER in Trio.LINEUPS.get(lineup,[])
+			_button(box,"BladesBinderShrineParty","Party • "+str(Trio.LINEUP_LABELS[lineup]),_open_tremor_party.bind("binder_shrine"))
+			var fight:=_button(box,"BladesBinderShrineFight","Confront The First Bound",_binder_boss_dialog.bind(false))
+			fight.disabled=not has_binder;fight.tooltip_text="Choose a three-member lineup including Tremor Binder."
+	_button(box,"BladesBinderShrineBack","Back to research",_go.bind("binder_research"))
+	_binder_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _binder_claim_seal()->void:
+	if mode!="binder_shrine":return
+	var data:=progress.duplicate(true)
+	if Binder.seal_reward(data) and _commit(data):
+		_binder_dialog("THE FIRST BOUND",BINDER_END_LINES,"seal_end","binder_research")
+
+func _binder_choose_clue(index:int)->void:
+	if mode!="binder_shrine" or not Binder.shrine_available(progress) or int(Binder.state(progress).get("shrine_clues",0))!=index:return
+	if index<0 or index>=BINDER_CLUE_LINES.size():return
+	_binder_dialog("THE ANCESTRAL SHRINE",BINDER_CLUE_LINES[index],"clue:"+str(index),"binder_shrine")
+
+func _binder_boss_dialog(replay:bool)->void:
+	var state:Dictionary=Binder.state(progress)
+	if replay:
+		if not bool(state.get("seal",false)):return
+	else:
+		if not Binder.shrine_available(progress) or int(state.get("shrine_clues",0))!=3 or Binder.BINDER not in Trio.LINEUPS.get(Trio.selected_lineup(progress),[]):return
+	_binder_dialog("THE FIRST BOUND",BINDER_BOSS_INTRO,"replay_boss" if replay else "boss","binder_archive" if replay else "binder_shrine")
+
+func _binder_start_shrine_battle(replay:bool)->void:
+	var state:Dictionary=Binder.state(progress)
+	var lineup:=Trio.selected_lineup(progress)
+	if replay:
+		if not bool(state.get("seal",false)):return
+		if Binder.BINDER not in Trio.LINEUPS.get(lineup,[]):lineup="binder_vyrden"
+	elif not Binder.shrine_available(progress) or int(state.get("shrine_clues",0))!=3 or Binder.BINDER not in Trio.LINEUPS.get(lineup,[]):return
+	binder_shrine_replay=replay
+	_begin_trio(Trio.first_bound_record(lineup,replay),replay)
+
+func _binder_archive_view()->void:
+	if not Binder.recruited(progress):
+		_go("pick");return
+	_spacer(true)
+	var box:=_panel(810)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"OPTIONAL QUEST ARCHIVE",18 if short else 26,COLORS.calysta)
+	_text(box,"Replays never change your save, rewards, journal or companion.",13 if short else 16,COLORS.quiet)
+	_button(box,"BladesBinderReplayRecruit","Six Pages of the Unknown • Complete",_binder_dialog.bind("SIX PAGES OF THE UNKNOWN",BINDER_RECRUIT_LINES+BINDER_JOIN_LINES,"archive","binder_archive"))
+	var state:Dictionary=Binder.state(progress)
+	if int(state.get("shrine_clues",0))>0:
+		_text(box,"The Ancestral Shrine • %d / 3 clues" % int(state.get("shrine_clues",0)),13 if short else 16,COLORS.quiet)
+	if bool(state.get("seal",false)):
+		_button(box,"BladesBinderReplayFirstBound","The First Bound • Replay battle",_binder_boss_dialog.bind(true))
+		_button(box,"BladesBinderReplayEnding","The First Bound • Replay ending",_binder_dialog.bind("THE FIRST BOUND",BINDER_END_LINES,"archive","binder_archive"))
+		_text(box,"Unique reward: Ancestral Seal • Owned",12 if short else 15,COLORS.calysta)
+	var row:=HBoxContainer.new();box.add_child(row)
+	_button(row,"BladesBinderArchiveResearch","Research",_go.bind("binder_research")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(row,"BladesBinderArchiveBack","Back to practice",_go.bind("pick")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_binder_small_buttons(box);_spacer(true)
+
+func open_binder_extras()->void:
+	if Binder.recruited(progress):_go("binder_archive")
+
+func _binder_binding_view()->void:
+	if trio_battle==null or trio_battle.binding_pending.is_empty():
+		_go("trio_battle");return
+	_spacer(true)
+	var box:=_panel(850)
+	var short:=get_viewport_rect().size.y<395
+	var key:String=trio_battle.binding_pending
+	var old:String=Binder.companion(progress)
+	_text(box,"A NEW BOND",18 if short else 27,COLORS.calysta)
+	_text(box,"Replace your current creature?" if not old.is_empty() else "Accept this creature as your companion?",14 if short else 18,COLORS.paper)
+	var columns:BoxContainer=HBoxContainer.new() if get_viewport_rect().size.x>=530 else VBoxContainer.new()
+	columns.add_theme_constant_override("separation",6);box.add_child(columns)
+	_binder_species_card(columns,old,"Current creature",short)
+	_binder_species_card(columns,key,"New creature",short)
+	_text(box,"Only one creature can be bound. Declining keeps your current companion.",12 if short else 15,COLORS.quiet)
+	var row:=HBoxContainer.new();box.add_child(row)
+	_button(row,"BladesBinderConfirm","Replace companion" if not old.is_empty() else "Accept companion",_binder_resolve_binding.bind(true)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(row,"BladesBinderDecline","Decline",_binder_resolve_binding.bind(false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_binder_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _binder_species_card(parent:Container,key:String,title:String,short:bool)->void:
+	var item:=Binder.species(key)
+	var card:=VBoxContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(card)
+	_text(card,title,12 if short else 15,COLORS.quiet)
+	_text(card,str(item.get("name","None")),15 if short else 19,COLORS.calysta)
+	if item.is_empty():return
+	_text(card,str(item.role),13 if short else 16,COLORS.paper)
+	if not short and get_viewport_rect().size.x>=530:
+		var art:=TextureRect.new();art.texture=_art_texture("practice",key)
+		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size.y=88;card.add_child(art)
+	for move in item.get("moves",[]):
+		var caption:="%s%s • CD %d" % [str(move.name)," (%d dmg)" % int(move.damage) if int(move.get("damage",0))>0 else "",int(move.get("cooldown",0))]
+		var label:=_text(card,caption,12 if short else 14,COLORS.quiet)
+		label.tooltip_text=str(move.get("description",""))
+
+func _binder_resolve_binding(confirm:bool)->void:
+	if mode!="binder_binding" or trio_battle==null or trio_battle.binding_pending.is_empty():return
+	if confirm:
+		if trio_practice:return
+		var data:=progress.duplicate(true)
+		if not Binder.replace(data,trio_battle.binding_pending) or not _commit(data):return
+	trio_battle.resolve_binding(confirm)
+	_go("trio_battle")

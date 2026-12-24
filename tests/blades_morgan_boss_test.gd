@@ -143,6 +143,7 @@ func run():
 	check(solo.configure({"id":"ch22_morgan_duel","fighter":T.VYRDEN,"enemy":"Morgan","enemy_hp":500,"enemy_attack":20,"outcome":"survive","turn_limit":6},"normal") and solo.is_morgan_duel(),"Original story duel stays intact")
 	var trials:=0
 	for lineup in B.LINEUPS:
+		if not B.allowed_lineup(fixture(),lineup): continue # Binder has its own recruited-party coverage.
 		for difficulty in B.MODES:
 			for lv in [4,6,8]:
 				var sim:=battle(lineup,difficulty,lv)

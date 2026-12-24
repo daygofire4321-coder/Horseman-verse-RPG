@@ -30,6 +30,10 @@ static func player_slots(who:String)->Array:
 			return [ability_row("fae_focus","Fae Discipline","def_guard",1,"Take 1 less direct damage when guarding."),
 				ability_row("swarm_rhythm","Butterfly Convergence","atk_period",2,"Deal +2 damage with moves every third turn."),
 				ability_row("white_manifestation","White Manifestation","native",0,"White Butterfly mode empowers his magic for two turns.")]
+		"tremor_binder":
+			return [ability_row("binder_link","Companion Link","native",0,"The creature shares the Binder’s turn and health; the Binder has no direct attack or Blade Mode."),
+				ability_row("patient_observer","Patient Observer","native",0,"Observe and weaken an eligible creature before spending one of two binding tags."),
+				ability_row("steady_heart","Steady Heart","def_guard",2,"Take 2 less direct damage while bracing.")]
 		T.CHAMP:
 			return [ability_row("invisible","Vanishing Instinct","def_first",4,"Her invisibility reduces the first incoming damaging hit by 4."),
 				ability_row("six_paw","Six-Paw Momentum","atk_always",3,"Deal +3 damage with every ordinary damaging move."),
@@ -63,6 +67,10 @@ static func enemy_slots(record:Dictionary)->Array:
 	if name in ["Training echo","Training dummy","Practice dummy"]:
 		return [ability_row("training","Practice Target","native",0,"Retaliates predictably to let you test your techniques.")]
 	match key:
+		"first_bound":
+			return [ability_row("living_seal","Living Seal","native",0,"Cannot be slain; weaken and observe it, protect the Binder in phase three and use the final seal."),
+				ability_row("rune_shell","Rune Shell","def_first",5,"Reduce the first damaging blow by 5. Phase one softens the first hit every round; brace against phase two Rune Break to expose the sigil."),
+				ability_row("unbound_resolve","Unbound Resolve","atk_low",3,"At 35% health or below, direct strikes deal +3 damage.")]
 		"adventure_hoodie":
 			return [ability_row("cheap_shot","Cheap Shot","atk_first",1,"First damaging hit deals +1 damage.")]
 		"adventure_brawler":

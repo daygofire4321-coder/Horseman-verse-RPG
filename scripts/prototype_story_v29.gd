@@ -26,6 +26,7 @@ const PauseOverlay := preload("res://scripts/core/pause_menu.gd")
 const ArcFinale := preload("res://scripts/core/arc_finale_presentation.gd")
 const TitleHome := preload("res://scripts/core/title_home.gd")
 const BladesSave := preload("res://scripts/blades/blades_save.gd")
+const BladesBinder := preload("res://scripts/blades/tremor_binder.gd")
 const UnlockScroll := preload("res://scripts/core/unlock_scroll.gd")
 const BondConversations := preload("res://scripts/core/bond_conversations.gd")
 const SaveSlots := preload("res://scripts/core/save_slots.gd")
@@ -3046,6 +3047,14 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if BladesOpening.champ_unlocked(data):
 		fighters["blades/champ"]={"kind":"Companion unlocked","name":"Champ"}
 		fighters["blades/champ_bond"]={"kind":"Bond Ultimate unlocked","name":"Six Paws, One Shadow"}
+	if BladesBinder.recruit_available(data) or BladesBinder.recruited(data):
+		fighters["blades/binder_research"]={"kind":"Optional quest unlocked","name":"Six Pages of the Unknown"}
+	if BladesBinder.recruited(data):
+		fighters["blades/tremor_binder"]={"kind":"Character unlocked","name":"Tremor Binder"}
+	if BladesBinder.shrine_available(data) or bool(BladesBinder.state(data).get("seal",false)):
+		fighters["blades/binder_shrine"]={"kind":"Optional quest unlocked","name":"The Ancestral Shrine"}
+	if bool(BladesBinder.state(data).get("seal",false)):
+		fighters["blades/binder_seal"]={"kind":"Unique reward unlocked","name":"Ancestral Binding Seal"}
 	if str(data.get("checkpoint",""))=="chapter26_complete" or bool(data.get("flags",{}).get("chapter26_complete",false)):
 		fighters["blades/finale_clover"]={"kind":"Finale fighter unlocked","name":"Clover (Full Corruption)"}
 		fighters["blades/finale_calysta"]={"kind":"Finale fighter unlocked","name":"Calysta (Full Excalibur Bond)"}

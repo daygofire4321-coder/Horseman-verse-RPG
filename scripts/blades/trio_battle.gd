@@ -6,18 +6,30 @@ const A := preload("res://scripts/blades/adventures.gd")
 const Morgan := preload("res://scripts/blades/morgan_boss.gd")
 const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const Passive := preload("res://scripts/blades/passive_abilities.gd")
+const Binder := preload("res://scripts/blades/tremor_binder.gd")
+const BINDER := "tremor_binder"
+const FIRST_BOUND := "first_bound"
+const FIRST_BOUND_HP := 190
+const FIRST_BOUND_ATTACK := 19
+static func first_bound_record(formation:String,replay:=false)->Dictionary:
+	return {"boss_profile":FIRST_BOUND,"label":"The First Bound"+(" • Replay" if replay else ""),"enemy":"The First Bound","enemy_sprite":FIRST_BOUND,"enemy_hp":FIRST_BOUND_HP,"enemy_attack":FIRST_BOUND_ATTACK,"location":"binder_shrine_chamber","lineup":formation}
 const MODES := {"story":Vector2(.82,.68),"normal":Vector2(1,1),"hard":Vector2(1.12,1.18),"nightmare":Vector2(1.25,1.38)}
 const TEAM := [T.DRAGON,T.JACKET,T.VYRDEN]
 # Three combat slots are preserved. The original trio remains the default;
 # Champ replaces one ally only in optional Tremor battles and practice.
-const LINEUPS := {"trio":TEAM,"champ_calysta":[T.DRAGON,T.JACKET,T.CHAMP],"champ_vyrden":[T.DRAGON,T.CHAMP,T.VYRDEN]}
-const LINEUP_LABELS := {"trio":"Clover • Calysta • Vyrden","champ_calysta":"Clover • Calysta • Champ","champ_vyrden":"Clover • Champ • Vyrden"}
+const LINEUPS := {"trio":TEAM,"champ_calysta":[T.DRAGON,T.JACKET,T.CHAMP],"champ_vyrden":[T.DRAGON,T.CHAMP,T.VYRDEN],
+	"binder_clover":[BINDER,T.JACKET,T.VYRDEN],"binder_calysta":[T.DRAGON,BINDER,T.VYRDEN],"binder_vyrden":[T.DRAGON,T.JACKET,BINDER]}
+const LINEUP_LABELS := {"trio":"Clover • Calysta • Vyrden","champ_calysta":"Clover • Calysta • Champ","champ_vyrden":"Clover • Champ • Vyrden",
+	"binder_clover":"Binder • Calysta • Vyrden","binder_calysta":"Clover • Binder • Vyrden","binder_vyrden":"Clover • Calysta • Binder"}
 static func selected_lineup(data:Dictionary)->String:
 	var id:=str(data.get("tremor_lineup","trio"))
-	return id if LINEUPS.has(id) and (id=="trio" or T.actor_unlocked(data,T.CHAMP)) else "trio"
+	return id if allowed_lineup(data,id) else "trio"
 
 static func allowed_lineup(data:Dictionary,id:String)->bool:
-	return LINEUPS.has(id) and (id=="trio" or T.actor_unlocked(data,T.CHAMP))
+	if not LINEUPS.has(id):return false
+	if id=="trio":return true
+	if id.begins_with("binder_"):return Binder.recruited(data)
+	return T.actor_unlocked(data,T.CHAMP)
 
 const PAIRS := {
 	"clover_calysta":{"members":[T.DRAGON,T.JACKET],"name":"Courage & Ferocity","damage":112,"art":"bond_clover_calysta"},
@@ -26,8 +38,8 @@ const PAIRS := {
 	"trio":{"members":TEAM,"name":"Threefold Dawn","damage":181,"art":"bond_blades_trio"},
 	"clover_champ":{"members":[T.DRAGON,T.CHAMP],"name":"Six Paws, One Shadow","damage":118,"art":"bond_clover_champ"}
 }
-const LABELS := {T.DRAGON:"Clover",T.JACKET:"Calysta",T.VYRDEN:"Vyrden",T.CHAMP:"Champ"}
-const PARTNERS := {T.DRAGON:"Gram",T.JACKET:"Excalibur",T.VYRDEN:"White Butterflies",T.CHAMP:"Companion"}
+const LABELS := {T.DRAGON:"Clover",T.JACKET:"Calysta",T.VYRDEN:"Vyrden",T.CHAMP:"Champ",BINDER:"Tremor Binder"}
+const PARTNERS := {T.DRAGON:"Gram",T.JACKET:"Excalibur",T.VYRDEN:"White Butterflies",T.CHAMP:"Companion",BINDER:"Bound Creature"}
 var party:Array=TEAM.duplicate()
 var lineup:="trio"
 var members: Dictionary = {}
@@ -66,6 +78,33 @@ var last_status_hits:Dictionary={}
 var last_poison_hits:Dictionary={}
 var spec: Dictionary = {}
 var abilities := Passive.new()
+# One Binder/creature slot with a single turn and a shared HP pool.
+const BINDER_ACTIONS := {
+ "binder_observe":{"id":"binder_observe","name":"Field Observation","kind":"observe","damage":0,"cooldown":0,"cue":"guard","description":"Study the enemy to improve binding odds. One meaningful observation per encounter."},
+ "binder_command":{"id":"binder_command","name":"Steady Command","kind":"command","damage":0,"cooldown":2,"cue":"guard","description":"Guide the creature: ward the party this round and add 4 damage to its next damaging move."},
+ "binder_tag":{"id":"binder_tag","name":"Apply Binding Tag","kind":"bind","damage":0,"cooldown":0,"cue":"guard","description":"Attempt to bind a weakened eligible creature. Two attempts per outing."},
+ "binder_seal":{"id":"binder_seal","name":"Complete the Seal","kind":"seal","damage":0,"cooldown":0,"cue":"guard","description":"Seal the weakened First Bound after observing its rhythm."}
+}
+var binder_species_key:=""
+var binder_moves:Dictionary={}
+var binder_data:Dictionary={}
+var binder_difficulty:="normal"
+var binder_practice:=false
+var binder_observed:=false
+var binder_commanded:=false
+var binder_slowed:=false
+var binding_attempts:=0
+var binding_pending:=""
+var binding_confirmed:=""
+var first_bound:=false
+var first_bound_phase:=1
+var first_bound_seal_ready:=false
+var first_bound_sealed:=false
+var first_bound_round_phase:=1
+var first_bound_ward_spent:=false
+var first_bound_reinforced:=false
+var first_bound_hit_note:=""
+
 
 func configure(record: Dictionary, data: Dictionary, difficulty := "normal", practice := false) -> bool:
 	configured = false
@@ -76,13 +115,38 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	lineup=str(record.get("lineup",selected_lineup(data)))
 	if not allowed_lineup(data,lineup):return false
 	party=LINEUPS[lineup].duplicate()
+	binder_species_key=""
+	binder_moves.clear()
+	binder_data=data.duplicate(true)
+	binder_difficulty=difficulty
+	binder_practice=practice
+	binder_observed=false;binder_commanded=false;binder_slowed=false
+	binding_attempts=2 if BINDER in party else 0
+	binding_pending="";binding_confirmed=""
+	first_bound=str(record.get("boss_profile",""))==FIRST_BOUND
+	first_bound_phase=1;first_bound_round_phase=1;first_bound_seal_ready=false;first_bound_sealed=false
+	first_bound_ward_spent=false;first_bound_reinforced=false;first_bound_hit_note=""
+	if first_bound:
+		if BINDER not in party or not Binder.recruited(data):return false
+		var quest:=Binder.state(data)
+		if practice:
+			if not bool(quest.get("seal",false)):return false
+		elif not Binder.shrine_available(data) or int(quest.get("shrine_clues",0))!=3 or bool(quest.get("first_bound_sealed",false)):return false
+	if BINDER in party:
+		binder_species_key=Binder.companion(data)
+		if not binder_species_key.is_empty():
+			var species_info:=Binder.species(binder_species_key)
+			if species_info.is_empty():return false
+			for move in species_info.get("moves",[]):
+				if move is Dictionary and not str(move.get("id","")).is_empty() and not BINDER_ACTIONS.has(move.id):
+					binder_moves[move.id]=move.duplicate(true)
 	spec = record.duplicate(true)
 	spec["lineup"]=lineup
 	invasion=bool(record.get("invasion",false))
 	morgan=str(record.get("boss_profile",""))==Morgan.ID
 	mordred=str(record.get("boss_profile",""))==Mordred.ID
 	helmet_intact=mordred;helmet_just_broke=false
-	if (morgan or mordred) and invasion:return false
+	if (morgan or mordred or first_bound) and invasion:return false
 	spell_status.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 	label = str(record.get("label","Explore Tremors"))
 	enemy = str(record.enemy)
@@ -90,15 +154,17 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	var scale: Vector2 = MODES.get(difficulty, MODES.normal)
 	members.clear()
 	for who in party:
-		var level := A.level(data,who)
-		var max_hp := (112 if who==T.DRAGON else (106 if who==T.JACKET else (102 if who==T.CHAMP else 94))) + (level-1)*4
+		var level := A.level(data,"tremors") if who==BINDER else A.level(data,who)
+		var max_hp := (112 if who==T.DRAGON else (106 if who==T.JACKET else (102 if who==T.CHAMP else (110 if who==BINDER else 94)))) + (level-1)*4
 		var learned := T.known(data,who,18)
+		if who==BINDER:
+			learned=["binder_observe","binder_command"]+binder_moves.keys()+(["binder_seal"] if first_bound else ["binder_tag"])
 		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
 	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
-	if practice and not morgan and not mordred: enemy_max = maxi(enemy_max,950)
+	if practice and not morgan and not mordred and not first_bound: enemy_max = maxi(enemy_max,950)
 	enemy_hp = enemy_max
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
-	if practice and not morgan and not mordred: enemy_attack = maxi(12,mini(enemy_attack,24))
+	if practice and not morgan and not mordred and not first_bound: enemy_attack = maxi(12,mini(enemy_attack,24))
 	ready=party.duplicate()
 	bonds.clear()
 	for id in PAIRS:
@@ -107,7 +173,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 			if who not in party:present=false
 		if present:bonds[id]=0
 	trio_used=false; ward=false; slow=false; exposed=false; guarding.clear();cover.clear()
-	round_number=1;planned_target=T.DRAGON;message="Choose your actions. The enemy's next target is shown."
+	round_number=1;planned_target=str(party[0]);message="Choose your actions. The enemy's next target is shown."
 	result="";last_actor="";last_action="";last_members.clear();last_enemy_hits.clear();last_damage=0
 	abilities.configure(party,spec,difficulty)
 	configured=true
@@ -115,13 +181,22 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 
 func finished() -> bool: return not configured or not result.is_empty()
 func success() -> bool: return result=="victory"
-func actor() -> String: return str(ready[0]) if not ready.is_empty() else ""
+func actor() -> String: return str(ready[0]) if not ready.is_empty() and binding_pending.is_empty() else ""
 func alive(who: String) -> bool: return members.has(who) and int(members[who].hp)>0
 func can_activate() -> bool:
-	return not finished() and not actor().is_empty() and actor()!=T.CHAMP and int(members[actor()].gauge)==100 and int(members[actor()].active)==0
+	return not finished() and not actor().is_empty() and actor() not in [T.CHAMP,BINDER] and int(members[actor()].gauge)==100 and int(members[actor()].active)==0
 func unavailable(id: String) -> String:
 	if finished() or actor().is_empty(): return "Unavailable"
 	var state: Dictionary = members[actor()]
+	if actor()==BINDER:
+		if id=="strike":return "The Binder deals no direct damage."
+		if id=="activate":return "The Binder has no Blade Mode."
+		if id not in state.moves:return "Unavailable"
+		if int(state.cooldowns.get(id,0))>0:return "Cooldown %d" % int(state.cooldowns[id])
+		if id=="binder_tag":return binding_reason()
+		if id=="binder_observe" and binder_observed:return "Already observed"
+		if id=="binder_seal" and not first_bound_seal_ready:return "Weaken and observe the First Bound"
+		return ""
 	return T.unavailable(actor(),id,state.moves,state.cooldowns,int(state.active)>0)
 func can_bond(id: String) -> bool:
 	if finished() or not PAIRS.has(id) or int(bonds.get(id,0))<100 or (id=="trio" and trio_used): return false
@@ -131,9 +206,10 @@ func can_bond(id: String) -> bool:
 		if not alive(who) or who not in ready:return false
 	return true
 func next_spell()->Dictionary:
+	if first_bound:return _first_bound_spell()
 	return Morgan.spell(round_number) if morgan else (Mordred.spell(round_number) if mordred else {})
 func wide_round()->bool:
-	return Morgan.all_targets(round_number) if morgan else (next_spell().scope=="all" if mordred else round_number%3==0)
+	return Morgan.all_targets(round_number) if morgan else (next_spell().scope=="all" if mordred or first_bound else round_number%3==0)
 func remaining_status(who:String,id:String)->int:
 	return maxi(0,int(spell_status.get(who,{}).get(id,0))-round_number+1) if morgan and alive(who) else 0
 func active_statuses(who:String)->String:
@@ -149,16 +225,22 @@ func party_status_text()->String:
 		if not effects.is_empty():labels.append("%s: %s" % [LABELS[who],effects])
 	return "  •  ".join(labels)
 func telegraph() -> String:
-	if morgan or mordred:
+	if morgan or mordred or first_bound:
 		var next:=next_spell()
-		return "%s • %s" % [next.name,"All allies" if next.scope=="all" else ("Charging" if next.scope=="none" else str(LABELS.get(planned_target,"Ally")))]
+		var hint:="%s • %s" % [next.name,"All allies" if next.scope=="all" else ("Charging" if next.scope=="none" else str(LABELS.get(planned_target,"Ally")))]
+		if first_bound:
+			if first_bound_round_phase==1:hint+=" • Rune Ward: first hit softened"
+			elif next.id=="rune_break":hint+=" • Guard the mark to expose sigils"
+			elif next.id=="last_resolve":hint+=" • Protect Binder or lose observation"
+			if first_bound_reinforced:hint+=" • Reinforced sigil: next hit softened"
+		return hint
 	var target:="Wide strike • all allies" if round_number%3==0 else "Target: "+str(LABELS.get(planned_target,"Ally"))
 	if invasion:
 		if round_number%3==2:return "Shell braced • "+target
 		if round_number%3==0:return "Exposed belly • "+target
 	return target
 func can_cover(who: String) -> bool:
-	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and not wide_round() and not (mordred and next_spell().scope=="none") and not cover.has(who)
+	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and not wide_round() and not ((mordred or first_bound) and next_spell().scope=="none") and not cover.has(who)
 func _gain_bond(who: String, amount: int) -> void:
 	for key in bonds:
 		if key!="trio" and who in PAIRS[key].members:
@@ -171,13 +253,17 @@ func _guard_bond(guarder: String, protected: String) -> void:
 			break
 	if bonds.has("trio") and not trio_used:bonds.trio=mini(100,int(bonds.trio)+10)
 func _charge(who: String, amount: int) -> void:
-	if who==T.CHAMP:return
+	if who in [T.CHAMP,BINDER]:return
 	var state: Dictionary=members[who]
 	if int(state.active)==0:state.gauge=mini(100,int(state.gauge)+amount)
 func _spend(who: String, id: String, activated := false) -> void:
 	var state: Dictionary=members[who]
 	if not activated and int(state.active)>0:state.active=int(state.active)-1
 	T.tick(state.cooldowns,id)
+	if who==BINDER:
+		var move:=move_definition(id)
+		var cd:=int(move.get("cooldown",0))
+		if cd>0:state.cooldowns[id]=cd
 	ready.erase(who)
 func _outgoing(amount:int,attackers:Array)->int:
 	if not morgan or attackers.is_empty():return amount
@@ -186,7 +272,7 @@ func _outgoing(amount:int,attackers:Array)->int:
 		factor+=Morgan.MIST_MULTIPLIER if remaining_status(who,Morgan.MIST)>0 else 1.0
 	return maxi(1,roundi(float(amount)*factor/float(attackers.size()))) if amount>0 else 0
 func _clear_enemy_feedback()->void:
-	helmet_just_broke=false
+	helmet_just_broke=false;first_bound_hit_note=""
 	last_enemy_hits.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 func _damage(amount: int) -> int:
 	if mordred and amount>0:
@@ -200,11 +286,22 @@ func _damage(amount: int) -> int:
 	if invasion and amount>0:
 		if round_number%3==2:amount=maxi(1,roundi(float(amount)*.70))
 		elif round_number%3==0:amount=roundi(float(amount)*1.35)
+	if first_bound and amount>0:
+		if first_bound_reinforced:
+			amount=maxi(1,roundi(float(amount)*.65))
+			first_bound_reinforced=false
+			first_bound_hit_note=" The reinforced sigil absorbs part of the blow."
+		elif first_bound_round_phase==1 and not first_bound_ward_spent:
+			amount=maxi(1,roundi(float(amount)*.75))
+			first_bound_ward_spent=true
+			first_bound_hit_note=" The Rune Ward softens the first strike of this round."
 	amount=abilities.defend(Passive.ENEMY,amount,Passive.context(enemy_hp,enemy_max,round_number))
-	var damage:=mini(enemy_hp,maxi(0,amount))
+	# The First Bound must be sealed, not slain. No damage or Bond can bypass this floor.
+	var damage:=mini(maxi(0,enemy_hp-1) if first_bound else enemy_hp,maxi(0,amount))
 	enemy_hp-=damage
 	last_damage+=damage
-	if enemy_hp==0:result="victory"
+	if first_bound:_update_first_bound()
+	elif enemy_hp==0:result="victory"
 	return damage
 func _heal(percent: float) -> void:
 	for who in party:
@@ -230,7 +327,7 @@ func _bond(id: String) -> String:
 	elif id=="clover_vyrden":slow=true
 	var amount:=_damage(_outgoing(int(info.damage)+bonus*3,info.members))
 	if id=="clover_champ" and enemy_hp>0 and amount>0:exposed=true
-	message="%s! %d damage." % [info.name,amount]
+	message="%s! %d damage." % [info.name,amount]+first_bound_hit_note
 	if helmet_just_broke:message+=" Fafnir’s Armor absorbed the blow! Helmet shattered."
 	if id=="calysta_vyrden":message+=" Allies recover a little HP."
 	elif id=="clover_vyrden":message+=" Next enemy attack weakened."
@@ -245,6 +342,8 @@ func act(action: String) -> String:
 	if finished() or actor().is_empty():return ""
 	var who:=actor()
 	var state:Dictionary=members[who]
+	if who==BINDER and action not in ["guard"] and not action.begins_with("cover:"):
+		return _binder_act(action)
 	if action=="activate" and not can_activate():return ""
 	if action.begins_with("cover:") and not can_cover(action.substr(6)):return ""
 	if action not in ["strike","guard","activate"] and not action.begins_with("cover:") and not unavailable(action).is_empty():return ""
@@ -277,7 +376,7 @@ func act(action: String) -> String:
 		damage=abilities.attack(who,damage,Passive.context(int(state.hp),int(state.max_hp),round_number,power))
 		var inflicted:=_damage(_outgoing(damage,[who]))
 		if inflicted>0:_gain_bond(who,21)
-		message="%s deals %d damage." % [LABELS[who] if action=="strike" else str(technique.name),inflicted]
+		message="%s deals %d damage." % [LABELS[who] if action=="strike" else str(technique.name),inflicted]+first_bound_hit_note
 		if helmet_just_broke:message+=" Fafnir’s Armor absorbed the blow! Helmet shattered."
 	_spend(who,action,activated)
 	_end_round()
@@ -300,6 +399,7 @@ func _enemy_hit(who: String, base: int, status_id:String="",allow_cover:bool=tru
 	if int(state.active)>0 and actual==T.JACKET:multiplier=minf(multiplier,.50)
 	if ward:multiplier*=.65
 	if slow:multiplier*=.76
+	if binder_slowed and (first_bound or morgan or mordred or round_number%3==0):multiplier*=.85
 	if remaining_status(actual,Morgan.NEEDLES)>0:multiplier*=Morgan.NEEDLE_MULTIPLIER
 	var damage:=maxi(1,ceili(float(base)*multiplier))
 	damage=abilities.defend(actual,damage,Passive.context(int(state.hp),int(state.max_hp),round_number,int(state.active)>0,guarding.has(actual),actual!=who))
@@ -362,8 +462,9 @@ func _cast_mordred()->void:
 				if neighbor>=0 and neighbor<party.size():
 					_enemy_hit(party[neighbor],maxi(1,roundi(float(amount)*.20)),"",false)
 func _end_round() -> void:
-	if finished() or not ready.is_empty():return
-	if morgan:
+	if finished() or not binding_pending.is_empty() or not ready.is_empty():return
+	if first_bound:_cast_first_bound()
+	elif morgan:
 		_cast_morgan()
 		_tick_poison()
 	elif mordred:_cast_mordred()
@@ -377,16 +478,189 @@ func _end_round() -> void:
 		for i in range(1,party.size()):
 			var who:String=party[(target_index+i)%party.size()]
 			if alive(who):
-				_enemy_hit(who,_enemy_power(maxi(1,roundi(enemy_attack*.33))))
+				if not binder_slowed:_enemy_hit(who,_enemy_power(maxi(1,roundi(enemy_attack*.33))))
 				break
-	guarding.clear();cover.clear();ward=false;slow=false
+	guarding.clear();cover.clear();ward=false;slow=false;binder_slowed=false
 	round_number+=1
+	if first_bound:
+		first_bound_round_phase=first_bound_phase
+		first_bound_ward_spent=false
 	_expire_morgan_status()
 	for who in party:
 		if alive(who):ready.append(who)
-	if ready.is_empty():result="defeat";return
+	if ready.is_empty() or (first_bound and not alive(BINDER)):result="defeat";return
 	var elapsed_targeted_rounds:=round_number-1-int(float(round_number-1)/3.0)
 	var offset:=elapsed_targeted_rounds%party.size()
 	for i in party.size():
 		var candidate:String=party[(offset+i)%party.size()]
 		if alive(candidate):planned_target=candidate;break
+	if first_bound and next_spell().id=="last_resolve" and alive(BINDER):planned_target=BINDER
+
+# --- Binder combat: the creature shares its trainer's slot and actions. ---
+func move_definition(id:String)->Dictionary:
+	if BINDER_ACTIONS.has(id):return BINDER_ACTIONS[id]
+	if binder_moves.has(id):return binder_moves[id]
+	return T.definition(id)
+
+func binding_reason()->String:
+	if not configured or finished() or BINDER not in party or not alive(BINDER):return "Binder unavailable"
+	if not binding_pending.is_empty():return "Confirm or cancel the pending binding"
+	if binder_practice:return "Binding is only available on real Tremor outings"
+	if first_bound or morgan or mordred or invasion:return "This encounter cannot be captured with a tag"
+	if binding_attempts<=0:return "No binding tags remaining"
+	var key:=str(spec.get("enemy_sprite",""))
+	if not Binder.eligible(binder_data,key):return "This creature cannot be bound yet"
+	if key==binder_species_key:return "Already your companion"
+	if binding_chance()<=0:return "Weaken or observe the creature first"
+	return ""
+
+func binding_chance()->int:
+	if not configured or finished() or BINDER not in party or not alive(BINDER) or binder_practice or first_bound or morgan or mordred or invasion or binding_attempts<=0:return 0
+	var key:=str(spec.get("enemy_sprite",""))
+	if key==binder_species_key or not Binder.eligible(binder_data,key):return 0
+	return clampi(int(Binder.chance(binder_data,key,enemy_hp,enemy_max,binder_observed or exposed,binder_difficulty)),0,100)
+
+func _binding_roll(attempt:int)->int:
+	# The same outing cursor, species and attempt always give the same roll,
+	# even if someone abandons and reloads an unresolved outing.
+	var state:Dictionary=binder_data.get("adventures",{})
+	var seed:=int(state.get("seed",A.LEGACY_SEED))
+	var key:=str(spec.get("enemy_sprite",""))
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed+A.cursor(binder_data)*1000003+int(hash(key))*31+attempt*104729
+	return rng.randi_range(1,100)
+
+func resolve_binding(confirmed:bool)->String:
+	if binding_pending.is_empty() or finished():return ""
+	var key:=binding_pending
+	binding_pending=""
+	if confirmed:
+		# State ownership belongs to the caller, who must persist replacement
+		# before confirming here. No old companion is changed by this model.
+		binding_confirmed=key
+		result="victory"
+		message="%s accepted your binding tag." % str(Binder.species(key).get("name",enemy))
+	else:
+		message="The tag is released. Your companion remains unchanged."
+		_end_round()
+		var feedback:=abilities.feedback()
+		if not feedback.is_empty():message+="  •  "+feedback
+	return message
+
+func _binder_act(action:String)->String:
+	if actor()!=BINDER or not unavailable(action).is_empty():return ""
+	abilities.begin_action()
+	last_actor=BINDER;last_action=action;last_members=[BINDER];last_damage=0;_clear_enemy_feedback()
+	var state:Dictionary=members[BINDER]
+	if action=="binder_observe":
+		binder_observed=true
+		_update_first_bound()
+		message="Field Observation: the Binder studies %s." % enemy
+	elif action=="binder_command":
+		binder_commanded=true
+		ward=true
+		message="Steady Command steadies the party. The next creature attack is empowered."
+	elif action=="binder_tag":
+		var chance:=binding_chance()
+		var attempt:=3-binding_attempts
+		binding_attempts-=1
+		var roll:=_binding_roll(attempt)
+		if roll<=chance:
+			binding_pending=str(spec.get("enemy_sprite",""))
+			message="%s accepted the tag! Confirm replacing your companion, or release it." % enemy
+		else:
+			message="The binding tag failed (%d%% chance). %d attempts remain." % [chance,binding_attempts]
+	elif action=="binder_seal":
+		first_bound_sealed=true
+		result="victory"
+		message="The Binder completes the final seal. The First Bound is calmed."
+	else:
+		var move:=move_definition(action)
+		var companion_name:=str(Binder.species(binder_species_key).get("name","Companion"))
+		var kind:=str(move.get("kind","damage"))
+		var power:=clampi(int(move.get("power",0)),0,20)
+		var damage:=maxi(0,int(move.get("damage",0)))
+		message="%s uses %s." % [companion_name,str(move.get("name",action))]
+		if damage>0:
+			damage+=maxi(0,int(state.level)-1)
+			if binder_commanded:damage+=4;binder_commanded=false
+			var inflicted:=_damage(_outgoing(damage,[BINDER]))
+			message+=" %d damage." % inflicted+first_bound_hit_note
+		match kind:
+			"guard":
+				guarding[BINDER]=.28
+				message+=" The creature braces the shared slot."
+			"weaken":
+				slow=true
+				message+=" Enemy damage is reduced this round."
+			"slow":
+				binder_slowed=true
+				message+=" The creature disrupts the enemy's follow-up."
+			"ward":
+				ward=true
+				message+=" The party is warded."
+			"heal":
+				var weakest:=""
+				var ratio:=1.0
+				for who in party:
+					if alive(who):
+						var candidate:Dictionary=members[who]
+						var hp_ratio:=float(candidate.hp)/float(candidate.max_hp)
+						if hp_ratio<ratio:ratio=hp_ratio;weakest=who
+				if not weakest.is_empty():
+					var patient:Dictionary=members[weakest]
+					var restored:=mini(int(patient.max_hp)-int(patient.hp),4+power*2)
+					patient.hp=int(patient.hp)+restored
+					message+=" %s recovers %d HP." % [LABELS[weakest],restored]
+	_spend(BINDER,action)
+	_end_round()
+	var feedback:=abilities.feedback()
+	if not feedback.is_empty():message+="  •  "+feedback
+	return message
+
+func _update_first_bound()->void:
+	if not first_bound:return
+	var ratio:=float(enemy_hp)/maxf(1.,float(enemy_max))
+	first_bound_phase=3 if ratio<=.34 else (2 if ratio<=.67 else 1)
+	first_bound_seal_ready=ratio<=.12 and binder_observed and alive(BINDER)
+
+func _first_bound_spell()->Dictionary:
+	var phase:=first_bound_round_phase
+	var beat:=posmod(round_number-1,3)
+	if phase==1:
+		if beat==0:return {"id":"seal_crush","name":"Seal Crush","scope":"single","power":1.05,"fx":"seal_crush"}
+		if beat==1:return {"id":"sigil_wave","name":"Sigil Wave","scope":"all","power":.65,"fx":"sigil_wave"}
+		return {"id":"seal_charge","name":"Gathering Sigils","scope":"none","power":0.0,"fx":"seal_charge"}
+	if phase==2:
+		if beat==0:return {"id":"rune_break","name":"Rune Break","scope":"single","power":1.15,"fx":"rune_break"}
+		if beat==1:return {"id":"binding_storm","name":"Binding Storm","scope":"all","power":.70,"fx":"binding_storm"}
+		return {"id":"seal_charge","name":"Unstable Seal","scope":"none","power":0.0,"fx":"seal_charge"}
+	if beat==0:return {"id":"last_resolve","name":"Last Resolve","scope":"single","power":1.40,"fx":"last_resolve"}
+	if beat==1:return {"id":"binding_storm","name":"Binding Storm","scope":"all","power":.75,"fx":"binding_storm"}
+	return {"id":"seal_charge","name":"Seal Opening","scope":"none","power":0.0,"fx":"seal_charge"}
+
+func _cast_first_bound()->void:
+	var attack:=next_spell()
+	last_enemy_spell=attack.duplicate()
+	message+=" The First Bound uses %s!" % attack.name
+	if attack.scope=="none":return
+	var base:=_enemy_power(maxi(1,roundi(float(enemy_attack)*float(attack.power))))
+	if attack.scope=="all":
+		for who in party:_enemy_hit(who,base)
+	else:
+		var receiver:=str(cover.get(planned_target,planned_target))
+		if not alive(receiver):receiver=planned_target
+		var protected:=float(guarding.get(receiver,1.0))<=.50
+		last_enemy_spell["primary"]=receiver
+		_enemy_hit(planned_target,base)
+		if attack.id=="rune_break":
+			if protected:
+				exposed=true
+				message+=" Guard breaks the sigil: the next strike is amplified."
+			else:
+				first_bound_reinforced=true
+				message+=" Unanswered Rune Break reinforces the next sigil."
+		elif attack.id=="last_resolve" and not protected:
+			binder_observed=false
+			_update_first_bound()
+			message+=" The Binder loses focus; observe again before sealing."
