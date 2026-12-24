@@ -4,6 +4,8 @@ extends Control
 ## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const TRUE_NATURE_ORB := preload("res://assets/blades/practice/magics_true_nature_orb.webp")
+const TRUE_NATURE_IMPACT := preload("res://assets/blades/practice/magics_true_nature_impact.webp")
 const TEMPEST_IGNITION := preload("res://assets/blades/practice/fafnirs_tempest_ignition.webp")
 const TEMPEST_FLAMES := preload("res://assets/blades/practice/fafnirs_tempest_flames.webp")
 const KICK_ATLAS := preload("res://assets/blades/practice/calysta_kick_atlas.png")
@@ -123,7 +125,13 @@ func _play_action_audio() -> void:
 	var kind := cue_kind(move)
 	var impact := duration * .51
 	var gold := Techniques.is_calysta(fighter) or fighter == "arthur"
-	if Techniques.is_vyrden(fighter):
+	if move=="magics_true_nature":
+		_audio_at(timeline,.04,"magic_light","charge",.83,-5.0)
+		_audio_at(timeline,duration*.24,"windup","charge",.80,-6.0)
+		_audio_at(timeline,duration*.43,"magic_light","fire",1.25,-5.0)
+		_audio_at(timeline,duration*.59,"magic_burst","impact",.78,-3.0)
+		_audio_at(timeline,duration*.66,"heavy_hit","impact",.92,-6.0)
+	elif Techniques.is_vyrden(fighter):
 		_audio_at(timeline,.05,"magic_light" if kind=="activate" else "windup","charge",1.08,-6.0)
 		_audio_at(timeline,impact,"magic_burst" if kind=="strike" else "magic_light","ward",1.02,-4.0)
 	elif kind == "activate":
@@ -175,6 +183,7 @@ static func _cue_length(action: String) -> float:
 		"black_flame_wave", "half_dragon_inferno", "corruption_gram": return 1.08
 		"excalibur_radiance":return 1.36
 		"fafnirs_tempest":return 1.84
+		"magics_true_nature":return 2.06
 		"phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter": return 1.10
 		"turning_kick", "claw_rush", "radiant_break", "half_dragon_claw_dash", "jacket_roundhouse", "jacket_golden_slash": return 0.96
 		"street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally": return 0.85
@@ -213,6 +222,15 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		return result
 	var p := clampf(time / length, 0.0, 1.0)
 	result.progress = p
+	if action=="magics_true_nature":
+		# Exhausted, raised-hand casting stance, then a small release recoil.
+		var charge:=smoothstep(.03,.32,p)*(1.0-smoothstep(.45,.59,p))
+		var cast:=smoothstep(.40,.52,p)*(1.0-smoothstep(.63,.95,p))
+		result.step=-.035*charge+.045*cast
+		result.lift=.08*charge+.025*cast
+		result.lean=-.11*charge+.12*cast
+		result.contact=smoothstep(.56,.64,p)*(1.0-smoothstep(.80,.99,p))
+		return result
 	if Techniques.is_vyrden(who):
 		# The fae casts from range, rather than sliding into sword range.
 		var pulse := smoothstep(.12,.46,p) * (1.0-smoothstep(.68,.99,p))
@@ -327,6 +345,8 @@ func _draw() -> void:
 	if many:dummy=_formation_point(target_index,base,target_side)
 	if Techniques.is_finale(fighter) and move in ["staffless_whitefire","staffless_tempest","corruption_breath","excalibur_phoenix","fafnirs_tempest"] and progress>=.32 and progress<.78 and not reduced:
 		pose_frame=3
+	if move=="magics_true_nature" and progress<1.0 and not reduced:
+		pose_frame=3 if progress<.46 else (1 if progress<.76 else -1)
 	if (fighter in [Techniques.DRAGON,Techniques.JACKET] or (Techniques.is_finale(fighter) and actions.get_width()>=frame_size.x*5)) and progress >= 1.0 and not reduced and fposmod(elapsed, 1.2) > 0.6:
 		pose_frame = 4
 	var path := maxf(0.0, dummy.x - home.x - side * 0.28)
@@ -367,7 +387,7 @@ func _draw() -> void:
 	if active and progress >= 1.0:
 		if Techniques.is_vyrden(fighter):_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
 		else:_partner_idle(player, side, energy, gold)
-	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance", "fafnirs_tempest"] and progress < 1.0 and not reduced and progress > 0.26:
+	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance", "fafnirs_tempest", "magics_true_nature"] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
@@ -382,6 +402,9 @@ func _draw() -> void:
 	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame, progress)
 
 	if progress >= 1.0:
+		return
+	if move=="magics_true_nature":
+		_true_nature(player,spot,target_side,side,progress,hit)
 		return
 	if Techniques.is_vyrden(fighter):
 		if fighter==Techniques.STAFFLESS:
@@ -415,6 +438,39 @@ func _draw() -> void:
 			_guard(player, side, progress, hit, gold)
 		"activate":
 			_activation(player, side, progress, hit, gold)
+
+# Inspired by the final Morgan duel: the last white manifestations of
+# Vyrden’s will converge at his raised hand, become a white fireball, and
+# burst around only the selected foe. Motion and sound are purely cosmetic.
+func _true_nature(at:Vector2,spot:Vector2,target_span:float,span:float,p:float,hit:float)->void:
+	var origin:=at+Vector2(.25,-.70)*span
+	var silver:=Color("#dacbff")
+	var gather:=smoothstep(.02,.23,p)*(1.0-smoothstep(.40,.48,p))
+	var collapse:=smoothstep(.05,.44,p)
+	_butterflies(origin,span*lerpf(.82,.14,collapse),p*5.0,gather,true)
+	_oval(origin,Vector2(.32,.22)*span*(1.0-.65*collapse),Color(silver,gather*.55),maxf(1.0,span*.012))
+	var flight:=smoothstep(.43,.60,p)
+	var orb_alpha:=smoothstep(.09,.29,p)*(1.0-smoothstep(.58,.64,p))
+	var orb:=origin.lerp(spot,flight)
+	var radius:=span*lerpf(.04,.44,smoothstep(.10,.43,p))
+	if orb_alpha>.01:
+		for i in [2,1]:
+			var trail:=origin.lerp(spot,clampf(flight-.13*i,0.0,1.0))
+			if flight>0 and not reduced:
+				draw_texture_rect(TRUE_NATURE_ORB,Rect2(trail-Vector2.ONE*radius*.76,Vector2.ONE*radius*1.52),false,Color(1,1,1,orb_alpha*.16))
+		draw_texture_rect(TRUE_NATURE_ORB,Rect2(orb-Vector2.ONE*radius,Vector2.ONE*radius*2),false,Color(1,1,1,orb_alpha))
+	var blast:=smoothstep(.58,.66,p)*(1.0-smoothstep(.81,.995,p))
+	# Keep effect centered on the individual target, even in a formation.
+	# Deliberately no adjacent enemy hit flashes or damage.
+	var reach:=target_span*lerpf(.30,1.10,smoothstep(.58,.72,p))
+	if reduced:
+		blast=.85
+		reach=target_span*.95
+	if blast>.01:
+		draw_texture_rect(TRUE_NATURE_IMPACT,Rect2(spot-Vector2.ONE*reach*.68,Vector2.ONE*reach*1.36),false,Color(1,1,1,blast))
+		_rays(spot,reach*.80,14,-PI,TAU,p,silver,blast*.7)
+		_butterflies(spot,reach*.76,p*4.0,blast*.72,true)
+		_diamond(spot,reach*.12*hit,Color(1,1,1,hit))
 
 func _formation_point(index:int,base:float,target_side:float)->Vector2:
 	# Stable horizontal slots, even when a middle dummy is knocked out.

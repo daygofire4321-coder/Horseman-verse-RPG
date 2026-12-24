@@ -1515,7 +1515,7 @@ func _practice_view() -> void:
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
-		_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if not practice.formation.is_empty() else ("All native techniques are available." if finale else "Strike +25  •  Successful guard +35"))), 13 if short else 15)
+		_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Magic’s True Nature: choose one target for concentrated damage." if practice.fighter==Techniques.STAFFLESS else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if practice.fighter==Techniques.EXCALIBUR else "Strike +25  •  Successful guard +35"))), 13 if short else 15)
 		if technique_menu and not practice.known_moves.is_empty():
 			_move_buttons(box, practice, _practice_act)
 		else:

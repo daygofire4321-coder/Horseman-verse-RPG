@@ -26,6 +26,7 @@ const FINALE_STARTERS := {
 		{"id":"excalibur_parry","name":"Heroine’s Resolve","damage":38,"counter":.25,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Deflect and return a golden blow. 38 damage; take 25% retaliation."}
 	],
 	STAFFLESS: [
+		{"id":"magics_true_nature","name":"Magic’s True Nature","damage":100,"counter":1.0,"charge":0,"cooldown":4,"form":"any","cue":"strike","range":"ranged","description":"White butterflies converge into a fireball of pure resolve. 100 base damage to one enemy only; no protection from retaliation."},
 		{"id":"staffless_whitefire","name":"White Inferno","damage":68,"counter":.90,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"White butterflies converge into a brilliant fireball. 68 damage."},
 		{"id":"staffless_tempest","name":"Fae Tempest","damage":56,"counter":.70,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"A swirl of white magic and wind. 56 damage; reduce retaliation."},
 		{"id":"staffless_reflection","name":"Spell Reflection","damage":35,"counter":.15,"charge":0,"cooldown":3,"form":"any","cue":"guard","description":"Turn the incoming magic back upon its source. 35 damage; take 15% retaliation."},

@@ -19,7 +19,8 @@ var target_hp := MAX_TARGET_HP
 var active_turns := 0
 var known_moves: Array = []
 var cooldowns: Dictionary = {}
-# Native area-attack trials use three independent dummies totaling 300 HP.
+# Finale trials use three independent dummies totaling 300 HP to
+# demonstrate the different targeting patterns.
 var formation:Array[int]=[]
 var formation_max:Array[int]=[]
 var selected_target:=1
@@ -38,7 +39,7 @@ func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 		max_hp = Techniques.finale_base_hp(fighter) + damage_bonus*4
 		max_target_hp = 300
 		target_hp = max_target_hp
-		if chosen in [Techniques.EXCALIBUR,Techniques.CORRUPTED]:
+		if Techniques.is_finale(chosen):
 			formation_max=[75,150,75]
 			formation=formation_max.duplicate()
 	hp = max_hp

@@ -8,6 +8,7 @@ const Trio:=preload("res://scripts/blades/trio_battle.gd")
 const Stage:=preload("res://scripts/blades/practice_stage.gd")
 const WAVE:="excalibur_radiance"
 const TEMPEST:="fafnirs_tempest"
+const NATURE:="magics_true_nature"
 var game:Control
 var view:SubViewport
 var opener:Control
@@ -36,7 +37,7 @@ func run():
 		var earlier:String={T.CORRUPTED:T.DRAGON,T.EXCALIBUR:T.JACKET,T.STAFFLESS:T.VYRDEN}[who]
 		check(T.basic_damage(who,false)>T.basic_damage(earlier,true),"Native attack exceeds earlier empowered form")
 		var p:=P.new(who)
-		check(p.known_moves.size()==(5 if who==T.CORRUPTED else 4) and p.level==8 and p.target_hp==300,"Native moves and Lv8 target")
+		check(p.known_moves.size()==(4 if who==T.EXCALIBUR else 5) and p.level==8 and p.target_hp==300,"Native moves and Lv8 target")
 		check(p.act("activate")=="" and not p.can_activate(),"No transformation")
 		for id in p.known_moves:
 			var fresh:=P.new(who);var d:=T.definition(id)
@@ -107,6 +108,22 @@ func run():
 		check(boss.last_damage==51,"Expected damage to lone story boss")
 	for step in range(1,20):
 		check(absf(float(Stage.beat(T.CORRUPTED,TEMPEST,1.84*step/20.0,false).step))<.07,"Tempest remains ranged")
+	# Vyrden specializes in a concentrated single-target blast, not splash.
+	check(T.impact_damage(NATURE,107,[150,150,150],1)=={1:107},"No damage to adjacent enemies")
+	check(T.impact_damage(NATURE,107,[150,0,150],1).is_empty(),"Cannot hit defeated target")
+	check(T.impact_damage(NATURE,107,[20,150,150],0)=={0:20},"No overflow damage on KO")
+	check(not T.actor_has(T.VYRDEN,NATURE) and T.actor_has(T.STAFFLESS,NATURE),"Only native staffless Vyrden can use finisher")
+	var nature:=P.new(T.STAFFLESS)
+	var blast_note:=nature.act(NATURE)
+	check(nature.formation==[75,43,75] and nature.last_hits=={1:107},"107 focused damage")
+	check(blast_note.contains("Center 107") and not blast_note.contains("Left") and not blast_note.contains("Right"),"Only selected target reported")
+	check(nature.cooldowns[NATURE]==4 and nature.act(NATURE)=="","Long cooldown prevents repeated nuking")
+	check(nature.hp==nature.max_hp-20,"No defensive reduction")
+	var side_blast:=P.new(T.STAFFLESS)
+	side_blast.select_target(2);side_blast.act(NATURE)
+	check(side_blast.formation==[75,150,0] and side_blast.selected_target==1 and side_blast.last_hits=={2:75},"Edge KO stays in slot; other enemies unharmed")
+	for step in range(1,20):
+		check(absf(float(Stage.beat(T.STAFFLESS,NATURE,2.06*step/20.0,false).step))<.07,"Finisher casts from range")
 	data.checkpoint="chapter26_complete"
 	for who in T.FINALE_FORMS:
 		check(T.actor_unlocked(data,who) and T.known(data,who)==T.starters(who),"Native kit ready on actual finale clear")
@@ -133,6 +150,11 @@ func run():
 				check(opener.practice.selected_target==0 and opener.practice.turn==0,"UI selects edge target without consuming a turn")
 			await click("BladesMoves");all_fit()
 			await click("BladesTechnique_"+T.starters(who)[0]);all_fit()
+			if who==T.STAFFLESS:
+				check(opener.practice.formation==[75,43,75],"UI concentrated spell leaves neighbors alone")
+				var after=opener.find_child("BladesPracticeStage",true,false)
+				check(after.formation==[75,43,75] and after.last_hits=={1:107},"Finisher stage receives only selected hit")
+				check(Stage.TRUE_NATURE_ORB!=null and Stage.TRUE_NATURE_IMPACT!=null,"Generated white flame assets installed")
 			if who==T.CORRUPTED:
 				check(opener.practice.formation==[24,99,24],"UI Tempest hits whole enemy side")
 				var after=opener.find_child("BladesPracticeStage",true,false)
@@ -149,5 +171,5 @@ func run():
 		await click("BladesFinaleBack")
 	check(FileAccess.get_file_as_string(Save.PATH)==before,"Spoiler practice never alters save")
 	view.free();await settle(12)
-	print("BLADES FINALE: 3 actors, 13 techniques, 12 difficulty paths, desktop/mobile UI. Failures: ",failures)
+	print("BLADES FINALE: 3 actors, 14 techniques, 12 difficulty paths, desktop/mobile UI. Failures: ",failures)
 	quit(int(failures>0))
