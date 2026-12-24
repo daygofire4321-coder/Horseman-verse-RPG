@@ -47,16 +47,18 @@ func strategy(b:B):
 		var who:=b.actor()
 		var state:Dictionary=b.members[who]
 		var next:=b.next_spell()
-		var status_phase:=not str(next.status).is_empty()
+		var status_phase:bool=not str(next.status).is_empty()
 		var aoe:bool=next.scope=="all"
 		var hp_ratio:=float(state.hp)/float(state.max_hp)
+		var original_nightmare:=b.enemy_attack>=32 and int(state.level)==4 and b.lineup=="trio"
 		var entry_nightmare:=b.enemy_attack>=32 and int(state.level)==4 and b.lineup!="trio"
+		if next.status==M.POISON and not original_nightmare:status_phase=false
 		var acted:=false
 		for id in b.bonds:
 			if b.can_bond(id):
 				b.act("bond:"+id);acted=true;break
 		if acted:continue
-		if b.can_activate() and ((not status_phase if entry_nightmare and b.lineup=="champ_vyrden" else (status_phase or not aoe))):
+		if b.can_activate() and ((not status_phase if entry_nightmare and b.lineup=="champ_vyrden" else ((status_phase and (not original_nightmare or next.status!=M.POISON)) or not aoe))):
 			b.act("activate");continue
 		var best:="strike"
 		var power:=T.basic_damage(who,int(state.active)>0)
@@ -64,16 +66,17 @@ func strategy(b:B):
 			var d:=T.definition(id)
 			if b.unavailable(id).is_empty() and int(d.damage)>power:
 				best=id;power=int(d.damage)
-		var status_guard:float=.76
+		var status_guard:float=.45 if next.status==M.POISON else .76
+		if original_nightmare:status_guard=1.1 if next.status==M.POISON else .35
 		if entry_nightmare:status_guard=.75 if b.lineup=="champ_vyrden" and next.status==M.NEEDLES else 0.0
 		if status_phase and hp_ratio<status_guard:
 			best="guard"
 			if who==T.CHAMP and b.unavailable("champ_fade").is_empty():best="champ_fade"
-		elif aoe and not status_phase and (entry_nightmare or hp_ratio<.43 or b.remaining_status(who,M.NEEDLES)>0 and hp_ratio<.60):
+		elif aoe and not status_phase and (entry_nightmare or hp_ratio<(.30 if original_nightmare else .43) or b.remaining_status(who,M.NEEDLES)>0 and hp_ratio<.60):
 			best="guard"
 		elif not aoe:
 			if b.can_cover(b.planned_target) and ((entry_nightmare and b.lineup=="champ_calysta" and hp_ratio>.6) or (not (entry_nightmare and b.lineup=="champ_calysta") and float(b.members[b.planned_target].hp)/float(b.members[b.planned_target].max_hp)<.38 and hp_ratio>.55)):best="cover:"+b.planned_target
-			elif who==b.planned_target and (hp_ratio<.63 or next.id=="lancing_hex"):best="guard"
+			elif who==b.planned_target and (hp_ratio<(.40 if original_nightmare else .63) or next.id=="lancing_hex"):best="guard"
 		b.act(best)
 func run():
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST")!="1":quit(1);return
@@ -104,9 +107,26 @@ func run():
 	if not b.finished() or b.last_enemy_spell.get("id","")=="lancing_hex":
 		var hit:=mini(hp_before,ceili(float(expected_received)*(1.25 if vulnerable else 1.0)))
 		check(int(b.last_enemy_hits.get(target,0))==hit,"Lancing Hex respects existing vulnerability and hits one")
-	check(b.round_number==6 and b.next_spell().id=="fog_collapse","Heavy area spell telegraphed")
+	check(b.round_number==6 and b.next_spell().id=="venomous_miasma","Poison area spell telegraphed")
 	round_actions(b,["guard","guard","guard"])
-	check(b.last_enemy_spell.id=="fog_collapse" and b.last_enemy_hits.size()==3 and b.remaining_status(T.DRAGON,M.NEEDLES)==0,"Fog Collapse hits all and needles expire")
+	check(b.last_enemy_spell.id=="venomous_miasma" and b.last_enemy_hits.size()==3 and b.remaining_status(T.DRAGON,M.NEEDLES)==0,"Venomous Miasma hits all and needles expire")
+	check(b.remaining_status(T.DRAGON,M.POISON)==0 and b.last_poison_hits.is_empty(),"Guard prevents poison")
+	var poisoned:=battle()
+	poisoned.round_number=6
+	round_actions(poisoned,["strike","guard","strike"])
+	check(poisoned.remaining_status(T.DRAGON,M.POISON)==3 and poisoned.remaining_status(T.JACKET,M.POISON)==0 and poisoned.last_poison_hits.is_empty(),"Poison applies for three future rounds without instant tick; guard resists")
+	for remaining in [2,1,0]:
+		var before_poison:=int(poisoned.members[T.DRAGON].hp)
+		round_actions(poisoned,["guard","guard","guard"])
+		var tick:=roundi(float(poisoned.members[T.DRAGON].max_hp)*M.POISON_FRACTION)
+		check(poisoned.last_poison_hits.get(T.DRAGON,0)==tick and not poisoned.last_poison_hits.has(T.JACKET),"Poison ticks exactly once and only for affected fighters")
+		check(before_poison-int(poisoned.members[T.DRAGON].hp)==tick+int(poisoned.last_enemy_hits.get(T.DRAGON,0)),"Poison damage tracked separately from direct hits")
+		check(poisoned.remaining_status(T.DRAGON,M.POISON)==remaining,"Poison counts down even while guarding")
+	round_actions(poisoned,["guard","guard","guard"])
+	check(poisoned.last_poison_hits.is_empty(),"No poison damage after expiration")
+	poisoned.configure(M.record(),fixture(),"normal",true)
+	check(poisoned.spell_status.is_empty() and poisoned.last_poison_hits.is_empty(),"Retry clears poison")
+
 	check(b.enemy_hp<start,"Ordinary weapons and spells can hurt Morgan")
 	var intercept:=battle()
 	round_actions(intercept,["guard","guard","guard"])
@@ -156,10 +176,11 @@ func run():
 	check(opener.find_child("BladesTrioActorStatus",true,false).text.contains("Mist"),"Visible debuff timer")
 	# Drive every remaining spell through actual live battle controls.
 	for spell_index in range(1,6):
-		for i in 3:await click("BladesTrioGuard")
+		for i in 3:await click("BladesTrioStrike" if spell_index==5 and i==0 else "BladesTrioGuard")
 		all_fit()
 		art=opener.find_child("BladesTrioBattleStage",true,false)
 		check(art.enemy_spell.get("id","")==M.SPELLS[spell_index].id and art.foe_action!=null and art.foe_action.resource_path.ends_with("morgan_cast_"+str(M.SPELLS[spell_index].fx)+".png"),"Actual generated casting pose for "+str(M.SPELLS[spell_index].name))
+	check(live.remaining_status(T.DRAGON,M.POISON)==3 and opener.find_child("BladesTrioActorStatus",true,false).text.contains("Poison"),"Poison status and countdown visible in live battle")
 	await click("BladesTrioLeave")
 	check(FileAccess.get_file_as_string(Save.PATH)==before and FileAccess.get_file_as_string(Love.SAVE_PATH)==love_before,"Practice no campaign save writes")
 	view.free();await settle()

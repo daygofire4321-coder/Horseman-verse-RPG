@@ -170,6 +170,12 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 		if state.morgan and is_alive:
 			if state.remaining_status(who,"mist")>0:_diamond(at+Vector2(-span*.25,-dims.y*.99),span*.027,Color("#a18be7"))
 			if state.remaining_status(who,"needles")>0:_diamond(at+Vector2(span*.25,-dims.y*.99),span*.027,Color("#f3a0cb"))
+			if state.remaining_status(who,"poison")>0:
+				_diamond(at+Vector2(0,-dims.y*1.09),span*.034,Color("#88ef61"))
+				for i in range(5):
+					var flow:=fposmod(elapsed*.48+float(i)*.2,1.0) if not reduced else float(i)*.2
+					var mote:=at+Vector2(sin(float(i)*2.4+flow*TAU)*span*.22,-span*(.08+.62*flow))
+					draw_circle(mote,maxf(1.4,span*.017),Color(.57,.95,.28,.75*(1.0-flow*.6)))
 		if who==state.actor() and is_alive:
 			draw_arc(at-Vector2(0,span*.10),span*.28,0,TAU,28,Color("#f4d88a"),1.7,true)
 
@@ -266,7 +272,8 @@ func _draw()->void:
 func _morgan_spell_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->void:
 	var charge:=smoothstep(.03,.24,p)*(1.0-smoothstep(.27,.45,p))
 	var bloom:=smoothstep(.27,.47,p)*(1.0-smoothstep(.77,.99,p))
-	var tint:=Color("#bb8fe8")
+	var venom:=str(enemy_spell.get("status",""))=="poison"
+	var tint:=Color("#91e85b") if venom else Color("#bb8fe8")
 	var origin:=enemy_at-Vector2(span*.07,span*.60)
 	_oval(origin,Vector2(span*.28,span*.15),Color(tint,charge*.7),maxf(1.0,span*.012))
 	_rays(origin,span*.45,11,-PI,TAU,1.0-charge,tint,charge)
@@ -280,8 +287,13 @@ func _morgan_spell_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 		var dest:=Rect2(Vector2(0,size.y*.95-h),Vector2(width,h))
 		if not reduced:
 			var drift:=Vector2(width*.08*sin(p*TAU),-h*.12*swell)
-			draw_texture_rect(MORGAN_FOG,Rect2(dest.position+drift,dest.size*Vector2(.94,.91)),false,Color(.84,.80,1,bloom*.40))
-		draw_texture_rect(MORGAN_FOG,dest,false,Color(1,1,1,bloom*.90))
+			draw_texture_rect(MORGAN_FOG,Rect2(dest.position+drift,dest.size*Vector2(.94,.91)),false,Color(.56,1,.43,bloom*.52) if venom else Color(.84,.80,1,bloom*.40))
+		draw_texture_rect(MORGAN_FOG,dest,false,Color(.69,1,.44,bloom*.94) if venom else Color(1,1,1,bloom*.90))
+		if venom:
+			for i in range(24):
+				var flow:=fposmod(float(i)*.17+p*.9,1.0)
+				var at:=Vector2(width*(.07+.85*fposmod(float(i)*.618,1.0)),size.y*.92-h*flow*.8)
+				draw_circle(at,maxf(1.4,span*(.011+.017*flow)),Color(.68,1,.34,bloom*(1.0-flow)))
 	for who in state.last_enemy_hits:
 		if not homes.has(who):continue
 		var at:Vector2=homes[who]
@@ -303,4 +315,11 @@ func _morgan_spell_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 			draw_texture_rect(MORGAN_FOG,Rect2(at-dims*Vector2(.5,1),dims),false,Color(1,1,1,bloom))
 		_rays(at-Vector2(0,span*.37),span*.37,8,-PI,TAU,p,tint,bloom*.74)
 		if state.last_status_hits.has(who):
-			_oval(at,Vector2(span*.30,span*.06),Color(Color("#c1a4fa"),bloom),maxf(1.0,span*.021))
+			_oval(at,Vector2(span*.30,span*.06),Color(tint,bloom),maxf(1.0,span*.021))
+
+	for who in state.last_poison_hits:
+		if not homes.has(who):continue
+		var at:Vector2=homes[who]-Vector2(0,span*.35)
+		_rays(at,span*.26,7,-PI,TAU,p,Color("#a9ee5d"),bloom)
+		var font:=ThemeDB.fallback_font
+		draw_string(font,at+Vector2(-span*.12,-span*.18),"-"+str(state.last_poison_hits[who]),HORIZONTAL_ALIGNMENT_LEFT,-1,maxi(11,roundi(span*.12)),Color(.68,1,.34,bloom))

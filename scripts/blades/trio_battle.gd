@@ -58,6 +58,7 @@ var morgan := false
 var spell_status:Dictionary={}
 var last_enemy_spell:Dictionary={}
 var last_status_hits:Dictionary={}
+var last_poison_hits:Dictionary={}
 var spec: Dictionary = {}
 
 func configure(record: Dictionary, data: Dictionary, difficulty := "normal", practice := false) -> bool:
@@ -74,7 +75,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	invasion=bool(record.get("invasion",false))
 	morgan=str(record.get("boss_profile",""))==Morgan.ID
 	if morgan and invasion:return false
-	spell_status.clear();last_enemy_spell.clear();last_status_hits.clear()
+	spell_status.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 	label = str(record.get("label","Explore Tremors"))
 	enemy = str(record.enemy)
 	enemy_texture = str(record.get("enemy_sprite",""))
@@ -128,7 +129,7 @@ func remaining_status(who:String,id:String)->int:
 	return maxi(0,int(spell_status.get(who,{}).get(id,0))-round_number+1) if morgan and alive(who) else 0
 func active_statuses(who:String)->String:
 	var labels:=PackedStringArray()
-	for id in [Morgan.MIST,Morgan.NEEDLES]:
+	for id in [Morgan.MIST,Morgan.NEEDLES,Morgan.POISON]:
 		var n:=remaining_status(who,id)
 		if n>0:labels.append("%s %d" % [Morgan.status_name(id),n])
 	return " / ".join(labels)
@@ -176,7 +177,7 @@ func _outgoing(amount:int,attackers:Array)->int:
 		factor+=Morgan.MIST_MULTIPLIER if remaining_status(who,Morgan.MIST)>0 else 1.0
 	return maxi(1,roundi(float(amount)*factor/float(attackers.size()))) if amount>0 else 0
 func _clear_enemy_feedback()->void:
-	last_enemy_hits.clear();last_enemy_spell.clear();last_status_hits.clear()
+	last_enemy_hits.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 func _damage(amount: int) -> int:
 	if exposed and amount>0:
 		amount=roundi(float(amount)*1.15)
@@ -285,7 +286,7 @@ func _enemy_hit(who: String, base: int, status_id:String="") -> void:
 			message+=" %s resists." % LABELS[actual]
 		else:
 			var row:Dictionary=spell_status.get(actual,{})
-			row[status_id]=round_number+Morgan.STATUS_DURATION
+			row[status_id]=round_number+(Morgan.POISON_DURATION if status_id==Morgan.POISON else Morgan.STATUS_DURATION)
 			spell_status[actual]=row
 			last_status_hits[actual]=status_id
 			message+=" %s %s." % [LABELS[actual],Morgan.status_name(status_id)]
@@ -297,6 +298,16 @@ func _cast_morgan()->void:
 	if spell.scope=="all":
 		for who in party:_enemy_hit(who,amount,str(spell.status))
 	else:_enemy_hit(planned_target,amount,str(spell.status))
+# Poison ticks once after each subsequent full round, never on application.
+# It does not count as a direct hit or generate charge, cover or bond rewards.
+func _tick_poison()->void:
+	for who in party:
+		if remaining_status(who,Morgan.POISON)<=0 or last_status_hits.get(who,"")==Morgan.POISON:continue
+		var state:Dictionary=members[who]
+		var damage:=mini(int(state.hp),maxi(1,roundi(float(state.max_hp)*Morgan.POISON_FRACTION)))
+		state.hp=int(state.hp)-damage
+		last_poison_hits[who]=damage
+		message+=" %s poison −%d HP." % [LABELS[who],damage]
 func _expire_morgan_status()->void:
 	if not morgan:return
 	for who in spell_status.keys():
@@ -306,7 +317,9 @@ func _expire_morgan_status()->void:
 		if row.is_empty():spell_status.erase(who)
 func _end_round() -> void:
 	if finished() or not ready.is_empty():return
-	if morgan:_cast_morgan()
+	if morgan:
+		_cast_morgan()
+		_tick_poison()
 	elif round_number%3==0:
 		for who in party:_enemy_hit(who,maxi(1,roundi(enemy_attack*.68)))
 	else:
