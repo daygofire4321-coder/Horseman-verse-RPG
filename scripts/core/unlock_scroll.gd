@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## One quiet non-interactive announcement at a time. No save state lives here.
 const ART_PATH := "res://assets/ui/unlock_scroll.webp"
+const BLADES_ART_PATH := "res://assets/ui/blades_unlock_scroll.webp"
 const PAPER_INK := Color("#392920")
 const TITLE_INK := Color("#714831")
 const DISPLAY_TIME := 2.65
@@ -15,6 +16,8 @@ var caption: Label
 var unlocked_name: Label
 var dwell: Timer
 var art: Texture2D
+var love_art: Texture2D
+var blades_art: Texture2D
 var entrance: Tween
 
 
@@ -23,7 +26,10 @@ func _ready() -> void:
 	layer = 125
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if ResourceLoader.exists(ART_PATH, "Texture2D"):
-		art = load(ART_PATH)
+		love_art = load(ART_PATH)
+	if ResourceLoader.exists(BLADES_ART_PATH, "Texture2D"):
+		blades_art = load(BLADES_ART_PATH)
+	art = love_art
 	card = Control.new()
 	card.name = "UnlockScroll"
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -86,6 +92,12 @@ func _show_next() -> void:
 		card.hide()
 		return
 	current = pending.pop_front()
+	# Theme belongs to the individual event, not the currently open campaign:
+	# a queued notification is still correct if the player changes campaigns.
+	var blades := str(current.get("theme","love_beyond"))=="blades"
+	art = blades_art if blades else love_art
+	paper.texture = art
+	fallback.visible = art == null
 	caption.text = str(current["kind"])
 	unlocked_name.text = str(current["name"])
 	_fit()
@@ -124,8 +136,8 @@ func _fit() -> void:
 	card.position = Vector2((viewport.x - width) * 0.5, header_clearance)
 	card.size = Vector2(width, height)
 	var safe_x := 0.19 if art != null else 0.13
-	var safe_top := 0.43 if art != null else 0.11
-	var safe_bottom := 0.81 if art != null else 0.89
+	var safe_top := (0.47 if art==blades_art else 0.43) if art != null else 0.11
+	var safe_bottom := (0.79 if art==blades_art else 0.81) if art != null else 0.89
 	lettering.position = Vector2(safe_x * width, safe_top * height)
 	lettering.size = Vector2(width * (1.0 - safe_x * 2.0), height * (safe_bottom - safe_top))
 	var label_split := lettering.size.y * 0.45

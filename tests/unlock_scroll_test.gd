@@ -31,6 +31,13 @@ func _expect_scroll(game: Node, title: String, content: String) -> void:
 		"Notification can't interrupt input.")
 
 
+func _expect_theme(game:Node,blades:bool)->void:
+	var scroll=game._unlock_scroll
+	var expected:="blades_unlock_scroll.webp" if blades else "unlock_scroll.webp"
+	_check(scroll.paper.texture!=null and scroll.paper.texture.resource_path.get_file()==expected,"Correct campaign banner "+expected)
+	_check((scroll.current.get("theme","love_beyond")=="blades")==blades,"Theme retained on individual queued event")
+	_check(not scroll.fallback.visible,"Generated artwork loaded")
+
 func _finish(game: Node) -> void:
 	game._unlock_scroll._finish_current()
 
@@ -79,6 +86,7 @@ func _run() -> void:
 	game._record_part(6)
 	await _settle()
 	_expect_scroll(game, "Character unlocked", "Alric")
+	_expect_theme(game,false)
 	_check(game._unlock_scroll.card.modulate.a == 1.0, "Reduced Motion skips the entrance fade.")
 	await _click_through(view, game)
 	await create_timer(2.75).timeout
@@ -140,8 +148,14 @@ func _run() -> void:
 	var blades = game._blades_opening
 	_check(blades._save_checkpoint(blades._section_start("chapter_04"), true), "Original Blades opening completion commits.")
 	_expect_scroll(game, "Practice fighter unlocked", "Calysta & Excalibur")
+	_expect_theme(game,true)
+	for shape in [Vector2i(1280,720),Vector2i(360,640),Vector2i(650,320)]:
+		view.size=shape;await _settle()
+		_expect_scroll(game,"Practice fighter unlocked","Calysta & Excalibur")
+		_expect_theme(game,true)
 	_finish(game)
 	_expect_scroll(game, "Practice fighter unlocked", "Clover & Gram")
+	_expect_theme(game,true)
 	_finish(game)
 	# The original two have already been announced at opening completion.
 	# Check each new incarnation at the exact authored reveal checkpoint.
@@ -170,11 +184,23 @@ func _run() -> void:
 	_expect_scroll(game,"Activity unlocked","Explore Tremors & Trio Bonds")
 	_finish(game)
 	_expect_scroll(game,"Companion unlocked","Champ")
+	_expect_theme(game,true)
 	_finish(game)
 	_expect_scroll(game,"Bond Ultimate unlocked","Six Paws, One Shadow")
+	_expect_theme(game,true)
 	_finish(game)
 	_check(blades._save_checkpoint(blades._section_start("chapter_19"), false, false, false, false, true), "Repeating Chapter 18 checkpoint is safe.")
 	_no_scroll(game,"Trio unlocks announce once.")
+	# Deliberately mix two queued campaigns and switch the currently selected
+	# campaign while they display. Each keeps the art encoded in its own entry.
+	var mixed:Array[Dictionary]=[{"kind":"Test","name":"Cali & Fafnir","theme":"blades"},{"kind":"Test","name":"Azrael & Azazel","theme":"love_beyond"}]
+	game._unlock_scroll.announce(mixed)
+	_expect_theme(game,true)
+	game.selected_campaign="love_beyond"
+	_finish(game)
+	_expect_theme(game,false)
+	_finish(game)
+	_no_scroll(game,"Mixed queue clears.")
 
 	game.free()
 	game = Game.instantiate()

@@ -2989,6 +2989,8 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if BladesOpening.champ_unlocked(data):
 		fighters["blades/champ"]={"kind":"Companion unlocked","name":"Champ"}
 		fighters["blades/champ_bond"]={"kind":"Bond Ultimate unlocked","name":"Six Paws, One Shadow"}
+	for id in fighters:
+		fighters[id]["theme"]="blades"
 	return fighters
 
 
