@@ -81,8 +81,7 @@ func _ready() -> void:
 	abilities_layer.add_child(_love_abilities)
 	_love_abilities.closed.connect(_ability_closed)
 	_love_abilities.chosen.connect(_ability_chosen)
-	for who in LoveAbilities.pending(save_data):
-		_ability_seen[who] = true
+	_seed_power_recoveries()
 	var pause_layer := CanvasLayer.new()
 	pause_layer.name = "PauseLayer"
 	pause_layer.layer = 120
@@ -557,7 +556,7 @@ func _write_campaign_save(data: Dictionary) -> bool:
 		_note_committed_unlocks(data)
 	if committed and is_instance_valid(_love_abilities) and selected_campaign == "love_beyond":
 		for who in LoveAbilities.LEADS:
-			if not LoveAbilities.eligible(data,who) and LoveAbilities.inherited(data,who).is_empty():
+			if int(data.get("campaigns",{}).get("love_beyond",{}).get("opening_parts_completed",0)) < 3 and not LoveAbilities.eligible(data,who) and LoveAbilities.inherited(data,who).is_empty():
 				_ability_seen.erase(who)
 				_ability_queue.erase(who)
 		for who in LoveAbilities.pending(data):
@@ -3375,7 +3374,7 @@ func _title_set_slot(slot: int) -> void:
 	save_data = SaveStore.load_save()
 	_ability_seen.clear()
 	_ability_queue.clear()
-	for who in LoveAbilities.pending(save_data): _ability_seen[who] = true
+	_seed_power_recoveries()
 	selected_profile = _find_profile(str(save_data.get("settings",{}).get("difficulty","normal")))
 	party_engine = null
 	inventory_engine = null
@@ -6172,6 +6171,15 @@ func _audio_context() -> Dictionary:
 
 # Love Beyond passive slots. Recovery uses the normal live-save gate, never
 # the disposable chapter replay or Extras test context.
+func _seed_power_recoveries() -> void:
+	# Old or below-floor saves already passed the first level milestone.
+	# They keep access to Recover Power without a migration popup blocking
+	# the first unrelated minigame, story screen or menu they open.
+	var prior_part := int(save_data.get("campaigns",{}).get("love_beyond",{}).get("opening_parts_completed",0))
+	for who in LoveAbilities.LEADS:
+		if prior_part >= 3 or LoveAbilities.eligible(save_data,who):
+			_ability_seen[who] = true
+
 func _ability_safe() -> bool:
 	return is_instance_valid(_love_abilities) and selected_campaign == "love_beyond" and _replay_part == 0 and not _home_test_active and not party_battle_active and not hunt_mode and not bear_mode and not alley_mode and not busy_animating
 

@@ -152,8 +152,8 @@ func _trained_support() -> void:
 	var hit := battle.use_move("open_the_line", 0)
 	_check(hit["ok"] and int(battle.enemies[0]["exposed"]) == 9, "Azazel's tactical feint creates a meaningful follow-up.")
 	var next := battle.use_move("grace_for_the_wounded", 1)
-	_check(next["ok"] and int(battle.allies[1]["hp"]) == 58,
-		"Azrael's angelic recovery actually heals an ally for 18, with no Haniel-specific bonus.")
+	_check(next["ok"] and int(battle.allies[1]["hp"]) == 60,
+		"Azrael heals 18 plus 2 from his own Measured Mercy ability, not Haniel’s bonus.")
 	_check(int(battle.enemies[0]["exposed"]) == 9, "A healing turn does not consume the opening.")
 	var before := int(battle.enemies[0]["hp"])
 	battle.use_move("crimson_flame", 0)
