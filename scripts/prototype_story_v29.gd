@@ -2965,10 +2965,13 @@ func _love_unlock_snapshot(data: Dictionary, legacy := false) -> Dictionary:
 func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if not BladesOpening.opening_passed(data):
 		return {}
-	return {
+	var fighters := {
 		"practice/calysta": {"kind":"Practice fighter unlocked","name":"Calysta & Excalibur"},
 		"practice/clover": {"kind":"Practice fighter unlocked","name":"Clover & Gram"},
 	}
+	if BladesOpening.dragon_unlocked(data):
+		fighters["practice/clover_dragon"] = {"kind":"Practice fighter unlocked","name":"Clover (Half-Dragon) & Gram"}
+	return fighters
 
 
 func _seed_unlocks() -> void:

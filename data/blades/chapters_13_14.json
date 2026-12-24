@@ -1,0 +1,615 @@
+{
+  "sections": [
+    {
+      "id": "chapter_13",
+      "title": "Chapter thirteen: A plea to help",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch13_research",
+          "speaker": "Narrator",
+          "text": "Calysta reads the competing legends of Gram and Excalibur while Vyrden sits beside her desk. The bedroom door stays open at her mother’s request.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "checkpoint": true,
+          "inspect": [
+            {
+              "label": "Read about Gram",
+              "text": "The old stories associate Gram with Sigurd, later called Siegfried, and the dragon Fafnir. The accounts disagree on many details."
+            }
+          ]
+        },
+        {
+          "id": "ch13_odin",
+          "speaker": "Vyrden",
+          "text": "Forged by Odin himself and used to slay the dragon Fafnir.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_legends",
+          "speaker": "Calysta",
+          "text": "But how trustworthy can these sources be? They don't mention Cali becoming a cool fire bird, or Siegfried being covered in scales!",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_belief",
+          "speaker": "Vyrden",
+          "text": "The legends passed by word of mouth for ages. The gods of each culture were masses of magic sustained by belief; when that belief became myth, they faded away.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_artifacts",
+          "speaker": "Calysta",
+          "text": "How do you make something like Excalibur?",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_viviane",
+          "speaker": "Vyrden",
+          "text": "Raw material, the spark of magic in your soul, and an idea to imprint upon it. Viviane used an immense amount of ambient magic to forge Excalibur and her brother from humanity’s hopes and dreams.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_finite",
+          "speaker": "Vyrden",
+          "text": "Once the world was an ocean of magic. Now that finite resource is too scarce to create another such weapon.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_legacy",
+          "speaker": "Calysta",
+          "text": "I know you're my partner, Cali. But you'll always be part of Arthur's legacy.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_cali_faith",
+          "speaker": "Excalibur",
+          "text": "You very well might end up surprising yourself one day.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_visit",
+          "speaker": "Vyrden",
+          "text": "I visited Clover yesterday. He still won't join us, but I helped educate his sister. He gave me pleasant conversation and a strange bubbling liquid that wasn't boiling.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_age",
+          "speaker": "Calysta",
+          "text": "How long do fae live?",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_age_reply",
+          "speaker": "Vyrden",
+          "text": "My people are without age, able to live eons. However, I am only seventeen, a mere infant to them.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_teasing",
+          "speaker": "Calysta",
+          "text": "You think Clover is cute, don't ya.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_blushing",
+          "speaker": "Vyrden",
+          "text": "That's absurd!",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_mother",
+          "speaker": "Calysta’s mother",
+          "text": "Is there an issue here? Talking about boys? Calysta’s father was dense. I had to spell out my intentions for him.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_romance",
+          "speaker": "Calysta",
+          "text": "A romance might convince him to join us! I'm not into him or anyone else like that, but I want other people to be happy.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_envoy",
+          "speaker": "Vyrden",
+          "text": "My envoys told me something unfortunate befell Clover last night. He's alive, but there was an explosion and the envoy was destroyed.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden",
+          "checkpoint": true
+        },
+        {
+          "id": "ch13_urgency",
+          "speaker": "Calysta",
+          "text": "Take us there, Vyrden… He might need us.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_lerna_warning",
+          "speaker": "Vyrden",
+          "text": "There are earthquakes in Greece, near the ruins of Lerna. Something big is about to wake. An hour, perhaps two.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch13_split",
+          "speaker": "Calysta",
+          "text": "Send me to Clover, then watch the site. Will you have enough power to summon me there when it wakes up?",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom"
+        },
+        {
+          "id": "ch13_teleport",
+          "speaker": "Vyrden",
+          "text": "I should, yes, but then I will require rest.",
+          "location": "Calysta’s bedroom",
+          "art": "calysta_bedroom",
+          "portrait": "ch07_vyrden",
+          "action": "Let Vyrden send Calysta"
+        },
+        {
+          "id": "ch13_annie_door",
+          "speaker": "Narrator",
+          "text": "Black butterflies bring Calysta to Clover's front door. His younger sister Annie opens it; the jaded expression looks painfully familiar.",
+          "location": "Clover’s front door",
+          "art": "ch10_entrance",
+          "checkpoint": true
+        },
+        {
+          "id": "ch13_annie_joke",
+          "speaker": "Annie",
+          "text": "You're a bit late, pretty sure the guy with weird ears already has dibs on him.",
+          "location": "Clover’s front door",
+          "art": "ch10_entrance"
+        },
+        {
+          "id": "ch13_annie_worry",
+          "speaker": "Annie",
+          "text": "He snuck out last night and didn't come back…",
+          "location": "Clover’s front door",
+          "art": "ch10_entrance"
+        },
+        {
+          "id": "ch13_promise_annie",
+          "speaker": "Calysta",
+          "text": "I'll bring him home safe and sound!",
+          "location": "Clover’s front door",
+          "art": "ch10_entrance",
+          "action": "Look for Clover"
+        },
+        {
+          "id": "ch13_mutations",
+          "speaker": "Calysta",
+          "text": "He has Gram, so he probably isn't dead. What if he can't go home because of those mutations? Something he can't hide from his siblings.",
+          "location": "Rocky coast",
+          "art": "ch10_cliff"
+        },
+        {
+          "id": "ch13_phoenix",
+          "speaker": "Narrator",
+          "text": "Excalibur takes her phoenix form. Calysta sets out over the coast, refusing to give up on Clover despite the sword's reservations.",
+          "location": "Rocky coast",
+          "art": "ch09_phoenix",
+          "art_has_lead": true,
+          "art_fallback": "ch10_cliff"
+        },
+        {
+          "id": "ch13_empathy",
+          "speaker": "Calysta",
+          "text": "Maybe empathy and kindness will show him it's all right to need help. I needed you to get here, Cali. I still might need Clover's help.",
+          "location": "Rocky coast",
+          "art": "ch10_cliff"
+        },
+        {
+          "id": "ch13_broken_butterfly",
+          "speaker": "Narrator",
+          "text": "A black butterfly with a damaged wing struggles toward the beach. As it drops, Calysta throws herself off Cali’s back and catches it in her cupped hands.",
+          "location": "Rocky coast",
+          "art": "ch10_cliff",
+          "action": "Catch the butterfly"
+        },
+        {
+          "id": "ch13_caught",
+          "speaker": "Excalibur",
+          "text": "You sure did.",
+          "location": "Rocky coast",
+          "art": "ch10_cliff"
+        },
+        {
+          "id": "ch13_apology",
+          "speaker": "Calysta",
+          "text": "This was the fastest way. I had faith you'd catch me. Sorry…",
+          "location": "Rocky coast",
+          "art": "ch10_cliff"
+        },
+        {
+          "id": "ch13_arthur_memory",
+          "speaker": "Excalibur",
+          "text": "Vyrden's envoys are his will. I remember a similar white butterfly shielding young Arthur from a red dragon's flames until Merlin could reach him.",
+          "location": "Rocky coast",
+          "art": "ch10_cliff"
+        },
+        {
+          "id": "ch13_cali_promise",
+          "speaker": "Excalibur",
+          "text": "No matter what we face, I will be there with you. I will shatter the stars and shred through time if that is what it takes.",
+          "location": "Rocky coast",
+          "art": "ch10_cliff"
+        },
+        {
+          "id": "ch13_cave_entrance",
+          "speaker": "Narrator",
+          "text": "The butterfly leads her to a tanned stone cave. Salt air turns damp and still; in the darkness, Clover sits alone beneath a tattered blanket.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "checkpoint": true,
+          "action": "Sit beside Clover"
+        },
+        {
+          "id": "ch13_what",
+          "speaker": "Clover",
+          "text": "What do you want…",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_injured"
+        },
+        {
+          "id": "ch13_help",
+          "speaker": "Calysta",
+          "text": "To help.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch13_how",
+          "speaker": "Clover",
+          "text": "How exactly will you help me?",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch13_offer",
+          "speaker": "Calysta",
+          "text": "Honestly, I don't know yet. But we and Vyrden can figure it out.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch13_reveal",
+          "speaker": "Narrator",
+          "text": "Clover throws off the blanket. Black scales cover his entire right arm, half his face, the right side of his torso, and his back. Spines jut from the limbs; a wing and a powerful tail have begun forming.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_neutral",
+          "checkpoint": true
+        },
+        {
+          "id": "ch13_enough_scars",
+          "speaker": "Clover",
+          "text": "In exchange for risking my life for people I don't know, right? Sorry, I already got enough scars.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_angry"
+        },
+        {
+          "id": "ch13_help_anyway",
+          "speaker": "Calysta",
+          "text": "I'll help you even if you don't, Clover. I just want to help the boy who's suffered so much, the boy who just wants to be with his siblings.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch13_self_blame",
+          "speaker": "Clover",
+          "text": "I'm not just some sick child to fix. I did this to myself. I made the deal with Gram. I made the mistakes and ruined the little I had going for me.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_injured"
+        },
+        {
+          "id": "ch13_leave",
+          "speaker": "Clover",
+          "text": "You're so up your own ass. This is all just your story, right? I said leave, hero-complex.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_angry"
+        },
+        {
+          "id": "ch13_last_promise",
+          "speaker": "Calysta",
+          "text": "If you ever need me, find me, and when you find me, I will help! I promise!",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch13_lerna_arrival",
+          "speaker": "Vyrden",
+          "text": "I gave you as much time as I could.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "ch07_vyrden",
+          "checkpoint": true
+        },
+        {
+          "id": "ch13_alone",
+          "speaker": "Calysta",
+          "text": "Thanks for that…",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna"
+        },
+        {
+          "id": "ch13_hydra_rises",
+          "speaker": "Narrator",
+          "text": "The ground trembles. Trees fall, swamps shift, and six enormous heads rise over the ancient ruins. Calysta grips Excalibur. She still believes she can vanquish the beast.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "action": "Face the Hydra"
+        },
+        {
+          "id": "ch13_we_have_work",
+          "speaker": "Calysta",
+          "text": "Excalibur, we have work to do.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna"
+        },
+        {
+          "id": "ch13_we_do",
+          "speaker": "Excalibur",
+          "text": "We do.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna"
+        }
+      ]
+    },
+    {
+      "id": "chapter_14",
+      "title": "Chapter fourteen: The time to act",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "ch14_after_butterflies",
+          "speaker": "Clover",
+          "text": "Hero-complex was right…",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_smirk",
+          "checkpoint": true
+        },
+        {
+          "id": "ch14_gram_allegiance",
+          "speaker": "Gram",
+          "text": "She did seem certain of her allegiance. However, human kinships are fickle at best.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch14_livestream",
+          "speaker": "Narrator",
+          "text": "Clover finds a livestream of a massive beast in Greece. Calysta, bathed in gold light, leaps from place to place, but her blows barely slow the Hydra. Her light destroys a head; the severed neck grows two more.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_concerned",
+          "action": "Watch the livestream"
+        },
+        {
+          "id": "ch14_gram_pack",
+          "speaker": "Gram",
+          "text": "She has massive willpower and the strength to back it up, but that seems to be prey best hunted as a pack.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch14_what_to_do",
+          "speaker": "Gram",
+          "text": "What do you plan to do?",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch14_choose_help",
+          "speaker": "Clover",
+          "text": "I guess we're going to help them. Will we be able to reach them in time?",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave",
+          "portrait": "clover_dragon_determined",
+          "action": "Go help them"
+        },
+        {
+          "id": "ch14_fae_arrives",
+          "speaker": "Gram",
+          "text": "I doubt that will be an issue. It seems your friend was listening in.",
+          "location": "Seaside cave",
+          "art": "ch13_sea_cave"
+        },
+        {
+          "id": "ch14_vyrden_collapse",
+          "speaker": "Narrator",
+          "text": "A swarm of Vyrden’s obsidian butterflies transports Clover to Lerna. Vyrden is collapsed by a ruined wall, drenched in sweat, scarcely conscious.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "checkpoint": true
+        },
+        {
+          "id": "ch14_vyrden_help",
+          "speaker": "Vyrden",
+          "text": "Clover… Calysta needs… we need…",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "ch07_vyrden"
+        },
+        {
+          "id": "ch14_care",
+          "speaker": "Clover",
+          "text": "I know. I'm here now, Vyrden.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch14_gram_transforms",
+          "speaker": "Narrator",
+          "text": "Clover lays his hoodie beneath Vyrden's head. When Gram manifests in his left hand, pain shoots through him: the developing wing spreads fully, a second unfurls, and black scales expand. Black-blue flames lace his breath.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "clover_dragon_blade_determined",
+          "checkpoint": true,
+          "action": "Draw Gram"
+        },
+        {
+          "id": "ch14_siblings",
+          "speaker": "Narrator",
+          "text": "Unable to return to Annie and Stephen as he is, Clover can at least give them a world to live in. He sees Calysta, bruised and exhausted, still standing defiantly as the Hydra raises a massive foot.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "clover_dragon_blade_determined"
+        },
+        {
+          "id": "ch14_time_to_act",
+          "speaker": "Gram",
+          "text": "Time to act, Clover.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "action": "Fly to Calysta"
+        },
+        {
+          "id": "ch14_rescue",
+          "speaker": "Narrator",
+          "text": "With a mighty flap of his wings, Clover sweeps Calysta away an instant before the Hydra's foot crashes into the ground. Dust and the sound of thunder fill the ruins.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_rescue",
+          "art_has_lead": true,
+          "art_fallback": "ch14_lerna"
+        },
+        {
+          "id": "ch14_thanks",
+          "speaker": "Calysta",
+          "text": "Thank you.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "calysta_neutral"
+        },
+        {
+          "id": "ch14_deal",
+          "speaker": "Clover",
+          "text": "I can't let ya off the hook this quickly. You still have to help me return to normal.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "clover_dragon_blade_smirk"
+        },
+        {
+          "id": "ch14_not_dying",
+          "speaker": "Calysta",
+          "text": "I see. Guess I'll refrain from selfishly dying in glorious battle then. As you can see, I saved you plenty of fighting.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "calysta_neutral"
+        },
+        {
+          "id": "ch14_plan",
+          "speaker": "Clover",
+          "text": "We'll have to cut all its heads at once. At the base of their necks: they're much closer together there.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "clover_dragon_blade_determined"
+        },
+        {
+          "id": "ch14_left_right",
+          "speaker": "Calysta",
+          "text": "I'll go left and you go right?",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "calysta_neutral"
+        },
+        {
+          "id": "ch14_duet",
+          "speaker": "Clover",
+          "text": "We'll meet on opposite sides of their necks.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "clover_dragon_blade_determined",
+          "checkpoint": true,
+          "action": "Fight beside Calysta",
+          "battle": {
+            "id": "ch14_hydra_duet",
+            "label": "Hydra • Create the opening",
+            "fighter": "clover_dragon",
+            "enemy": "Hydra",
+            "enemy_hp": 290,
+            "enemy_attack": 14,
+            "player_hp": 112,
+            "enemy_sprite": "ch14_hydra",
+            "initial_blade": true,
+            "hydra_duet": true,
+            "outcome": "win",
+            "narrative": "Both heroes act each round. Attack together to stop regeneration, and protect each other from the Hydra’s telegraphed strikes. Build Bond to 100% and lower its defense to 35% to unleash the finishing cut."
+          }
+        },
+        {
+          "id": "ch14_breath_clash",
+          "speaker": "Narrator",
+          "text": "A head plunges toward Clover. He rolls in midair and meets its emerald inferno with a sea of black-blue fire. For his siblings, he refuses to be pushed back.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna"
+        },
+        {
+          "id": "ch14_gram_approval",
+          "speaker": "Gram",
+          "text": "Good, allow all your anger to feed the flames!",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna"
+        },
+        {
+          "id": "ch14_final_cut",
+          "speaker": "Narrator",
+          "text": "Clover soars to the base of the necks, Gram wrapped in dark fire. His wave tears through neck after neck but fades halfway through the last. Before the heads can regenerate, Calysta’s golden slash cuts the remaining neck.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_clash",
+          "art_has_lead": true,
+          "art_fallback": "ch14_lerna",
+          "action": "Finish together"
+        },
+        {
+          "id": "ch14_falls",
+          "speaker": "Narrator",
+          "text": "The Hydra collapses with a cataclysmic crash. Calysta falls unconscious; Clover catches her hand and lowers them gently to the ground.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "checkpoint": true
+        },
+        {
+          "id": "ch14_blackout",
+          "speaker": "Narrator",
+          "text": "Gram fades from his grip. Weakness fills Clover, and he too descends into unconsciousness.",
+          "location": "Ruins of Lerna, Greece",
+          "art": "ch14_lerna",
+          "portrait": "clover_dragon_injured"
+        }
+      ]
+    }
+  ]
+}

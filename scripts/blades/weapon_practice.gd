@@ -5,7 +5,7 @@ const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
 const MAX_HP := 100
 const MAX_TARGET_HP := 122
-const PARTNERS := {"calysta":"Excalibur", "clover":"Gram"}
+const PARTNERS := {"calysta":"Excalibur", "clover":"Gram", Techniques.DRAGON:"Gram"}
 var fighter := ""
 var partner := ""
 var gauge := 0
@@ -25,7 +25,7 @@ func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 	known_moves = Techniques.sanitize_known(chosen, learned)
 	level = clampi(player_level, 1, Adventures.MAX_LEVEL)
 	damage_bonus = level - 1
-	max_hp = MAX_HP + damage_bonus * 4
+	max_hp = (112 if fighter == Techniques.DRAGON else MAX_HP) + damage_bonus * 4
 	hp = max_hp
 
 func finished() -> bool:
@@ -63,7 +63,7 @@ func act(move: String) -> String:
 		if active_turns == 0:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		damage = (29 if fighter == "clover" and active_turns > 0 else 14) + damage_bonus
+		damage = (33 if active_turns > 0 else 17) + damage_bonus if fighter == Techniques.DRAGON else (29 if fighter == "clover" and active_turns > 0 else 14) + damage_bonus
 		target_hp = maxi(0, target_hp - damage)
 		note = "Strike deals %d damage." % damage
 		if active_turns == 0:

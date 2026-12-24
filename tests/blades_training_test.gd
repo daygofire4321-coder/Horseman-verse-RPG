@@ -95,9 +95,9 @@ func _run() -> void:
 	all.checkpoint = "chapter12_complete"
 	for day in 10:
 		all.day = day + 1
-		for who in Tech.PATHS:
+		for who in ["calysta", "clover"]:
 			check(not Tech.train(all, who).is_empty(), "every training session reachable")
-	for who in Tech.PATHS:
+	for who in ["calysta", "clover"]:
 		check(Tech.known(all, who).size() == 4 and not Tech.can_train(all, who), "mastered all four")
 		for id in Tech.known(all, who):
 			var move := Tech.definition(id)
@@ -182,7 +182,7 @@ func _run() -> void:
 		await click("BladesTrainingBack")
 		await click("BladesRoutineBack")
 		await click("BladesPractice")
-		for who in Tech.PATHS:
+		for who in ["calysta", "clover"]:
 			for id in Tech.known(all, who):
 				await click("BladesPractice" + str(who).capitalize())
 				var move := Tech.definition(id)

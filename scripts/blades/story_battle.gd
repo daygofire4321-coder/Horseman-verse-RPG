@@ -4,7 +4,7 @@ extends RefCounted
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const LIMIT := 100
-const PARTNERS := {"clover": "Gram", "calysta": "Excalibur"}
+const PARTNERS := {"clover": "Gram", "calysta": "Excalibur", Techniques.DRAGON: "Gram"}
 const MODES := {
 	"story": Vector2(0.75, 0.65),
 	"normal": Vector2(1.0, 1.0),
@@ -32,6 +32,23 @@ var turn := 0
 var turn_limit := 0
 var last_damage := 0
 var last_counter := 0
+# Only used by the authored Lerna boss. All other encounters stay unchanged.
+var hydra_actor := "clover_dragon"
+var hydra_round := 1
+var hydra_bond := 0
+var hydra_attacks := 0
+var hydra_guard: Dictionary = {}
+var hydra_ally_max_hp := 100
+var hydra_ally_hp := 100
+var hydra_ally_level := 1
+var hydra_ally_gauge := 0
+var hydra_ally_blade_turns := 2
+var hydra_ally_moves: Array = []
+var hydra_ally_cooldowns: Dictionary = {}
+var hydra_last_actor := ""
+var hydra_last_counter := 0
+var hydra_last_ally_counter := 0
+var hydra_last_regenerated := 0
 var message := ""
 var result := ""
 var configured := false
@@ -80,6 +97,17 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	turn = 0
 	last_damage = 0
 	last_counter = 0
+	if is_hydra():
+		hydra_actor = Techniques.DRAGON
+		hydra_round = 1; hydra_bond = 0; hydra_attacks = 0
+		hydra_guard.clear()
+		hydra_ally_level = _bounded_int(data.get("ally_level",1),1,Adventures.MAX_LEVEL)
+		hydra_ally_max_hp = 100 + 4*(hydra_ally_level-1)
+		hydra_ally_hp=hydra_ally_max_hp
+		hydra_ally_gauge=0; hydra_ally_blade_turns=2
+		hydra_ally_moves=Techniques.sanitize_known("calysta",data.get("ally_moves",[]))
+		hydra_ally_cooldowns.clear()
+		hydra_last_actor="";hydra_last_counter=0;hydra_last_ally_counter=0;hydra_last_regenerated=0
 	configured = true
 	return true
 
@@ -103,19 +131,23 @@ func success() -> bool:
 
 
 func can_activate() -> bool:
-	return configured and allow_blade and not finished() and gauge == LIMIT and active_turns == 0
+	return configured and allow_blade and not finished() and current_gauge() == LIMIT and current_blade_turns() == 0
 
 
 func unavailable(move: String) -> String:
+	if is_hydra():
+		if Techniques.definition(move).get("form","")=="normal":return "Blade drawn"
+		return Techniques.unavailable(hydra_actor,move,current_known_moves(),current_cooldowns(),true)
 	var entry := Techniques.definition(move)
 	if bool(spec.get("always_blade", false)) and entry.get("form", "") == "normal":
 		return "Unarmed only"
-	return Techniques.unavailable(fighter, move, known_moves, cooldowns, active_turns > 0)
+	return Techniques.unavailable(fighter, move, known_moves, cooldowns, active_turns > 0 or bool(spec.get("always_blade", false)))
 
 func can_use(move: String) -> bool:
 	return not finished() and unavailable(move).is_empty()
 
 func act(move: String) -> String:
+	if is_hydra(): return _act_hydra(move)
 	var technique := Techniques.definition(move)
 	if finished() or (move not in ["strike", "guard", "activate"] and not can_use(move)):
 		return ""
@@ -139,7 +171,7 @@ func act(move: String) -> String:
 		if allow_blade and not active_before:
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
-		var power := (29 if fighter == "clover" and active_before else 14) + damage_bonus
+		var power := (33 if active_before else 17) + damage_bonus if fighter == Techniques.DRAGON else (29 if fighter == "clover" and active_before else 14) + damage_bonus
 		# The canon interrupt isn't an enemy the player can kill. Preserve
 		# the attack and its damage without allowing a contradictory victory.
 		last_damage = mini(power, target_hp - (1 if outcome == "scripted_loss" else 0))
@@ -180,3 +212,119 @@ func act(move: String) -> String:
 	Techniques.tick(cooldowns, move)
 	message = note
 	return message
+
+## Lerna: two separately controlled allies, one enemy turn after the pair.
+## Normal strikes cannot sever every neck at once. The finishing move
+## requires both living fighters, a full Bond gauge and exposed necks.
+func is_hydra() -> bool:
+	return bool(spec.get("hydra_duet",false))
+
+func current_known_moves() -> Array:
+	return hydra_ally_moves if is_hydra() and hydra_actor=="calysta" else known_moves
+
+func current_cooldowns() -> Dictionary:
+	return hydra_ally_cooldowns if is_hydra() and hydra_actor=="calysta" else cooldowns
+
+func current_gauge() -> int:
+	return hydra_ally_gauge if is_hydra() and hydra_actor=="calysta" else gauge
+
+func current_blade_turns() -> int:
+	return hydra_ally_blade_turns if is_hydra() and hydra_actor=="calysta" else active_turns
+
+func can_bond_finish() -> bool:
+	return is_hydra() and not finished() and hydra_actor==Techniques.DRAGON and hp>0 and hydra_ally_hp>0 and hydra_bond>=LIMIT and target_hp<=ceili(max_target_hp*.35)
+
+func hydra_telegraph() -> String:
+	return "Emerald inferno • both allies" if hydra_round%3==0 else ("Crushing bite • Clover" if hydra_round%2==1 else "Crushing bite • Calysta")
+
+func _act_hydra(move: String) -> String:
+	if finished():return ""
+	if move=="bond":
+		if not can_bond_finish():return ""
+		hydra_last_actor="both";last_damage=target_hp;target_hp=0
+		hydra_bond=0;gauge=0;hydra_ally_gauge=0
+		last_counter=0;hydra_last_counter=0;hydra_last_ally_counter=0
+		turn+=2;result="victory"
+		message="Clover and Calysta cross their blades at the neck bases! The Hydra cannot regenerate."
+		return message
+	if move not in ["strike","guard","guard_ally","activate"] and not can_use(move):return ""
+	if move=="activate" and not can_activate():return ""
+	var is_cali:=hydra_actor=="calysta"
+	var actor:=hydra_actor
+	var partner_actor:="clover_dragon" if is_cali else "calysta"
+	var powered:=current_blade_turns()>0
+	var entry:=Techniques.definition(move)
+	var actor_level:=hydra_ally_level if is_cali else level
+	var bonus:=actor_level-1
+	var damage:=0
+	var charge:=0
+	var note:=Techniques.display_name(actor)+": "
+	last_damage=0;last_counter=0
+	hydra_last_counter=0;hydra_last_ally_counter=0;hydra_last_regenerated=0
+	hydra_last_actor=actor
+	if move=="activate":
+		if is_cali:hydra_ally_blade_turns=2;hydra_ally_gauge=0
+		else:active_turns=2;gauge=0
+		note+="weapon power renewed."
+	elif move=="guard_ally":
+		hydra_guard[actor]={"ally":partner_actor,"ratio":0.40}
+		note+="protects "+Techniques.display_name(partner_actor)+"."
+	elif move=="guard":
+		hydra_guard[actor]={"ally":"","ratio":0.35}
+		charge=35
+		note+="braces."
+	else:
+		damage=(int(entry.damage) if not entry.is_empty() else (14 if is_cali else (33 if powered else 17)))+bonus
+		charge=int(entry.charge) if not entry.is_empty() else 25
+		if not entry.is_empty() and float(entry.counter)<1.0:
+			hydra_guard[actor]={"ally":"","ratio":float(entry.counter)}
+		last_damage=mini(damage,maxi(0,target_hp-1))
+		target_hp-=last_damage;hydra_attacks+=1
+		hydra_bond=mini(LIMIT,hydra_bond+18)
+		note+=("%s breaks %d of the Hydra's defense." % [entry.name if not entry.is_empty() else "Strike",last_damage])
+		if target_hp<=1:note+=" The necks keep regenerating — finish together!"
+	if not powered and move!="activate":
+		if is_cali:hydra_ally_gauge=mini(LIMIT,hydra_ally_gauge+charge)
+		else:gauge=mini(LIMIT,gauge+charge)
+	if powered and move!="activate":
+		if is_cali:hydra_ally_blade_turns-=1
+		else:active_turns-=1
+	Techniques.tick(current_cooldowns(),move)
+	turn+=1
+	if not is_cali:
+		hydra_actor="calysta"
+		message=note
+		return note
+	# Enemy turn after BOTH fighters have acted. A coordinated pair of
+	# attacks prevents the regeneration tick; choosing defense has a cost.
+	if hydra_attacks<2 and target_hp<max_target_hp:
+		hydra_last_regenerated=mini(8,max_target_hp-target_hp)
+		target_hp+=hydra_last_regenerated
+		note+=" The Hydra regenerates %d defense." % hydra_last_regenerated
+	var targets:Array=["clover_dragon","calysta"] if hydra_round%3==0 else (["clover_dragon"] if hydra_round%2==1 else ["calysta"])
+	for raw_target in targets:
+		var target:=str(raw_target)
+		var protector:="calysta" if target==Techniques.DRAGON else Techniques.DRAGON
+		var guard_row:Dictionary=hydra_guard.get(target,{})
+		var protect_row:Dictionary=hydra_guard.get(protector,{})
+		var receiver:String=target
+		var ratio:=float(guard_row.get("ratio",1.0)) if str(guard_row.get("ally","")).is_empty() else 1.0
+		if target=="calysta" and hydra_ally_blade_turns>0:ratio=minf(ratio,.55)
+		if str(protect_row.get("ally",""))==target:
+			receiver=protector
+			ratio=float(protect_row.get("ratio",.4))
+			hydra_bond=mini(LIMIT,hydra_bond+10)
+			note+=" "+Techniques.display_name(protector)+" intercepts!"
+		var incoming:=maxi(1,ceili(float(enemy_attack)*(1.4 if hydra_round%3==0 else 1.0)*ratio))
+		if receiver==Techniques.DRAGON:
+			incoming=mini(hp,incoming);hp-=incoming;hydra_last_counter+=incoming
+		else:
+			incoming=mini(hydra_ally_hp,incoming);hydra_ally_hp-=incoming;hydra_last_ally_counter+=incoming
+	last_counter=hydra_last_counter+hydra_last_ally_counter
+	note+=" Hydra counters: %d / %d HP." % [hydra_last_counter,hydra_last_ally_counter]
+	hydra_round+=1;hydra_actor=Techniques.DRAGON
+	hydra_attacks=0;hydra_guard.clear()
+	if hp<=0 or hydra_ally_hp<=0:
+		result="retry";note+=" Both are needed for the finishing strike. Retry."
+	message=note
+	return note

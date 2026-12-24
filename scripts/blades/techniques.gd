@@ -1,7 +1,16 @@
 extends RefCounted
-## Game-exclusive drills inspired by the first twelve chapters. No new forms,
-## lore, resources or changes to the canonical outcomes.
+## Game-exclusive drills inspired by the manuscript. No new lore,
+## resources or changes to the canonical outcomes.
+const DRAGON := "clover_dragon"
+const DRAGON_STARTERS := [
+	{"id":"half_dragon_breath", "name":"Draconic Breath", "damage":20, "counter":1.0, "charge":20, "cooldown":2, "form":"any", "cue":"strike", "description":"A controlled stream of black-blue fire. 20 damage, +20 gauge outside Blade mode."},
+	{"id":"half_dragon_inferno", "name":"Gram’s Black Inferno", "damage":36, "counter":1.0, "charge":0, "cooldown":3, "form":"blade", "cue":"strike", "description":"Cleave with a broad wave of black flame. 36 damage. Blade mode only."}
+]
 const PATHS := {
+	DRAGON: [
+		{"id":"half_dragon_wing_guard", "name":"Wing Guard", "after":14, "sessions":2, "damage":8, "counter":0.3, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Brace behind the draconic wing and counter. 8 damage; counter reduced to 30%, +30 gauge."},
+		{"id":"half_dragon_claw_dash", "name":"Claw Dash", "after":14, "sessions":3, "damage":24, "counter":0.65, "charge":20, "cooldown":3, "form":"normal", "cue":"strike", "description":"A wing-assisted claw rush. 24 damage; counter reduced to 65%, +20 gauge. Unarmed only."}
+	],
 	"clover": [
 		{"id":"street_counter", "name":"Street Counter", "after":3, "sessions":2, "damage":6, "counter":0.25, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Brace and retaliate. 6 damage; reduce the counter to 25%. +30 gauge out of Blade mode."},
 		{"id":"dragon_breath", "name":"Dragon Breath", "after":5, "sessions":2, "damage":18, "counter":1.0, "charge":20, "cooldown":2, "form":"normal", "cue":"strike", "description":"Exhale a jet of black fire. 18 damage, +20 gauge. Unarmed only."},
@@ -16,7 +25,21 @@ const PATHS := {
 	]
 }
 
+static func display_name(who: String) -> String:
+	return "Clover (Half-Dragon)" if who == DRAGON else who.capitalize()
+
+static func actor_unlocked(data: Dictionary, who: String) -> bool:
+	return PATHS.has(who) and (who != DRAGON or bool(data.get("flags", {}).get("ch14_dragon_revealed", false)) or completed_chapter(data) >= 14)
+
+static func starters(who: String) -> Array:
+	var ids: Array = []
+	if who == DRAGON:
+		for entry in DRAGON_STARTERS: ids.append(entry.id)
+	return ids
+
 static func definition(id: String) -> Dictionary:
+	for entry in DRAGON_STARTERS:
+		if entry.id == id: return entry
 	for who in PATHS:
 		for entry in PATHS[who]:
 			if entry.id == id:
@@ -24,6 +47,7 @@ static func definition(id: String) -> Dictionary:
 	return {}
 
 static func actor_has(who: String, id: String) -> bool:
+	if id in starters(who): return true
 	for entry in PATHS.get(who, []):
 		if entry.id == id:
 			return true
@@ -31,12 +55,14 @@ static func actor_has(who: String, id: String) -> bool:
 
 static func completed_chapter(data: Dictionary) -> int:
 	var key := str(data.get("checkpoint", ""))
+	if key == "chapter14_complete":
+		return 14
 	if key == "chapter12_complete":
 		return 12
 	if key == "opening_complete":
 		return 3
 	if key.begins_with("ch") and key.length() >= 5 and key.substr(2, 2).is_valid_int() and key[4] == "_":
-		return clampi(int(key.substr(2, 2)) - 1, 0, 11)
+		return clampi(int(key.substr(2, 2)) - 1, 0, 13)
 	return 3 if bool(data.get("flags", {}).get("grocery_store_resolved", false)) else 0
 
 static func entry(data: Dictionary, who: String) -> Dictionary:
@@ -50,8 +76,9 @@ static func next_move(data: Dictionary, who: String) -> Dictionary:
 			return move
 	return {}
 
-static func known(data: Dictionary, who: String, chapter_cap := 12) -> Array:
-	var result: Array = []
+static func known(data: Dictionary, who: String, chapter_cap := 14) -> Array:
+	if not actor_unlocked(data, who): return []
+	var result: Array = starters(who) if chapter_cap >= 13 else []
 	var cap := mini(completed_chapter(data), chapter_cap)
 	for move in PATHS.get(who, []):
 		if move.id in entry(data, who).learned and int(move.after) <= cap:
@@ -60,7 +87,7 @@ static func known(data: Dictionary, who: String, chapter_cap := 12) -> Array:
 
 static func can_train(data: Dictionary, who: String) -> bool:
 	var move := next_move(data, who)
-	return not move.is_empty() and completed_chapter(data) >= int(move.after) and int(entry(data, who).last_day) < int(data.get("day", 1))
+	return actor_unlocked(data, who) and not move.is_empty() and completed_chapter(data) >= int(move.after) and int(entry(data, who).last_day) < int(data.get("day", 1))
 
 ## Mutate only a caller-owned save copy; the UI commits that copy atomically.
 static func train(data: Dictionary, who: String) -> String:
@@ -70,11 +97,11 @@ static func train(data: Dictionary, who: String) -> String:
 	var state := entry(data, who).duplicate(true)
 	state.last_day = int(data.day)
 	state.points = int(state.points) + 1
-	var note := "%s practiced %s (%d/%d)." % [who.capitalize(), move.name, state.points, move.sessions]
+	var note := "%s practiced %s (%d/%d)." % [display_name(who), move.name, state.points, move.sessions]
 	if int(state.points) >= int(move.sessions):
 		state.points = 0
 		state.learned.append(move.id)
-		note = "%s learned %s!" % [who.capitalize(), move.name]
+		note = "%s learned %s!" % [display_name(who), move.name]
 	var training: Dictionary = data.get("training", {})
 	training[who] = state
 	data["training"] = training
@@ -108,6 +135,8 @@ static func valid_training(data: Dictionary) -> bool:
 
 static func sanitize_known(who: String, ids: Array) -> Array:
 	var result: Array = []
+	for id in starters(who):
+		if id in ids: result.append(id)
 	for move in PATHS.get(who, []):
 		if move.id in ids:
 			result.append(move.id)

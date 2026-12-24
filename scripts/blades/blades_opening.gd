@@ -13,15 +13,17 @@ const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
 const StoryBattleStage := preload("res://scripts/blades/story_battle_stage.gd")
-const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json"]
-const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12"]
+const HydraStage := preload("res://scripts/blades/hydra_stage.gd")
+const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json"]
+const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14"]
 const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
 const CH12_COMPLETE := "chapter12_complete"
+const CH14_COMPLETE := "chapter14_complete"
 # Game-scale values for the manuscript's two explicit cash deposits.
 const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
-	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"),
+	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
 
@@ -119,9 +121,13 @@ func _section_start(section_id: String) -> int:
 	return -1
 
 
+static func dragon_unlocked(data: Dictionary) -> bool:
+	return Techniques.actor_unlocked(data, Techniques.DRAGON)
+
+
 static func opening_passed(data: Dictionary) -> bool:
 	var key := str(data.get("checkpoint", ""))
-	return key in [COMPLETE, CH12_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
+	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
 
 
 func _checkpoint_index() -> int:
@@ -246,17 +252,17 @@ func _menu_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "BLADES OF COURAGE AND FEROCITY", 21 if _compact() else 31, COLORS.calysta)
-	_text(box, "Chapters 1–12 • Calysta and Clover", 14 if _compact() else 18, COLORS.quiet)
+	_text(box, "Chapters 1–14 • Calysta and Clover", 14 if _compact() else 18, COLORS.quiet)
 	var key := str(progress["checkpoint"])
 	var begun := not key.is_empty()
-	var complete := key == CH12_COMPLETE
+	var complete := key == CH14_COMPLETE
 	if complete:
-		_text(box, "Chapter Twelve complete • More story to come", 15, COLORS.paper)
+		_text(box, "First half complete • Chapter Fourteen", 15, COLORS.paper)
 	if Save.is_blocked():
 		_text(box, "The Blades save cannot be used. The original file won’t be replaced.", 15, Color("#ffc2a8"))
 	elif not complete:
-		var valid := not story_pages.is_empty() and (not begun or key == COMPLETE or _checkpoint_index() >= 0)
-		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else "Continue story")
+		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE] or _checkpoint_index() >= 0)
+		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else "Continue story"))
 		var start := _button(box, "BladesContinue" if begun else "BladesBegin", title, _open_story)
 		start.disabled = not valid
 		if not valid:
@@ -283,6 +289,8 @@ func _cleared_sections() -> Array[Dictionary]:
 	if progress["checkpoint"] == COMPLETE:
 		boundary = _section_start("chapter_04")
 	elif progress["checkpoint"] == CH12_COMPLETE:
+		boundary = _section_start("chapter_13")
+	elif progress["checkpoint"] == CH14_COMPLETE:
 		boundary = story_pages.size()
 	var start := 0
 	while start < boundary:
@@ -362,7 +370,7 @@ func leave_replay() -> void:
 
 
 func resume_from_title() -> void:
-	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE] and _checkpoint_index() >= 0:
+	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE] and _checkpoint_index() >= 0:
 		_open_story()
 
 
@@ -373,8 +381,8 @@ func _open_story() -> void:
 	story_battle = null
 	story_battle_spec.clear()
 	var index := _checkpoint_index()
-	if progress["checkpoint"] == COMPLETE:
-		index = _section_start("chapter_04")
+	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE]:
+		index = _section_start("chapter_04" if progress["checkpoint"] == COMPLETE else "chapter_13")
 		if index < 0 or not _save_checkpoint(index):
 			return
 	if index < 0:
@@ -387,9 +395,9 @@ func _open_story() -> void:
 	story_text_page = 0
 	_go("story")
 
-func _save_checkpoint(next: int, opening_finish := false) -> bool:
+func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false) -> bool:
 	var data := progress.duplicate(true)
-	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if next >= story_pages.size() else story_pages[next]["id"])
+	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if next >= story_pages.size() else story_pages[next]["id"]))
 	data["checkpoint"] = key
 	var flags: Dictionary = data["flags"]
 	match key:
@@ -401,6 +409,10 @@ func _save_checkpoint(next: int, opening_finish := false) -> bool:
 			flags["clover_injured"] = true
 		COMPLETE: flags["grocery_store_resolved"] = true
 		CH12_COMPLETE: flags["chapter12_complete"] = true
+		CH14_COMPLETE:
+			flags["chapter14_complete"] = true
+			flags["ch14_dragon_revealed"] = true
+		"ch14_gram_transforms": flags["ch14_dragon_revealed"] = true
 		"ch06_track_finish": flags["blades_streets_unlocked"] = true
 		SAVINGS_REVEAL:
 			if not bool(flags.get(SAVINGS_REVEAL, false)):
@@ -463,6 +475,10 @@ func _advance_story_page() -> void:
 		if _save_checkpoint(next, true):
 			_go("menu")
 		return
+	if not replaying and next == _section_start("chapter_13"):
+		if _save_checkpoint(next, false, true):
+			_go("menu")
+		return
 	if next >= story_pages.size():
 		if _save_checkpoint(next):
 			_go("menu")
@@ -492,6 +508,12 @@ func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
 	# techniques there regardless of later training.
 	var chapter_cap := 12 if optional_street else maxi(0, SECTION_IDS.find(story_pages[page_index]["section"]))
 	spec["known_moves"] = Techniques.known(progress, str(spec.get("fighter", "")), chapter_cap)
+	if spec.get("hydra_duet", false):
+		spec["known_moves"] = Techniques.starters(Techniques.DRAGON)
+		spec["ally_level"] = Adventures.level(progress,"calysta")
+		var ally_moves := Techniques.known(progress,"calysta",chapter_cap)
+		if "radiant_break" not in ally_moves: ally_moves.append("radiant_break")
+		spec["ally_moves"] = ally_moves
 	spec["player_level"] = Adventures.level(progress, str(spec.get("fighter", "")))
 	var candidate := StoryBattle.new()
 	if not candidate.configure(spec, _battle_difficulty()):
@@ -524,6 +546,9 @@ func _story_battle_view() -> void:
 	if story_battle == null:
 		_go("menu")
 		return
+	if story_battle.is_hydra():
+		_hydra_battle_view()
+		return
 	_spacer(true)
 	var box := _panel(870)
 	var accent: Color = COLORS.get(story_battle.fighter, COLORS.quiet)
@@ -547,7 +572,7 @@ func _story_battle_view() -> void:
 	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	area.add_child(stage)
 	_text(header, str(story_battle.spec.get("label", "Encounter")), 17 if _compact() else 24, accent)
-	_text(header, "%s Lv%d %d/%d HP  •  %s %d/%d HP" % [story_battle.fighter.capitalize(), story_battle.level, story_battle.hp, story_battle.max_hp, story_battle.enemy, story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
+	_text(header, "%s Lv%d %d/%d HP  •  %s %d/%d HP" % [Techniques.display_name(story_battle.fighter), story_battle.level, story_battle.hp, story_battle.max_hp, story_battle.enemy, story_battle.target_hp, story_battle.max_target_hp], 13 if short else 15, COLORS.paper)
 	if story_battle.allow_blade:
 		var status := "%s gauge: %d%%" % [story_battle.partner, story_battle.gauge]
 		if story_battle.active_turns > 0:
@@ -559,7 +584,9 @@ func _story_battle_view() -> void:
 		meter.show_percentage = false
 		meter.value = story_battle.gauge
 		header.add_child(meter)
-	var message := story_battle.message if not story_battle.message.is_empty() else "Choose an action."
+	var message := story_battle.message if not story_battle.message.is_empty() else (str(story_battle.narrative) if not story_battle.narrative.is_empty() else "Choose an action.")
+	if bool(story_battle.spec.get("hydra_duet", false)) and not story_battle.finished() and (story_battle.turn + 1) % 3 == 0:
+		message += " Emerald fire is gathering — guard!"
 	if story_battle.finished():
 		message = "The encounter reaches its story conclusion." if story_battle.result == "story_defeat" else ("Encounter complete." if story_battle.success() else "Defeated. Retry the encounter without changing story progress.")
 		if street_battle and story_battle.success():
@@ -596,6 +623,107 @@ func _story_battle_view() -> void:
 	save_warning.hide()
 	_spacer(true)
 
+func _hydra_battle_view() -> void:
+	_spacer(true)
+	var box := _panel(1180)
+	var short:=get_viewport_rect().size.y<475
+	var wide:=get_viewport_rect().size.x>=600 and get_viewport_rect().size.x>get_viewport_rect().size.y
+	_text(box,"LERNAEAN HYDRA • THE TIME TO ACT",16 if _compact() else 24,COLORS.calysta)
+	var header:=box
+	var arena_parent:Control=box
+	if wide:
+		var row:=HBoxContainer.new()
+		row.add_theme_constant_override("separation",6)
+		box.add_child(row)
+		header=VBoxContainer.new();header.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		header.add_theme_constant_override("separation",3);header.custom_minimum_size.x=190 if short else 240;header.size_flags_stretch_ratio=.68;row.add_child(header)
+		arena_parent=row
+	var stage:=HydraStage.new()
+	stage.custom_minimum_size=Vector2(180,102) if short else Vector2(0,195 if _compact() else 350)
+	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL;stage.size_flags_stretch_ratio=2.0
+	stage.setup_hydra(story_battle,story_battle_cue)
+	var finished_cinematic:=story_battle_cue=="bond"
+	story_battle_cue=""
+	story_battle_was_powered=false
+	arena_parent.add_child(stage)
+	var b:=story_battle
+	_text(header,"Clover %d/%d HP · Gram %s" % [b.hp,b.max_hp,("%dt" % b.active_turns) if b.active_turns>0 else ("%d%%" % b.gauge)],13 if _compact() else 16,COLORS.clover)
+	_text(header,"Calysta %d/%d HP · Excalibur %s" % [b.hydra_ally_hp,b.hydra_ally_max_hp,("%dt" % b.hydra_ally_blade_turns) if b.hydra_ally_blade_turns>0 else ("%d%%" % b.hydra_ally_gauge)],13 if _compact() else 16,COLORS.calysta)
+	_text(header,"Hydra defense %d/%d · Bond %d%%" % [b.target_hp,b.max_target_hp,b.hydra_bond],13 if _compact() else 16,COLORS.paper)
+	var meter:=ProgressBar.new();meter.name="BladesHydraBondGauge";meter.custom_minimum_size.y=8
+	meter.show_percentage=false;meter.value=b.hydra_bond;header.add_child(meter)
+	var callout:="Attack together to stop regeneration. Finish at Bond 100%, defense ≤35%." if b.message.is_empty() else b.message
+	if not b.finished():
+		_text(box,"Round %d · %s’s turn · %s" % [b.hydra_round,Techniques.display_name(b.hydra_actor),b.hydra_telegraph()],13 if _compact() else 16,COLORS.calysta)
+	var battle_message:=_text(box,callout,12 if short else (13 if _compact() else 15),COLORS.quiet)
+	battle_message.tooltip_text=callout
+	if short:battle_message.max_lines_visible=2;battle_message.clip_text=true
+	if b.finished():
+		if b.success():
+			var cont:=_button(box,"BladesStoryBattleContinue","Continue the story",_finish_story_battle)
+			if finished_cinematic and not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
+				cont.disabled=true
+				_hydra_cinematic_overlay()
+				get_tree().create_timer(HydraStage.BOND_TIME).timeout.connect(func():
+					if is_instance_valid(cont):cont.disabled=false)
+		else:
+			_button(box,"BladesStoryBattleRetry","Retry encounter",_retry_story_battle)
+	elif technique_menu:
+		var moves:=b.current_known_moves()
+		var row:HBoxContainer
+		# Story-use techniques are available to their own fighter only.
+		for i in moves.size():
+			if i%2==0:row=HBoxContainer.new();box.add_child(row)
+			var id:String=moves[i]
+			var info:=Techniques.definition(id)
+			var reason:=b.unavailable(id)
+			var btn:=_button(row,"BladesTechnique_"+id,str(info.name)+( " · "+reason if not reason.is_empty() else ""),_story_battle_act.bind(id))
+			btn.disabled=not b.can_use(id);btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(box,"BladesMovesBack","Basic actions",_toggle_techniques)
+	else:
+		var basics:=HBoxContainer.new();box.add_child(basics)
+		for action in ["strike","guard","guard_ally"]:
+			var title:="Guard ally" if action=="guard_ally" else str(action).capitalize()
+			var node_name:="BladesStoryGuardAlly" if action=="guard_ally" else "BladesStory"+str(action).capitalize()
+			_button(basics,node_name,title,_story_battle_act.bind(action)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		if wide:_button(basics,"BladesStoryBattleLeave","Back",_leave_story_battle).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var other:=HBoxContainer.new();box.add_child(other)
+		var activate:=_button(other,"BladesStoryActivate","Renew Blade",_story_battle_act.bind("activate"))
+		activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
+		_button(other,"BladesMoves","Techniques",_toggle_techniques).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var bond:=_button(other if wide else box,"BladesHydraBond","Bond Ultimate" if short else "Bond Ultimate • Courage & Ferocity",_story_battle_act.bind("bond"))
+		bond.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		bond.disabled=not b.can_bond_finish()
+		bond.tooltip_text="Both alive, both turns available, Bond 100%, Hydra defense 35% or lower."
+	if not wide or b.finished() or technique_menu:_button(box,"BladesStoryBattleLeave","Return to checkpoint",_leave_story_battle)
+	if short:
+		for child in box.find_children("*","Button",true,false):
+			child.custom_minimum_size.y=34
+			child.add_theme_font_size_override("font_size",13)
+	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
+	_spacer(true)
+
+
+
+
+func _hydra_cinematic_overlay() -> void:
+	# The joint finishing strike briefly fills the whole screen, even on
+	# phones. No input or save mutations happen during the illustration.
+	var cutin:=TextureRect.new()
+	cutin.name="BladesHydraBondCutin"
+	cutin.texture=_art_texture("story","ch14_clash")
+	cutin.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	cutin.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cutin.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	cutin.z_index=20
+	add_child(cutin);cutin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cutin.modulate.a=0.0
+	var anim:=cutin.create_tween()
+	anim.tween_interval(.55)
+	anim.tween_property(cutin,"modulate:a",1.0,.22)
+	anim.tween_interval(.98)
+	anim.tween_property(cutin,"modulate:a",0.0,.45)
+	anim.tween_callback(cutin.queue_free)
 
 func _story_battle_act(action: String) -> void:
 	if mode != "story_battle" or story_battle == null:
@@ -1037,9 +1165,10 @@ func _training_view() -> void:
 	_text(box, "TECHNIQUE TRAINING", 19 if _compact() else 28, COLORS.calysta)
 	var pick := HBoxContainer.new()
 	box.add_child(pick)
-	for who in ["calysta", "clover"]:
+	for who in ["calysta", "clover", Techniques.DRAGON]:
+		if not Techniques.actor_unlocked(progress, who): continue
 		var button_id := "BladesTrain" + str(who).capitalize()
-		var b := _button(pick, button_id, who.capitalize(), _select_training.bind(who))
+		var b := _button(pick, button_id, "Half-Dragon" if who == Techniques.DRAGON else who.capitalize(), _select_training.bind(who))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = who == training_actor
 	var state := Techniques.entry(progress, training_actor)
@@ -1048,7 +1177,7 @@ func _training_view() -> void:
 	for id in learned:
 		names.append(str(Techniques.definition(id).name))
 	var actor_color: Color = COLORS.get(training_actor, COLORS.quiet)
-	_text(box, "Day %d • Learned %d/%d" % [progress.day, learned.size(), Techniques.PATHS[training_actor].size()], 14, actor_color)
+	_text(box, "Day %d • Learned %d/%d" % [progress.day, state.learned.size(), Techniques.PATHS[training_actor].size()], 14, actor_color)
 	var next := Techniques.next_move(progress, training_actor)
 	if not next.is_empty():
 		var locked := Techniques.completed_chapter(progress) < int(next.after)
@@ -1081,7 +1210,7 @@ func _training_view() -> void:
 
 
 func _select_training(who: String) -> void:
-	if who in Techniques.PATHS and mode == "training":
+	if Techniques.actor_unlocked(progress, who) and mode == "training":
 		training_actor = who
 		preview_note = ""
 		_render()
@@ -1136,11 +1265,13 @@ func _practice_picker() -> void:
 	_text(box, "Trial only. A personal gauge, separate from team combos. No story or save changes.", 15, COLORS.quiet)
 	_button(box, "BladesPracticeCalysta", "Calysta and Excalibur", _begin_practice.bind("calysta"))
 	_button(box, "BladesPracticeClover", "Clover and Gram", _begin_practice.bind("clover"))
+	if Techniques.actor_unlocked(progress, Techniques.DRAGON):
+		_button(box, "BladesPracticeHalfDragon", "Clover (Half-Dragon) and Gram", _begin_practice.bind(Techniques.DRAGON))
 	_button(box, "BladesPracticePickerBack", "Back to Blades", _go.bind("menu"))
 	_spacer(true)
 
 func _begin_practice(fighter: String) -> void:
-	if not opening_passed(progress) or fighter not in ["calysta", "clover"]:
+	if not opening_passed(progress) or not Techniques.actor_unlocked(progress, fighter):
 		return
 	practice = Practice.new(fighter, Techniques.known(progress, fighter), Adventures.level(progress, fighter))
 	_go("practice")
@@ -1162,7 +1293,7 @@ func _practice_view() -> void:
 		_add_practice_stage(split, accent, Vector2(112, 65))
 	else:
 		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
-	_text(header, "%s  •  %s" % [practice.fighter.capitalize(), practice.partner], 21 if _compact() else 28, accent)
+	_text(header, "%s  •  %s" % [Techniques.display_name(practice.fighter), practice.partner], 21 if _compact() else 28, accent)
 	_text(header, "Lv%d HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.level, practice.hp, practice.max_hp,
 		practice.target_hp, Practice.MAX_TARGET_HP, practice.turn], 15, COLORS.quiet)
 	var status := "Weapon gauge  %d%%" % practice.gauge

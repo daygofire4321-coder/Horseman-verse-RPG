@@ -15,6 +15,11 @@ const CALYSTA_BLADE := preload("res://assets/blades/practice/calysta_blade.png")
 const CLOVER_BLADE := preload("res://assets/blades/practice/clover_blade.png")
 const CALYSTA_BLADE_ACTIONS := preload("res://assets/blades/practice/calysta_blade_action_atlas.png")
 const CLOVER_BLADE_ACTIONS := preload("res://assets/blades/practice/clover_blade_action_atlas.png")
+const DRAGON_IDLE := preload("res://assets/blades/practice/clover_dragon.png")
+const DRAGON_ACTIONS := preload("res://assets/blades/practice/clover_dragon_action_atlas.png")
+const DRAGON_BLADE := preload("res://assets/blades/practice/clover_dragon_blade.png")
+const DRAGON_BLADE_ACTIONS := preload("res://assets/blades/practice/clover_dragon_blade_action_atlas.png")
+const DRAGON_FRAME := Vector2(256,256)
 const FRAME_SIZE := Vector2(204, 204) # windup, lunge, guard, summon
 const GOLD := Color("#f6c055")
 const IVORY := Color("#fff2bf")
@@ -33,6 +38,7 @@ const ACTIVATE_TIME := 1.12
 var fighter: String
 var sprite: Texture2D
 var actions: Texture2D
+var frame_size := FRAME_SIZE
 var blade_sprite: Texture2D
 var blade_actions: Texture2D
 var accent: Color
@@ -49,6 +55,13 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 	actions = CALYSTA_ACTIONS if who == "calysta" else CLOVER_ACTIONS
 	blade_sprite = CALYSTA_BLADE if who == "calysta" else CLOVER_BLADE
 	blade_actions = CALYSTA_BLADE_ACTIONS if who == "calysta" else CLOVER_BLADE_ACTIONS
+	frame_size = FRAME_SIZE
+	if who == Techniques.DRAGON:
+		sprite = DRAGON_IDLE
+		actions = DRAGON_ACTIONS
+		blade_sprite = DRAGON_BLADE
+		blade_actions = DRAGON_BLADE_ACTIONS
+		frame_size = DRAGON_FRAME
 	accent = tint
 	move = cue
 	active = charged
@@ -79,11 +92,11 @@ static func cue_kind(action: String) -> String:
 
 static func _cue_length(action: String) -> float:
 	match action:
-		"dragon_breath": return 1.14
-		"black_flame_wave": return 1.08
+		"dragon_breath", "half_dragon_breath": return 1.14
+		"black_flame_wave", "half_dragon_inferno": return 1.08
 		"phoenix_shelter": return 1.10
-		"turning_kick", "claw_rush", "radiant_break": return 0.96
-		"street_counter", "calis_guidance": return 0.85
+		"turning_kick", "claw_rush", "radiant_break", "half_dragon_claw_dash": return 0.96
+		"street_counter", "calis_guidance", "half_dragon_wing_guard": return 0.85
 	return STRIKE_TIME if action == "strike" else (GUARD_TIME if action == "guard" else ACTIVATE_TIME)
 
 
@@ -91,7 +104,7 @@ func pose_texture(frame: int, progress: float) -> Texture2D:
 	# The final powered action retains its weapon until the animation settles;
 	# once the gauge expires, the standing pose is unarmed again.
 	var blade_mode := active or (empowered and not move.is_empty() and progress < 1.0)
-	if progress < 1.0 and not blade_mode:
+	if progress < 1.0 and not blade_mode and fighter != Techniques.DRAGON:
 		if move == "turning_kick" and frame >= 0:
 			return KICK_ATLAS
 		if move == "dragon_breath" and frame >= 0:
@@ -119,7 +132,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		return result
 	var p := clampf(time / length, 0.0, 1.0)
 	result.progress = p
-	if action == "dragon_breath":
+	if action in ["dragon_breath", "half_dragon_breath"]:
 		# This is a ranged exhalation; don't slide the fighter into melee.
 		var inhale := smoothstep(0.0, 0.29, p) * (1.0 - smoothstep(0.32, 0.46, p))
 		var exhale := smoothstep(0.31, 0.46, p) * (1.0 - smoothstep(0.73, 0.98, p))
@@ -127,7 +140,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.step = -0.035 * inhale + 0.07 * exhale
 		result.contact = exhale
 		return result
-	if action in ["street_counter", "calis_guidance"]:
+	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard"]:
 		# Deflect first, then visibly close the distance to counter.
 		var brace := smoothstep(0.02, 0.24, p) * (1.0 - smoothstep(0.29, 0.43, p))
 		var thrust := smoothstep(0.35, 0.55, p) * (1.0 - smoothstep(0.64, 0.99, p))
@@ -145,7 +158,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		elif p < 0.51:
 			var release := smoothstep(0.28, 0.51, p)
 			result.step = lerpf(-0.09 if gold else -0.14, 0.86 if gold else 0.92, release)
-			result.lift = (0.115 if gold else 0.035) * sin(release * PI)
+			result.lift = (0.25 if who == Techniques.DRAGON else (0.115 if gold else 0.035)) * sin(release * PI)
 			result.lean = lerpf(-0.11, 0.13 if gold else 0.20, release)
 		else:
 			var retreat := 1.0 - smoothstep(0.61, 1.0, p)
@@ -168,16 +181,16 @@ static func frame_at(action: String, progress: float, still: bool) -> int:
 	var kind := cue_kind(action)
 	if progress >= 1.0 or (still and kind == "strike"):
 		return -1
-	if action == "dragon_breath":
+	if action in ["dragon_breath", "half_dragon_breath"]:
 		return 1 if progress > 0.32 and progress < 0.85 else (0 if progress > 0.035 and progress < 0.94 else -1)
-	if action in ["street_counter", "calis_guidance"]:
+	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard"]:
 		if progress > 0.38 and progress < 0.73:
 			return 1
 		return 2 if progress > 0.10 and progress < 0.38 else -1
 	match kind:
 		"strike":
 			if progress >= 0.32 and progress < 0.69:
-				return 1
+				return 5 if action == "half_dragon_inferno" else 1
 			return 0 if progress > 0.035 and progress < 0.88 else -1
 		"guard":
 			return 2 if progress > 0.14 and progress < 0.86 else -1
@@ -204,6 +217,8 @@ func _draw() -> void:
 	var progress: float = phase.progress
 	var hit: float = phase.contact
 	var pose_frame := frame_at(move, progress, reduced)
+	if fighter == Techniques.DRAGON and progress >= 1.0 and not reduced and fposmod(elapsed, 1.2) > 0.6:
+		pose_frame = 4
 	var path := maxf(0.0, dummy.x - home.x - side * 0.28)
 	# Keep a long lunge where a wide stage allows it, without making the feet clip
 	# the panel when the narrow landscape layout has only 112 pixels available.
@@ -225,7 +240,7 @@ func _draw() -> void:
 		_dummy(dummy + Vector2(shove - side * 0.11 * counter, 0), side, dummy_alpha, shove / side)
 	if active and progress >= 1.0:
 		_partner_idle(player, side, energy, gold)
-	if kind == "strike" and move != "dragon_breath" and progress < 1.0 and not reduced and progress > 0.26:
+	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath"] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
@@ -261,13 +276,13 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 	if hit < 0.015 and charge < 0.015:
 		return
 	match id:
-		"street_counter":
+		"street_counter", "half_dragon_wing_guard":
 			# Close-range strike-and-block: steel arc, compact two-hit shock.
 			if p < 0.40:
 				_guard(at, span, p, charge, false)
 			_crescent(spot, span * 0.29, -1.4, 1.36, span * 0.10, STEEL, Color.WHITE, hit)
 			_rays(spot, span * 0.35, 6, -2.0, 3.0, travel, STEEL, hit)
-		"dragon_breath":
+		"dragon_breath", "half_dragon_breath":
 			# Exhale from the head (mouth aligned with authored sprite) in a
 			# long curling jet; separate target flames rise on impact.
 			var mouth := at + (Vector2(0.17, -0.75) if reduced else Vector2(0.39, -0.67)) * span
@@ -279,7 +294,7 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 			var aim := line.normalized()
 			_flame_plume(mouth, reach * 1.66, aim, p + 0.18, hit, 7, 0.13, 0.47)
 			_flames(spot + Vector2(0.0, 0.30) * span, span * 0.88, p + 0.4, hit * travel)
-		"black_flame_wave":
+		"black_flame_wave", "half_dragon_inferno":
 			# Wide Gram slash; dark fire rolls along the cut instead of rays.
 			_flame_plume(origin, span * 0.65, Vector2(0.36, -1.0), p, charge * 0.84, 5, 0.3)
 			_crescent(spot, span * 0.49, -2.92, -2.90 + 3.72 * travel,
@@ -287,7 +302,7 @@ func _technique_fx(id: String, at: Vector2, spot: Vector2, span: float, p: float
 			_flame_plume(spot - Vector2(0.42, -0.07) * span, span * 1.12,
 				Vector2(1.0, -0.31), p, hit, 7, 0.37, 0.82)
 			_flames(spot + Vector2(0, 0.30) * span, span * 0.96, p, hit * 0.86)
-		"claw_rush":
+		"claw_rush", "half_dragon_claw_dash":
 			for i in 3:
 				var offset := Vector2(-0.04 + i * 0.09, -0.18 + i * 0.11) * span
 				_talon(spot + offset, Vector2(0.65, 0.52).normalized() * span * 0.79,
@@ -342,12 +357,17 @@ func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color, f
 		return
 	# Soft transforms accent movement without replacing the authored silhouettes.
 	draw_set_transform(at, tilt * (0.38 if frame >= 0 else 1.0))
-	var dest := Rect2(Vector2(-width * 0.50, -height * 0.985), Vector2(width, height))
 	var texture := pose_texture(frame, progress)
+	if fighter == Techniques.DRAGON and texture in [blade_sprite, blade_actions]:
+		# Larger wings need a wider cell; compensate for their extra
+		# padding so Clover does not shrink during transformation.
+		width *= 1.34
+		height *= 1.34
+	var dest := Rect2(Vector2(-width * 0.50, -height * 0.985), Vector2(width, height))
 	if frame < 0:
 		draw_texture_rect(texture, dest, false, tint)
 	else:
-		draw_texture_rect_region(texture, dest, Rect2(Vector2(float(frame) * FRAME_SIZE.x, 0), FRAME_SIZE), tint)
+		draw_texture_rect_region(texture, dest, Rect2(Vector2(float(frame) * frame_size.x, 0), frame_size), tint)
 	draw_set_transform(Vector2.ZERO)
 
 func _court(base: float, span: float) -> void:
