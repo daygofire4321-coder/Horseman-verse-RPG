@@ -2,1039 +2,2003 @@
   "events": [
     {
       "id": "tremors_crossroads",
-      "title": "The Sword Beneath the Street",
-      "kind": "combat",
-      "location": "ch07_city_street",
+      "title": "A Guardian’s Glint",
+      "kind": "choice",
+      "location": "ch10_cliff",
+      "creature": "Griffin",
+      "creature_sprite": "tremor_griffin",
+      "severity": "low",
+      "recommended_level": 4,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "A tremor passes beneath an empty intersection. A sword-shaped shadow briefly rises out of the cracked pavement."
+          "text": "Feathers glint in the aftermath of a tremor. An eagle-headed lion crouches beside a small hoard of glittering debris."
         },
         {
           "speaker": "Vyrden",
-          "text": "That is magic, not a mortal soul. Curious. The residue seems to be trying to give itself a shape.",
-          "portrait": "vyrden_concerned"
-        },
-        {
-          "speaker": "Clover",
-          "text": "Yeah, well, its choice of shape is pointing a sword at us.",
-          "portrait": "clover_dragon_determined"
-        },
-        {
-          "speaker": "Calysta",
-          "text": "Let’s get it away from the street before somebody gets hurt.",
-          "portrait": "calysta_jacket_determined"
-        }
-      ],
-      "choices": [],
-      "enemy": "Unstable sword echo",
-      "enemy_hp": 128,
-      "enemy_attack": 9,
-      "enemy_sprite": "ch06_shadow_swordsman",
-      "battle": {
-        "enemy": "Unstable sword echo",
-        "enemy_hp": 128,
-        "enemy_attack": 9,
-        "enemy_sprite": "ch06_shadow_swordsman"
-      },
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The echo scatters into faint, harmless motes. No body remains."
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "There is no further disturbance here. We should leave before the gathering crowd arrives.",
+          "text": "A griffin. Ancient Greek accounts speak of these eagle-lions guarding gold in distant mountains. This one appears to be guarding a collection, rather than hunting us.",
           "portrait": "vyrden_serene"
         },
         {
+          "speaker": "Clover",
+          "text": "So it’s a giant bird with the instincts of a dragon. Wonderful.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
           "speaker": "Calysta",
-          "text": "We did it! And the intersection is empty.",
+          "text": "We can just leave its treasures alone. Maybe see what it wants?",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The griffin gathers up its shiny trinkets and flies away from the walking path."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "See? We did not need to steal its stuff.",
           "portrait": "calysta_jacket_confident"
         },
         {
           "speaker": "Clover",
-          "text": "Great. That’s the first time traffic’s actually helped me.",
-          "portrait": "clover_dragon_smirk"
+          "text": "Wasn’t interested in the bottle caps anyway.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A rather charming lesson in respecting another creature’s possessions.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Give its collection a wide berth",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "They step aside. The griffin folds its wings, reassured."
+            }
+          ],
+          "text": "They step aside. The griffin folds its wings, reassured."
+        },
+        {
+          "label": "Bow and offer it space to leave",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "We mean no harm!",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Vyrden",
+              "text": "A courteous introduction. It appears to understand our intentions.",
+              "portrait": "vyrden_serene"
+            }
+          ],
+          "text": "We mean no harm! A courteous introduction. It appears to understand our intentions."
         }
       ]
     },
     {
       "id": "tremors_aftershock",
-      "title": "An Aftershock at the Bus Stop",
-      "kind": "dialogue",
-      "location": "adventure_bus_stop",
+      "title": "Eyes Down",
+      "kind": "combat",
+      "location": "ch08_alley",
+      "creature": "Basilisk",
+      "creature_sprite": "tremor_basilisk",
+      "severity": "high",
+      "recommended_level": 7,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "The sidewalk is uneven after a tremor. A few people have gathered near a bus stop, arguing over whether the road is safe."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "Somebody could trip. We should help them get clear.",
-          "portrait": "calysta_jacket_concerned"
-        },
-        {
-          "speaker": "Clover",
-          "text": "The city’s got enough problems without adding three people who look like us to its evacuation plan.",
-          "portrait": "clover_dragon_tired"
+          "text": "A small, crowned serpent emerges from a tremor-struck alley. The weeds around it wilt; it snaps toward the mouth of the street."
         },
         {
           "speaker": "Vyrden",
-          "text": "Then perhaps our assistance ought to be rather ordinary. Let us leave the magic out of this.",
-          "portrait": "vyrden_serene"
-        }
-      ],
-      "choices": [
-        {
-          "label": "Point out the safe route",
-          "text": "Excuse me! There’s a clear path over there. Can everyone walk that way? The waiting passengers move back from the damaged section.",
-          "reply": [
-            {
-              "speaker": "Calysta",
-              "text": "Excuse me! There’s a clear path over there. Can everyone walk that way?",
-              "portrait": "calysta_jacket_confident"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "The waiting passengers move back from the damaged section."
-            }
-          ]
+          "text": "The basilisk of classical accounts and medieval bestiaries was a serpent feared for its deadly gaze and poisonous presence. This one is agitated. Do not mistake its size for harmlessness.",
+          "portrait": "vyrden_concerned"
         },
         {
-          "label": "Check for lingering magic",
-          "text": "I’ll keep an eye on the ground. You two get them out of here. I shall keep my senses open as well. You have the right idea.",
-          "reply": [
-            {
-              "speaker": "Clover",
-              "text": "I’ll keep an eye on the ground. You two get them out of here.",
-              "portrait": "clover_dragon_determined"
-            },
-            {
-              "speaker": "Vyrden",
-              "text": "I shall keep my senses open as well. You have the right idea.",
-              "portrait": "vyrden_serene"
-            }
-          ]
+          "speaker": "Clover",
+          "text": "Right, because apparently a snake had to be worse than a snake.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We’re keeping it away from the people outside. We can stop it without looking straight at it.",
+          "portrait": "calysta_jacket_determined"
         }
       ],
       "resolution": [
         {
           "speaker": "Narrator",
-          "text": "The trio waits until the passengers are safely clear. The tremor fades without another incident."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "Nobody hurt. I like those odds.",
-          "portrait": "calysta_jacket_confident"
-        },
-        {
-          "speaker": "Clover",
-          "text": "For once, we agree.",
-          "portrait": "clover_dragon_neutral"
+          "text": "The serpent’s assault ends, and its dangerous magical presence dissipates before it reaches the street."
         },
         {
           "speaker": "Vyrden",
-          "text": "A welcome victory, even without drawing a blade.",
+          "text": "The air is clear once more.",
           "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m officially over reptiles for today.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We made it. Let’s check the alley again before leaving.",
+          "portrait": "calysta_jacket_confident"
         }
-      ]
+      ],
+      "battle": {
+        "enemy": "Basilisk",
+        "enemy_hp": 171,
+        "enemy_attack": 13,
+        "enemy_sprite": "tremor_basilisk"
+      }
     },
     {
       "id": "tremors_parking_echo",
-      "title": "The Knight in the Empty Lot",
-      "kind": "combat",
+      "title": "A Rather Fierce Chicken",
+      "kind": "choice",
       "location": "ch06_parking",
+      "creature": "Cockatrice",
+      "creature_sprite": "tremor_cockatrice",
+      "severity": "moderate",
+      "recommended_level": 5,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "A parking lot rattles. A black-armored magical reflection materializes among the painted lines, its sword scraping the ground."
+          "text": "A rooster-headed winged reptile flaps behind a parked car, pecking at its reflection."
         },
         {
           "speaker": "Vyrden",
-          "text": "It resembles one of my old faeling constructs, but it lacks the pattern of a living soul. I cannot simply order it to disperse.",
-          "portrait": "vyrden_concerned"
-        },
-        {
-          "speaker": "Calysta",
-          "text": "So we can stop it without hurting a real person?",
-          "portrait": "calysta_jacket_concerned"
+          "text": "A cockatrice. Medieval stories often blend it with the basilisk, giving this creature a deadly stare or breath. Some accounts trace its arrival to a rooster’s unnatural egg. It seems frightened by its reflection.",
+          "portrait": "vyrden_serene"
         },
         {
           "speaker": "Clover",
-          "text": "Finally, an opponent without something complicated attached to it.",
-          "portrait": "clover_dragon_determined"
-        }
-      ],
-      "choices": [],
-      "enemy": "Armored magical echo",
-      "enemy_hp": 151,
-      "enemy_attack": 11,
-      "enemy_sprite": "ch08_black_knight",
-      "battle": {
-        "enemy": "Armored magical echo",
-        "enemy_hp": 151,
-        "enemy_attack": 11,
-        "enemy_sprite": "ch08_black_knight"
-      },
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The armor collapses into a brief haze before vanishing. The empty lot is quiet again."
+          "text": "Leave it to the Middle Ages to make chickens even more annoying.",
+          "portrait": "clover_dragon_neutral"
         },
         {
           "speaker": "Calysta",
-          "text": "Okay! No people, no damage to parked cars. That went pretty well.",
+          "text": "Maybe it thinks another cockatrice is challenging it. We can help.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The rattled creature is no longer threatening the parking lot. The trio checks the area, finding no more residue."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "An excellent reminder that an animal’s fear may be our first clue.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I’m not going to look at chickens the same way again.",
           "portrait": "calysta_jacket_confident"
         },
         {
           "speaker": "Clover",
-          "text": "You sound surprised.",
+          "text": "I’m not going near that parking lot the same way again.",
           "portrait": "clover_dragon_neutral"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Withdraw and let it settle",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "They back out of sight and wait. The cockatrice settles, then retreats beyond the empty lot."
+            }
+          ],
+          "text": "They back out of sight and wait. The cockatrice settles, then retreats beyond the empty lot."
         },
         {
-          "speaker": "Vyrden",
-          "text": "Perhaps she is simply pleased we have learned to aim.",
-          "portrait": "vyrden_amused"
+          "label": "Confront it before it reaches the road",
+          "fight": true,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "They move to intercept it. The creature flares its wings and attacks in alarm."
+            }
+          ],
+          "text": "They move to intercept it. The creature flares its wings and attacks in alarm."
         }
-      ]
+      ],
+      "battle": {
+        "enemy": "Cockatrice",
+        "enemy_hp": 133,
+        "enemy_attack": 10,
+        "enemy_sprite": "tremor_cockatrice"
+      }
     },
     {
       "id": "tremors_lost_phone",
-      "title": "A Signal and a Spark",
-      "kind": "dialogue",
-      "location": "adventure_park",
+      "title": "Both Ends Bite",
+      "kind": "combat",
+      "location": "ch08_stairs",
+      "creature": "Amphisbaena",
+      "creature_sprite": "tremor_amphisbaena",
+      "severity": "moderate",
+      "recommended_level": 5,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "A faint magical tremor ripples through a park. Someone searches under a bench for a dropped phone while other visitors hurry away."
+          "text": "A looping serpent blocks a stairway, lifting a head at either end of its body. Both mouths hiss at the trio."
         },
         {
           "speaker": "Vyrden",
-          "text": "There is a disturbance beneath us, yet nothing has taken form. It appears to be subsiding.",
+          "text": "The amphisbaena is described in ancient Greek and Roman literature as a two-headed serpent. The name suggests movement in either direction. It can defend itself with either head, so we must not assume it has a safe rear flank.",
           "portrait": "vyrden_concerned"
         },
         {
-          "speaker": "Calysta",
-          "text": "Let’s help them find it before everyone leaves.",
-          "portrait": "calysta_jacket_determined"
-        },
-        {
           "speaker": "Clover",
-          "text": "Not everything that lights up is your responsibility, you know.",
-          "portrait": "clover_dragon_smirk"
-        }
-      ],
-      "choices": [
-        {
-          "label": "Search beside the bench",
-          "text": "I’ll look over here. Calysta spots the phone nestled beneath a fallen leaf.",
-          "reply": [
-            {
-              "speaker": "Calysta",
-              "text": "I’ll look over here.",
-              "portrait": "calysta_jacket_confident"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "Calysta spots the phone nestled beneath a fallen leaf."
-            }
-          ]
+          "text": "It has an unfair advantage in arguments, too.",
+          "portrait": "clover_dragon_neutral"
         },
         {
-          "label": "Ask where it was last seen",
-          "text": "Where were you sitting before the ground started shaking? The owner points to a nearby bench. The phone is found beneath it.",
-          "reply": [
-            {
-              "speaker": "Clover",
-              "text": "Where were you sitting before the ground started shaking?",
-              "portrait": "clover_dragon_neutral"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "The owner points to a nearby bench. The phone is found beneath it."
-            }
-          ]
+          "speaker": "Calysta",
+          "text": "We have to keep it off the public stairs. Let’s get it to move.",
+          "portrait": "calysta_jacket_determined"
         }
       ],
       "resolution": [
         {
           "speaker": "Narrator",
-          "text": "The owner thanks them and leaves. Vyrden confirms that the remaining trace of magic has faded."
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "A small kindness. Worth our time, I would say.",
-          "portrait": "vyrden_serene"
-        },
-        {
-          "speaker": "Clover",
-          "text": "Well, at least the phone wasn’t trying to eat anyone.",
-          "portrait": "clover_dragon_neutral"
+          "text": "The serpent stops its attack and slips into an unoccupied crevice away from the stairway."
         },
         {
           "speaker": "Calysta",
-          "text": "See? Exploring tremors can go right for once!",
-          "portrait": "calysta_jacket_teasing"
+          "text": "Both heads went the same direction in the end.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m calling that a minor miracle.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "And a successful evacuation.",
+          "portrait": "vyrden_serene"
         }
-      ]
+      ],
+      "battle": {
+        "enemy": "Amphisbaena",
+        "enemy_hp": 135,
+        "enemy_attack": 11,
+        "enemy_sprite": "tremor_amphisbaena"
+      }
     },
     {
       "id": "tremors_underpass",
-      "title": "A Doorway of Shadows",
+      "title": "The Thorn-Tailed Hunter",
       "kind": "combat",
-      "location": "ch08_stairs",
+      "location": "ch10_cliff",
+      "creature": "Manticore",
+      "creature_sprite": "tremor_manticore",
+      "severity": "critical",
+      "recommended_level": 8,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "A faint pulse of magic gathers at the foot of a stairway. A distorted swordsman emerges, blocking the steps."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "It could trap someone down here. We need to clear the way!",
-          "portrait": "calysta_jacket_determined"
+          "text": "A lion-like predator prowls the open ground, humanlike face fixed on the party. Its bristling tail lashes against the rock."
         },
         {
           "speaker": "Vyrden",
-          "text": "A brittle echo. If we disrupt its shape, the magic should settle without harm.",
-          "portrait": "vyrden_thoughtful"
+          "text": "A manticore, as described in old Persian stories passed through Greek writers. Accounts describe a lion-bodied hunter with a humanlike face, and a tail that stings or launches thorns. The legends fear it as a predator of people. This individual is advancing.",
+          "portrait": "vyrden_concerned"
         },
         {
           "speaker": "Clover",
-          "text": "You get the stairs. I’ll take the thing trying to ruin them.",
+          "text": "A scorpion-lion with a face. That’s taking it personally.",
           "portrait": "clover_dragon_determined"
-        }
-      ],
-      "choices": [],
-      "enemy": "Fractured shadow",
-      "enemy_hp": 142,
-      "enemy_attack": 10,
-      "enemy_sprite": "ch06_shadow_swordsman",
-      "battle": {
-        "enemy": "Fractured shadow",
-        "enemy_hp": 142,
-        "enemy_attack": 10,
-        "enemy_sprite": "ch06_shadow_swordsman"
-      },
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The silhouette breaks apart. The stairs are safe to use again."
-        },
-        {
-          "speaker": "Clover",
-          "text": "I hate things that can just come out of the floor.",
-          "portrait": "clover_dragon_tired"
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "An entirely reasonable preference.",
-          "portrait": "vyrden_serene"
         },
         {
           "speaker": "Calysta",
-          "text": "Come on. We can check the landing before we go.",
-          "portrait": "calysta_jacket_confident"
-        }
-      ]
-    },
-    {
-      "id": "tremors_roofline",
-      "title": "Watching the Rooftops",
-      "kind": "dialogue",
-      "location": "ch16_day_roof",
-      "intro": [
-        {
-          "speaker": "Narrator",
-          "text": "From a quiet rooftop, the trio traces the fading direction of a recent tremor. Distant traffic continues as normal."
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "We need not chase every flutter of magic. Observe first, and distinguish the dangerous disturbances from the harmless ones.",
-          "portrait": "vyrden_thoughtful"
-        },
-        {
-          "speaker": "Clover",
-          "text": "You’re saying I can sit down for five minutes?",
-          "portrait": "clover_dragon_tired"
-        },
-        {
-          "speaker": "Calysta",
-          "text": "Five whole minutes. I’ll even keep watch.",
-          "portrait": "calysta_jacket_teasing"
-        }
-      ],
-      "choices": [
-        {
-          "label": "Observe from above",
-          "text": "I can see the residue from here. There, near that block. And it is already diminishing. Well observed.",
-          "reply": [
-            {
-              "speaker": "Clover",
-              "text": "I can see the residue from here. There, near that block.",
-              "portrait": "clover_dragon_neutral"
-            },
-            {
-              "speaker": "Vyrden",
-              "text": "And it is already diminishing. Well observed.",
-              "portrait": "vyrden_serene"
-            }
-          ]
-        },
-        {
-          "label": "Compare where the tremor was felt",
-          "text": "It shook harder on the other side of the street. Maybe it was moving away? An excellent observation. I believe you are correct.",
-          "reply": [
-            {
-              "speaker": "Calysta",
-              "text": "It shook harder on the other side of the street. Maybe it was moving away?",
-              "portrait": "calysta_jacket_confident"
-            },
-            {
-              "speaker": "Vyrden",
-              "text": "An excellent observation. I believe you are correct.",
-              "portrait": "vyrden_serene"
-            }
-          ]
+          "text": "And if we don’t stop it here, somebody else might meet it. Together!",
+          "portrait": "calysta_jacket_determined"
         }
       ],
       "resolution": [
         {
           "speaker": "Narrator",
-          "text": "They wait until the remaining magical pressure dwindles. There is no fight to be had."
+          "text": "The hunter retreats from the exposed ground after its attack is halted. No one else enters the area before the tremor subsides."
         },
         {
           "speaker": "Calysta",
-          "text": "We found something out without getting punched!",
+          "text": "That was close. I’m glad we stayed together.",
           "portrait": "calysta_jacket_confident"
         },
         {
           "speaker": "Clover",
-          "text": "Don’t jinx it.",
+          "text": "Yeah, it was worth not splitting up for once.",
           "portrait": "clover_dragon_neutral"
         },
         {
           "speaker": "Vyrden",
-          "text": "A delightful improvement over our usual methods, is it not?",
-          "portrait": "vyrden_amused"
+          "text": "Against such a formidable beast, coordination was indispensable.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "battle": {
+        "enemy": "Manticore",
+        "enemy_hp": 196,
+        "enemy_attack": 15,
+        "enemy_sprite": "tremor_manticore"
+      }
+    },
+    {
+      "id": "tremors_roofline",
+      "title": "The Horse in the Foam",
+      "kind": "dialogue",
+      "location": "ch10_entrance",
+      "creature": "Hippocampus",
+      "creature_sprite": "tremor_hippocampus",
+      "severity": "harmless",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Beyond the rocks, a graceful horse-headed creature with a fishlike tail rises through the foam. It ignores the trio."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A hippocampus. Greek art and myth picture horses of the sea with fishlike hindquarters, sometimes drawing Poseidon’s chariot. It belongs in the water; this individual is simply swimming.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Please tell me that thing doesn’t need a stable.",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Look at the way its mane moves! I wonder if it’s looking for a current.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The sea-horse disappears into the swell without disturbing the coast."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A fine sight, and proof that awakening need not mean aggression.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I’m glad we got to see it.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Good. A horse we don’t have to fight.",
+          "portrait": "clover_dragon_neutral"
         }
       ]
     },
     {
       "id": "tremors_alley_whisper",
-      "title": "The Alley That Echoes",
-      "kind": "combat",
-      "location": "ch05_alley_night",
+      "title": "An Unexpected Examination",
+      "kind": "choice",
+      "location": "ch08_yard",
+      "creature": "Sphinx",
+      "creature_sprite": "tremor_sphinx",
+      "severity": "low",
+      "recommended_level": 4,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "An empty alley answers a passing tremor with a metallic hiss. A dark imitation warrior forms from the residual magic."
+          "text": "A winged figure with a lion’s body and human features sits by a disused gate. It regards the party, apparently expecting an answer."
         },
         {
           "speaker": "Vyrden",
-          "text": "There is no living creature behind that blade. Nevertheless, it should not be allowed into the street.",
-          "portrait": "vyrden_concerned"
-        },
-        {
-          "speaker": "Clover",
-          "text": "Good. I’d rather face the sword than spend another hour listening to you explain it.",
-          "portrait": "clover_dragon_determined"
-        },
-        {
-          "speaker": "Calysta",
-          "text": "We can do both! Just maybe not at the same time.",
-          "portrait": "calysta_jacket_determined"
-        }
-      ],
-      "choices": [],
-      "enemy": "Restless imitation",
-      "enemy_hp": 148,
-      "enemy_attack": 12,
-      "enemy_sprite": "ch06_shadow_swordsman",
-      "battle": {
-        "enemy": "Restless imitation",
-        "enemy_hp": 148,
-        "enemy_attack": 12,
-        "enemy_sprite": "ch06_shadow_swordsman"
-      },
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The imitation dissolves before it can escape the alley."
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "Ah. The silence is rather more pleasant than the echo.",
+          "text": "Sphinxes take various forms across ancient cultures. The Greek Sphinx at Thebes famously tested travellers with a riddle; elsewhere, sphinx figures served as guardians. This one seems intent on testing our reasoning, not attacking.",
           "portrait": "vyrden_serene"
         },
         {
+          "speaker": "Clover",
+          "text": "Of course. I thought I was done with surprise exams.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
           "speaker": "Calysta",
-          "text": "No broken windows, either.",
+          "text": "A conversation sounds way better than fighting. Let’s hear it!",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The sphinx appears satisfied with the exchange, steps away from the gate, and watches them depart."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That was actually fun!",
           "portrait": "calysta_jacket_confident"
         },
         {
           "speaker": "Clover",
-          "text": "If anybody asks, we were never here.",
+          "text": "Yeah, until the next one asks for calculus.",
           "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Wisdom and curiosity need not be adversaries.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Attempt its riddle: what grows as it is shared?",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Knowledge? Or kindness!",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The sphinx considers her response, then offers an approving nod."
+            }
+          ],
+          "text": "Knowledge? Or kindness! The sphinx considers her response, then offers an approving nod."
+        },
+        {
+          "label": "Admit you do not know and ask what it means",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "I’m not guessing just to look clever.",
+              "portrait": "clover_dragon_neutral"
+            },
+            {
+              "speaker": "Vyrden",
+              "text": "An honest admission is often the beginning of wisdom. The sphinx seems amused.",
+              "portrait": "vyrden_serene"
+            }
+          ],
+          "text": "I’m not guessing just to look clever. An honest admission is often the beginning of wisdom. The sphinx seems amused."
         }
       ]
     },
     {
       "id": "tremors_market_edge",
-      "title": "The Shaken Shopfront",
-      "kind": "dialogue",
-      "location": "adventure_shops",
-      "intro": [
-        {
-          "speaker": "Narrator",
-          "text": "A tremor rattles a shop window. A shopkeeper worries that another jolt might send loose items tumbling onto the pavement."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "We can help them bring the stuff inside.",
-          "portrait": "calysta_jacket_determined"
-        },
-        {
-          "speaker": "Clover",
-          "text": "You’re volunteering me for moving boxes, aren’t you?",
-          "portrait": "clover_dragon_smirk"
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "No magic required. The ground is quiet for now, but a little precaution would do no harm.",
-          "portrait": "vyrden_serene"
-        }
-      ],
-      "choices": [
-        {
-          "label": "Move the loose goods with permission",
-          "text": "Is it alright if we carry these inside? The shopkeeper gratefully points to a few light boxes that need shifting.",
-          "reply": [
-            {
-              "speaker": "Calysta",
-              "text": "Is it alright if we carry these inside?",
-              "portrait": "calysta_jacket_confident"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "The shopkeeper gratefully points to a few light boxes that need shifting."
-            }
-          ]
-        },
-        {
-          "label": "Keep the pavement clear",
-          "text": "I’ll make sure nobody walks under it while you help. The shopkeeper moves the loose display goods safely inside.",
-          "reply": [
-            {
-              "speaker": "Clover",
-              "text": "I’ll make sure nobody walks under it while you help.",
-              "portrait": "clover_dragon_neutral"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "The shopkeeper moves the loose display goods safely inside."
-            }
-          ]
-        }
-      ],
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The shopkeeper thanks them. Nothing falls, and Vyrden detects no return of the tremor."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "That was productive.",
-          "portrait": "calysta_jacket_confident"
-        },
-        {
-          "speaker": "Clover",
-          "text": "And I didn’t even have to break the door.",
-          "portrait": "clover_dragon_neutral"
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "Progress of a most encouraging kind.",
-          "portrait": "vyrden_amused"
-        }
-      ]
-    },
-    {
-      "id": "tremors_cliff_echo",
-      "title": "A Blade on the Wind",
+      "title": "Three Voices, One Flame",
       "kind": "combat",
-      "location": "ch10_cliff",
+      "location": "ch06_parking",
+      "creature": "Chimera",
+      "creature_sprite": "tremor_chimera",
+      "severity": "critical",
+      "recommended_level": 8,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "A disturbance runs through the cliffside, briefly gathering into a black-armored figure well away from the edge."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "Everyone stay on the flat part. No heroics near that drop.",
-          "portrait": "calysta_jacket_concerned"
-        },
-        {
-          "speaker": "Clover",
-          "text": "Wasn’t planning on throwing myself off a cliff today.",
-          "portrait": "clover_dragon_determined"
+          "text": "A lion-bodied creature with a goat’s head and serpent tail emerges from the tremor. The goat head opens its mouth, firelight flashing between its teeth."
         },
         {
           "speaker": "Vyrden",
-          "text": "There is nothing living beneath that armor. Keep our blows controlled, and the magic should disperse.",
-          "portrait": "vyrden_thoughtful"
-        }
-      ],
-      "choices": [],
-      "enemy": "Cliffside echo",
-      "enemy_hp": 164,
-      "enemy_attack": 12,
-      "enemy_sprite": "ch08_black_knight",
-      "battle": {
-        "enemy": "Cliffside echo",
-        "enemy_hp": 164,
-        "enemy_attack": 12,
-        "enemy_sprite": "ch08_black_knight"
-      },
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The figure falls into wisps and vanishes. The trio retreats from the disturbed ground."
-        },
-        {
-          "speaker": "Clover",
-          "text": "Next time, let’s pick somewhere without a cliff.",
-          "portrait": "clover_dragon_tired"
-        },
-        {
-          "speaker": "Calysta",
-          "text": "We did keep everyone safe.",
-          "portrait": "calysta_jacket_confident"
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "A worthy result. I too would favour firmer ground next time.",
-          "portrait": "vyrden_serene"
-        }
-      ]
-    },
-    {
-      "id": "tremors_butterfly_pause",
-      "title": "Butterflies on the Breeze",
-      "kind": "dialogue",
-      "location": "ch09_backyard",
-      "intro": [
-        {
-          "speaker": "Narrator",
-          "text": "A tremor is felt near the house, but the garden remains intact. Vyrden’s faelings hover close to the ground."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "Are they worried? They look worried.",
-          "portrait": "calysta_jacket_concerned"
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "They are responding to my attention. It is I who am being cautious.",
+          "text": "A chimera. In the Greek account, Bellerophon faced a fire-breathing beast woven from lion, goat and serpent. I would not expect those heads to agree, but their combined strength is plainly considerable.",
           "portrait": "vyrden_concerned"
         },
         {
           "speaker": "Clover",
-          "text": "Guess I’d be nervous too, if they were sharing your workload.",
-          "portrait": "clover_dragon_smirk"
-        }
-      ],
-      "choices": [
-        {
-          "label": "Wait for Vyrden’s assessment",
-          "text": "Thank you. I can sense it fading now. The faelings settle into a gentler pattern.",
-          "reply": [
-            {
-              "speaker": "Vyrden",
-              "text": "Thank you. I can sense it fading now.",
-              "portrait": "vyrden_serene"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "The faelings settle into a gentler pattern."
-            }
-          ]
+          "text": "Why does it need a third opinion?",
+          "portrait": "clover_dragon_determined"
         },
         {
-          "label": "Walk the perimeter together",
-          "text": "Come on. We can make sure everything’s okay out here. They check the garden and nearby ground without finding another disturbance.",
-          "reply": [
-            {
-              "speaker": "Calysta",
-              "text": "Come on. We can make sure everything’s okay out here.",
-              "portrait": "calysta_jacket_confident"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "They check the garden and nearby ground without finding another disturbance."
-            }
-          ]
+          "speaker": "Calysta",
+          "text": "Keep the flames away from the buildings. We can all help!",
+          "portrait": "calysta_jacket_determined"
         }
       ],
       "resolution": [
         {
           "speaker": "Narrator",
-          "text": "The last trace of the tremor fades. The faelings return to Vyrden."
+          "text": "The Chimera’s assault is halted. Its firelight fades and it withdraws before the damaged area draws attention."
         },
         {
           "speaker": "Vyrden",
-          "text": "No threat. A pleasant surprise.",
+          "text": "We should allow the last warmth to dissipate.",
           "portrait": "vyrden_serene"
         },
         {
           "speaker": "Clover",
-          "text": "Then let’s go inside before one decides to show up.",
+          "text": "No more goats. No more snakes. No more lions.",
           "portrait": "clover_dragon_neutral"
         },
         {
           "speaker": "Calysta",
-          "text": "I’ll take that as a win.",
+          "text": "Deal. Unless one of them needs help.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "battle": {
+        "enemy": "Chimera",
+        "enemy_hp": 200,
+        "enemy_attack": 15,
+        "enemy_sprite": "tremor_chimera"
+      }
+    },
+    {
+      "id": "tremors_cliff_echo",
+      "title": "Don’t Take the Ride",
+      "kind": "choice",
+      "location": "ch10_entrance",
+      "creature": "Kelpie",
+      "creature_sprite": "tremor_kelpie",
+      "severity": "high",
+      "recommended_level": 6,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A slick dark horse stands near the water, its mane dripping even as it leaves the surf. It watches the trio invitingly."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A kelpie. Scottish water-horse stories describe a spirit that seems tame, then carries an unsuspecting rider into deep water. It is best not to climb on its back. This creature appears to be luring us.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I can fly. Whatever it’s selling, I’m not buying.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We should make sure nobody else ends up near it. It might leave if we give it a chance.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The water-horse is gone from the accessible shore. Vyrden verifies that the magical pressure has subsided."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "No one went into the water. That’s what matters.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m glad we didn’t make the expensive horse mistake.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "In some stories, the simplest wisdom is to decline the invitation.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Wait at a distance and keep the shore clear",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "The trio keeps the path empty. Eventually the kelpie plunges back into the water alone."
+            }
+          ],
+          "text": "The trio keeps the path empty. Eventually the kelpie plunges back into the water alone."
+        },
+        {
+          "label": "Interpose when it follows you inland",
+          "fight": true,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "The kelpie advances onto the open ground, and the trio prepares to defend the path."
+            }
+          ],
+          "text": "The kelpie advances onto the open ground, and the trio prepares to defend the path."
+        }
+      ],
+      "battle": {
+        "enemy": "Kelpie",
+        "enemy_hp": 168,
+        "enemy_attack": 12,
+        "enemy_sprite": "tremor_kelpie"
+      }
+    },
+    {
+      "id": "tremors_butterfly_pause",
+      "title": "A Shape with a Sense of Humour",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "creature": "Púca",
+      "creature_sprite": "tremor_puca",
+      "severity": "low",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A dark, rabbitlike creature with long ears changes briefly into a shaggy horse. It watches Clover’s startled reaction."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A púca, from Irish folklore. It is a shapeshifter, said to be playful or dangerous according to the tale. Often it appears in animal form. This visitor seems content to startle us.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "You’re telling me it changed shape just to mess with me?",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Aww! It thinks you’re funny.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The púca leaves behind a curious laugh and disappears into the park."
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m standing here being bullied by folklore.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A most unusual honour, to be sure.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "You handled it pretty well!",
           "portrait": "calysta_jacket_confident"
         }
       ]
     },
     {
       "id": "tremors_seafront",
-      "title": "A Tremor by the Water",
-      "kind": "combat",
-      "location": "ch10_entrance",
+      "title": "The Watchful Black Cat",
+      "kind": "dialogue",
+      "location": "ch09_backyard",
+      "creature": "Cat Sìth",
+      "creature_sprite": "tremor_catsith",
+      "severity": "harmless",
+      "recommended_level": 4,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "The tremor sends a ripple through a quiet stretch near the coast. A spectral swordsman takes form where people might pass later."
+          "text": "A large black cat with a pale patch on its chest sits on a fallen timber, staring with uncanny composure."
         },
         {
           "speaker": "Vyrden",
-          "text": "The magic is concentrated here. It has taken a rather unpleasant shape.",
-          "portrait": "vyrden_concerned"
+          "text": "A Cat Sìth, a fairy cat of Scottish Gaelic folklore. Some tales fear its supernatural visits, while others speak of observances and offerings. Cats such as this one deserve their space; it is merely watching.",
+          "portrait": "vyrden_serene"
         },
         {
           "speaker": "Clover",
-          "text": "It does that a lot, doesn’t it?",
-          "portrait": "clover_dragon_determined"
+          "text": "Okay. So you’re not naming this one and bringing it inside.",
+          "portrait": "clover_dragon_neutral"
         },
         {
           "speaker": "Calysta",
-          "text": "Let’s make sure none of it reaches the water or the path.",
-          "portrait": "calysta_jacket_determined"
+          "text": "I wasn’t going to! I can admire a beautiful cat from here.",
+          "portrait": "calysta_jacket_confident"
         }
       ],
-      "choices": [],
-      "enemy": "Coastal shadow echo",
-      "enemy_hp": 158,
-      "enemy_attack": 11,
-      "enemy_sprite": "ch06_shadow_swordsman",
-      "battle": {
-        "enemy": "Coastal shadow echo",
-        "enemy_hp": 158,
-        "enemy_attack": 11,
-        "enemy_sprite": "ch06_shadow_swordsman"
-      },
       "resolution": [
         {
           "speaker": "Narrator",
-          "text": "The shape disintegrates, leaving the surrounding rock and the coastal path undamaged."
+          "text": "The cat closes its eyes, then slips away into the garden when the tremor fades."
         },
         {
           "speaker": "Calysta",
-          "text": "Clear! We can get back before anyone comes by.",
+          "text": "No pet adoption paperwork this time.",
           "portrait": "calysta_jacket_confident"
         },
         {
           "speaker": "Clover",
-          "text": "Can we call this one a day?",
+          "text": "Thank God.",
           "portrait": "clover_dragon_neutral"
         },
         {
           "speaker": "Vyrden",
-          "text": "For the moment, yes. The disturbance has passed.",
+          "text": "It honoured us with its company, however brief.",
           "portrait": "vyrden_serene"
         }
       ]
     },
     {
       "id": "tremors_school_edge",
-      "title": "The Quiet Corridor",
-      "kind": "dialogue",
-      "location": "ch06_school",
+      "title": "A Bitter Breath from the Sea",
+      "kind": "combat",
+      "location": "ch10_entrance",
+      "creature": "Nuckelavee",
+      "creature_sprite": "tremor_nuckelavee",
+      "severity": "critical",
+      "recommended_level": 8,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "After a distant tremor, the trio stops outside the school grounds. A worried student asks whether the recent shaking will happen again."
+          "text": "A fearsome horse-and-rider shape wades ashore as the tremor intensifies. The air around it turns foul; it approaches the dry clearing."
         },
         {
-          "speaker": "Calysta",
-          "text": "We can’t promise it won’t, but you should tell an adult if anything seems dangerous.",
-          "portrait": "calysta_jacket_concerned"
+          "speaker": "Vyrden",
+          "text": "A nuckelavee from Orcadian folklore. Accounts describe a malevolent sea-dwelling horse-and-man form whose destructive breath blights land and livestock. Fresh water is often said to obstruct it. We should prevent it reaching any inhabited ground.",
+          "portrait": "vyrden_concerned"
         },
         {
           "speaker": "Clover",
-          "text": "And if you see something that looks wrong, get away from it.",
+          "text": "Finally. The worst-looking horse in the world.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Then this is where we hold it back. Together.",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The creature’s attack is halted and the bitter magical air clears. The trio remains until the shoreline is safe."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Everyone alright?",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "After that? I’m not keeping souvenirs.",
           "portrait": "clover_dragon_neutral"
         },
         {
           "speaker": "Vyrden",
-          "text": "There is wisdom in caution. One need not be brave at the expense of one’s safety.",
+          "text": "A dreadful encounter. Let us be grateful no other lives were endangered.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "battle": {
+        "enemy": "Nuckelavee",
+        "enemy_hp": 198,
+        "enemy_attack": 15,
+        "enemy_sprite": "tremor_nuckelavee"
+      }
+    },
+    {
+      "id": "tremors_cave_echo",
+      "title": "A Skin Freely Returned",
+      "kind": "choice",
+      "location": "ch10_entrance",
+      "creature": "Selkie",
+      "creature_sprite": "tremor_selkie",
+      "severity": "harmless",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A humanlike figure watches from the shallows, and their folded sealskin lies nearby on the shore. The sea breeze carries a magical trace."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A selkie. In Scottish and Irish coastal folklore, these beings can change between seal and human form by means of their skin. Many tales warn against taking that skin and denying someone the freedom to return home.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "So we touch absolutely nothing. Fine by me.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Exactly. Let’s make sure it gets back to the sea safely.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The selkie reclaims its skin undisturbed and disappears into the current."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Bye! Take care!",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Don’t yell at it. It’s leaving.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Freedom is a gift that should never be taken away.",
           "portrait": "vyrden_serene"
         }
       ],
       "choices": [
         {
-          "label": "Listen to the student’s concern",
-          "text": "What happened when you felt it? The student explains where the ground shook hardest. Vyrden notes that the magic has already dissipated.",
+          "label": "Stand well back from the sealskin",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "They make a quiet space while the selkie approaches the shore."
+            }
+          ],
+          "text": "They make a quiet space while the selkie approaches the shore."
+        },
+        {
+          "label": "Warn nearby walkers away from the resting place",
+          "fight": false,
           "reply": [
             {
               "speaker": "Calysta",
-              "text": "What happened when you felt it?",
+              "text": "Let’s give it some privacy, okay?",
               "portrait": "calysta_jacket_confident"
             },
             {
               "speaker": "Narrator",
-              "text": "The student explains where the ground shook hardest. Vyrden notes that the magic has already dissipated."
+              "text": "The quiet shore remains undisturbed."
             }
-          ]
-        },
-        {
-          "label": "Help them locate a trusted adult",
-          "text": "Is a teacher nearby? Better to ask someone here. They wait until a teacher comes over and checks on the student.",
-          "reply": [
-            {
-              "speaker": "Clover",
-              "text": "Is a teacher nearby? Better to ask someone here.",
-              "portrait": "clover_dragon_neutral"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "They wait until a teacher comes over and checks on the student."
-            }
-          ]
-        }
-      ],
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The student is reassured. No further magic gathers near the school."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "Helping someone feel safe counts too.",
-          "portrait": "calysta_jacket_confident"
-        },
-        {
-          "speaker": "Clover",
-          "text": "I know. Never said it didn’t.",
-          "portrait": "clover_dragon_neutral"
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "You both handled that with care.",
-          "portrait": "vyrden_serene"
-        }
-      ]
-    },
-    {
-      "id": "tremors_cave_echo",
-      "title": "The Empty Cave’s Challenge",
-      "kind": "combat",
-      "location": "ch13_sea_cave",
-      "intro": [
-        {
-          "speaker": "Narrator",
-          "text": "A tremor echoes off the rock walls. In a dry, open section near the cave entrance, an armored magical residue forms and bars the return path."
-        },
-        {
-          "speaker": "Calysta",
-          "text": "No fighting deeper in the cave. We keep it right here.",
-          "portrait": "calysta_jacket_determined"
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "Agreed. This is a lingering echo, not another beast nesting within.",
-          "portrait": "vyrden_thoughtful"
-        },
-        {
-          "speaker": "Clover",
-          "text": "One less thing to worry about. Let’s finish up.",
-          "portrait": "clover_dragon_determined"
-        }
-      ],
-      "choices": [],
-      "enemy": "Stonebound armor echo",
-      "enemy_hp": 176,
-      "enemy_attack": 13,
-      "enemy_sprite": "ch08_black_knight",
-      "battle": {
-        "enemy": "Stonebound armor echo",
-        "enemy_hp": 176,
-        "enemy_attack": 13,
-        "enemy_sprite": "ch08_black_knight"
-      },
-      "resolution": [
-        {
-          "speaker": "Narrator",
-          "text": "The magically animated armor vanishes into a faint shimmer. They return to the open air."
-        },
-        {
-          "speaker": "Vyrden",
-          "text": "How refreshing it is to see the sky again.",
-          "portrait": "vyrden_serene"
-        },
-        {
-          "speaker": "Calysta",
-          "text": "And the cave’s still standing. Excellent!",
-          "portrait": "calysta_jacket_confident"
-        },
-        {
-          "speaker": "Clover",
-          "text": "Yeah, let’s not test that twice.",
-          "portrait": "clover_dragon_neutral"
+          ],
+          "text": "Let’s give it some privacy, okay? The quiet shore remains undisturbed."
         }
       ]
     },
     {
       "id": "tremors_streetlight",
-      "title": "The Last Flicker",
+      "title": "The Helpful House Guest",
       "kind": "dialogue",
-      "location": "ch08_alley",
+      "location": "ch09_backyard",
+      "creature": "Brownie",
+      "creature_sprite": "tremor_brownie",
+      "severity": "harmless",
+      "recommended_level": 4,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "A flickering streetlight briefly reflects an unfamiliar blue shimmer. A weak trace of magic passes and then disappears, leaving the lamp intact."
-        },
-        {
-          "speaker": "Clover",
-          "text": "I saw something, right there. Wait. It’s gone.",
-          "portrait": "clover_dragon_concerned"
+          "text": "A little creature with tangled hair is seen tidying fallen leaves in the backyard. It looks up and freezes."
         },
         {
           "speaker": "Vyrden",
-          "text": "Very good. There is no need to expend our strength on a disturbance that has already settled.",
+          "text": "It resembles a brownie from Scottish and other British folklore. Usually a shy household spirit, it helps with chores in secret. Traditions differ about gifts; several warn against treating them as payment or demanding their labour.",
           "portrait": "vyrden_serene"
         },
         {
-          "speaker": "Calysta",
-          "text": "We can still make sure nobody is nearby if it comes back.",
-          "portrait": "calysta_jacket_concerned"
-        }
-      ],
-      "choices": [
-        {
-          "label": "Wait together at a safe distance",
-          "text": "They watch from the open end of the alley. No shape returns. The residue has completely faded.",
-          "reply": [
-            {
-              "speaker": "Narrator",
-              "text": "They watch from the open end of the alley. No shape returns."
-            },
-            {
-              "speaker": "Vyrden",
-              "text": "The residue has completely faded.",
-              "portrait": "vyrden_serene"
-            }
-          ]
+          "speaker": "Clover",
+          "text": "So it’s doing chores voluntarily? Can’t relate.",
+          "portrait": "clover_dragon_neutral"
         },
         {
-          "label": "Check the neighboring street",
-          "text": "I’ll look for anyone who needs help. I’ll keep watch here. There are no injuries or further disturbances.",
-          "reply": [
-            {
-              "speaker": "Calysta",
-              "text": "I’ll look for anyone who needs help.",
-              "portrait": "calysta_jacket_confident"
-            },
-            {
-              "speaker": "Clover",
-              "text": "I’ll keep watch here.",
-              "portrait": "clover_dragon_neutral"
-            },
-            {
-              "speaker": "Narrator",
-              "text": "There are no injuries or further disturbances."
-            }
-          ]
+          "speaker": "Calysta",
+          "text": "We can thank it without making it feel like it owes us anything!",
+          "portrait": "calysta_jacket_confident"
         }
       ],
       "resolution": [
         {
+          "speaker": "Narrator",
+          "text": "They leave the garden undisturbed. By the time they look again, the brownie has disappeared and the leaves are neatly gathered."
+        },
+        {
           "speaker": "Calysta",
-          "text": "Sometimes it’s enough to just be here, huh?",
+          "text": "That was really kind.",
           "portrait": "calysta_jacket_confident"
         },
         {
           "speaker": "Clover",
-          "text": "Don’t make a speech out of it.",
-          "portrait": "clover_dragon_smirk"
+          "text": "I’m pretty sure it doesn’t want a fan club.",
+          "portrait": "clover_dragon_neutral"
         },
         {
           "speaker": "Vyrden",
-          "text": "A quiet evening is something to cherish.",
+          "text": "Then we shall express gratitude by allowing it its privacy.",
           "portrait": "vyrden_serene"
         }
       ]
     },
     {
       "id": "tremors_hydra_resonance",
-      "title": "Practice Against an Old Fear",
-      "kind": "combat",
-      "location": "ch09_backyard",
+      "title": "The Light off the Path",
+      "kind": "choice",
+      "location": "ch05_alley_night",
+      "creature": "Will-o’-the-wisp",
+      "creature_sprite": "tremor_wisp",
+      "severity": "low",
+      "recommended_level": 4,
       "intro": [
         {
           "speaker": "Narrator",
-          "text": "A faint tremor fades before it reaches the house. Vyrden suggests a controlled practice exercise to prepare for a larger disturbance."
+          "text": "A tiny wavering light appears at the edge of the footpath, drawing away into the dark."
         },
         {
           "speaker": "Vyrden",
-          "text": "I can form an imitation of that dreadful Hydra from my faelings. Not the creature itself, of course. Merely a shape to challenge our coordination.",
-          "portrait": "vyrden_thoughtful"
-        },
-        {
-          "speaker": "Calysta",
-          "text": "A chance to practice working together without anybody else in danger? I’m in!",
-          "portrait": "calysta_jacket_determined"
+          "text": "A will-o’-the-wisp. European folk stories describe wandering lights that lead night travellers away from safe routes, especially near marshes. Explanations vary. This light keeps retreating whenever we approach.",
+          "portrait": "vyrden_serene"
         },
         {
           "speaker": "Clover",
-          "text": "Fine. But if that thing starts growing real heads, I’m leaving.",
-          "portrait": "clover_dragon_determined"
+          "text": "That is the least convincing invitation I’ve ever seen.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Then let’s keep anybody else from following it.",
+          "portrait": "calysta_jacket_confident"
         }
       ],
-      "choices": [],
-      "enemy": "Hydra training echo",
-      "enemy_hp": 190,
-      "enemy_attack": 14,
-      "enemy_sprite": "ch14_hydra",
-      "battle": {
-        "enemy": "Hydra training echo",
-        "enemy_hp": 190,
-        "enemy_attack": 14,
-        "enemy_sprite": "ch14_hydra"
-      },
       "resolution": [
         {
           "speaker": "Narrator",
-          "text": "The facsimile breaks back into faelings. The trio checks the surrounding ground; no more tremors are felt."
+          "text": "The party remains on the known path until the unusual light goes out."
         },
         {
           "speaker": "Vyrden",
-          "text": "Much better. We should remember that teamwork before the next real danger finds us.",
+          "text": "All is quiet. No one was lost.",
           "portrait": "vyrden_serene"
         },
         {
           "speaker": "Calysta",
-          "text": "And next time, we do it without anyone losing a wing or anything!",
-          "portrait": "calysta_jacket_teasing"
+          "text": "We don’t have to follow every mystery to help somebody.",
+          "portrait": "calysta_jacket_confident"
         },
         {
           "speaker": "Clover",
-          "text": "Thanks. I suddenly feel a lot more confident in our safety record.",
-          "portrait": "clover_dragon_smirk"
+          "text": "Now we’re talking.",
+          "portrait": "clover_dragon_neutral"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Observe without following",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "They watch the light drift away until it fades."
+            }
+          ],
+          "text": "They watch the light drift away until it fades."
+        },
+        {
+          "label": "Return along the known route and warn others",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "We can tell people to stick to the path.",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "They keep the route clear until the tremor passes."
+            }
+          ],
+          "text": "We can tell people to stick to the path. They keep the route clear until the tremor passes."
         }
       ]
+    },
+    {
+      "id": "tremors_redcap",
+      "title": "A Ruin’s Unwelcome Watchman",
+      "kind": "combat",
+      "location": "ch08_stairs",
+      "creature": "Redcap",
+      "creature_sprite": "tremor_redcap",
+      "severity": "high",
+      "recommended_level": 6,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A small red-capped, iron-shod figure emerges beside an abandoned section of steps, swinging its weapon at anyone nearing the exit."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A redcap, of the stories told along the Scottish-English Border. It is usually described as a murderous goblin haunting ruined strongholds, its cap dyed red by its violence. This one is pursuing us; we cannot let it chase passers-by.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m guessing polite conversation won’t get this guy to take his hat off.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We’ll draw it away from the steps and stop it!",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The redcap’s assault ceases before it gets onto the public path."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "No one else hurt. That’s a relief.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m banning murderous garden gnomes.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A very particular regulation. Nevertheless, well done.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "battle": {
+        "enemy": "Redcap",
+        "enemy_hp": 162,
+        "enemy_attack": 12,
+        "enemy_sprite": "tremor_redcap"
+      }
+    },
+    {
+      "id": "tremors_kitsune",
+      "title": "The Fox’s Compliment",
+      "kind": "choice",
+      "location": "adventure_park",
+      "creature": "Kitsune",
+      "creature_sprite": "tremor_kitsune",
+      "severity": "low",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A many-tailed fox appears beneath a tree. Faint lights hover around it; it regards Vyrden, then bows with exaggerated elegance."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Kitsune are foxes in Japanese folklore, some portrayed as clever shapeshifters and illusionists. Other traditions honour foxes associated with Inari. Not every magical fox is a trickster, nor should we assume that a trick implies malice. This seems a playful one.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "It’s impressed by you, Vee. Look at all that rizz.",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Is that a modern term for the art of polite introductions?",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Close enough! I think it’s having fun with us.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The fox disperses its playful illusions and vanishes behind the trees. Nothing harmful remains."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I think that was a compliment.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Or a scam with better presentation.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Either way, the visitor departed peacefully, and I have acquired a peculiar new word.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Return the fox’s bow",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Vyrden",
+              "text": "A pleasure to meet you.",
+              "portrait": "vyrden_serene"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The fox flicks its tails with evident amusement."
+            }
+          ],
+          "text": "A pleasure to meet you. The fox flicks its tails with evident amusement."
+        },
+        {
+          "label": "Thank it and decline the illusion",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "That was really pretty, but we need to stay on the real path.",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The fox cocks its head and lets the floating lights fade."
+            }
+          ],
+          "text": "That was really pretty, but we need to stay on the real path. The fox cocks its head and lets the floating lights fade."
+        }
+      ]
+    },
+    {
+      "id": "tremors_tanuki",
+      "title": "The Kettle That Wasn’t",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "creature": "Tanuki",
+      "creature_sprite": "tremor_tanuki",
+      "severity": "harmless",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "An oddly placed kettle rattles beside a tree, then turns into a round-bodied raccoon dog. It looks delighted by the party’s surprise."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A tanuki. Raccoon dogs are real animals, but Japanese folklore gives some magical tanuki a talent for disguises and mischief. A famous tale even concerns one that becomes a teakettle. Our visitor seems to be demonstrating the joke.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I knew that kettle was suspicious.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It’s cute! I think it wants applause.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "Calysta claps. The tanuki bows and trots off, leaving an ordinary leaf behind."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Ten out of ten!",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m never trusting a picnic again.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A lively performance indeed.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_baku",
+      "title": "A Gentle Dream-Eater",
+      "kind": "dialogue",
+      "location": "ch16_dining",
+      "creature": "Baku",
+      "creature_sprite": "tremor_baku",
+      "severity": "harmless",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A quiet elephant-trunked, tiger-pawed creature drifts past the window at dusk. The tremor’s glow is soft and fading."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A baku, known in Japanese tradition for devouring dreams, particularly nightmares. Its storied appearance combines several animals. This one seems peaceful; we should let it pass without making demands of it.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Eating bad dreams, huh? Could think of a few worth losing.",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Maybe it’s just out for dinner. Let’s not bother it.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The baku drifts away as the gentle magic fades, leaving the house quiet."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Good luck with your little dream journey.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I hope it gets a quiet night too.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A most compassionate wish, Clover.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_kappa",
+      "title": "Manners at the Water’s Edge",
+      "kind": "choice",
+      "location": "ch10_entrance",
+      "creature": "Kappa",
+      "creature_sprite": "tremor_kappa",
+      "severity": "moderate",
+      "recommended_level": 5,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A turtle-shelled figure crouches near a pool, clawing at the bank. It glares possessively when the trio approaches."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A kappa. Japanese regional stories describe water-dwelling beings, sometimes mischievous and sometimes dangerous to swimmers. Some accounts emphasise courtesy, bowing, and a water-filled hollow in the creature’s head. We ought to respect its water and keep people back.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m not getting dragged into water by a turtle.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Maybe it’s upset because we came too close. I’ll try being polite.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The pool is cleared of immediate danger. The trio checks the nearby path and waits for the tremor to fade."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "At least we kept everyone out of the water.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Good. My wings aren’t built for swimming.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A sensible outcome. The pool belongs to its inhabitants for tonight.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Bow politely and retreat",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Sorry, we didn’t mean to invade your space.",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The kappa returns a short bow and slips into the water."
+            }
+          ],
+          "text": "Sorry, we didn’t mean to invade your space. The kappa returns a short bow and slips into the water."
+        },
+        {
+          "label": "Guard the path when it charges",
+          "fight": true,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "A sudden lunge onto dry ground forces the trio to defend the path."
+            }
+          ],
+          "text": "A sudden lunge onto dry ground forces the trio to defend the path."
+        }
+      ],
+      "battle": {
+        "enemy": "Kappa",
+        "enemy_hp": 139,
+        "enemy_attack": 10,
+        "enemy_sprite": "tremor_kappa"
+      }
+    },
+    {
+      "id": "tremors_qilin",
+      "title": "A Quiet Sign of Good Fortune",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "creature": "Qilin",
+      "creature_sprite": "tremor_qilin",
+      "severity": "harmless",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A scaled, hoofed creature pauses among the trees. It steps delicately around grass and flowers, leaving the path undisturbed."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A qilin. Chinese tradition associates this auspicious creature with benevolence, virtue, and wise rule. Its appearance takes many forms in art. This visitor’s careful steps suit its gentle reputation. There is no reason to challenge it.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Finally, a creature that knows how to mind its own business.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It even avoided the flowers! Can we just watch for a moment?",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The qilin passes into the distance. The remaining trace of magic fades without violence."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A privilege to see such a peaceful visitor.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I hope it finds a nice place to stay.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Honestly, same.",
+          "portrait": "clover_dragon_neutral"
+        }
+      ]
+    },
+    {
+      "id": "tremors_nekomata",
+      "title": "The Cat with Two Tails",
+      "kind": "choice",
+      "location": "ch09_backyard",
+      "creature": "Nekomata",
+      "creature_sprite": "tremor_nekomata",
+      "severity": "low",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A cat with a forked tail waits near a closed door, studying its own shadow with mischievous interest."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A nekomata. Japanese tales speak of uncanny cats, sometimes elderly cats transformed, often marked by divided tails. Stories vary between frightening mountain cats and household creatures with supernatural capabilities. This one seems much more curious than aggressive.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Two tails, huh? Great. Twice as much cat attitude.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Maybe it wants to know what’s on the other side of the door.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The cat chooses to wander away when the door and path remain quiet."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "No disasters! It was pretty cute, honestly.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m not getting outvoted by another cat.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Then kindly refrain from entering a contest against it.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Let it investigate from a distance",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "The cat sniffs the shadow, then turns away."
+            }
+          ],
+          "text": "The cat sniffs the shadow, then turns away."
+        },
+        {
+          "label": "Offer a quiet greeting",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Hi there. Hope your evening’s going well.",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The nekomata considers her, flicking both tails, then loses interest."
+            }
+          ],
+          "text": "Hi there. Hope your evening’s going well. The nekomata considers her, flicking both tails, then loses interest."
+        }
+      ]
+    },
+    {
+      "id": "tremors_tengu",
+      "title": "A Trial on the Wind",
+      "kind": "choice",
+      "location": "ch10_cliff",
+      "creature": "Tengu",
+      "creature_sprite": "tremor_tengu",
+      "severity": "moderate",
+      "recommended_level": 5,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A birdlike humanoid stands on the flat cliffside, fanning a breeze across the rocks. It gestures for the trio to halt."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A tengu. Japanese folklore has many accounts of mountain beings, sometimes birdlike and sometimes long-nosed, known for martial skill and mischievous or protective behaviour. It may be defending a boundary rather than seeking a victim.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "If it’s another surprise exam, I’m dropping out.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We can respect its space. Or if it wants a friendly challenge, we can set clear rules.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The encounter concludes away from the cliff edge; the tengu departs on the wind."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Nobody got pushed off anything. I’m counting that as success.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m counting it as a reason to stay home tomorrow.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Mutual respect is a commendable achievement.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Respect the boundary and bow",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Vyrden",
+              "text": "We recognise your claim to this ground.",
+              "portrait": "vyrden_serene"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The tengu accepts the gesture and lets them leave."
+            }
+          ],
+          "text": "We recognise your claim to this ground. The tengu accepts the gesture and lets them leave."
+        },
+        {
+          "label": "Accept a controlled sparring challenge",
+          "fight": true,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "The tengu signals agreement and takes position on the clear ground for a challenge under agreed rules."
+            }
+          ],
+          "text": "The tengu signals agreement and takes position on the clear ground for a challenge under agreed rules."
+        }
+      ],
+      "battle": {
+        "enemy": "Tengu",
+        "enemy_hp": 153,
+        "enemy_attack": 11,
+        "enemy_sprite": "tremor_tengu"
+      }
+    },
+    {
+      "id": "tremors_simurgh",
+      "title": "Feathers against the Dawn",
+      "kind": "dialogue",
+      "location": "ch10_cliff",
+      "creature": "Simurgh",
+      "creature_sprite": "tremor_simurgh",
+      "severity": "harmless",
+      "recommended_level": 4,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A magnificent giant bird with a long, flowing tail perches above the trio. Its silhouette is illuminated by the first light of morning."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A Simurgh, a great bird of Persian myth and literature. In the Shahnameh, it raises the abandoned hero Zal and later aids his family with its knowledge. Other traditions give it differing symbolic meanings. This one carries itself with remarkable serenity.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "That bird looks more competent than I feel.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Then I’m glad we’re not upsetting it. It’s beautiful.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The bird lifts into the sky with a sweep of its wings. The quiet magic left behind is harmless."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I’m really glad we saw that.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Best part? Nothing tried to eat me.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "An auspicious memory, at the very least.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_anzu",
+      "title": "The Roar Above the Clearing",
+      "kind": "combat",
+      "location": "ch10_cliff",
+      "creature": "Anzû",
+      "creature_sprite": "tremor_anzu",
+      "severity": "critical",
+      "recommended_level": 8,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A towering lion-headed eagle wheels above an isolated clearing. A gust of magical wind strikes the empty ground as the distressed creature descends."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Anzû, or Imdugud, is a great bird in Mesopotamian traditions, often depicted with a leonine head. One story describes Anzû’s theft of the Tablet of Destinies, while art also depicts related forms in protective settings. We face a frightened individual lashing out, not a judgment upon its tradition.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Maybe it can take that wind somewhere it won’t throw us off the map.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Let’s guide it back into the open sky before it reaches buildings!",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The creature’s assault is halted; it leaves the clearing, and the gale settles."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A formidable force, now returned to the open air.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I’m glad no one was here but us.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Next time a bird wants to start a hurricane, warn me first.",
+          "portrait": "clover_dragon_neutral"
+        }
+      ],
+      "battle": {
+        "enemy": "Anzû",
+        "enemy_hp": 199,
+        "enemy_attack": 15,
+        "enemy_sprite": "tremor_anzu"
+      }
+    },
+    {
+      "id": "tremors_ahuizotl",
+      "title": "The Cry beside the Water",
+      "kind": "combat",
+      "location": "ch10_entrance",
+      "creature": "Ahuizotl",
+      "creature_sprite": "tremor_ahuizotl",
+      "severity": "high",
+      "recommended_level": 7,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A mournful sound comes from the shallows. A small, doglike aquatic creature emerges; at the end of its tail is a curious handlike shape. It darts toward the bank."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "An ahuizotl. The Nahua accounts recorded in the Florentine Codex describe an aquatic creature with a handlike tail that draws people into the water. Some tell of misleading cries. We shall address the behaviour in front of us and keep the shore safe.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "So we don’t go chasing the sound into the water.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Exactly. If it’s threatening anybody, we stop it from here.",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The creature withdraws, and its strange cries cease. No one is pulled into the water."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "The danger has passed.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Let’s stick around until we’re sure the path is empty.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Agreed. I’m not trusting a second mysterious noise.",
+          "portrait": "clover_dragon_neutral"
+        }
+      ],
+      "battle": {
+        "enemy": "Ahuizotl",
+        "enemy_hp": 173,
+        "enemy_attack": 13,
+        "enemy_sprite": "tremor_ahuizotl"
+      }
+    },
+    {
+      "id": "tremors_makara",
+      "title": "Keeper of the Current",
+      "kind": "choice",
+      "location": "ch10_entrance",
+      "creature": "Makara",
+      "creature_sprite": "tremor_makara",
+      "severity": "moderate",
+      "recommended_level": 5,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A large aquatic hybrid surfaces beneath the tide, watching a stretch of water near the coastal rocks. It does not pursue the party."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A makara. In South and Southeast Asian traditions, makaras appear as aquatic composite beings, linked with sacred waters and protective temple imagery. Their forms vary greatly. Its presence alone is no threat; this one seems to be guarding its stretch of water.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I see the giant teeth. I’ll take your word for the rest.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It’s not chasing anyone. Let’s give it the space it wants.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The makara stays in the water while the party clears the nearby path. The tremor subsides without conflict."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "There. Everyone has their own space.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I’m a huge fan of the space between us and its teeth.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Peaceful coexistence is an honourable resolution.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Observe from the safe path",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "The trio watches the creature disappear into the current."
+            }
+          ],
+          "text": "The trio watches the creature disappear into the current."
+        },
+        {
+          "label": "Leave the waterway undisturbed",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Vyrden",
+              "text": "We have all the information we require.",
+              "portrait": "vyrden_serene"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The party moves elsewhere and the creature continues its quiet patrol."
+            }
+          ],
+          "text": "We have all the information we require. The party moves elsewhere and the creature continues its quiet patrol."
+        }
+      ]
+    },
+    {
+      "id": "tremors_leucrocota",
+      "title": "A Voice with No Caller",
+      "kind": "combat",
+      "location": "ch05_alley_night",
+      "creature": "Leucrocota",
+      "creature_sprite": "tremor_leucrocota",
+      "severity": "high",
+      "recommended_level": 7,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A voice calling for help echoes from an empty alley. A hyena-like beast with a wide, formidable jaw advances into the light."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A leucrocota. Classical writers and medieval bestiaries described a strange swift-footed beast with powerful jaws and, in some accounts, the ability to mimic human voices. Its deception may explain the empty alley’s cry. This one is advancing.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Yeah. Something yelling help shouldn’t have that many teeth.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "There might still be someone nearby. We’ll protect the way out first.",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The beast stops its attack and withdraws. The trio checks for people who might have been drawn in; the alley is empty."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "No one was caught. Good.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "And that’s the last time I answer an alley’s voice alone.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "We would do well to seek one another’s counsel in such circumstances.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "battle": {
+        "enemy": "Leucrocota",
+        "enemy_hp": 174,
+        "enemy_attack": 13,
+        "enemy_sprite": "tremor_leucrocota"
+      }
+    },
+    {
+      "id": "tremors_bonnacon",
+      "title": "The Worst Possible Direction",
+      "kind": "combat",
+      "location": "ch08_yard",
+      "creature": "Bonnacon",
+      "creature_sprite": "tremor_bonnacon",
+      "severity": "moderate",
+      "recommended_level": 5,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A bull-like beast with curling horns stomps backwards as the tremor frightens it. It sprays a burst of foul, burning matter across an empty clearing."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A bonnacon. Medieval bestiaries describe a creature with inward-curving horns that cannot defend itself effectively with them. Instead, stories say it repels pursuers with burning excrement. I suggest we avoid the rear of the beast.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "No. No, Vee. That’s enough information.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It’s panicking. We have to clear a way for it to escape without setting anything else on fire.",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The bonnacon’s panic subsides and it retreats into open ground. The party stays until the magical residue clears."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Okay. It got away safely.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "And I’m never eating anything off this ground.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Perhaps we should all wash our boots before returning home.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "battle": {
+        "enemy": "Bonnacon",
+        "enemy_hp": 149,
+        "enemy_attack": 11,
+        "enemy_sprite": "tremor_bonnacon"
+      }
+    },
+    {
+      "id": "tremors_bunyip",
+      "title": "The Call from the Pool",
+      "kind": "choice",
+      "location": "ch10_entrance",
+      "creature": "Bunyip",
+      "creature_sprite": "tremor_bunyip",
+      "severity": "high",
+      "recommended_level": 6,
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "Something broad and unfamiliar breaks the surface of a distant rock pool. A deep call ripples across the water. It watches the group from the bank."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A creature resembling some accounts of the bunyip. Aboriginal Australian oral traditions concerning beings of waterways are diverse, and no single description captures them. We should not treat every account as interchangeable. This one guards its pool, so let us keep a respectful distance.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Honestly, if it stays there, I’m happy to be over here.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "And if it tries to reach the path, we protect people. We can try the peaceful way first.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The danger near the pool has passed, and further traces of the tremor fade. The trio leaves the water undisturbed."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "The waterway is quiet once more. We have no cause to linger.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I’m glad no one else ended up here.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Me too. Let’s keep this one a place to look at from far away.",
+          "portrait": "clover_dragon_neutral"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Retreat quietly from the pool",
+          "fight": false,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "The group walks away along the dry path. The creature returns beneath the water."
+            }
+          ],
+          "text": "The group walks away along the dry path. The creature returns beneath the water."
+        },
+        {
+          "label": "Hold the path when it advances",
+          "fight": true,
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "The creature suddenly lunges onto the open bank. The party defends the path, giving it a route back to the pool."
+            }
+          ],
+          "text": "The creature suddenly lunges onto the open bank. The party defends the path, giving it a route back to the pool."
+        }
+      ],
+      "battle": {
+        "enemy": "Bunyip",
+        "enemy_hp": 164,
+        "enemy_attack": 12,
+        "enemy_sprite": "tremor_bunyip"
+      }
     }
   ]
 }

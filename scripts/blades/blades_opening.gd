@@ -1115,7 +1115,10 @@ func _adventure_view() -> void:
 	var box := _panel(860)
 	var short := get_viewport_rect().size.y < 390
 	var color: Color = COLORS.get(adventure_actor, COLORS.quiet)
-	_text(box, str(adventure_event.title), 20 if _compact() else 28, color)
+	var tremor:=adventure_actor=="tremors"
+	_text(box,str(adventure_event.title),16 if short and tremor else (20 if _compact() else 28),color)
+	if tremor:
+		_text(box,"Tremor level: %s  •  Suggested Lv %d" % [Adventures.severity_label(adventure_event),int(adventure_event.recommended_level)],12 if short else 15,_tremor_color(adventure_event)).name="BladesTremorRating"
 	var data: Dictionary = adventure_lines[adventure_line]
 	var row := HBoxContainer.new()
 	box.add_child(row)
@@ -1123,14 +1126,29 @@ func _adventure_view() -> void:
 	if adventure_actor=="tremors" and portrait_key.is_empty():
 		portrait_key = {"Clover":"clover_dragon_neutral","Calysta":"calysta_jacket_confident","Vyrden":"vyrden_serene"}.get(str(data.speaker),"")
 	var art := _art_texture("portraits", portrait_key if not portrait_key.is_empty() else adventure_actor + "_neutral")
+	var art_parent:Container=row
+	if tremor:
+		var creature:=_art_texture("practice",str(adventure_event.get("creature_sprite","")))
+		if creature!=null:
+			var narrow:=get_viewport_rect().size.x<500
+			art_parent=VBoxContainer.new() if narrow else HBoxContainer.new()
+			art_parent.add_theme_constant_override("separation",3)
+			row.add_child(art_parent)
+			var beast:=TextureRect.new()
+			beast.name="BladesTremorCreature"
+			beast.texture=creature;beast.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;beast.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			beast.custom_minimum_size=Vector2(90,73) if short else (Vector2(100,87) if narrow else Vector2(180,132))
+			beast.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			beast.tooltip_text=str(adventure_event.creature)
+			art_parent.add_child(beast)
 	if art != null:
 		var portrait := TextureRect.new()
 		portrait.texture = art
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		portrait.custom_minimum_size = Vector2(70, 90) if short else Vector2(106 if _compact() else 150, 130 if _compact() else 160)
+		portrait.custom_minimum_size = Vector2(65,76) if tremor and short else (Vector2(100,105) if tremor else (Vector2(70, 90) if short else Vector2(106 if _compact() else 150, 130 if _compact() else 160)))
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(portrait)
+		art_parent.add_child(portrait)
 	var reader := VBoxContainer.new()
 	reader.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reader.add_theme_constant_override("separation", 5)
@@ -1143,13 +1161,22 @@ func _adventure_view() -> void:
 		_button(box, "BladesAdventureNext", "Continue", _adventure_next)
 	elif adventure_phase == "resolution":
 		_button(box, "BladesAdventureCollect", "Finish • +%d XP" % Adventures.XP_PER_EVENT, _collect_adventure)
-	elif adventure_event.kind == "combat":
+	elif adventure_event.kind == "combat" or adventure_phase=="approach":
 		_button(box, "BladesAdventureFight", "Intervene" if adventure_actor == "calysta" else "Confront", _adventure_fight)
+	elif tremor and adventure_event.kind=="dialogue":
+		_button(box,"BladesAdventureDiscuss","Finish the investigation",_adventure_discuss)
 	else:
+		var choices_parent:Container=box
+		if short and tremor:
+			choices_parent=HBoxContainer.new();box.add_child(choices_parent)
 		for i in adventure_event.choices.size():
 			var choice: Dictionary = adventure_event.choices[i]
-			_button(box, "BladesAdventureChoice%d" % i, str(choice.label), _adventure_choose.bind(i))
+			var option:=_button(choices_parent, "BladesAdventureChoice%d" % i, str(choice.label), _adventure_choose.bind(i))
+			option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(box, "BladesAdventureBack", "Back to routines", _leave_adventure)
+	if tremor and short:
+		for button in box.find_children("*","Button",true,false):
+			button.custom_minimum_size.y=32;button.add_theme_font_size_override("font_size",13)
 	save_warning = _text(box, "", 13, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -1162,18 +1189,32 @@ func _adventure_next() -> void:
 
 
 func _adventure_choose(index: int) -> void:
-	if mode != "adventure" or adventure_phase != "intro" or adventure_event.get("kind") != "dialogue" or adventure_line + 1 != adventure_lines.size():
-		return
+	if mode != "adventure" or adventure_phase != "intro" or adventure_line + 1 != adventure_lines.size():return
+	var kind:=str(adventure_event.get("kind",""))
+	if (adventure_actor=="tremors" and kind!="choice") or (adventure_actor!="tremors" and kind!="dialogue"):return
 	if index >= 0 and index < adventure_event.choices.size():
-		_adventure_resolution(adventure_event.choices[index].reply)
+		var choice:Dictionary=adventure_event.choices[index]
+		if adventure_actor=="tremors" and bool(choice.get("fight",false)):
+			adventure_phase="approach"
+			adventure_lines=choice.reply.duplicate(true)
+			adventure_line=0
+			_render()
+		else:_adventure_resolution(choice.reply)
+
+func _adventure_discuss()->void:
+	if mode=="adventure" and adventure_actor=="tremors" and adventure_event.get("kind")=="dialogue" and adventure_phase=="intro" and adventure_line+1==adventure_lines.size():
+		_adventure_resolution([])
 
 
 func _adventure_fight() -> void:
-	if mode != "adventure" or adventure_phase != "intro" or adventure_event.get("kind") != "combat" or adventure_line + 1 != adventure_lines.size():
-		return
+	if mode!="adventure" or adventure_line+1!=adventure_lines.size():return
+	var normal_fight:bool=adventure_phase=="intro" and adventure_event.get("kind")=="combat"
+	var choice_fight:bool=adventure_actor=="tremors" and adventure_event.get("kind")=="choice" and adventure_phase=="approach"
+	if not normal_fight and not choice_fight:return
 	var spec: Dictionary = adventure_event.battle.duplicate(true)
 	if adventure_actor=="tremors":
-		spec["label"]=adventure_event.title
+		spec["label"]=Adventures.severity_label(adventure_event)+" • "+str(adventure_event.title)
+		spec["severity"]=adventure_event.severity
 		_begin_trio(spec,false)
 		return
 	spec["id"] = adventure_event.id
@@ -1531,20 +1572,42 @@ func _page_index_for_audio(id: String) -> int:
 
 # Chapter Eighteen introduces a shared outing, rather than awarding separate
 # event rewards to three duplicate copies of a party battle.
+func _tremor_color(event:Dictionary)->Color:
+	return {"harmless":Color("#a3e5b4"),"low":Color("#b9dcbf"),"moderate":Color("#f3d283"),"high":Color("#f4a47a"),"critical":Color("#ff858e")}.get(str(event.get("severity","")),COLORS.quiet)
+
 func _tremor_routines(box:VBoxContainer)->void:
 	_text(box,"Day %d  •  Explore Tremors" % int(progress.day),15,COLORS.quiet)
 	_text(box, "Clover, Calysta & Vyrden  •  "+Adventures.progress_text(progress,"tremors"),14,COLORS.calysta)
 	if not preview_note.is_empty():_text(box,preview_note,14)
-	var outing:=_button(box,"BladesExploreTremors","Explore Tremors",_start_adventure.bind("tremors"))
-	outing.disabled=not Adventures.available(progress,"tremors")
-	outing.tooltip_text="Investigate magical disturbances together. Each finished outing grants 25 XP to all three; no hunger or stolen-savings rewards."
-	_text(box,"One shared outing a day. Earlier street and deed routines are retired in this story phase.",13,COLORS.quiet)
+	var event:=Adventures.next_event(progress,"tremors")
+	var available:=Adventures.available(progress,"tremors") and not event.is_empty()
+	if available:
+		var warning:="Tremor level: %s  •  Suggested Lv %d" % [Adventures.severity_label(event),int(event.recommended_level)]
+		if Adventures.level(progress,"tremors")<int(event.recommended_level):warning+="  •  Above your level"
+		_text(box,warning,14,_tremor_color(event)).name="BladesTremorRating"
+	else:
+		_text(box,"Today's tremor has been handled. Rest to investigate again.",13,COLORS.quiet)
+	var actions:=HBoxContainer.new();box.add_child(actions)
+	var outing:=_button(actions,"BladesExploreTremors","Explore Tremors",_start_adventure.bind("tremors"))
+	outing.size_flags_horizontal=Control.SIZE_EXPAND_FILL;outing.disabled=not available
+	outing.tooltip_text="Investigate together. Suggested level is guidance, not a gate. Each finished outing grants 25 XP to all three."
+	var skip:=_button(actions,"BladesTremorPass","Pass today (0 XP)",_tremor_pass.bind(str(event.get("id",""))))
+	skip.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip.disabled=not available
+	skip.tooltip_text="Decline this encounter. Uses today's outing and advances to another tremor without XP or loot."
+	_text(box,"One shared outing a day. You can decline dangerous tremors.",13,COLORS.quiet)
 	var row:=HBoxContainer.new();box.add_child(row)
 	_button(row,"BladesTraining","Training",_go.bind("training")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(row,"BladesNextDay","Next day",_next_day).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(row,"BladesRoutineBack","Back",_go.bind("menu")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
 	_spacer(true)
+
+func _tremor_pass(expected:String)->void:
+	if mode!="routines":return
+	var data:=progress.duplicate(true)
+	if Adventures.defer_tremor(data,expected) and _commit(data):
+		preview_note="Tremor deferred. No XP awarded."
+		_render()
 
 func _practice_trio()->void:
 	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):return

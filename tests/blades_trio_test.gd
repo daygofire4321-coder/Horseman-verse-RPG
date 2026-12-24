@@ -132,16 +132,22 @@ func run():
 	var event:=A.next_event(Save.read(),"tremors")
 	await click("BladesExploreTremors")
 	for i in 15:
-		if enabled("BladesAdventureFight") or enabled("BladesAdventureChoice0"):break
+		if enabled("BladesAdventureFight") or enabled("BladesAdventureChoice0") or enabled("BladesAdventureDiscuss"):break
 		await click("BladesAdventureNext")
-	if event.kind=="combat":
+	if enabled("BladesAdventureDiscuss"):await click("BladesAdventureDiscuss")
+	elif enabled("BladesAdventureChoice0"):
+		await click("BladesAdventureChoice0")
+		if opener.adventure_phase=="approach":
+			for i in 15:
+				if enabled("BladesAdventureFight"):break
+				await click("BladesAdventureNext")
+	if enabled("BladesAdventureFight"):
 		await click("BladesAdventureFight")
 		var live:=opener.trio_battle as B
 		check(live!=null,"Shared outing launches actual trio combat")
 		strategy(live);opener._render();await settle()
 		check(live.success(),"First outing battle win")
 		await click("BladesTrioContinue")
-	else:await click("BladesAdventureChoice0")
 	for i in 15:
 		if enabled("BladesAdventureCollect"):break
 		await click("BladesAdventureNext")
@@ -158,12 +164,14 @@ func run():
 	for difficulty in B.MODES:
 		for row in A.catalog("tremors"):
 			check(row.id.begins_with("tremors_"),"Valid deck ID")
-			if row.kind!="combat":continue
+			if not row.has("battle"):continue
 			var sim:=B.new()
-			check(sim.configure(row.battle,data,difficulty),"Tremor configure "+row.id)
+			var prepared:=data.duplicate(true)
+			prepared.adventures={"tremors":4*maxi(0,int(row.recommended_level)-4)}
+			check(sim.configure(row.battle,prepared,difficulty),"Tremor configure "+row.id)
 			strategy(sim);trials+=1
 			check(sim.success(),"Winnable "+difficulty+" "+row.id+" HP "+str(sim.enemy_hp))
-	check(A.catalog("tremors").size()==15,"15 authored events")
+	check(A.catalog("tremors").size()==30,"30 authored folklore events")
 	var ledger:=fixture();ledger.deeds=7;ledger.adventures={"seed":12345,"clover":3,"calysta":7}
 	var seen:Dictionary={}
 	for day in 15:

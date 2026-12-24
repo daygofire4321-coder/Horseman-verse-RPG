@@ -9,6 +9,9 @@ const XP_PER_LEVEL := 100
 const MAX_LEVEL := 8
 const MAX_COUNT := 1000000
 const LEGACY_SEED := 726137
+const TREMOR_LEGACY_COUNT := 15
+const SEVERITY := {"harmless":"Harmless","low":"Low","moderate":"Moderate","high":"High","critical":"Critical"}
+const SEVERITY_LEVELS := {"harmless":Vector2i(4,4),"low":Vector2i(4,5),"moderate":Vector2i(5,6),"high":Vector2i(6,7),"critical":Vector2i(7,8)}
 static var _catalogs: Dictionary = {}
 
 
@@ -47,6 +50,7 @@ static func valid_event(value: Variant, who: String) -> bool:
 		return false
 	if not _lines(value.get("intro")) or not _lines(value.get("resolution")):
 		return false
+	if who=="tremors":return _valid_tremor(value)
 	if kind == "dialogue":
 		var choices: Variant = value.get("choices")
 		if not choices is Array or choices.size() != 2:
@@ -67,12 +71,66 @@ static func valid_event(value: Variant, who: String) -> bool:
 	return false
 
 
+static func _valid_tremor(event:Dictionary)->bool:
+	var threat:=str(event.get("severity",""))
+	if not SEVERITY.has(threat):return false
+	var lv:Variant=event.get("recommended_level")
+	if not (lv is int or lv is float) or not is_finite(float(lv)) or lv!=floor(lv):return false
+	var range_:Vector2i=SEVERITY_LEVELS[threat]
+	if int(lv)<range_.x or int(lv)>range_.y:return false
+	var creature:=str(event.get("creature",""))
+	var sprite:=str(event.get("creature_sprite",""))
+	if creature.is_empty() or not sprite.begins_with("tremor_") or not sprite.is_valid_identifier():return false
+	var explained:=false
+	for line in event.intro:
+		if line.speaker=="Vyrden" and not line.text.strip_edges().is_empty():explained=true
+	if not explained:return false
+	var kind:=str(event.get("kind",""))
+	var needs_battle:=kind=="combat"
+	if kind=="choice":
+		var choices:Variant=event.get("choices")
+		if not choices is Array or choices.size()!=2:return false
+		if not choices[0] is Dictionary or not choices[1] is Dictionary:return false
+		if choices[0].get("label")==choices[1].get("label"):return false
+		for choice in choices:
+			if str(choice.get("label","")).is_empty() or not choice.get("fight") is bool or not _lines(choice.get("reply")):return false
+			needs_battle=needs_battle or bool(choice.fight)
+	elif kind not in ["dialogue","combat"]:return false
+	if not needs_battle:return true
+	if threat=="harmless":return false
+	var battle:Variant=event.get("battle")
+	if not battle is Dictionary or str(battle.get("enemy","")).is_empty() or str(battle.get("enemy_sprite",""))!=sprite:return false
+	for key in ["enemy_hp","enemy_attack"]:
+		var n:Variant=battle.get(key)
+		if not (n is int or n is float) or not is_finite(float(n)) or n<1 or n!=floor(n):return false
+	return int(battle.enemy_hp)<=200 and int(battle.enemy_attack)<=20
+
+static func severity_label(event:Dictionary)->String:
+	return str(SEVERITY.get(str(event.get("severity","")),"Unknown"))
+
+static func cursor(data:Dictionary)->int:
+	# Legacy saves counted completed daily expeditions; the new cursor also
+	# counts declined optional threats without ever granting them XP.
+	return clampi(int(data.get("adventures",{}).get("tremor_cursor",completed(data,"tremors"))),0,MAX_COUNT)
+
+static func defer_tremor(data:Dictionary,expected_id:String)->bool:
+	if not available(data,"tremors"):return false
+	var next:=next_event(data,"tremors")
+	if next.is_empty() or next.id!=expected_id:return false
+	var state:Dictionary=data.get("adventures",{}).duplicate(true)
+	if not state.has("seed"):state.seed=LEGACY_SEED
+	state.tremor_cursor=mini(MAX_COUNT,cursor(data)+1)
+	state.tremor_last_day=int(data.day)
+	data["adventures"]=state
+	return true
+
+
 static func valid_state(data: Dictionary) -> bool:
 	var state: Variant = data.get("adventures", {})
 	if not state is Dictionary:
 		return false
 	for key in state:
-		if key not in ["seed", "clover", "calysta", "tremors", "tremor_last_day"]:
+		if key not in ["seed", "clover", "calysta", "tremors", "tremor_last_day", "tremor_cursor"]:
 			return false
 		var n: Variant = state[key]
 		if not (n is int or n is float) or not is_finite(float(n)) or n < 0 or n != floor(n):
@@ -83,6 +141,7 @@ static func valid_state(data: Dictionary) -> bool:
 			return false
 		if key != "seed" and n > MAX_COUNT:
 			return false
+	if state.has("tremor_cursor") and int(state.tremor_cursor)<int(state.get("tremors",0)):return false
 	return true
 
 
@@ -119,7 +178,7 @@ static func progress_text(data: Dictionary, who: String) -> String:
 
 static func available(data: Dictionary, who: String) -> bool:
 	if who=="tremors":
-		return Techniques.actor_unlocked(data,Techniques.VYRDEN) and completed(data,who)<MAX_COUNT and int(data.get("adventures",{}).get("tremor_last_day",0))<int(data.get("day",1))
+		return Techniques.actor_unlocked(data,Techniques.VYRDEN) and cursor(data)<MAX_COUNT and completed(data,who)<MAX_COUNT and int(data.get("adventures",{}).get("tremor_last_day",0))<int(data.get("day",1))
 	if Techniques.actor_unlocked(data,Techniques.VYRDEN):return false
 	if Techniques.completed_chapter(data) < 3 or completed(data, who) >= MAX_COUNT:
 		return false
@@ -135,7 +194,7 @@ static func order(data: Dictionary, who: String) -> Array:
 	var source := catalog(who)
 	var prefix := mini(source.size(), 3 if who == "calysta" else 1)
 	var front := source.slice(0, prefix)
-	var tail := source.slice(prefix)
+	var tail := source.slice(prefix,mini(TREMOR_LEGACY_COUNT,source.size())) if who=="tremors" else source.slice(prefix)
 	var rng := RandomNumberGenerator.new()
 	var seed := int(data.get("adventures", {}).get("seed", LEGACY_SEED))
 	rng.seed = seed + (397 if who == "calysta" else (1229 if who=="tremors" else 803))
@@ -145,12 +204,20 @@ static func order(data: Dictionary, who: String) -> Array:
 		tail[i] = tail[j]
 		tail[j] = swapped
 	front.append_array(tail)
+	if who=="tremors" and source.size()>TREMOR_LEGACY_COUNT:
+		var expansion:=source.slice(TREMOR_LEGACY_COUNT)
+		rng.seed=seed+3319
+		for i in range(expansion.size()-1,0,-1):
+			var j:=rng.randi_range(0,i)
+			var swap:Variant=expansion[i]
+			expansion[i]=expansion[j];expansion[j]=swap
+		front.append_array(expansion)
 	return front
 
 
 static func next_event(data: Dictionary, who: String) -> Dictionary:
 	var events := order(data, who)
-	return {} if events.is_empty() else events[completed(data, who) % events.size()]
+	return {} if events.is_empty() else events[(cursor(data) if who=="tremors" else completed(data,who)) % events.size()]
 
 
 ## Only accepts the exact currently offered event and the caller's COPY.
@@ -168,10 +235,12 @@ static func complete(data: Dictionary, who: String, expected_id: String) -> Dict
 		# deck for new saves; a legacy mid-deck must retain its offered event.
 		state.seed = randi_range(1, 2147483647) if completed(data, who) == 0 and completed(data, "calysta" if who == "clover" else "clover") == 0 else LEGACY_SEED
 	var old_count := completed(data, who)
+	var old_cursor:=cursor(data) if who=="tremors" else 0
 	state[who] = mini(MAX_COUNT, old_count + 1)
 	data["adventures"] = state
 	var gold := 0
 	if who=="tremors":
+		state.tremor_cursor=mini(MAX_COUNT,old_cursor+1)
 		state.tremor_last_day=int(data.day)
 	elif who == "clover":
 		data["street_today"] = true
