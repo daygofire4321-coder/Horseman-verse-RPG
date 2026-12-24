@@ -1,0 +1,400 @@
+{
+  "sections": [
+    {
+      "id": "chapter_26",
+      "title": "Chapter twenty-six: Endless Horizons",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch26_awakens",
+          "speaker": "Narrator",
+          "text": "Calysta sat up, she had to stop Mordred, she had to save everyone, but looking to her side, she just saw Vyrden, sitting next to her.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "checkpoint": true
+        },
+        {
+          "id": "ch26_clover",
+          "speaker": "Calysta",
+          "text": "Vyrden! Where’s Clover!?",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_summons",
+          "speaker": "Narrator",
+          "text": "Calysta demanded, summoning Cali to her hand, but only silence greeted her.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_clover_again",
+          "speaker": "Calysta",
+          "text": "Vyrden! Where’s Clover?!",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_tears",
+          "speaker": "Narrator",
+          "text": "Calysta repeated again, grabbing the man's shoulder, only to notice that he was in tears.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_vyrden_a",
+          "speaker": "Calysta",
+          "text": "Vyrden…?",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_vyrden_b",
+          "speaker": "Narrator",
+          "text": "She asked more gingerly as the fae pointed to the sky.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_comet_a",
+          "speaker": "Narrator",
+          "text": "Looking up Calysta saw what looked like a black comet climbing into the sky, a comet that passed through the attack Mordred was preparing to launch at them.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_black_comet",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_comet_b",
+          "speaker": "Narrator",
+          "text": "But as it passed through, the sea of red above them turned black and faded away, falling to the earth like obsidian snow as the comet climbed higher. A brief flash of darkened light and Vyrden shed another tear.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_black_comet",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_gone",
+          "speaker": "Vyrden",
+          "text": "He’s gone.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch26_stomach_dropped",
+          "speaker": "Narrator",
+          "text": "Calysta’s stomach dropped.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_together",
+          "speaker": "Calysta",
+          "text": "Gone? He can’t be…we could have beaten Mordred together…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_scream",
+          "speaker": "Narrator",
+          "text": "Calysta slammed her fists into the ground, letting out a wicked scream, a cry of remorse and frustration.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_cost",
+          "speaker": "Vyrden",
+          "text": "He did all he could, he stopped that world shattering attack, stopped Mordred and even prevented Fafnir from being born anew, but at the price of his own life, a life he had already forfeited.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch26_makeshift_calm",
+          "speaker": "Narrator",
+          "text": "Vyrden said in a makeshift calm.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_the_three",
+          "speaker": "Calysta",
+          "text": "The three of us could have done it…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_liquid_sorrows",
+          "speaker": "Narrator",
+          "text": "Calysta’s vision was blurred by the liquid sorrows that welled up in her eyes.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_only_way",
+          "speaker": "Vyrden",
+          "text": "This was the only way…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch26_not_a_fairytale",
+          "speaker": "Narrator",
+          "text": "Those weren’t the words that she wanted to hear from Vyrden, but she knew it was the truth, this wasn’t a fairytale and she wasn’t the heroine, the world still turned, but she had failed.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_time_short",
+          "speaker": "Vyrden",
+          "text": "We don’t have time to discuss this any further, time is short and the world still teeters on the brink of doom. Clover eliminated two problems, but that only buys us time.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch26_push_past",
+          "speaker": "Narrator",
+          "text": "The words echoing the reality of the situation sounded detached, Calysta wondered how much strength he must have to push past the suffering of Clover’s death.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_situation",
+          "speaker": "Calysta",
+          "text": "Alright…what’s the situation…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_stands",
+          "speaker": "Narrator",
+          "text": "Calysta said, standing on weakened, wobbly legs.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_terrors",
+          "speaker": "Vyrden",
+          "text": "Even with Morgan dealt with, the tremors haven’t stopped, we still have hundreds of ancient terrors ready to rise and devour to the whole, a world you and I aren’t ready to defend…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch26_lip",
+          "speaker": "Narrator",
+          "text": "Calysta bit her lip.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_path",
+          "speaker": "Excalibur",
+          "text": "With Fafnir gone…a new path to victory has opened up to us…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch26_voice",
+          "speaker": "Narrator",
+          "text": "Cali’s beautiful voice flowed through Calysta’s head, she knew what her partner said, but she hated it.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_know",
+          "speaker": "Calysta",
+          "text": "Yeah, I know…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_biting",
+          "speaker": "Narrator",
+          "text": "Calysta said, biting the inside of her cheek.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_sever",
+          "speaker": "Calysta",
+          "text": "By severing our pact, you will be sent back to Avalon, and the tremors will stop…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_blade_injured"
+        },
+        {
+          "id": "ch26_wavered",
+          "speaker": "Narrator",
+          "text": "She knew the answer, knew that it was the only path forward and knew if she didn’t she couldn’t fulfill the duty she had promised to achieve, yet as she looked into the eyes of the bird of golden flames that manifested before her, she wavered.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_meet_you",
+          "speaker": "Excalibur",
+          "text": "I’m so happy we had the opportunity to meet you, Calysta, this short period has meant everything to me.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_nod",
+          "speaker": "Narrator",
+          "text": "Cali said, nodding her head to her previous statement.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_rest",
+          "speaker": "Excalibur",
+          "text": "I offer you this opportunity to sever our bond, to release you from the responsibility of wielding me, the chance to be a normal girl…You’ve done far more than enough, and now it’s the time to rest…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_anguish",
+          "speaker": "Narrator",
+          "text": "Calysta bit the inside of her lip so hard she tasted iron, she shielded Cali from the majority of her anguish, she had already lost one friend, but now she would say goodbye to another as well.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_strength",
+          "speaker": "Calysta",
+          "text": "Words for you too Cali, I couldn’t have gotten this far without you, you’ve given me the strength to fight, wisdom and an ear to speak to.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_rumblings",
+          "speaker": "Narrator",
+          "text": "Tears came to her eyes as the rumblings intensified.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_best_friend",
+          "speaker": "Calysta",
+          "text": "You’re my best friend Cali, someone completely irreplaceable to me, rest well!",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_smile",
+          "speaker": "Narrator",
+          "text": "Calysta smiled through the tears, it wouldn’t do to have her friends' last memory of her be one of sadness.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_miss_you",
+          "speaker": "Excalibur",
+          "text": "I’ll miss you, Calysta…",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_fade",
+          "speaker": "Narrator",
+          "text": "The words echoed into oblivion as the flaming form of Cali faded, and as the warmth of her presence faded, so did her hopes of achieving her dreams.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_farewell",
+          "art_fallback": "ch26_horizon",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch26_sorry",
+          "speaker": "Vyrden",
+          "text": "I’m sorry, You’ve suffered such hardship in such a short span of time, Calysta.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch26_shared_sadness",
+          "speaker": "Narrator",
+          "text": "Choking back more sobs, Calysta looked back at Vyrden, the sole company in their shared sadness.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_tremors",
+          "speaker": "Calysta",
+          "text": "Did the tremors stop?",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch26_asked",
+          "speaker": "Narrator",
+          "text": "She asked.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_saved_everyone",
+          "speaker": "Vyrden",
+          "text": "They’re slowing, nothing else should wake up, you did it Calysta, you saved everyone.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch26_beautiful_lie",
+          "speaker": "Narrator",
+          "text": "It was a beautiful lie, the same one the stories her dad used to read her echoed.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon"
+        },
+        {
+          "id": "ch26_did_our_best",
+          "speaker": "Calysta",
+          "text": "Nah, saving everyone is impossible, but we did our best, and that’s what counts.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch26_endless_horizons",
+          "speaker": "Narrator",
+          "text": "Calysta said, facing the endless horizons before her, looking upon the broken landscape of a world that wouldn’t realize how fortunate it was to still be spinning.",
+          "location": "Ruined city • Aftermath",
+          "art": "ch26_horizon",
+          "action": "Finish Chapter Twenty-six"
+        }
+      ]
+    }
+  ]
+}

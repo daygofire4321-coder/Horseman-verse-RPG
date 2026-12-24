@@ -1,0 +1,648 @@
+{
+  "sections": [
+    {
+      "id": "chapter_24",
+      "title": "Chapter twenty-four: A battle fought from the heart",
+      "lead": "vyrden",
+      "pages": [
+        {
+          "id": "ch24_begin",
+          "speaker": "Narrator",
+          "text": "With a burst of wind, Vyrden narrowly escaped several bolts of blackened lightning, sliding as he landed on his feet. He glared up at the castle where Morgan stood.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "checkpoint": true
+        },
+        {
+          "id": "ch24_begin_2",
+          "speaker": "Narrator",
+          "text": "He needed to vanquish her and take the book at her side, but in the current situation, he was hard pressed to make any headway toward her.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_finished",
+          "speaker": "Vyrden",
+          "text": "Have you finished?",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "vyrden_staffless_determined"
+        },
+        {
+          "id": "ch24_narration_3",
+          "speaker": "Narrator",
+          "text": "Vyrden asked, his voice booming from a simple spell that extended the range his sound waves would travel, allowing Morgan to hear him.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_faeling",
+          "speaker": "Morgan",
+          "text": "I wasn’t aware we had even begun, faeling.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "ch19_morgan_royal_smug"
+        },
+        {
+          "id": "ch24_narration_5",
+          "speaker": "Narrator",
+          "text": "Morgan said, utilizing the same spell. Her tone was smug and playful, the voice of a woman who knew that all she had to do to achieve her goal was hold him at bay.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_narration_5_2",
+          "speaker": "Narrator",
+          "text": "For Morgan, victory in this battle wasn’t the determining factor in whether or not she won in the grander scheme of things.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_narration_6",
+          "speaker": "Narrator",
+          "text": "Worry flickered in Vyrden’s mind as he felt the magical spark within Clover flicker, then Calysta’s after.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_worth",
+          "speaker": "Vyrden",
+          "text": "Morgan, is all this really worth it?",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "vyrden_staffless_determined"
+        },
+        {
+          "id": "ch24_narration_8",
+          "speaker": "Narrator",
+          "text": "Vyrden asked, hiding behind a large piece of debris from the fallen tower.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_narration_8_2",
+          "speaker": "Narrator",
+          "text": "He knew the stone at his back wouldn’t protect him against Morgan’s assault, but it would buy him the moments he needed to form a countermeasure to whatever perverted magic she chose to employ upon him.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_ambitions",
+          "speaker": "Morgan",
+          "text": "Well of course. To bring one’s unfulfilled ambitions into reality long after their demise is a chance few get, and to gain control of not just England, but the whole wide world is something I doubt anyone has truly had.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "ch19_morgan_royal_smug"
+        },
+        {
+          "id": "ch24_narration_10",
+          "speaker": "Narrator",
+          "text": "Morgan said with glee, arms outstretched as she waved her staff, sending another flurry of black lightning at the piece of rubble Vyrden was hiding behind.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_narration_11",
+          "speaker": "Narrator",
+          "text": "With another gust of wind, Vyrden propelled himself out of the way of her attack, the lightning storm obliterating his former hiding place.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_narration_11_2",
+          "speaker": "Narrator",
+          "text": "Vyrden looked around at the black mist that hung suspended in the air, a wall of smoke around the diameter of the castle, a cage from which he could never escape, never go help his friends.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_child",
+          "speaker": "Vyrden",
+          "text": "But to use your child, to sentence him to a life where the only fates he had were subjugation or death!",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "vyrden_staffless_determined"
+        },
+        {
+          "id": "ch24_narration_13",
+          "speaker": "Narrator",
+          "text": "Vyrden hoped to make Morgan slip up, hoped to find some gap in her unfathomable might.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_punishment",
+          "speaker": "Morgan",
+          "text": "It is his punishment for stepping out of line and killing his loving mother.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch24_narration_15",
+          "speaker": "Narrator",
+          "text": "Vyrden dissected what Morgan said, not just now, but before as well.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_narration_16",
+          "speaker": "Narrator",
+          "text": "She spoke of dying in the past tense. She never spoke of narrowly surviving the fate Calysta saw.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_real_morgan",
+          "speaker": "Vyrden",
+          "text": "You aren’t the real Morgan La Fey, are you?",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "vyrden_staffless_determined"
+        },
+        {
+          "id": "ch24_narration_18",
+          "speaker": "Narrator",
+          "text": "Vyrden asked, and for the first time, the silence the boastful woman allowed to flow over their battlefield wasn’t one of smugness or predatory glee, but of anger.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_fragments",
+          "speaker": "Morgan",
+          "text": "My body very much did die, but my brilliance and soul remained, fragments of myself that I stashed away in case of emergencies.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch24_narration_20",
+          "speaker": "Narrator",
+          "text": "Morgan said, confirming Vyrden’s theory.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_fake",
+          "speaker": "Vyrden",
+          "text": "A fake born of a few strands of magic and some passing thoughts.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "vyrden_staffless_determined"
+        },
+        {
+          "id": "ch24_narration_22",
+          "speaker": "Narrator",
+          "text": "Vyrden recalled the moments after he had flung his fireball at Morgan. He remembered how desperately she tried to keep the book at her side from burning.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_failure",
+          "speaker": "Morgan",
+          "text": "As if it matters, when you’re about to die a failure.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "ch19_morgan_royal_smug"
+        },
+        {
+          "id": "ch24_narration_24",
+          "speaker": "Narrator",
+          "text": "An idea began to form in Vyrden’s mind, a plot to finish this battle and hopefully free Mordred.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_wits",
+          "speaker": "Morgan",
+          "text": "This was a pleasant battle of wits, but unfortunately you lack enough to keep me entertained.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "ch19_morgan_royal_smug"
+        },
+        {
+          "id": "ch24_narration_26",
+          "speaker": "Narrator",
+          "text": "Vyrden felt magic condense somewhere near Morgan as the black fog began to close in, shrinking the space of their battle.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_goodbye",
+          "speaker": "Morgan",
+          "text": "Goodbye, faeling.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "portrait": "ch19_morgan_royal_casting"
+        },
+        {
+          "id": "ch24_white_butterflies",
+          "speaker": "Narrator",
+          "text": "Feeling the release of Morgan’s magic as the dense fog encircled him, Vyrden held a hand skyward, his hand shaking involuntarily from the exhaustion he had undergone in these last hours as his butterflies, now white, swarmed him.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "checkpoint": true
+        },
+        {
+          "id": "ch24_white_butterflies_2",
+          "speaker": "Narrator",
+          "text": "Vyrden felt the pull on the magic he barely had, felt the weakness, and felt the void call his name.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_guidance",
+          "speaker": "Narrator",
+          "text": "Never had Vyrden expected his goal to be an easy one, but he hadn’t thought about being forced into such a battle with another wizard.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_guidance_2",
+          "speaker": "Narrator",
+          "text": "The role he thought he strove for was that of guidance and a problem solver, but now, as the darkness tried to envelop him, he knew he was just as in need of guidance as his friends.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_morgan_finale",
+          "speaker": "Narrator",
+          "text": "The fog is closing in. Vyrden must turn Morgan’s own magic against her, then gather the last white manifestations of his will.",
+          "location": "Camelot • Ruined tower courtyard",
+          "art": "ch24_rubble",
+          "action": "Face Morgan’s final spell",
+          "battle": {
+            "id": "ch24_morgan_finale",
+            "label": "Morgan La Fey • A battle fought from the heart",
+            "fighter": "vyrden_staffless",
+            "enemy": "Morgan",
+            "enemy_hp": 280,
+            "enemy_attack": 22,
+            "player_hp": 150,
+            "outcome": "survive",
+            "turns": 6,
+            "enemy_sprite": "ch22_morgan",
+            "enemy_action_sprite": "ch22_morgan_cast",
+            "narrative": "Parry the black needles with Spell Reflection, then unleash Magic’s True Nature."
+          }
+        },
+        {
+          "id": "ch24_reflection",
+          "speaker": "Narrator",
+          "text": "Vyrden did not push against the fog. He listened to it, found the shape of Morgan’s command within it, and twisted the spell back toward its source.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_reflection_2",
+          "speaker": "Narrator",
+          "text": "The black mist obeyed the will that had shaped it, only now that will had been reflected, turned inward by the last desperate remnants of Vyrden’s magic.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_needles",
+          "speaker": "Narrator",
+          "text": "Catching himself with a step forward, Vyrden looked down from the tower where Morgan had been standing, the witch now caught in a bush of countless black needles born from her own fog, her dress in tatters from a blast of lightning as dark as her soul.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_needles_2",
+          "speaker": "Narrator",
+          "text": "Vyrden saw malice in Morgan’s eyes, the malice born from the world depriving a child of what was important to them, the same traumatic look that often gleamed in Clover’s own eyes, but she lacked the heart to conquer such trials and chose to become her own past.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_sorry",
+          "speaker": "Vyrden",
+          "text": "I’m sorry, Morgan La Fey.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_rubble",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch24_white_fireball",
+          "speaker": "Narrator",
+          "text": "Blood erupted from Vyrden’s mouth as he held his hand out once more, calling upon magic he didn’t have, forcing out what little he had left as the white manifestations of his will formed into a white fireball, blazing with his determination.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_fireball",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_friends",
+          "speaker": "Narrator",
+          "text": "For Clover and Calysta, Vyrden would burn himself out if that was what was needed.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_fireball",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_friends_2",
+          "speaker": "Narrator",
+          "text": "He would break himself to forge a world where children didn’t have to grow up with such pain, a world where Clover would raise his siblings in peace, and a world where the simplest things could bring a smile to his face, the face of the human he had fallen for.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_fireball",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_inferno",
+          "speaker": "Narrator",
+          "text": "Vyrden watched the witch below him recall the needles, dark blood slipping from countless wounds as she tried in desperation to form the fog into anything remotely useful, something to defend herself.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_fireball",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_inferno_2",
+          "speaker": "Narrator",
+          "text": "All her efforts were in naught as the fireball struck her, engulfing her in the inferno of his love.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_fireball",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_peace",
+          "speaker": "Vyrden",
+          "text": "May peace find you.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_fireball",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true,
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch24_collapse",
+          "speaker": "Narrator",
+          "text": "Vyrden wasn’t sure if the words had actually come from his bleeding throat, wasn’t sure if he had gotten the words out at all as the stone floor of the tower met his limp body.",
+          "location": "Camelot • Broken tower",
+          "art": "ch24_fireball",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_rescue",
+          "speaker": "Narrator",
+          "text": "Crying pierced Vyrden’s mind as the rumbling of the castle beginning to collapse brought him partially out of waking rest. Vyrden felt the distant sensation of his numbed body being dragged from the falling castle.",
+          "location": "Camelot • Collapsing castle",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_rescue_2",
+          "speaker": "Narrator",
+          "text": "He couldn’t make out the blurry image of his savior, nor could he tell how long it took for them to reach the ground and for the dust to wash over them from the collapsing building.",
+          "location": "Camelot • Collapsing castle",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_rescue_3",
+          "speaker": "Narrator",
+          "text": "Time for his people was already a relative thing, but now the construct seemed especially alien. As his body was moved, the crying became louder.",
+          "location": "Camelot • Collapsing castle",
+          "art": "ch24_rubble"
+        },
+        {
+          "id": "ch24_childhood",
+          "speaker": "Narrator",
+          "text": "Images of a black-haired girl flooded his mind, visions of a girl crying for the attention of the adults who ignored her, choosing instead to fawn and coddle a blond boy.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true,
+          "checkpoint": true
+        },
+        {
+          "id": "ch24_childhood_2",
+          "speaker": "Narrator",
+          "text": "More memories pierced the veil of Vyrden’s mind, a girl who worked herself to the bone, trained under Merlin to become one of the most powerful mages in the land, just to have her hard work cast aside for a boy born from wedlock.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_childhood_3",
+          "speaker": "Narrator",
+          "text": "Though Vyrden disagreed with Morgan’s choices, he understood how she had become the monster that would use those around her to seek the validation and attention she was refused when she was little.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_overshadowed",
+          "speaker": "Morgan",
+          "text": "Regardless of how hard I worked, what barriers I overcame, I was still overshadowed by a boy born from wedlock, my father’s mistake.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true,
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch24_void",
+          "speaker": "Narrator",
+          "text": "Vyrden stood before the little girl in the void of his mind as echoes of her memories played upon the distant black horizon.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_shadow",
+          "speaker": "Vyrden",
+          "text": "You were treated badly… no one should feel like a shadow upon the wall of their own lives, never seen, never heard…",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true,
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch24_narration_43",
+          "speaker": "Narrator",
+          "text": "Vyrden said, kneeling down by the child whose teary face seemed so innocent that it tormented him all the way down to his very core.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_daughter",
+          "speaker": "Morgan",
+          "text": "I am the daughter of Uther Pendragon. I was born for the throne, but born the wrong gender, born in the wrong place and at the wrong time to come into contact with that magic sword…",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true,
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch24_innocence",
+          "speaker": "Narrator",
+          "text": "Waves of sadness and loneliness in equal measure filled the room as every memory changed to reflect the numerous times she had shed tears in the pursuit of her dreams.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_innocence_2",
+          "speaker": "Narrator",
+          "text": "Vyrden wondered if she would have been a good queen if lifted up instead of being knocked down. He found himself understanding Calysta’s ideals. Morgan too had once been an innocent child. What more right did she have to die than anyone else?",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_innocence_3",
+          "speaker": "Narrator",
+          "text": "Though her sins were heinous, and certainly far worse than those he or Clover had committed, if Clover could overcome his wrongs, he wished Morgan could as well.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_weapon",
+          "speaker": "Vyrden",
+          "text": "Though the reality of your life gives me understanding, it doesn’t make using your son as a weapon right.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true,
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch24_narration_47",
+          "speaker": "Narrator",
+          "text": "Vyrden said as images of Mordred filled the mental world they inhabited.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_court_mage",
+          "speaker": "Morgan",
+          "text": "I was a court mage, used to solve problems, used to take lives on the battlefield with my magical talents. I was no different, used as a weapon by a throne that should have been mine.",
+          "location": "Morgan’s memories",
+          "art": "ch24_memory",
+          "art_fallback": "ch17_morgan_study",
+          "art_has_lead": true,
+          "portrait": "ch19_morgan_royal_cold"
+        },
+        {
+          "id": "ch24_adult_morgan",
+          "speaker": "Narrator",
+          "text": "Where the little girl had stood, now sat the adult Morgan La Fey he knew from the battlefield.",
+          "location": "Morgan’s memories",
+          "art": "ch17_morgan_study"
+        },
+        {
+          "id": "ch24_cycle",
+          "speaker": "Vyrden",
+          "text": "Then why not make his life better? Why perpetuate such a sad cycle of abuse?",
+          "location": "Morgan’s memories",
+          "art": "ch17_morgan_study",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch24_narration_51",
+          "speaker": "Narrator",
+          "text": "Vyrden asked.",
+          "location": "Morgan’s memories",
+          "art": "ch17_morgan_study"
+        },
+        {
+          "id": "ch24_greener_pasture",
+          "speaker": "Morgan",
+          "text": "It’s all I knew. I knew how to want that which I couldn’t have and how to use everything and everyone to inch myself towards that greener pasture that was blocked off from me.",
+          "location": "Morgan’s memories",
+          "art": "ch17_morgan_study",
+          "portrait": "ch19_morgan_royal_maternal"
+        },
+        {
+          "id": "ch24_understanding",
+          "speaker": "Narrator",
+          "text": "The answer was not what Vyrden wanted, but it helped him understand that many of his earlier assumptions were correct.",
+          "location": "Morgan’s memories",
+          "art": "ch17_morgan_study"
+        },
+        {
+          "id": "ch24_awake",
+          "speaker": "Narrator",
+          "text": "Vyrden opened his eyes to see Champ curled around him like a furry cocoon.",
+          "location": "Camelot • Castle aftermath",
+          "art": "ch24_champ",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true,
+          "checkpoint": true
+        },
+        {
+          "id": "ch24_awake_2",
+          "speaker": "Narrator",
+          "text": "Vyrden felt the now cold and sticky tears on his face and the leather of the book in his hands, damaged and hopefully unable to harm anyone again, but in better shape than he had expected.",
+          "location": "Camelot • Castle aftermath",
+          "art": "ch24_champ",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_hello_champ",
+          "speaker": "Vyrden",
+          "text": "Hello Champ…",
+          "location": "Camelot • Castle aftermath",
+          "art": "ch24_champ",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true,
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch24_reassurance",
+          "speaker": "Narrator",
+          "text": "Vyrden wheezed. His body had succumbed to the exhaustion, and he found himself barely able to move his arms, which felt like they were crafted of iron rather than flesh and bone. He wondered how his actions had impacted the battle he could no longer sense.",
+          "location": "Camelot • Castle aftermath",
+          "art": "ch24_champ",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_reassurance_2",
+          "speaker": "Narrator",
+          "text": "He wondered if his friends were alright, and as if answering his thoughts, Champ brought her head against Vyrden’s.",
+          "location": "Camelot • Castle aftermath",
+          "art": "ch24_champ",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch24_fine",
+          "speaker": "Vyrden",
+          "text": "You’re probably right, they are most likely fine.",
+          "location": "Camelot • Castle aftermath",
+          "art": "ch24_champ",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true,
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch24_worry",
+          "speaker": "Narrator",
+          "text": "Vyrden said, but in his heart a pit of worry still remained.",
+          "location": "Camelot • Castle aftermath",
+          "art": "ch24_champ",
+          "art_fallback": "ch24_rubble",
+          "art_has_lead": true
+        }
+      ]
+    }
+  ]
+}

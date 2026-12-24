@@ -1,0 +1,1043 @@
+{
+  "sections": [
+    {
+      "id": "chapter_25",
+      "title": "Chapter twenty-five: A kiss farewell",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "ch25_darkness",
+          "speaker": "Narrator",
+          "text": "Clover lies in the darkness, trapped in an abyssal chasm of silent suffering beneath the collapsed skyscraper.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true,
+          "checkpoint": true
+        },
+        {
+          "id": "ch25_fafnir",
+          "speaker": "Clover",
+          "text": "Fafnir…",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_plea",
+          "speaker": "Narrator",
+          "text": "The name slips from Clover’s lips, a desperate plea for salvation from death’s embrace once more.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_still_breathing",
+          "speaker": "Fafnir",
+          "text": "You’re still drawing breath, I see, even buried underneath hundreds of tons of stone, your bones broken and the last flecks of light dimming in your mind as you suffocate, killed by your heroic intentions.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_dragon",
+          "speaker": "Narrator",
+          "text": "Before him in the darkness is a massive dragon, clad in the same black scales as himself. Somehow the glimmering plates seem much more majestic on the towering giant.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_grant_power",
+          "speaker": "Clover",
+          "text": "You told me you’d grant me power…",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_static",
+          "speaker": "Narrator",
+          "text": "The words are a struggle. His mind is enveloped in a hazy fog, like TV static that encompasses his every thought.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_did",
+          "speaker": "Fafnir",
+          "text": "And I did.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_goal",
+          "speaker": "Clover",
+          "text": "I haven’t reached my goal, Fafnir, and neither have you.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_resolve",
+          "speaker": "Narrator",
+          "text": "This will not be the end. With or without Fafnir, somehow he will overcome this.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_hatchlings",
+          "speaker": "Fafnir",
+          "text": "It seems like you still have some fight in you. Even with your body in tatters and your soul fading, you’re still worried about those hatchlings… but that isn’t all, is it?",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_casual",
+          "speaker": "Narrator",
+          "text": "The dragon speaks casually, as if they have all the time in the world.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_dying_heart",
+          "speaker": "Clover",
+          "text": "You tell me. Look into my heart, my dying heart, and tell me.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_fog",
+          "speaker": "Narrator",
+          "text": "Clover manages his best mocking tone. With every passing moment, the fog becomes more intense.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_protect_friends",
+          "speaker": "Fafnir",
+          "text": "You wish to protect the fairy boy and the blond female as well. That was not what we agreed upon.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_ruse",
+          "speaker": "Narrator",
+          "text": "Fafnir tries to sound empathetic, a ruse Clover finds annoying.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_deal",
+          "speaker": "Clover",
+          "text": "If Mordred wanders around, he’ll eventually find Annie and Stephen, and that breaks the terms of our deal.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_berserker_image",
+          "speaker": "Narrator",
+          "text": "Images of the berserker form in the empty abyss.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_girl",
+          "speaker": "Fafnir",
+          "text": "I don’t see why that should be my problem. Don’t you trust the girl to do it?",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_yawn",
+          "speaker": "Narrator",
+          "text": "The dragon yawns theatrically.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_sweeten",
+          "speaker": "Clover",
+          "text": "I didn’t think you were a coward, not with the way you spoke of hunts and such. Then perhaps I can sweeten the deal.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_price",
+          "speaker": "Narrator",
+          "text": "Clover hates the words he is about to say, what they mean, and what he will have to surrender as the price.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_listening",
+          "speaker": "Fafnir",
+          "text": "I’m listening.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_glee",
+          "speaker": "Narrator",
+          "text": "Glee overcomes the world in which they both speak, like a dense wall of humidity making the air uncomfortable to breathe.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_forfeit_body",
+          "speaker": "Clover",
+          "text": "If you can help me win, give me the strength I need to stop Mordred, save my siblings and the other two from him, and I still survive, you can just have my body. No other strings attached.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_freedom",
+          "speaker": "Narrator",
+          "text": "He knows relinquishing his freedom and life means he will never admit his feelings to Vyrden, never see Annie or Stephen smile again. But their safety means more to him than seeing it for himself.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_four",
+          "speaker": "Fafnir",
+          "text": "You’re willing to forfeit your own life for those four?",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_no_hurry",
+          "speaker": "Narrator",
+          "text": "Fafnir’s pointless question annoys Clover. The dragon seems in no hurry, as if Clover’s life isn’t slipping away while they speak.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_scaly",
+          "speaker": "Clover",
+          "text": "Are you accepting or not, Scaly?",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_accepts",
+          "speaker": "Fafnir",
+          "text": "Very well. I will give you however much power you need to end this walking cataclysm.",
+          "location": "Clover’s soul • The abyss",
+          "art": "ch25_fafnir_bargain",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_mended",
+          "speaker": "Narrator",
+          "text": "Clover feels strength return as the corruption spreads. Fafnir’s scales cover him, his skin is mended, and his broken bones are forced together and bound in place.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "checkpoint": true,
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_resolve_to_kill",
+          "speaker": "Narrator",
+          "text": "He knows what he must do, and that Calysta won’t like it. He must stop Mordred to put an end to his suffering and the suffering he will cause.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_inferno",
+          "speaker": "Narrator",
+          "text": "He lets his hatred and Fafnir’s hatred wash over him. Black flames melt the concrete into a molten indentation. His own scaled skin steams but does not burn as he steps out of the inferno.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_two_titans",
+          "speaker": "Narrator",
+          "text": "Calysta furiously swings Excalibur at Mordred. Their blades clash in a whirlwind of gale-force winds and sparks. Exhaustion is clear on her face, but her golden eyes still burn and she fights on.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_skimping",
+          "speaker": "Clover",
+          "text": "Alright Fafnir, you had better not be skimping out on me.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_return",
+          "speaker": "Narrator",
+          "text": "Clover spreads his much larger, more robust wings and launches himself at Mordred, slamming Gram into his armored chest with enough strength to drive him back several paces.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_clover",
+          "speaker": "Calysta",
+          "text": "Clover…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_sentiment",
+          "speaker": "Narrator",
+          "text": "Calysta’s panting voice lacks its usual energetic charisma, but Clover knows the sentiment is the same.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_caught_blade",
+          "speaker": "Narrator",
+          "text": "Clover ducks a powerful swing. Mordred’s focus on him allows Calysta to leap in and strike in a burst of golden light. When the light fades, Mordred has caught the blade with his armored hand.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_rage",
+          "speaker": "Narrator",
+          "text": "Rage fills Clover. They handled a hydra with less in their arsenal, yet this man is still holding them at bay and gaining the upper hand.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_black_breath",
+          "speaker": "Narrator",
+          "text": "A massive torrent of black flames erupts from Clover’s maw, driving Mordred into a nearby building. The stream melts the road and sidewalks.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_building",
+          "speaker": "Narrator",
+          "text": "With a flick of Mordred’s fingers, the building falls forward toward Clover. Calysta tackles him out of harm’s way. The crash sends a huge cloud of debris into the street.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_nap",
+          "speaker": "Clover",
+          "text": "Any news from Vyrden while I was taking my nap?",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_cry",
+          "speaker": "Calysta",
+          "text": "No, I made Mordred cry when I was trying to talk to him, but I haven’t seen any tangible change…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_maybe_not",
+          "speaker": "Clover",
+          "text": "Calysta, we might not be able to save him…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_everything",
+          "speaker": "Narrator",
+          "text": "Clover has been fighting to kill this entire time. He won’t change that now, not with everything to lose.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_know",
+          "speaker": "Calysta",
+          "text": "I know…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_honesty",
+          "speaker": "Narrator",
+          "text": "Her honesty catches him by surprise. He sees the pain in her eyes and the lingering hope that Vyrden will come and magically fix the poor man’s mind.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_sorry",
+          "speaker": "Clover",
+          "text": "I’m sorry Calysta, I really am.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_hero",
+          "speaker": "Narrator",
+          "text": "He wants Calysta to become the hero she wants to be. He wishes she could see the hero she already is, the girl who walked into that cave despite Excalibur’s warnings, the heroine who saved him.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_mordred_rises",
+          "speaker": "Narrator",
+          "text": "The ground shakes as Mordred breaks free of the concrete. His face bears a single mark, far less injury than the collapse that left Clover on the brink of death.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "mordred_berserker_anguished"
+        },
+        {
+          "id": "ch25_unkillable",
+          "speaker": "Clover",
+          "text": "Damn, this dude might actually be unkillable…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_drawing_board",
+          "speaker": "Calysta",
+          "text": "Back to the drawing board…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_finale_fight",
+          "speaker": "Narrator",
+          "text": "Calysta readies her beaten and battered body for another round. Clover steps forward to meet Mordred’s assault. Hold him off while Calysta recovers; his armor is still too strong to break.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "action": "Stand against Mordred",
+          "battle": {
+            "id": "ch25_mordred_finale",
+            "label": "Berserker Mordred • The last stand",
+            "fighter": "clover_corrupted",
+            "enemy": "Mordred",
+            "enemy_hp": 850,
+            "enemy_attack": 22,
+            "player_hp": 150,
+            "outcome": "survive",
+            "turns": 5,
+            "enemy_sprite": "mordred_berserker_unmasked",
+            "enemy_action_sprite": "mordred_berserker_unmasked_attack",
+            "enemy_windup_sprite": "mordred_berserker_unmasked_windup",
+            "narrative": "Survive five exchanges. Mordred’s dragon-scale armor holds. The story continues regardless of his remaining HP."
+          }
+        },
+        {
+          "id": "ch25_swatting",
+          "speaker": "Narrator",
+          "text": "Mordred steps forward, then begins to swat at the air, annoyed by an unseen enemy.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "checkpoint": true,
+          "portrait": "mordred_berserker_enraged"
+        },
+        {
+          "id": "ch25_fly",
+          "speaker": "Calysta",
+          "text": "Is he being attacked by a fly…?",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_champ",
+          "speaker": "Clover",
+          "text": "No… It’s Champ…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_champ_invisible",
+          "speaker": "Narrator",
+          "text": "Only Clover can see the cat. Champ rushes the unstoppable man, attacking him in passing while taking minimal risks of being hit.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "champ_alert"
+        },
+        {
+          "id": "ch25_vyrden_here",
+          "speaker": "Calysta",
+          "text": "That means Vyrden is here!",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_white_butterflies",
+          "speaker": "Narrator",
+          "text": "Her words become prophecy. From a swarm of white butterflies steps a bloodied, exhausted Vyrden holding a burned and tattered book.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch25_embrace",
+          "speaker": "Narrator",
+          "text": "Vyrden gives Clover an assessing glance. Clover feels self-conscious, then tears fill his eyes as the fae draws him into a strong embrace.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_snot",
+          "speaker": "Clover",
+          "text": "Hey, Vee, you’re gonna stain the shirt if ya snot on it…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_knows",
+          "speaker": "Narrator",
+          "text": "Clover wants to withhold his tears, but Vyrden certainly knows what he’s done, what he agreed to, and what fate he accepted.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_sacrifice",
+          "speaker": "Vyrden",
+          "text": "A sacrifice I’m willing to make…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch25_morgan",
+          "speaker": "Fafnir",
+          "text": "Did your battle with Morgan bear fruit?",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_plain",
+          "speaker": "Narrator",
+          "text": "The question is without flowery pretext, the inquiry of someone who sees the situation for what it is.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_trauma",
+          "speaker": "Vyrden",
+          "text": "Other than a sad girl’s emotional trauma, nothing came from that conflict other than neutralizing Morgan herself.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch25_failure",
+          "speaker": "Narrator",
+          "text": "The disappointment is clear on Vyrden’s face. Another person who thinks he failed, who doesn’t see the hero he is.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_opinions",
+          "speaker": "Fafnir",
+          "text": "Opinions on oneself are often fickle and overly jaded, especially when they believe the end might be near.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_private",
+          "speaker": "Narrator",
+          "text": "Fafnir speaks solely to Clover.",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch25_old_way",
+          "speaker": "Clover",
+          "text": "I guess we’ll just have to do this the old fashioned way then…",
+          "location": "Unknown city • Shattered avenue",
+          "art": "ch23_ruined_city",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_crimson",
+          "speaker": "Narrator",
+          "text": "Clover doubts any of them still has the stamina for a lengthy engagement. Vyrden turns his head, and Clover sees Mordred leap into the air. Crimson energy is collecting around him.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "checkpoint": true
+        },
+        {
+          "id": "ch25_doing",
+          "speaker": "Clover",
+          "text": "What’s he doing?",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_one_attack",
+          "speaker": "Calysta",
+          "text": "It’s one final attack, he’s going to kill us all with one attack…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_continent",
+          "speaker": "Vyrden",
+          "text": "That’s all the natural energy he soaked in while he was dormant, and all the power he absorbed from his mother… that’s enough power to split this continent in two.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "vyrden_staffless_determined"
+        },
+        {
+          "id": "ch25_hopeless",
+          "speaker": "Narrator",
+          "text": "Anger shines in Vyrden’s teary eyes, the anger of someone who has no hope left.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_stop_it",
+          "speaker": "Calysta",
+          "text": "I can stop it… I can stop him…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "calysta_excalibur_determined"
+        },
+        {
+          "id": "ch25_how",
+          "speaker": "Clover",
+          "text": "How?",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_everyone",
+          "speaker": "Calysta",
+          "text": "I don’t know yet… but I’ll do it… I’ll save everyone!",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "calysta_excalibur_determined"
+        },
+        {
+          "id": "ch25_steady",
+          "speaker": "Narrator",
+          "text": "Calysta takes a step to steady herself.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_see",
+          "speaker": "Clover",
+          "text": "I see…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_hand",
+          "speaker": "Narrator",
+          "text": "Clover offers her a hand. Calysta shakily takes it and smiles at him.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_thank_you",
+          "speaker": "Calysta",
+          "text": "Thank yo-",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch25_knock_out",
+          "speaker": "Narrator",
+          "text": "Her words are cut off as Clover knocks her unconscious. A blow that threatens to rip his heart out, but one that needs to be done.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_clover_again",
+          "speaker": "Vyrden",
+          "text": "Clover…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch25_gentle",
+          "speaker": "Narrator",
+          "text": "Vyrden’s words barely register. Clover catches the limp girl and gently lays her on the ground.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_heroine",
+          "speaker": "Clover",
+          "text": "She fought so hard, with everything she had, to save my victims, to save me, Greece and the world, but she can’t save everyone from this…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_tears",
+          "speaker": "Narrator",
+          "text": "Clover fights back the tears he desperately wants to shed.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_i_can",
+          "speaker": "Clover",
+          "text": "She can’t save everyone… but I can…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_hells",
+          "speaker": "Narrator",
+          "text": "The sky becomes as red as the very hells themselves.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_not_pleased",
+          "speaker": "Vyrden",
+          "text": "She won’t be pleased…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "vyrden_staffless_exhausted"
+        },
+        {
+          "id": "ch25_alive",
+          "speaker": "Clover",
+          "text": "But she’ll be alive to be upset with me… and so will you…",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_kiss",
+          "speaker": "Narrator",
+          "text": "Clover stands to face Vyrden. The fae boy opens his mouth to speak, but Clover presses his lips against Vyrden’s.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_kiss_farewell",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_heartbeat",
+          "speaker": "Narrator",
+          "text": "The moment seems both like an eon and a heartbeat, if Clover’s heart is even beating. The kiss makes him not care that the world around him is about to end. They part with sorrowful smiles.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_kiss_farewell",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_grape_soda",
+          "speaker": "Clover",
+          "text": "Have a grape soda for me once in a while, boiling or not.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_softer",
+          "speaker": "Narrator",
+          "text": "Clover holds Vyrden’s face in his hands. The wizard’s skin is softer than he expected, a pleasant surprise.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_will",
+          "speaker": "Vyrden",
+          "text": "I will.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "vyrden_tearful"
+        },
+        {
+          "id": "ch25_glad",
+          "speaker": "Clover",
+          "text": "I’m glad.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_enough",
+          "speaker": "Narrator",
+          "text": "Even if the only lasting consequence of his life is Vyrden’s continued indulgence in soda, that will be enough for Clover.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_need_it",
+          "speaker": "Clover",
+          "text": "Alright Fafnir, I need it.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_thought",
+          "speaker": "Narrator",
+          "text": "Clover sends the thought to the very recesses of his soul.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_elaborate",
+          "speaker": "Fafnir",
+          "text": "Elaborate.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_fool",
+          "speaker": "Narrator",
+          "text": "The dragon knows what he wants but plays the fool to annoy him. Clover has already paid the price of his own life. Now he will use Fafnir for all he has.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_all_power",
+          "speaker": "Clover",
+          "text": "Give me all of your power, you can have my body, my mind, my soul and whatever else your twisted mind wants, as long as they are safe.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_own_anger",
+          "speaker": "Narrator",
+          "text": "Anger swells in Clover’s stomach. It doesn’t belong to the dragon that resides within the sword he holds; it is his own.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_wicked_world",
+          "speaker": "Clover",
+          "text": "I need the power to burn away the results of this wicked world’s mistakes.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_no_loophole",
+          "speaker": "Narrator",
+          "text": "Clover leaves no gray area in his intentions, no loopholes, no room for failure.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_wish",
+          "speaker": "Fafnir",
+          "text": "Wish Granted.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_smugness",
+          "speaker": "Narrator",
+          "text": "The dragon’s everlasting smugness is on full display, another evil this world has surely created.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_titanic_wings",
+          "speaker": "Narrator",
+          "text": "Clover spreads his titanic wings, giving Vyrden one last look.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_love",
+          "speaker": "Clover",
+          "text": "I love you.",
+          "location": "Unknown city • Crimson sky",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_grief"
+        },
+        {
+          "id": "ch25_ascend",
+          "speaker": "Narrator",
+          "text": "With a flap of his wings, the world falls far below him. He rockets toward the red energy plummeting toward the people he loves, black flames enveloping him as he plunges into it.",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky",
+          "checkpoint": true
+        },
+        {
+          "id": "ch25_pain",
+          "speaker": "Narrator",
+          "text": "Clover feels the red mass strip him faster than Fafnir’s corruption can heal. Still he ascends further and further into the mass of destruction.",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_now",
+          "speaker": "Clover",
+          "text": "Fafnir! Now’s the time!",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky",
+          "portrait": "clover_corrupted_determined"
+        },
+        {
+          "id": "ch25_reach",
+          "speaker": "Narrator",
+          "text": "He bellows through the pain as his outstretched hand finally reaches the far end of the red mass.",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_power",
+          "speaker": "Fafnir",
+          "text": "Power, do with it what you must.",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_infernal_power",
+          "speaker": "Narrator",
+          "text": "Clover feels the infernal, blackened, rage-filled power the dragon had once possessed flowing through him.",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_goodbye",
+          "speaker": "Fafnir",
+          "text": "Enjoy the last of your life, Clover, and goodbye.",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_task",
+          "speaker": "Narrator",
+          "text": "Terms he can accept. One final task to tie his sad life up with a bow.",
+          "location": "Above the city • Crimson storm",
+          "art": "ch25_crimson_sky"
+        },
+        {
+          "id": "ch25_consume",
+          "speaker": "Narrator",
+          "text": "With one final flap, the sea of crimson behind him is eaten away by the dark flames he now masters. Clover flies at Mordred and grabs him by the chestplate.",
+          "location": "Above the city • The black comet",
+          "art": "ch25_black_comet",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_comet",
+          "speaker": "Narrator",
+          "text": "He knows the only way to prevent the aftermath is to break through Mordred’s armor. Each flap forces him and the struggling Mordred higher, into the atmosphere like a comet of nightfall.",
+          "location": "Above the city • The black comet",
+          "art": "ch25_black_comet",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_hotter",
+          "speaker": "Clover",
+          "text": "Hotter, it has to be hotter!",
+          "location": "Above the city • The black comet",
+          "art": "ch25_black_comet",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_burn_away",
+          "speaker": "Narrator",
+          "text": "The flames burn away whatever remains of Clover’s previous self. The rest has been mended over by Fafnir’s evil gifts.",
+          "location": "Above the city • The black comet",
+          "art": "ch25_black_comet",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_crack",
+          "speaker": "Narrator",
+          "text": "A crack. Clover feels a fissure form on the man’s chestplate, then feels the scales on his own chest crack.",
+          "location": "Above the city • The black comet",
+          "art": "ch25_black_comet",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_final_effort",
+          "speaker": "Narrator",
+          "text": "Alarm and furious anger seep into Clover’s mind. If the armor is indeed made of Fafnir’s own scales, he can vanquish both Mordred and the foul dragon with one final effort.",
+          "location": "Above the city • The black comet",
+          "art": "ch25_black_comet",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_shatter",
+          "speaker": "Narrator",
+          "text": "With a soundless scream, Clover feels himself come undone as Mordred’s armor shatters. He falls past the event horizon, through the black flames, to something more peaceful.",
+          "location": "Above the city • The black comet",
+          "art": "ch25_black_comet",
+          "art_fallback": "ch25_crimson_sky",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch25_glass",
+          "speaker": "Narrator",
+          "text": "Through the darkness that closes around him, he sees a world made of glass.",
+          "location": "Beyond the flames",
+          "art": "glass_grounds",
+          "action": "Continue to the final chapter"
+        }
+      ]
+    }
+  ]
+}

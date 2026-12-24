@@ -24,6 +24,9 @@ var player_defeated := false
 var always_blade := false
 var morgan_duel := false
 var morgan_spike := false
+var finale_spell:Dictionary={}
+var finale_reflected:=false
+var finale_poison_hit:=0
 var lead_hp_ratio := 1.0
 var enemy_hp_ratio := 1.0
 static var _regions: Dictionary = {}
@@ -38,6 +41,9 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	enemy_name = battle.enemy
 	morgan_duel = battle.is_morgan_duel()
 	morgan_spike = battle.turn % 2 == 0
+	finale_spell=battle.finale_last_spell.duplicate() if battle.is_finale_holdout() and not cue.is_empty() else {}
+	finale_reflected=battle.finale_reflected if battle.is_morgan_finale() else false
+	finale_poison_hit=battle.finale_poison_hit
 	countered = battle.last_counter > 0 and not cue.is_empty()
 	audio_counter = countered
 	audio_result = ("victory" if battle.success() and str(battle.result) != "story_defeat" else "defeat") if battle.finished() and not cue.is_empty() else ""
@@ -65,10 +71,16 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	enemy_texture = _load_story_texture(path)
 	if enemy_texture != null:
 		enemy_region = _region_for(path, enemy_texture)
-	var attack_path := _texture_path(battle.spec.get("enemy_action_sprite", ""))
+	var action_key:Variant=battle.spec.get("enemy_action_sprite","")
+	if battle.is_morgan_finale() and not finale_spell.is_empty():action_key="morgan_cast_"+str(finale_spell.fx)
+	var attack_path := _texture_path(action_key)
 	enemy_action_texture = _load_story_texture(attack_path)
 	if enemy_action_texture != null:
 		enemy_action_region = _region_for(attack_path, enemy_action_texture)
+	if battle.is_finale_holdout():
+		var windup_key:="ch22_morgan_windup" if battle.is_morgan_finale() else "mordred_berserker_unmasked_windup"
+		enemy_windup_texture=_load_story_texture(windup_key)
+		if enemy_windup_texture!=null:enemy_windup_region=_region_for(_texture_path(windup_key),enemy_windup_texture)
 	if battle.fighter == "arthur" or battle.is_morgan_duel():
 		var windup_path := _texture_path("ch22_morgan_windup" if battle.is_morgan_duel() else "ch17_mordred_windup")
 		var guard_path := _texture_path("ch22_morgan_guard" if battle.is_morgan_duel() else "ch17_mordred_guard")
@@ -147,6 +159,7 @@ func pose_texture(frame: int, progress: float) -> Texture2D:
 func _draw() -> void:
 	super._draw()
 	if morgan_duel and countered: _draw_morgan_counter()
+	if not finale_spell.is_empty():_draw_finale_counter()
 	if sprite == null or size.x < 10.0 or size.y < 10.0:
 		return
 	# Small unobtrusive meters over the settled formation. Numeric health
@@ -241,7 +254,7 @@ func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 		return
 	# Counterattacks use a separate recovery/approach beat. In reduced-motion
 	# mode hold the stationary pose; the UI still reports the exact damage.
-	if countered and not reduced and target_present and cue_kind(move) != "guard" and not morgan_duel:
+	if countered and not reduced and target_present and cue_kind(move) != "guard" and not morgan_duel and str(finale_spell.get("fx","")) not in ["fog","lightning","needles","crimson"]:
 		var reach := smoothstep(0.56, 0.72, p) * (1.0 - smoothstep(0.72, 0.99, p))
 		at.x -= side * 0.18 * reach
 		tilt -= reach * 0.10
@@ -330,3 +343,23 @@ func _pose(at: Vector2, width: float, height: float, tilt: float, tint: Color,
 		height *= 0.77
 		tint.a *= 0.58
 	super._pose(at, width, height, tilt, tint, frame, progress)
+
+func _draw_finale_counter()->void:
+	var p:float=beat(fighter,move,elapsed,reduced).progress
+	if p>=1.0 and not reduced:return
+	var span:=minf(size.y*.76,size.x*.42)
+	var home:=Vector2(size.x*.27,size.y*.94-span*.40)
+	var foe:=Vector2(size.x*.74,size.y*.94)
+	var opacity:=sin(clampf((p-.45)/.55,0,1)*PI) if not reduced else .80
+	var kind:=str(finale_spell.get("fx",""))
+	if kind=="crimson":
+		_crimson_wave(foe,home,span,span,clampf((p-.42)/.58,0,1),-1)
+		return
+	if kind in ["fog","needles","lightning"]:
+		var key:="res://assets/blades/practice/morgan_spell_"+kind+".webp"
+		var tex:Texture2D=load(key)
+		if tex==null:return
+		var at:=foe-Vector2(0,span*.4) if kind=="needles" and finale_reflected else home
+		var tint:=Color(.65,1,.4,opacity) if str(finale_spell.get("status",""))=="poison" else Color(1,1,1,opacity)
+		draw_texture_rect(tex,Rect2(at-Vector2.ONE*span*.6,Vector2.ONE*span*1.2),false,tint)
+	else:_rays(home,span*.5,12,-PI,TAU,p,Color("#ff4759"),opacity)

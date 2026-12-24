@@ -14,6 +14,7 @@ const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
 const StoryBattleStage := preload("res://scripts/blades/story_battle_stage.gd")
+const FinaleDuetStage := preload("res://scripts/blades/finale_duet_stage.gd")
 const HydraStage := preload("res://scripts/blades/hydra_stage.gd")
 const Trio := preload("res://scripts/blades/trio_battle.gd")
 const TrioStage := preload("res://scripts/blades/trio_stage.gd")
@@ -34,14 +35,15 @@ const INVASION_RESOLUTION := [
 	{"speaker":"Vyrden","text":"I believe the mountain failed to make an appointment.","portrait":"vyrden_amused"},
 	{"speaker":"Calysta","text":"Everyone's safe. That was quite a detour! Let's head home.","portrait":"calysta_jacket_confident"}
 ]
-const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json", "res://data/blades/chapters_18.json", "res://data/blades/chapter_19.json", "res://data/blades/chapter_20.json", "res://data/blades/chapter_21.json", "res://data/blades/chapter_22.json"]
-const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17", "chapter_18", "chapter_19", "chapter_20", "chapter_21", "chapter_22"]
+const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json", "res://data/blades/chapters_18.json", "res://data/blades/chapter_19.json", "res://data/blades/chapter_20.json", "res://data/blades/chapter_21.json", "res://data/blades/chapter_22.json", "res://data/blades/chapters_23.json", "res://data/blades/chapters_24.json", "res://data/blades/chapters_25.json", "res://data/blades/chapters_26.json"]
+const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17", "chapter_18", "chapter_19", "chapter_20", "chapter_21", "chapter_22", "chapter_23", "chapter_24", "chapter_25", "chapter_26"]
 const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
 const CH12_COMPLETE := "chapter12_complete"
 const CH14_COMPLETE := "chapter14_complete"
 const CH17_COMPLETE := "chapter17_complete"
 const CH18_COMPLETE := "chapter18_complete"
 const CH22_COMPLETE := "chapter22_complete"
+const CH26_COMPLETE := "chapter26_complete"
 # Game-scale values for the manuscript's two explicit cash deposits.
 const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
@@ -173,7 +175,7 @@ static func jacket_unlocked(data: Dictionary) -> bool:
 
 static func opening_passed(data: Dictionary) -> bool:
 	var key := str(data.get("checkpoint", ""))
-	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_", "ch15_", "ch16_", "ch17_", "ch18_", "ch19_", "ch20_", "ch21_", "ch22_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
+	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE, CH26_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_", "ch15_", "ch16_", "ch17_", "ch18_", "ch19_", "ch20_", "ch21_", "ch22_", "ch23_", "ch24_", "ch25_", "ch26_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
 
 
 func _checkpoint_index() -> int:
@@ -231,6 +233,7 @@ func _render() -> void:
 		"tremor_invasion": _invasion_view()
 		"pick": _practice_picker()
 		"finale_pick": _finale_picker()
+		"finale_credits": _finale_credits()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
 		"trio_battle": _trio_battle_view()
@@ -306,17 +309,18 @@ func _menu_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "BLADES OF COURAGE AND FEROCITY", 21 if _compact() else 31, COLORS.calysta)
-	_text(box, "Chapters 1–22 • Calysta, Clover & Vyrden", 14 if _compact() else 18, COLORS.quiet)
+	_text(box, "Chapters 1–26 • Calysta, Clover & Vyrden", 14 if _compact() else 18, COLORS.quiet)
 	var key := str(progress["checkpoint"])
 	var begun := not key.is_empty()
-	var complete := key == CH22_COMPLETE
+	var complete := key == CH26_COMPLETE
 	if complete:
-		_text(box, "Chapter Twenty-two complete", 15, COLORS.paper)
+		_text(box, "Story complete • Endless Horizons", 15, COLORS.paper)
+		_button(box,"BladesCredits","View ending credits",_go.bind("finale_credits"))
 	if Save.is_blocked():
 		_text(box, "The Blades save cannot be used. The original file won’t be replaced.", 15, Color("#ffc2a8"))
 	elif not complete:
-		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE] or _checkpoint_index() >= 0)
-		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else ("Continue Chapter Fifteen" if key == CH14_COMPLETE else ("Continue Chapter Eighteen" if key==CH17_COMPLETE else ("Continue Chapter Nineteen" if key==CH18_COMPLETE else "Continue story")))))
+		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE] or _checkpoint_index() >= 0)
+		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else ("Continue Chapter Fifteen" if key == CH14_COMPLETE else ("Continue Chapter Eighteen" if key==CH17_COMPLETE else ("Continue Chapter Nineteen" if key==CH18_COMPLETE else ("Continue Chapter Twenty-three" if key==CH22_COMPLETE else "Continue story"))))))
 		var start := _button(box, "BladesContinue" if begun else "BladesBegin", title, _open_story)
 		start.disabled = not valid
 		if not valid:
@@ -329,6 +333,19 @@ func _menu_view() -> void:
 	save_warning.hide()
 	_spacer(true)
 
+
+
+func _finale_credits()->void:
+	underlay.texture=_art_texture("story","ch26_horizon")
+	_spacer(true)
+	var box:=_panel()
+	_text(box,"ENDLESS HORIZONS",23 if _compact() else 34,COLORS.calysta)
+	_text(box,"Blades of Courage and Ferocity",18 if _compact() else 24,COLORS.paper)
+	_text(box,"Story and characters by Brandon Day",15,COLORS.quiet)
+	_text(box,"The Pale Horseman RPG",15,COLORS.quiet)
+	_text(box,"Thank you for playing.",16,COLORS.paper)
+	_button(box,"BladesFinaleCreditsBack","Return to Blades",_go.bind("menu"))
+	_spacer(true)
 
 func _enter_chapters() -> void:
 	chapter_list_page = 0
@@ -351,6 +368,8 @@ func _cleared_sections() -> Array[Dictionary]:
 	elif progress["checkpoint"] == CH18_COMPLETE:
 		boundary = _section_start("chapter_19")
 	elif progress["checkpoint"] == CH22_COMPLETE:
+		boundary = _section_start("chapter_23")
+	elif progress["checkpoint"] == CH26_COMPLETE:
 		boundary = story_pages.size()
 	var start := 0
 	while start < boundary:
@@ -430,7 +449,7 @@ func leave_replay() -> void:
 
 
 func resume_from_title() -> void:
-	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE] and _checkpoint_index() >= 0:
+	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE, CH26_COMPLETE] and _checkpoint_index() >= 0:
 		_open_story()
 
 
@@ -441,8 +460,8 @@ func _open_story() -> void:
 	story_battle = null
 	story_battle_spec.clear()
 	var index := _checkpoint_index()
-	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE]:
-		index = _section_start({COMPLETE:"chapter_04", CH12_COMPLETE:"chapter_13", CH14_COMPLETE:"chapter_15", CH17_COMPLETE:"chapter_18", CH18_COMPLETE:"chapter_19"}[progress["checkpoint"]])
+	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE, CH22_COMPLETE]:
+		index = _section_start({COMPLETE:"chapter_04", CH12_COMPLETE:"chapter_13", CH14_COMPLETE:"chapter_15", CH17_COMPLETE:"chapter_18", CH18_COMPLETE:"chapter_19", CH22_COMPLETE:"chapter_23"}[progress["checkpoint"]])
 		if index < 0 or not _save_checkpoint(index):
 			return
 	if index < 0:
@@ -455,9 +474,15 @@ func _open_story() -> void:
 	story_text_page = 0
 	_go("story")
 
-func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false, fourteen_finish := false, seventeen_finish := false, eighteen_finish := false) -> bool:
+func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false, fourteen_finish := false, seventeen_finish := false, eighteen_finish := false, twentytwo_finish := false) -> bool:
 	var data := progress.duplicate(true)
-	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if fourteen_finish else (CH17_COMPLETE if seventeen_finish else (CH18_COMPLETE if eighteen_finish else (CH22_COMPLETE if next >= story_pages.size() else story_pages[next]["id"])))))
+	var key:String=CH26_COMPLETE if next>=story_pages.size() else str(story_pages[next]["id"])
+	if opening_finish:key=COMPLETE
+	elif twelve_finish:key=CH12_COMPLETE
+	elif fourteen_finish:key=CH14_COMPLETE
+	elif seventeen_finish:key=CH17_COMPLETE
+	elif eighteen_finish:key=CH18_COMPLETE
+	elif twentytwo_finish:key=CH22_COMPLETE
 	data["checkpoint"] = key
 	var flags: Dictionary = data["flags"]
 	match key:
@@ -479,6 +504,7 @@ func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false
 			flags["ch18_trio_unlocked"]=true
 			flags["ch18_champ_adopted"]=true
 		CH22_COMPLETE: flags["chapter22_complete"] = true
+		CH26_COMPLETE: flags["chapter26_complete"] = true
 		"ch16_fafnir_reveal": flags["ch16_fafnir_revealed"] = true
 		"ch14_gram_transforms": flags["ch14_dragon_revealed"] = true
 		"ch13_annie_door": flags["ch13_jacket_revealed"] = true
@@ -560,9 +586,13 @@ func _advance_story_page() -> void:
 		if _save_checkpoint(next, false, false, false, false, true):
 			_go("menu")
 		return
+	if not replaying and next == _section_start("chapter_23"):
+		if _save_checkpoint(next, false, false, false, false, false, true):
+			_go("menu")
+		return
 	if next >= story_pages.size():
 		if _save_checkpoint(next):
-			_go("menu")
+			_go("finale_credits")
 		return
 	if not replaying and story_pages[next]["checkpoint"] and not _save_checkpoint(next):
 		return
@@ -596,6 +626,13 @@ func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
 		spec["ally_level"] = Adventures.level(progress,Techniques.JACKET)
 		spec["ally_moves"] = Techniques.starters(Techniques.JACKET)
 	spec["player_level"] = Adventures.level(progress, str(spec.get("fighter", "")))
+	if spec.get("id")=="ch23_mordred_duet":
+		spec["known_moves"]=Techniques.starters(Techniques.DRAGON)
+		spec["ally_fighter"]=Techniques.EXCALIBUR
+		spec["ally_moves"]=Techniques.starters(Techniques.EXCALIBUR)
+		spec["ally_level"]=8
+		spec["initial_blade"]=true
+		spec["player_level"]=maxi(5,int(spec.player_level))
 	var candidate := StoryBattle.new()
 	if not candidate.configure(spec, _battle_difficulty()):
 		return false
@@ -627,13 +664,13 @@ func _story_battle_view() -> void:
 	if story_battle == null:
 		_go("menu")
 		return
-	if story_battle.is_hydra():
+	if story_battle.is_duet():
 		_hydra_battle_view()
 		return
 	_spacer(true)
 	var box := _panel(870)
 	var memory := bool(story_battle.spec.get("memory_duel", false))
-	var holdout := story_battle.is_morgan_duel()
+	var holdout := story_battle.is_morgan_duel() or story_battle.is_finale_holdout()
 	var accent: Color = COLORS.calysta if memory else COLORS.get(story_battle.fighter, COLORS.quiet)
 	var short := get_viewport_rect().size.y < 475
 	var header := box
@@ -671,14 +708,14 @@ func _story_battle_view() -> void:
 	if bool(story_battle.spec.get("hydra_duet", false)) and not story_battle.finished() and (story_battle.turn + 1) % 3 == 0:
 		message += " Emerald fire is gathering — guard!"
 	if holdout and not story_battle.finished():
-		message = "%s • %d/%d exchanges" % [story_battle.morgan_telegraph(), story_battle.turn + 1, story_battle.turn_limit]
+		message = "%s • %d/%d exchanges" % [story_battle.finale_telegraph() if story_battle.is_finale_holdout() else story_battle.morgan_telegraph(), mini(story_battle.turn + 1,story_battle.turn_limit), story_battle.turn_limit]
 		if story_battle.turn>0:message = "%d dealt / %d taken • " % [story_battle.last_damage,story_battle.last_counter] + message
 	elif memory and not story_battle.finished():
 		message += "  •  Exchange %d / %d" % [story_battle.turn + 1, story_battle.turn_limit]
 	if story_battle.finished():
 		message = "The encounter reaches its story conclusion." if story_battle.result == "story_defeat" else ("Encounter complete." if story_battle.success() else "Defeated. Retry the encounter without changing story progress.")
 		if holdout and story_battle.success():
-			message = "Vyrden finds an opening. The battle continues in the story."
+			message = "The battle continues in the story." if story_battle.is_finale_holdout() else "Vyrden finds an opening. The battle continues in the story."
 		elif memory:
 			message = "Arthur cannot bring himself to take his son’s life. The memory continues."
 		if street_battle and story_battle.success():
@@ -722,7 +759,8 @@ func _hydra_battle_view() -> void:
 	var box := _panel(1180)
 	var short:=get_viewport_rect().size.y<475
 	var wide:=get_viewport_rect().size.x>=600 and get_viewport_rect().size.x>get_viewport_rect().size.y
-	_text(box,"LERNAEAN HYDRA • THE TIME TO ACT",16 if _compact() else 24,COLORS.calysta)
+	var finale:=story_battle.is_finale_duet()
+	_text(box,"MORDRED • TREMENDOUS MIGHT" if finale else "LERNAEAN HYDRA • THE TIME TO ACT",16 if _compact() else 24,COLORS.calysta)
 	var header:=box
 	var arena_parent:Control=box
 	if wide:
@@ -732,23 +770,27 @@ func _hydra_battle_view() -> void:
 		header=VBoxContainer.new();header.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		header.add_theme_constant_override("separation",3);header.custom_minimum_size.x=190 if short else 240;header.size_flags_stretch_ratio=.68;row.add_child(header)
 		arena_parent=row
-	var stage:=HydraStage.new()
+	var stage=FinaleDuetStage.new() if finale else HydraStage.new()
 	stage.custom_minimum_size=Vector2(180,102) if short else Vector2(0,195 if _compact() else 350)
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL;stage.size_flags_stretch_ratio=2.0
-	stage.setup_hydra(story_battle,story_battle_cue)
+	if finale:stage.setup_finale(story_battle,story_battle_cue,_story_battle_background())
+	else:stage.setup_hydra(story_battle,story_battle_cue)
 	var finished_cinematic:=story_battle_cue=="bond"
 	story_battle_cue=""
 	story_battle_was_powered=false
 	arena_parent.add_child(stage)
 	var b:=story_battle
 	_text(header,"Clover %d/%d HP · Gram %s" % [b.hp,b.max_hp,("%dt" % b.active_turns) if b.active_turns>0 else ("%d%%" % b.gauge)],13 if _compact() else 16,COLORS.clover)
-	_text(header,"Calysta %d/%d HP · Excalibur %s" % [b.hydra_ally_hp,b.hydra_ally_max_hp,("%dt" % b.hydra_ally_blade_turns) if b.hydra_ally_blade_turns>0 else ("%d%%" % b.hydra_ally_gauge)],13 if _compact() else 16,COLORS.calysta)
-	_text(header,"Hydra defense %d/%d · Bond %d%%" % [b.target_hp,b.max_target_hp,b.hydra_bond],13 if _compact() else 16,COLORS.paper)
-	var meter:=ProgressBar.new();meter.name="BladesHydraBondGauge";meter.custom_minimum_size.y=8
-	meter.show_percentage=false;meter.value=b.hydra_bond;header.add_child(meter)
-	var callout:="Attack together to stop regeneration. Finish at Bond 100%, defense ≤35%." if b.message.is_empty() else b.message
+	_text(header,("Calysta %d/%d HP · Excalibur" % [b.hydra_ally_hp,b.hydra_ally_max_hp]) if finale else ("Calysta %d/%d HP · Excalibur %s" % [b.hydra_ally_hp,b.hydra_ally_max_hp,("%dt" % b.hydra_ally_blade_turns) if b.hydra_ally_blade_turns>0 else ("%d%%" % b.hydra_ally_gauge)]),13 if _compact() else 16,COLORS.calysta)
+	if finale:
+		_text(header,"Mordred %d/%d · %s" % [b.target_hp,b.max_target_hp,"Armor ready" if b.enemy_helmet else "Armor cracked"],13 if _compact() else 16,COLORS.paper)
+	else:
+		_text(header,"Hydra defense %d/%d · Bond %d%%" % [b.target_hp,b.max_target_hp,b.hydra_bond],13 if _compact() else 16,COLORS.paper)
+		var meter:=ProgressBar.new();meter.name="BladesHydraBondGauge";meter.custom_minimum_size.y=8
+		meter.show_percentage=false;meter.value=b.hydra_bond;header.add_child(meter)
+	var callout:=("Hold out for %d rounds. Guard against heavy blows; use stronger attacks to crack his armor." % b.turn_limit if finale else "Attack together to stop regeneration. Finish at Bond 100%, defense ≤35%.") if b.message.is_empty() else b.message
 	if not b.finished():
-		_text(box,"Round %d · %s’s turn · %s" % [b.hydra_round,Techniques.display_name(b.hydra_actor),b.hydra_telegraph()],13 if _compact() else 16,COLORS.calysta)
+		_text(box,"Round %d · %s’s turn · %s" % [b.hydra_round,Techniques.display_name(b.hydra_actor),(b.finale_telegraph() if finale else b.hydra_telegraph())],13 if _compact() else 16,COLORS.calysta)
 	var battle_message:=_text(box,callout,12 if short else (13 if _compact() else 15),COLORS.quiet)
 	battle_message.tooltip_text=callout
 	if short:battle_message.max_lines_visible=2;battle_message.clip_text=true
@@ -779,16 +821,19 @@ func _hydra_battle_view() -> void:
 		for action in ["strike","guard","guard_ally"]:
 			var title:="Guard ally" if action=="guard_ally" else str(action).capitalize()
 			var node_name:="BladesStoryGuardAlly" if action=="guard_ally" else "BladesStory"+str(action).capitalize()
-			_button(basics,node_name,title,_story_battle_act.bind(action)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			var command:=_button(basics,node_name,title,_story_battle_act.bind(action))
+			command.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			if action=="guard_ally" and finale:command.disabled=not b.can_duet_cover()
 		if wide:_button(basics,"BladesStoryBattleLeave","Back",_leave_story_battle).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var other:=HBoxContainer.new();box.add_child(other)
 		var activate:=_button(other,"BladesStoryActivate","Renew Blade",_story_battle_act.bind("activate"))
 		activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
 		_button(other,"BladesMoves","Techniques",_toggle_techniques).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		var bond:=_button(other if wide else box,"BladesHydraBond","Bond Ultimate" if short else "Bond Ultimate • Courage & Ferocity",_story_battle_act.bind("bond"))
-		bond.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		bond.disabled=not b.can_bond_finish()
-		bond.tooltip_text="Both alive, both turns available, Bond 100%, Hydra defense 35% or lower."
+		if not finale:
+			var bond:=_button(other if wide else box,"BladesHydraBond","Bond Ultimate" if short else "Bond Ultimate • Courage & Ferocity",_story_battle_act.bind("bond"))
+			bond.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			bond.disabled=not b.can_bond_finish()
+			bond.tooltip_text="Both alive, both turns available, Bond 100%, Hydra defense 35% or lower."
 	if not wide or b.finished() or technique_menu:_button(box,"BladesStoryBattleLeave","Return to checkpoint",_leave_story_battle)
 	if short:
 		for child in box.find_children("*","Button",true,false):
@@ -921,7 +966,7 @@ func _story_view() -> void:
 	stack.add_child(bar)
 	var title := _text(bar, page["title"] + ("  •  Replay" if replaying else ""), 17 if _compact() else 25, accent)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if lead == "clover":
+	if lead == "clover" and page["section"] in SECTION_IDS.slice(0,12):
 		_add_savings_counter(bar, page)
 		# Keep the counter clear of the global Pause button.
 		var pause_space := Control.new()

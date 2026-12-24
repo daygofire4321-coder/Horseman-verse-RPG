@@ -1,6 +1,7 @@
 extends RefCounted
 ## Self-contained Blades encounter. The story controller owns checkpoint writes;
 ## this engine never touches any save, including practice and Love Beyond.
+const Morgan := preload("res://scripts/blades/morgan_boss.gd")
 const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
@@ -59,6 +60,13 @@ var known_moves: Array = []
 var cooldowns: Dictionary = {}
 var helmet_intact:=false
 var helmet_just_broke:=false
+# The canonical finale never inherits practice-boss outcomes.
+var enemy_helmet:=false
+var enemy_helmet_broke:=false
+var finale_reflected:=false
+var finale_status:Dictionary={}
+var finale_last_spell:Dictionary={}
+var finale_poison_hit:=0
 
 ## The initial blade state is intentional for a canon scene where its wielder
 ## already drew the weapon. Like practice, summons last two subsequent turns.
@@ -81,9 +89,11 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	if raw_hp <= 0 or raw_attack <= 0:
 		return false
 	spec = data.duplicate(true)
+	enemy_helmet=is_finale_duet();enemy_helmet_broke=false
+	finale_reflected=false;finale_status.clear();finale_last_spell.clear();finale_poison_hit=0
 	difficulty = mode.to_lower() if MODES.has(mode.to_lower()) else "normal"
 	var scale: Vector2 = MODES[difficulty]
-	level = Adventures.MAX_LEVEL if Techniques.is_finale(fighter) else (_bounded_int(data.get("player_level", 1), 1, Adventures.MAX_LEVEL) if outcome == "win" or is_morgan_duel() else 1)
+	level = Adventures.MAX_LEVEL if Techniques.is_finale(fighter) else (_bounded_int(data.get("player_level", 1), 1, Adventures.MAX_LEVEL) if outcome == "win" or is_morgan_duel() or is_finale_duet() else 1)
 	damage_bonus = level - 1
 	max_hp = maxi(1, _bounded_int(data.get("player_hp", Techniques.finale_base_hp(fighter) if Techniques.is_finale(fighter) else 100), 1, 300)) + 4 * damage_bonus
 	hp = max_hp
@@ -108,16 +118,18 @@ func configure(data: Dictionary, mode: String = "normal") -> bool:
 	turn = 0
 	last_damage = 0
 	last_counter = 0
-	if is_hydra():
+	if is_duet():
 		hydra_actor = Techniques.DRAGON
 		hydra_round = 1; hydra_bond = 0; hydra_attacks = 0
 		hydra_guard.clear()
 		hydra_ally_actor=str(data.get("ally_fighter","calysta"))
-		if hydra_ally_actor not in ["calysta",Techniques.JACKET]:hydra_ally_actor="calysta"
+		if is_finale_duet():
+			hydra_ally_actor=Techniques.EXCALIBUR;active_turns=2
+		elif hydra_ally_actor not in ["calysta",Techniques.JACKET]:hydra_ally_actor="calysta"
 		hydra_ally_level = _bounded_int(data.get("ally_level",1),1,Adventures.MAX_LEVEL)
-		hydra_ally_max_hp = (106 if hydra_ally_actor==Techniques.JACKET else 100) + 4*(hydra_ally_level-1)
+		hydra_ally_max_hp = (Techniques.finale_base_hp(Techniques.EXCALIBUR) if is_finale_duet() else (106 if hydra_ally_actor==Techniques.JACKET else 100)) + 4*(hydra_ally_level-1)
 		hydra_ally_hp=hydra_ally_max_hp
-		hydra_ally_gauge=0; hydra_ally_blade_turns=2
+		hydra_ally_gauge=0; hydra_ally_blade_turns=0 if is_finale_duet() else 2
 		hydra_ally_moves=Techniques.sanitize_known(hydra_ally_actor,data.get("ally_moves",[]))
 		hydra_ally_cooldowns.clear()
 		hydra_last_actor="";hydra_last_counter=0;hydra_last_ally_counter=0;hydra_last_regenerated=0
@@ -144,10 +156,13 @@ func success() -> bool:
 
 
 func can_activate() -> bool:
-	return configured and allow_blade and not finished() and current_gauge() == LIMIT and current_blade_turns() == 0
+	return configured and allow_blade and not finished() and not (is_finale_duet() and hydra_actor==hydra_ally_actor) and current_gauge() == LIMIT and current_blade_turns() == 0
 
 
 func unavailable(move: String) -> String:
+	if is_morgan_finale() and move=="magics_true_nature" and not finale_reflected:return "Reflect needles first"
+	if is_finale_duet():
+		return Techniques.unavailable(hydra_actor,move,current_known_moves(),current_cooldowns(),hydra_actor==hydra_ally_actor or current_blade_turns()>0)
 	if is_hydra():
 		if Techniques.definition(move).get("form","")=="normal":return "Blade drawn"
 		return Techniques.unavailable(hydra_actor,move,current_known_moves(),current_cooldowns(),true)
@@ -168,6 +183,8 @@ func morgan_telegraph() -> String:
 	return "Black particles condense — guard the spike!" if (turn + 1) % 2 == 0 else "Morgan gathers raw magic"
 
 func act(move: String) -> String:
+	if is_finale_duet():return _act_finale_duet(move)
+	if is_finale_holdout():return _act_finale_solo(move)
 	if is_hydra(): return _act_hydra(move)
 	var technique := Techniques.definition(move)
 	if finished() or (move not in ["strike", "guard", "activate"] and not can_use(move)):
@@ -259,16 +276,16 @@ func is_hydra() -> bool:
 	return bool(spec.get("hydra_duet",false))
 
 func current_known_moves() -> Array:
-	return hydra_ally_moves if is_hydra() and hydra_actor==hydra_ally_actor else known_moves
+	return hydra_ally_moves if is_duet() and hydra_actor==hydra_ally_actor else known_moves
 
 func current_cooldowns() -> Dictionary:
-	return hydra_ally_cooldowns if is_hydra() and hydra_actor==hydra_ally_actor else cooldowns
+	return hydra_ally_cooldowns if is_duet() and hydra_actor==hydra_ally_actor else cooldowns
 
 func current_gauge() -> int:
-	return hydra_ally_gauge if is_hydra() and hydra_actor==hydra_ally_actor else gauge
+	return hydra_ally_gauge if is_duet() and hydra_actor==hydra_ally_actor else gauge
 
 func current_blade_turns() -> int:
-	return hydra_ally_blade_turns if is_hydra() and hydra_actor==hydra_ally_actor else active_turns
+	return hydra_ally_blade_turns if is_duet() and hydra_actor==hydra_ally_actor else active_turns
 
 func can_bond_finish() -> bool:
 	return is_hydra() and not finished() and hydra_actor==Techniques.DRAGON and hp>0 and hydra_ally_hp>0 and hydra_bond>=LIMIT and target_hp<=ceili(max_target_hp*.35)
@@ -367,3 +384,152 @@ func _act_hydra(move: String) -> String:
 		result="retry";note+=" Both are needed for the finishing strike. Retry."
 	message=note
 	return note
+
+# Chapter 23: two allies hold off a foe they refuse/cannot kill.
+func is_finale_duet()->bool:
+	return str(spec.get("id",""))=="ch23_mordred_duet" and fighter==Techniques.DRAGON and outcome=="survive"
+func is_duet()->bool:return is_hydra() or is_finale_duet()
+func is_morgan_finale()->bool:
+	return str(spec.get("id",""))=="ch24_morgan_finale" and fighter==Techniques.STAFFLESS and outcome=="survive"
+func is_mordred_finale()->bool:
+	return str(spec.get("id",""))=="ch25_mordred_finale" and fighter==Techniques.CORRUPTED and outcome=="survive"
+func is_finale_holdout()->bool:return is_morgan_finale() or is_mordred_finale()
+func finale_enemy_action()->Dictionary:
+	if is_morgan_finale():
+		if finale_reflected:return {"id":"reflected","name":"Morgan trapped in her own needles","scope":"none","power":0.0,"status":"","fx":"needles"}
+		match turn+1:
+			1:return Morgan.SPELLS[0]
+			2:return Morgan.SPELLS[2]
+			3:return Morgan.SPELLS[5]
+			_:return Morgan.SPELLS[3]
+	return Mordred.spell(hydra_round if is_finale_duet() else turn+1)
+func finale_telegraph()->String:
+	if is_morgan_finale():
+		if finale_reflected:return "Morgan is trapped • use Magic’s True Nature"
+		if turn>=3:return "Needle Prison • use Spell Reflection"
+		return str(finale_enemy_action().name)+" • "+("guard resists poison" if turn==2 else "guard to withstand")
+	var attack:=finale_enemy_action()
+	if is_finale_duet():
+		return str(attack.name)+" • "+("Both allies" if attack.scope in ["all","adjacent"] else ("Opening!" if attack.scope=="none" else ("Clover" if hydra_round%2==1 else "Calysta")))
+	return str(attack.name)+" • "+("Opening!" if attack.scope=="none" else "Brace for the impact")
+
+func can_duet_cover()->bool:
+	return is_duet() and not finished() and (not is_finale_duet() or finale_enemy_action().scope=="single")
+func _act_finale_duet(move:String)->String:
+	if finished() or move=="bond":return ""
+	if move=="activate" and not can_activate():return ""
+	if move=="guard_ally" and not can_duet_cover():return ""
+	if move not in ["strike","guard","guard_ally","activate"] and not can_use(move):return ""
+	var is_cali:=hydra_actor==hydra_ally_actor
+	var actor:=hydra_actor
+	var actor_name:="Calysta" if is_cali else "Clover"
+	var powered:=is_cali or active_turns>0
+	var entry:=Techniques.definition(move)
+	var note:=actor_name+": "
+	last_damage=0;last_counter=0;hydra_last_counter=0;hydra_last_ally_counter=0
+	enemy_helmet_broke=false;finale_last_spell.clear()
+	hydra_last_actor=actor
+	var charge:=0
+	if move=="activate":
+		active_turns=2;gauge=0;note+="draws Gram."
+	elif move=="guard_ally":
+		hydra_guard[actor]={"ally":Techniques.DRAGON if is_cali else hydra_ally_actor,"ratio":.35}
+		note+="protects their ally."
+	elif move=="guard":
+		hydra_guard[actor]={"ally":"","ratio":.35};charge=35;note+="braces."
+	else:
+		var amount:=(int(entry.damage) if not entry.is_empty() else Techniques.basic_damage(actor,powered))+(hydra_ally_level-1 if is_cali else damage_bonus)
+		charge=int(entry.charge) if not entry.is_empty() else 25
+		if not entry.is_empty() and float(entry.counter)<1.0:hydra_guard[actor]={"ally":"","ratio":float(entry.counter)}
+		if enemy_helmet and Mordred.heavy(amount):
+			enemy_helmet=false;enemy_helmet_broke=true
+			note+="Fafnir’s Armor absorbs the blow! The helmet cracks."
+		else:
+			last_damage=mini(maxi(0,target_hp-1),maxi(1,roundi(float(amount)*Mordred.DEFENSE)))
+			target_hp-=last_damage;note+="%d damage." % last_damage
+	if not is_cali and move!="activate":
+		if active_turns>0:active_turns-=1
+		else:gauge=mini(LIMIT,gauge+charge)
+	Techniques.tick(current_cooldowns(),move)
+	turn+=1
+	if not is_cali:
+		hydra_actor=hydra_ally_actor;message=note;return message
+	var attack:=finale_enemy_action()
+	finale_last_spell=attack.duplicate()
+	var targets:Array=[]
+	if attack.scope in ["all","adjacent"]:targets=[Techniques.DRAGON,hydra_ally_actor]
+	elif attack.scope=="single":targets=[Techniques.DRAGON if hydra_round%2==1 else hydra_ally_actor]
+	var main_target:String=Techniques.DRAGON if hydra_round%2==1 else hydra_ally_actor
+	for target in targets:
+		var protector:String=hydra_ally_actor if target==Techniques.DRAGON else Techniques.DRAGON
+		var row:Dictionary=hydra_guard.get(target,{})
+		var other:Dictionary=hydra_guard.get(protector,{})
+		var receiver:String=target
+		var ratio:=float(row.get("ratio",1.0)) if str(row.get("ally","")).is_empty() else 1.0
+		if attack.scope=="single" and str(other.get("ally",""))==target:receiver=protector;ratio=float(other.ratio)
+		if receiver==hydra_ally_actor:ratio=minf(ratio,.65)
+		var scale:=.20 if attack.scope=="adjacent" and target!=main_target else 1.0
+		var incoming:=maxi(1,ceili(float(enemy_attack)*float(attack.power)*ratio*scale))
+		if receiver==Techniques.DRAGON:
+			incoming=mini(hp,incoming);hp-=incoming;hydra_last_counter+=incoming
+		else:
+			incoming=mini(hydra_ally_hp,incoming);hydra_ally_hp-=incoming;hydra_last_ally_counter+=incoming
+	last_counter=hydra_last_counter+hydra_last_ally_counter
+	note+=" Mordred: %s. %d / %d HP lost." % [attack.name,hydra_last_counter,hydra_last_ally_counter]
+	var completed:=hydra_round>=turn_limit
+	hydra_round+=1;hydra_actor=Techniques.DRAGON;hydra_guard.clear()
+	if hp<=0 or hydra_ally_hp<=0:result="retry";note+=" Both must keep fighting. Retry."
+	elif completed:
+		if enemy_helmet:
+			enemy_helmet=false;enemy_helmet_broke=true;note+=" Calysta finds a weakness in the helmet."
+		result="survived";note+=" The fight continues in the story."
+	message=note;return message
+
+# Chapters 24 and 25: an authored finishing move / holdout. Ordinary attacks
+# cannot skip the confrontation, nor can a KO be treated as a canon victory.
+func _act_finale_solo(move:String)->String:
+	if finished() or move=="activate" or (move not in ["strike","guard"] and not can_use(move)):return ""
+	var attack:=finale_enemy_action()
+	turn+=1
+	last_damage=0;last_counter=0;finale_poison_hit=0
+	finale_last_spell.clear()
+	var entry:=Techniques.definition(move)
+	var note:=""
+	if is_morgan_finale() and finale_reflected and move=="magics_true_nature":
+		last_damage=target_hp;target_hp=0;result="survived"
+		message="Magic’s True Nature! The white fireball consumes Morgan’s remaining magic."
+		Techniques.tick(cooldowns,move)
+		return message
+	var amount:=0 if move=="guard" else (int(entry.damage) if not entry.is_empty() else Techniques.basic_damage(fighter,false))+damage_bonus
+	if is_morgan_finale() and int(finale_status.get(Morgan.MIST,0))>=turn:amount=roundi(float(amount)*Morgan.MIST_MULTIPLIER)
+	if is_mordred_finale():amount=roundi(float(amount)*Mordred.DEFENSE)
+	last_damage=mini(maxi(0,target_hp-1),amount)
+	target_hp-=last_damage
+	note="Guard." if move=="guard" else "%d damage." % last_damage
+	var ratio:=.375 if move=="guard" else float(entry.get("counter",1.0))
+	var fresh_poison:=false
+	if attack.scope!="none":
+		finale_last_spell=attack.duplicate()
+		if is_morgan_finale() and attack.status==Morgan.NEEDLES and move=="staffless_reflection":
+			finale_reflected=true;note+=" Vyrden reflects the black needles. Magic’s True Nature is ready!"
+		else:
+			var power:=float(attack.power)
+			# Holding off Mordred is still dangerous, but his heaviest blast is
+			# the authored cinematic, not a premature normal defeat screen.
+			if is_mordred_finale():power=minf(power,1.55)
+			if is_morgan_finale() and int(finale_status.get(Morgan.NEEDLES,0))>=turn:power*=Morgan.NEEDLE_MULTIPLIER
+			last_counter=mini(hp,maxi(1,ceili(float(enemy_attack)*power*ratio)))
+			hp-=last_counter;note+=" %s: −%d HP." % [attack.name,last_counter]
+			var status:=str(attack.get("status",""))
+			if is_morgan_finale() and not status.is_empty() and ratio>.38 and hp>0:
+				finale_status[status]=turn+(Morgan.POISON_DURATION if status==Morgan.POISON else Morgan.STATUS_DURATION)
+				fresh_poison=status==Morgan.POISON
+				note+=" "+Morgan.status_name(status)+"."
+	if is_morgan_finale() and not fresh_poison and int(finale_status.get(Morgan.POISON,0))>=turn and hp>0:
+		finale_poison_hit=mini(hp,maxi(1,roundi(float(max_hp)*Morgan.POISON_FRACTION)))
+		hp-=finale_poison_hit;note+=" Poison −%d HP." % finale_poison_hit
+	for status in finale_status.keys():
+		if int(finale_status[status])<=turn:finale_status.erase(status)
+	if hp<=0:result="retry";note+=" Retry the encounter."
+	elif is_mordred_finale() and turn>=turn_limit:result="survived";note+=" The confrontation moves into its story conclusion."
+	Techniques.tick(cooldowns,move);message=note;return message

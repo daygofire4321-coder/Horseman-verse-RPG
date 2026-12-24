@@ -1,0 +1,665 @@
+{
+  "sections": [
+    {
+      "id": "chapter_23",
+      "title": "Chapter twenty-three: Tremendous might",
+      "lead": "calysta",
+      "pages": [
+        {
+          "id": "ch23_knees",
+          "speaker": "Narrator",
+          "text": "Calysta’s knees threaten to buckle as Mordred’s blade nearly drives her into the ground. Warmth floods back into her eyes as Cali lends her holy strength.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "checkpoint": true
+        },
+        {
+          "id": "ch23_not_alone",
+          "speaker": "Excalibur",
+          "text": "We knew this wouldn’t be an easy fight, but steel yourself, because you aren’t fighting alone.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "cali_phoenix_determined"
+        },
+        {
+          "id": "ch23_black_gold",
+          "speaker": "Narrator",
+          "text": "Clover dives above Mordred and unleashes a torrent of black flame. The ground turns to glass, but Calysta is untouched. She seizes the opening, sandwiching Mordred between the black flames and Excalibur’s golden light.",
+          "location": "Camelot • Castle gates",
+          "art": "ch23_black_gold",
+          "art_fallback": "ch22_gates",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch23_red_wave",
+          "speaker": "Narrator",
+          "text": "Mordred swings Clarent, sending a wave of red light that knocks both heroes away. Calysta barely blocks it, catching a glimpse of Morgan’s tower engulfed in black mist.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_focus",
+          "speaker": "Excalibur",
+          "text": "I’m sure he is alright. Keep your head in the present!",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch23_intercept",
+          "speaker": "Narrator",
+          "text": "Calysta has barely digested Cali’s words when Mordred is upon her. In a flash of black, Clover intercepts the herculean swing, his knees shaking under the force.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_head_earth",
+          "speaker": "Clover",
+          "text": "Head outta the clouds and back to earth please!",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "clover_dragon_blade_injured"
+        },
+        {
+          "id": "ch23_golden_swing",
+          "speaker": "Narrator",
+          "text": "Calysta runs behind Mordred and swings Excalibur at him in a blaze of golden light.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_boyfriend",
+          "speaker": "Calysta",
+          "text": "I was just checking up on your boyfriend!",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "calysta_jacket_blade_exasperated"
+        },
+        {
+          "id": "ch23_heap",
+          "speaker": "Narrator",
+          "text": "Mordred grabs Excalibur’s blade and throws Calysta at Clover, leaving the pair in a tangled heap.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_off_me",
+          "speaker": "Clover",
+          "text": "He can take care of himself, now get off of me…",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "clover_dragon_blade_smirk"
+        },
+        {
+          "id": "ch23_rubble_rain",
+          "speaker": "Narrator",
+          "text": "An ear-shattering explosion overtakes Calysta’s senses. Large pieces of rubble rain down around them.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_phoenix",
+          "speaker": "Narrator",
+          "text": "Calysta throws Cali into the air. Cali becomes a massive golden flaming bird and scatters a barrage of fireballs, destroying the rubble that would have struck either hero.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_mordred_leap",
+          "speaker": "Narrator",
+          "text": "Mordred charges through the storm of stones and leaps at Calysta. She rolls aside in terror.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_why_me",
+          "speaker": "Calysta",
+          "text": "Why is he focusing so much on me?!",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "calysta_jacket_blade_exasperated"
+        },
+        {
+          "id": "ch23_cali_returns",
+          "speaker": "Narrator",
+          "text": "Cali returns to sword form, just in time for Calysta to defend against Mordred’s next swing.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_arthur",
+          "speaker": "Excalibur",
+          "text": "If I were to guess, it is because you resemble Arthur the most.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "cali_phoenix_stern"
+        },
+        {
+          "id": "ch23_more_fire",
+          "speaker": "Narrator",
+          "text": "Calysta curses her blond hair. A flash of obsidian behind Mordred announces another blast of Clover’s flames. Calysta leaps clear of the knight, whose stamina and durability seem without end.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates"
+        },
+        {
+          "id": "ch23_lightning_barrier",
+          "speaker": "Narrator",
+          "text": "An ocean of black lightning rushes down upon them. Vyrden appears in front of them, exhausted but resolute. His barrier gathers the electricity into a sphere as his black butterflies swarm all three fighters.",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_barrier",
+          "art_fallback": "ch22_gates",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch23_vyrden",
+          "speaker": "Clover",
+          "text": "Vyrden!!",
+          "location": "Camelot • Castle gates",
+          "art": "ch22_gates",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch23_sky",
+          "speaker": "Narrator",
+          "text": "The swarm disperses. Clover, Calysta and Mordred find themselves high above a city Calysta has never seen before.",
+          "location": "Above an unfamiliar city",
+          "art": "ch07_city",
+          "checkpoint": true
+        },
+        {
+          "id": "ch23_golden_air",
+          "speaker": "Narrator",
+          "text": "Calysta swings Excalibur, knocking Mordred a great distance away with a wave of gold. Hoping to land far from him, she sees Clover sending several black fireballs down toward the city.",
+          "location": "Above an unfamiliar city",
+          "art": "ch07_city"
+        },
+        {
+          "id": "ch23_what_doing",
+          "speaker": "Calysta",
+          "text": "Clover, what are you doing?!",
+          "location": "Above an unfamiliar city",
+          "art": "ch07_city",
+          "portrait": "calysta_jacket_blade_exasperated"
+        },
+        {
+          "id": "ch23_bird_descent",
+          "speaker": "Narrator",
+          "text": "Cali assumes the form of a large flaming bird beneath Calysta.",
+          "location": "Above an unfamiliar city",
+          "art": "ch07_city"
+        },
+        {
+          "id": "ch23_evacuate",
+          "speaker": "Clover",
+          "text": "None of them hit anyone, we need those people to run for the hills to avoid casualties, because we can save them if Mordred goes after them.",
+          "location": "Above an unfamiliar city",
+          "art": "ch07_city",
+          "portrait": "clover_dragon_blade_determined"
+        },
+        {
+          "id": "ch23_crash",
+          "speaker": "Narrator",
+          "text": "Clover flaps his wings to slow his descent. Seeing the skyscraper Mordred has fallen through, Calysta wishes she had thought as far ahead as he did.",
+          "location": "Above an unfamiliar city",
+          "art": "ch07_city"
+        },
+        {
+          "id": "ch23_land",
+          "speaker": "Narrator",
+          "text": "Calysta hops off Cali’s back as she returns to sword form. Clover lands beside her in the middle of a street. People pour out of the building Mordred struck, fleeing for their lives.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "checkpoint": true
+        },
+        {
+          "id": "ch23_collapse_ask",
+          "speaker": "Clover",
+          "text": "Should I collapse the building?",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "clover_dragon_blade_determined"
+        },
+        {
+          "id": "ch23_still_people",
+          "speaker": "Calysta",
+          "text": "There could still be people in there.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch23_conscience",
+          "speaker": "Narrator",
+          "text": "Calysta could not forgive herself if people died because she had sent Mordred hurtling into their workplace. Crushing him beneath the tower might be the correct move, but not for her conscience.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_good_thinking",
+          "speaker": "Clover",
+          "text": "Right, good thinking.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "clover_dragon_blade_smirk"
+        },
+        {
+          "id": "ch23_coming",
+          "speaker": "Excalibur",
+          "text": "He’s coming.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch23_mordred_emerges",
+          "speaker": "Narrator",
+          "text": "Mordred walks out of the building. His armor bears little more than a few scuffs. Calysta knows Clover was only humoring her.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "mordred_berserker_helmeted"
+        },
+        {
+          "id": "ch23_broken_arm",
+          "speaker": "Clover",
+          "text": "Gotta admit, I was hoping for a broken arm or somethin’.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "clover_dragon_blade_smirk"
+        },
+        {
+          "id": "ch23_durability",
+          "speaker": "Narrator",
+          "text": "Against the Hydra they made headway. Mordred seems nearly invincible. Calysta wonders how Arthur could ever have harmed him.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_armor",
+          "speaker": "Calysta",
+          "text": "It’s the armor…",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "calysta_excalibur_determined"
+        },
+        {
+          "id": "ch23_class",
+          "speaker": "Clover",
+          "text": "Care to share with the class?",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "clover_dragon_blade_neutral"
+        },
+        {
+          "id": "ch23_armor_relic",
+          "speaker": "Calysta",
+          "text": "It’s his armor that’s making him so durable, maybe there’s a spell on it, or maybe it’s a magical relic!",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "calysta_excalibur_determined"
+        },
+        {
+          "id": "ch23_incorrect",
+          "speaker": "Fafnir",
+          "text": "Incorrect.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_claws",
+          "speaker": "Narrator",
+          "text": "Fafnir’s voice intrudes on their minds like claws on a chalkboard.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_why_not_hurt",
+          "speaker": "Calysta",
+          "text": "Then explain why our attacks aren’t hurting him!",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "calysta_jacket_blade_exasperated"
+        },
+        {
+          "id": "ch23_dragon_scales",
+          "speaker": "Fafnir",
+          "text": "You are indeed correct that the armor is granting him such invulnerability, but it isn’t a magical artifact. It’s durable because it is made of dragon scales.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_truth",
+          "speaker": "Narrator",
+          "text": "His words sound honest. Yet Fafnir once lied to Clover without him sensing deception.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_how_know",
+          "speaker": "Clover",
+          "text": "How would you know that?",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "clover_dragon_angry"
+        },
+        {
+          "id": "ch23_my_scales",
+          "speaker": "Fafnir",
+          "text": "Because it was forged from my scales. They must have acquired them after my vessel was slain by Sigurd.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_trance",
+          "speaker": "Narrator",
+          "text": "Clover stares into space, as if in a trance.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_hes_mad",
+          "speaker": "Clover",
+          "text": "He’s telling the truth…he’s mad about it…really mad…",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch23_armor_off",
+          "speaker": "Calysta",
+          "text": "This didn’t really help us figure out how to get his armor off…",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "calysta_excalibur_determined"
+        },
+        {
+          "id": "ch23_no_cold_feet",
+          "speaker": "Clover",
+          "text": "We’ll just have to figure that out on the fly, can’t really get cold feet now.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "clover_dragon_blade_determined"
+        },
+        {
+          "id": "ch23_mordred_duet",
+          "speaker": "Narrator",
+          "text": "Mordred stops before them. Clover and Calysta must keep him away from the evacuated streets. The armor cannot be broken by their combined attacks alone.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "checkpoint": true,
+          "action": "Hold off Mordred",
+          "battle": {
+            "id": "ch23_mordred_duet",
+            "label": "Mordred • Tremendous might",
+            "fighter": "clover_dragon",
+            "ally_fighter": "calysta_excalibur",
+            "enemy": "Mordred",
+            "enemy_hp": 480,
+            "enemy_attack": 18,
+            "player_hp": 112,
+            "ally_hp": 142,
+            "enemy_sprite": "mordred_berserker",
+            "enemy_action_sprite": "mordred_berserker_attack",
+            "enemy_windup_sprite": "mordred_berserker_windup",
+            "initial_blade": true,
+            "always_blade": true,
+            "outcome": "survive",
+            "turns": 6,
+            "narrative": "Survive six exchanges together. Mordred's armor resists every blow; keep each other safe and hold him at bay."
+          }
+        },
+        {
+          "id": "ch23_clover_thrown",
+          "speaker": "Narrator",
+          "text": "Clover flaps his wings and speeds behind Calysta to intercept Mordred. Mordred swats him aside like a fly, sending Clover crashing into the very building he just exited.",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff"
+        },
+        {
+          "id": "ch23_clover",
+          "speaker": "Calysta",
+          "text": "Clover!",
+          "location": "Unnamed city • Evacuated intersection",
+          "art": "ch23_city_standoff",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch23_collapse",
+          "speaker": "Narrator",
+          "text": "Calysta blocks a series of mighty swings. Mordred stretches his free hand toward the building. Its base cracks and shifts. The entire tower falls in on itself, burying Clover beneath it.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "checkpoint": true
+        },
+        {
+          "id": "ch23_you_cant",
+          "speaker": "Calysta",
+          "text": "You can’t!",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_jacket_blade_exasperated"
+        },
+        {
+          "id": "ch23_fury",
+          "speaker": "Narrator",
+          "text": "Calysta’s defense becomes a furious, anger-fueled series of swings. Her onslaught forces Mordred to take a step back.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch23_magic",
+          "speaker": "Calysta",
+          "text": "You never told me he could use magic!",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_jacket_blade_exasperated"
+        },
+        {
+          "id": "ch23_never_shown",
+          "speaker": "Excalibur",
+          "text": "I didn’t know, he never displayed that talent during his time as a knight of the Round.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch23_window_shatter",
+          "speaker": "Narrator",
+          "text": "Calysta’s fury culminates in a swing bathed in gold. A symphony of shattering windows echoes for miles as its force drives Mordred ankle-deep into the concrete.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch23_fault",
+          "speaker": "Excalibur",
+          "text": "The fault is mine though. I knew he was the son of Morgan La Fey, but the thought he might have inherited more than her hair color never crossed my mind.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "cali_phoenix_compassion"
+        },
+        {
+          "id": "ch23_fist",
+          "speaker": "Narrator",
+          "text": "Mordred drives his fist into Calysta’s stomach, sending her flying into a stop sign. It bends backwards, leaving her crumpled on the ground.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch23_ow",
+          "speaker": "Calysta",
+          "text": "Ow…",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch23_above",
+          "speaker": "Excalibur",
+          "text": "Calysta, above you!",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch23_helmet_reveal",
+          "speaker": "Narrator",
+          "text": "Calysta leaps to her feet as Mordred crashes down before her. An upward swing of Excalibur knocks his helmet clean off. Its clang echoes through the silent block.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_helmet_reveal",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true,
+          "checkpoint": true
+        },
+        {
+          "id": "ch23_recognition",
+          "speaker": "Narrator",
+          "text": "She recognizes the handsome face and black hair from Cali’s memories. Her anger gives way to empathy for the man trapped in his own body, a tool for his mother to use.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_helmet_reveal",
+          "art_fallback": "ch23_ruined_city",
+          "art_has_lead": true
+        },
+        {
+          "id": "ch23_warning",
+          "speaker": "Excalibur",
+          "text": "Calysta.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "cali_phoenix_stern"
+        },
+        {
+          "id": "ch23_plead",
+          "speaker": "Calysta",
+          "text": "Mordred, please, if you’re in there, you’re hurting people. We can help you. My friend Vyrden is already working to help you…",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch23_slim_odds",
+          "speaker": "Narrator",
+          "text": "Calysta knows the odds are slim, but if she does not try, she could not forgive herself. Mordred’s slow stride toward her does not falter. Morgan’s gift of rage veils all his feelings.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "mordred_berserker_enraged"
+        },
+        {
+          "id": "ch23_arthur_taught",
+          "speaker": "Calysta",
+          "text": "Please, you don’t have to fight anymore. You can live the way Arthur taught you…I saw it, I saw how happy you were…you made mistakes, but so does everyone…",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch23_ultimatum",
+          "speaker": "Narrator",
+          "text": "Mordred raises a hand. Calysta wants to save him, to save everyone. This poor boy does not deserve an ultimatum of killing everyone or dying himself.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "mordred_berserker_anguished"
+        },
+        {
+          "id": "ch23_defend",
+          "speaker": "Excalibur",
+          "text": "Calysta! Defend yourself!",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch23_what_arthur_think",
+          "speaker": "Calysta",
+          "text": "Mordred…What would Arthur think…",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch23_wall",
+          "speaker": "Narrator",
+          "text": "Calysta can feel the sadness beneath Cali’s warning: her fear that another person she loves might die trying to save the lost child. Mordred strikes, hurling Calysta through a concrete wall.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch23_wake",
+          "speaker": "Excalibur",
+          "text": "Calysta! Wake up Calysta!",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch23_pain",
+          "speaker": "Narrator",
+          "text": "Calysta opens her eyes, warmth trickling down her face. White-hot agony courses through her body. She stands anyway.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_exhausted"
+        },
+        {
+          "id": "ch23_their_pain",
+          "speaker": "Narrator",
+          "text": "Her pain does not compare with what Mordred or Clover have gone through. She remembers the sorrow behind Clover’s eyes and the tears Mordred shed even as Morgan’s spell compelled him to attack.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "mordred_berserker_crying"
+        },
+        {
+          "id": "ch23_run",
+          "speaker": "Excalibur",
+          "text": "Calysta, you need to run.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch23_heroine",
+          "speaker": "Narrator",
+          "text": "Calysta smiles. She could run. But what kind of heroine flees instead of running toward people who need her? She remembers the fairy tales her father read to her as a child.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch23_summon",
+          "speaker": "Narrator",
+          "text": "Mordred approaches once more. Calysta summons Cali to her hand. She sees the sorrow in Mordred’s eyes, the tears painting his face with remorse.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "mordred_berserker_crying"
+        },
+        {
+          "id": "ch23_wont_kill",
+          "speaker": "Calysta",
+          "text": "I know you’re not in control, and I won’t kill you, but I also won’t let you kill anyone else.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_determined"
+        },
+        {
+          "id": "ch23_vyrden_save",
+          "speaker": "Calysta",
+          "text": "We can endure this battle until my friend Vyrden finishes his business and comes to save you.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "portrait": "calysta_excalibur_determined"
+        },
+        {
+          "id": "ch23_holdout",
+          "speaker": "Narrator",
+          "text": "Calysta shows the best smile she can. If she cannot save Mordred, Vyrden can. Her mission is to hold him at bay, not kill him.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city"
+        },
+        {
+          "id": "ch23_hope",
+          "speaker": "Narrator",
+          "text": "Taking a deep breath, Calysta blocks a tremendous strike from Mordred’s sword. She hopes Clover is alright, hopes Vyrden is winning, and hopes he will be here soon.",
+          "location": "Unnamed city • Collapsed tower",
+          "art": "ch23_ruined_city",
+          "action": "Finish Chapter Twenty-three"
+        }
+      ]
+    }
+  ]
+}

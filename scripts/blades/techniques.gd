@@ -197,7 +197,7 @@ static func actor_has(who: String, id: String) -> bool:
 
 static func completed_chapter(data: Dictionary) -> int:
 	var key := str(data.get("checkpoint", ""))
-	if key == "chapter26_complete":return 26
+	if key == "chapter26_complete" or bool(data.get("flags",{}).get("chapter26_complete",false)):return 26
 	if key == "chapter22_complete":
 		return 22
 	if key == "chapter18_complete":
