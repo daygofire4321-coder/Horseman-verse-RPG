@@ -38,6 +38,14 @@ const STYLES := {
 	"twin_cleavers_hell": ["twin", Color("#85b8ff"), Color("#ff7047"), "ice", "scythe"],
 	"guardian_of_the_heavens": ["guardian", Color("#8ac9ff"), Color("#ffe5a0"), "arrow", "ward"],
 }
+const PACK_BOND_CUES := {
+	"eclipse": ["ice_ward", "magic_launch", "ice_impact", "magic_light"],
+	"infernal": ["magic_burst", "fire", "bond_boom", "fire_short"],
+	"judgment": ["gravity", "sword_slash", "deep_hit", "heal"],
+	"father": ["windup", "impact", "heavy_hit", "wood"],
+	"twin": ["ice", "sword_slash", "bond_boom", "ice_impact"],
+	"guardian": ["dragon_wing", "dragon_breath", "magic_light", "heal"],
+}
 const BEAT_CAPTIONS := {
 	"eclipse": ["BLACK ICE", "ANGELIC ARROW", "ECLIPSE"],
 	"infernal": ["THE SEAL", "HELLFIRE", "CONSPIRACY"],
@@ -224,6 +232,15 @@ func _summary(effects: Dictionary) -> String:
 
 
 func _sound(cue: String, fallback: String, pitch: float) -> void:
+	var beat := ["windup", "launch", "impact", "tail"].find(cue)
+	var choices: Array = PACK_BOND_CUES.get(key, [])
+	if beat >= 0 and beat < choices.size():
+		var clip := str(choices[beat])
+		if ResourceLoader.exists(Audio.PACK + clip + ".ogg", "AudioStream"):
+			Audio.play_named(self, clip, "", pitch, -2.5 if cue == "impact" else -5.0)
+			if cue == "impact" and key in ["eclipse", "guardian"]:
+				Audio.play_named(self, "bond_boom", "", .92, -9.0)
+			return
 	if not voices.has(cue):
 		Audio.play(self, fallback, false, pitch)
 		return

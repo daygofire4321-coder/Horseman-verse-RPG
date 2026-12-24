@@ -146,13 +146,8 @@ func _exercise(size: Vector2i, hero: String) -> void:
 	if size.x > 1000:
 		model.enemy_hp = 1
 		game.call("_update_hp")
-		var music := game.get_node_or_null("BattleMusic") as AudioStreamPlayer
-		var uses_probe := music == null
-		if uses_probe:
-			music = AudioStreamPlayer.new()
-			music.set_script(load("res://tests/fixtures/duel_music_probe.gd"))
-			music.name = "BattleMusic"
-			game.add_child(music)
+		var music = game.get_node_or_null("BattleMusic")
+		_expect(music != null and music.has_method("stop_immediate"), "Live music director exists.")
 		_click(view, row.get_child(1))
 		await _layout()
 		var cutin := game.get_node_or_null("EpisodeZeroClash") as Control
@@ -167,7 +162,7 @@ func _exercise(size: Vector2i, hero: String) -> void:
 		_expect(is_instance_valid(stage) and stage.get_node_or_null("DuelStormFade") != null and game.get("busy_animating"),
 			"Final hit leaves a distinct storm beat before the cave.")
 		await process_frame
-		var quiet := bool(music.get("stopped")) if uses_probe else not music.playing
+		var quiet: bool = music != null and music.music_key.is_empty() and not music.music_players[0].playing and not music.music_players[1].playing
 		_expect(quiet and is_instance_valid(stage) and stage.get_node_or_null("CombatSfx_duel_storm") != null,
 			"Clash ends the optional music and starts the original storm effect.")
 		await _until_idle(game)

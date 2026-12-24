@@ -13,6 +13,7 @@ const CombatPoseFX := preload("res://scripts/core/combat_pose_fx.gd")
 const EnemyMotion := preload("res://scripts/core/enemy_sprite_motion.gd")
 const SpriteFacing := preload("res://scripts/core/sprite_facing.gd")
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
+const GameAudio := preload("res://scripts/core/game_audio.gd")
 const CombatMotion := preload("res://scripts/core/battler_motion.gd")
 const BondCinematic := preload("res://scripts/core/bond_cinematic.gd")
 const POLISH_DATA := "res://data/exploration/visuals.json"
@@ -52,10 +53,15 @@ var _arc_finale: ArcFinale
 var _unlock_scroll: UnlockScroll
 var _unlock_known := {}
 var _unlock_roster_cache := {}
+var _game_audio: GameAudio
+var _intro_music_stopped := false
 
 
 func _ready() -> void:
 	super._ready()
+	_game_audio = GameAudio.new()
+	_game_audio.setup(self)
+	add_child(_game_audio)
 	WyvernCare.ensure_fighter_progress(save_data)
 	_unlock_scroll = UnlockScroll.new()
 	add_child(_unlock_scroll)
@@ -2429,6 +2435,7 @@ func _show_intro_duel(actor_id: String, target_id: String) -> void:
 			str(selected_profile.get("name", "Normal")).capitalize()]
 	if _intro_duel == null or _intro_duel.player_id != actor_id:
 		_clear_intro_duel()
+		_intro_music_stopped = false
 		var stack := portraits.get_parent() as VBoxContainer
 		_intro_duel = IntroDuelStage.new()
 		_intro_duel.configure(actor_id, target_id)
@@ -2492,9 +2499,12 @@ func _play_intro_move(kind: String, outcome: Dictionary) -> void:
 
 
 func _stop_duel_music() -> void:
+	_intro_music_stopped = true
 	# Also works in the build that doesn't ship the optional soundtrack.
 	var player := get_node_or_null("BattleMusic")
-	if player != null and player.has_method("request"):
+	if player != null and player.has_method("stop_immediate"):
+		player.call("stop_immediate")
+	elif player != null and player.has_method("request"):
 		player.call("request", "")
 
 
@@ -6056,3 +6066,28 @@ func _home_test_restore()->void:
 func _home_test_exit()->void:
 	_home_test_restore()
 	_home_test_shortcuts()
+
+# Shared soundtrack follows the live screen, not save bytes or resize events.
+func _audio_context() -> Dictionary:
+	if is_instance_valid(_title_home) and _title_home.visible:
+		return {}
+	if is_instance_valid(_blades_opening) and _blades_opening.is_inside_tree():
+		return _blades_opening.audio_context()
+	if selected_campaign.is_empty() and not is_instance_valid(_intro_duel):
+		return {}
+	if party_battle_active and party_battle != null:
+		return {"music": "tournament" if not party_battle.finished else ""}
+	if is_instance_valid(_intro_duel) and not frontend.visible:
+		return {"music": "tempest" if not _intro_music_stopped else "", "ambience": ""}
+	if not frontend.visible and (bear_mode or hunt_mode or alley_mode):
+		return {"music": "tournament"}
+	if story_mode and not frontend.visible and event_index >= 0 and event_index < story_events.size():
+		var event: Dictionary = story_events[event_index]
+		var background := str(event.get("background", event.get("image", ""))).to_lower()
+		var key := str(event.get("arc_key", ""))
+		var ambient := "cave" if "cave" in background else ("wind" if "forest" in background or "cliff" in background else "")
+		# Keep authored dialogue unobscured rather than forcing vocals over it.
+		return {"music": "", "ambience": ambient, "story_key": "love:%d:%s" % [event_index,key]}
+	if selected_campaign == "love_beyond" and interlude_mode:
+		return {"ambience": "fire_crackle" if _home_hub_active else ""}
+	return {}

@@ -28,6 +28,8 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	scenery = background
 	enemy_name = battle.enemy
 	countered = battle.last_counter > 0 and not cue.is_empty()
+	audio_counter = countered
+	audio_result = ("victory" if battle.success() and str(battle.result) != "story_defeat" else "defeat") if battle.finished() and not cue.is_empty() else ""
 	player_defeated = battle.hp <= 0
 	always_blade = battle.spec.get("always_blade", false) == true and battle.allow_blade
 	lead_hp_ratio = clampf(float(battle.hp) / maxf(1.0, battle.max_hp), 0.0, 1.0)

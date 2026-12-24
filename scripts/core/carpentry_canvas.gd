@@ -120,12 +120,8 @@ func feedback(index:int,step:int)->void:
 	if not AudioServer.is_bus_mute(AudioServer.get_bus_index(Audio.BUS)) and Time.get_ticks_msec()-_feedback_clock>45:
 		_feedback_clock=Time.get_ticks_msec()
 		var file:=str(["stone","grit","hammer","grit","smoke"][clampi(step,0,4)])
-		var stream:=load("res://assets/love_beyond/combat_audio/"+file+".wav") as AudioStream
-		if stream!=null:
-			var p:=AudioStreamPlayer.new()
-			p.stream=stream;p.bus=Audio.BUS;p.volume_db=-24.0
-			p.pitch_scale=1.18 if step==0 else .94
-			add_child(p);p.finished.connect(p.queue_free);p.play()
+		var clip := str(["wood","wood_creak","metal_hit","wood_creak","dust"][clampi(step,0,4)])
+		Audio.play_named(self, clip, file, 1.18 if step==0 else .94, -20.0)
 	if bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):return
 	var pos:=hit_position(index)
 	for i in range(7):

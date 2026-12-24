@@ -24,8 +24,23 @@ func setup_hydra(state: RefCounted, cue: String) -> void:
 	calysta_ratio=clampf(float(state.hydra_ally_hp)/maxf(1.0,state.hydra_ally_max_hp),0,1)
 	hydra_hit=state.last_counter>0
 	hydra_fire=hydra_hit and (state.hydra_round-1)%3==0
+	if state.finished() and not state.success() and not cue.is_empty():
+		audio_result = "defeat"
 
 func _ready() -> void:
+	if hydra_cue == "bond":
+		var timeline := create_tween()
+		_audio_at(timeline, .0, "magic_burst", "charge", .9, -5.0)
+		_audio_at(timeline, .28, "dragon_wing", "fire", .85, -7.0)
+		_audio_at(timeline, .52, "bond_launch", "blade", 1.0, -4.0)
+		_audio_at(timeline, 1.12, "bond_boom", "impact", .92, -3.0)
+		_audio_at(timeline, 1.52, "rubble", "", .9, -7.0)
+		_audio_at(timeline, 2.07, "victory", "", 1.0, -8.0)
+	else:
+		_play_action_audio()
+		if hydra_hit and not hydra_cue.is_empty():
+			var counter_audio := create_tween()
+			_audio_at(counter_audio, _cue_length(move) * .74, "dragon_breath" if hydra_fire else "heavy_hit", "fire" if hydra_fire else "impact", .8, -5.0)
 	if reduced:
 		elapsed=BOND_TIME if hydra_cue=="bond" else 5.0
 		set_process(false)

@@ -3,6 +3,7 @@ extends Control
 ## Positions are normalized to the stage, so the same cues work beside the
 ## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Audio := preload("res://scripts/core/combat_audio.gd")
 const KICK_ATLAS := preload("res://assets/blades/practice/calysta_kick_atlas.png")
 const BREATH_ATLAS := preload("res://assets/blades/practice/clover_breath_atlas.png")
 const CLAW_IDLE := preload("res://assets/blades/practice/ch12_clover_claw.png")
@@ -52,6 +53,8 @@ var target_present: bool
 var empowered: bool
 var elapsed := 0.0
 var reduced := false
+var audio_counter := false
+var audio_result := ""
 
 func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: bool, was_powered := false) -> void:
 	fighter = who
@@ -80,11 +83,53 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 	clip_contents = true
 
 func _ready() -> void:
+	_play_action_audio()
 	set_process(not reduced)
 	# Reduced motion shows a stationary action beat, then returns to the correct
 	# standing form without leaving a charged sword visible after the last turn.
 	if reduced and not move.is_empty():
 		get_tree().create_timer(_cue_length(move), false).timeout.connect(_settle_reduced_cue)
+
+
+func _audio_at(timeline: Tween, at: float, key: String, fallback: String, pitch := 1.0, gain := -3.0) -> void:
+	timeline.parallel().tween_callback(Audio.play_named.bind(self, key, fallback, pitch, gain)).set_delay(at)
+
+
+func _play_action_audio() -> void:
+	if move.is_empty():
+		return
+	var timeline := create_tween()
+	var duration := _cue_length(move)
+	var kind := cue_kind(move)
+	var impact := duration * .51
+	var gold := Techniques.is_calysta(fighter)
+	if kind == "activate":
+		_audio_at(timeline, .0, "sword_draw", "charge", 1.0, -5.0)
+		_audio_at(timeline, duration * .42, "magic_burst" if gold else "fire_short", "fire", 1.0, -3.0)
+	elif kind == "guard":
+		_audio_at(timeline, duration * .38, "sword_clash" if empowered else "metal_hit", "ward", 1.0, -4.0)
+		if move in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally"]:
+			_audio_at(timeline, duration * .53, "punch_alt" if gold else "claw", "impact", 1.0, -3.0)
+	elif move in ["dragon_breath", "half_dragon_breath", "black_flame_wave", "half_dragon_inferno"]:
+		_audio_at(timeline, duration * .18, "windup", "charge", .92, -7.0)
+		_audio_at(timeline, duration * .35, "dragon_breath" if "breath" in move else "fire", "fire", .88, -3.0)
+		_audio_at(timeline, duration * .58, "heavy_hit", "impact", .9, -6.0)
+	elif move in ["phoenix_shelter", "jacket_phoenix_aegis"]:
+		_audio_at(timeline, .08, "dragon_wing", "charge", 1.25, -8.0)
+		_audio_at(timeline, impact, "magic_light", "ward", 1.1, -3.0)
+	elif move in ["radiant_break", "jacket_golden_slash"]:
+		_audio_at(timeline, duration * .22, "blade_whoosh", "blade", 1.18, -6.0)
+		_audio_at(timeline, impact, "magic_light", "impact", 1.0, -3.0)
+	else:
+		_audio_at(timeline, duration * .20, "windup", "charge", 1.04, -8.0)
+		var hit := "sword_slash" if empowered else ("claw" if move in ["claw_rush", "half_dragon_claw_dash"] else ("punch_alt" if gold else "punch"))
+		if move in ["turning_kick", "jacket_roundhouse"]:
+			hit = "heavy_hit"
+		_audio_at(timeline, impact, hit, "blade" if empowered else "impact", 1.04 if gold else .93, -3.0)
+	if audio_counter:
+		_audio_at(timeline, duration * .78, "punch_alt", "impact", .82, -5.0)
+	if not audio_result.is_empty():
+		_audio_at(timeline, duration * .89, audio_result, "", 1.0, -7.0)
 
 
 func _settle_reduced_cue() -> void:

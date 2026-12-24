@@ -2,6 +2,7 @@ extends Control
 ## A non-gameplay overlay. The existing scene stays alive and paused; Resume
 ## does not rebuild it. All campaign persistence/navigation belongs to the host.
 const CombatAudio := preload("res://scripts/core/combat_audio.gd")
+const GameAudio := preload("res://scripts/core/game_audio.gd")
 const TeamEditor := preload("res://scripts/core/pause_team_editor.gd")
 const CORNER := "res://assets/ui/pause_brass_corner.png"
 const PRESENTATION := "paleverse/accessibility/reduced_motion"
@@ -42,6 +43,7 @@ var owns_pause := false
 var title_surface := false
 var title_direct_options := false
 var volume := CombatAudio.DEFAULT_PERCENT
+var music_volume := GameAudio.DEFAULT_PERCENT
 var pending_options := false
 var flush_timer: Timer
 var option_status: Label
@@ -65,6 +67,8 @@ func setup(game: Control) -> void:
 func _ready() -> void:
 	volume = CombatAudio.saved_percent()
 	CombatAudio.apply_percent(volume)
+	music_volume = GameAudio.saved_percent()
+	GameAudio.apply_percent(music_volume)
 	var config := ConfigFile.new()
 	if config.load(CombatAudio.PREFS) == OK:
 		var saved: Variant = config.get_value("accessibility", "reduced_motion", null)
@@ -299,12 +303,15 @@ func _render(next: String) -> void:
 	card.reset_size()
 	_center()
 	card.resized.connect(_center)
-	_settle_height.call_deferred(card)
+	_settle_height.call_deferred(card.get_instance_id())
 	_trim()
 	_link_focus()
 
 
-func _settle_height(current: PanelContainer) -> void:
+func _settle_height(current_id: int) -> void:
+	if not is_instance_id_valid(current_id):
+		return
+	var current := instance_from_id(current_id) as PanelContainer
 	if not is_instance_valid(current) or current != card:
 		return
 	# A wrapped label can change its required height after the first sort.
@@ -407,6 +414,23 @@ func _options() -> void:
 	slider.value_changed.connect(_change_volume.bind(percent))
 	var preview := _button("EffectsVolumePreview", "Preview", _preview_volume, row)
 	preview.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var music_row := _buttons_row()
+	var music_label := Label.new()
+	music_label.name = "MusicVolumeLabel"
+	music_label.text = "Music: %d%%" % music_volume
+	music_label.add_theme_font_size_override("font_size", roundi(15 * metric))
+	music_row.add_child(music_label)
+	var music_slider := HSlider.new()
+	music_slider.name = "MusicVolumeSlider"
+	music_slider.accessibility_name = "Music volume"
+	music_slider.custom_minimum_size.y = 34 * metric
+	music_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	music_slider.max_value = 100
+	music_slider.step = 1
+	music_slider.value = music_volume
+	music_row.add_child(music_slider)
+	focus_cycle.append(music_slider)
+	music_slider.value_changed.connect(_change_music.bind(music_label))
 	var toggles := _buttons_row()
 	var motion := _button("PauseReducedMotion", "", _toggle_motion, toggles)
 	motion.text = _motion_label()
@@ -432,6 +456,14 @@ func _change_volume(level: float, label: Label) -> void:
 	volume = clampi(roundi(level), 0, 100)
 	label.text = "Sound effects: %d%%" % volume
 	CombatAudio.apply_percent(volume)
+	pending_options = true
+	flush_timer.start(0.30)
+
+
+func _change_music(level: float, label: Label) -> void:
+	music_volume = clampi(roundi(level), 0, 100)
+	label.text = "Music: %d%%" % music_volume
+	GameAudio.apply_percent(music_volume)
 	pending_options = true
 	flush_timer.start(0.30)
 
@@ -463,6 +495,7 @@ func _save_options() -> void:
 	var config := ConfigFile.new()
 	config.load(CombatAudio.PREFS)
 	config.set_value("audio", "effects_percent", volume)
+	config.set_value("audio", "music_percent", music_volume)
 	config.set_value("accessibility", "reduced_motion", bool(ProjectSettings.get_setting(PRESENTATION, false)))
 	if config.save(CombatAudio.PREFS) == OK:
 		pending_options = false

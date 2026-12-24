@@ -8,6 +8,7 @@ const StoryReaderUI := preload("res://scripts/core/story_reader_ui.gd")
 const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
 const Practice := preload("res://scripts/blades/weapon_practice.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Audio := preload("res://scripts/core/combat_audio.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
@@ -230,6 +231,9 @@ func _button(at: Node, key: String, title: String, callback: Callable) -> Button
 
 func _accept(callback: Callable, token: int) -> void:
 	if token == generation and callback.is_valid() and not is_queued_for_deletion():
+		var audio_host := game.get_node_or_null("BattleMusic")
+		if audio_host != null:
+			Audio.play_named(audio_host, "ui_select", "", 1.0, -13.0)
 		callback.call()
 
 func _spacer(fill := false) -> void:
@@ -1354,6 +1358,8 @@ func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void
 	var stage := PracticeStage.new()
 	stage.custom_minimum_size = minimum
 	stage.setup(practice.fighter, accent, practice_cue, practice.active_turns > 0, practice.target_hp > 0, practice_cue_powered)
+	if practice.finished() and not practice_cue.is_empty():
+		stage.audio_result = "victory" if practice.target_hp <= 0 else "defeat"
 	practice_cue = ""
 	practice_cue_powered = false
 	area.add_child(stage)
@@ -1417,3 +1423,49 @@ func _vn_skip_read() -> void:
 		# unseen controls or custom actions can be bypassed.
 		if not VnArchive.was_read("blades",_vn_key(story_pages[page_index])): return
 		_page_controls(generation)
+
+# Audio is presentation only: no saves, no campaign mutations, no rerender replay.
+func audio_context() -> Dictionary:
+	if mode == "story_battle" and story_battle != null:
+		if story_battle.finished():
+			return {"music": ""}
+		if street_battle or story_battle.is_hydra():
+			return {"music": "tournament"}
+		match str(story_battle_spec.get("id", "")):
+			"shadow_first_duel": return {"music": "calysta_theme"}
+			"ch08_faeling_knight", "ch12_warehouse_fight": return {"music": "clover_theme"}
+		return {"music": "tournament"}
+	if mode == "practice":
+		return {"music": "arena" if practice != null and not practice.finished() else ""}
+	if mode == "adventure":
+		return {}
+	if mode != "story" or page_index < 0 or page_index >= story_pages.size():
+		return {}
+	var page := story_pages[page_index]
+	var id := str(page.id)
+	var section := str(page.section)
+	var location := str(page.get("location", "")).to_lower()
+	var music := ""
+	if section == "calysta_opening" and page_index >= _page_index_for_audio("the_choice_below"):
+		music = "calysta_theme"
+	elif section == "clover_store" and page_index >= _page_index_for_audio("stand_up"):
+		music = "clover_theme"
+	elif section == "chapter_12" and page_index >= _page_index_for_audio("ch12_savings_stolen"):
+		music = "somber"
+	var ambience := "cave" if "cave" in location else ("wind" if "cliff" in location or "coast" in location else "")
+	var cues := {
+		"reach_for_him": "run_street", "safe_in_the_bin": "impact", "gram_revealed": "sword_draw",
+		"fire_breaks_free": "fire", "ch06_butterflies": "magic_burst", "ch08_knife": "metal_hit",
+		"ch08_warning": "fire_short", "ch08_battle_end": "magic_burst", "ch09_great_wings": "dragon_wing",
+		"ch09_onwards": "dragon_wing", "ch09_shots": "gunfire", "ch10_door_knock": "door_close",
+		"ch10_teleported": "magic_launch", "ch11_first_tremors": "quake", "ch12_savings_stolen": "deep_hit",
+		"ch12_end": "explosion", "ch13_phoenix": "dragon_wing", "ch13_hydra_rises": "quake",
+		"ch14_gram_transforms": "sword_draw"
+	}
+	return {"music": music, "ambience": ambience, "story_key": "blades:" + id, "cue": str(cues.get(id, ""))}
+
+func _page_index_for_audio(id: String) -> int:
+	for i in story_pages.size():
+		if story_pages[i].id == id:
+			return i
+	return story_pages.size()

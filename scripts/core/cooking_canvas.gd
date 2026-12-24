@@ -234,9 +234,8 @@ func feedback(kind:String)->void:
 		last_sound=Time.get_ticks_msec()
 		Audio.ensure_effects_bus()
 		var file:="grit" if kind=="cut" else "smoke" if kind=="fire" else "stone" if kind=="ice" else "hammer"
-		var stream:=load("res://assets/love_beyond/combat_audio/"+file+".wav") as AudioStream
-		if stream!=null:
-			var audio:=AudioStreamPlayer.new();audio.stream=stream;audio.volume_db=-26;audio.bus=Audio.BUS;add_child(audio);audio.finished.connect(audio.queue_free);audio.play()
+		var clip := "blade_whoosh" if kind == "cut" else ("fire_short" if kind == "fire" else ("ice_ward" if kind == "ice" else "item"))
+		Audio.play_named(self, clip, file, 1.0, -20.0)
 	queue_redraw()
 func _process(delta:float)->void:
 	if not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)) and not job.is_empty() and int(job.step)==2:

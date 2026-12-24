@@ -6,6 +6,13 @@ const BUS := &"Combat SFX"
 const PREFS := "user://paleverse_audio.cfg"
 const ROOT := "res://assets/love_beyond/combat_audio/"
 const DEFAULT_PERCENT := 65
+const PACK := "res://assets/audio_pack/sfx/"
+const PACK_STYLE := {
+	"ice":"ice", "arrow":"magic_launch", "fire":"fire", "hammer":"heavy_hit",
+	"stone":"impact", "blade":"sword_slash", "gravity":"gravity", "smoke":"dust",
+	"heal":"heal", "ward":"magic_light", "grit":"heavy_hit", "claw":"claw",
+	"charge":"windup", "impact":"impact", "bounce":"metal_hit", "duel_storm":"storm"
+}
 const FILES := {
 	"ice": "ice", "ice_lance": "ice", "ice_ward": "ward",
 	"arrow": "arrow", "piercing_arrow": "arrow",
@@ -65,28 +72,46 @@ static func cue_file(style: String, bounce: bool = false) -> String:
 
 
 static func play(parent: Node, style: String, bounce: bool = false, pitch: float = 1.0) -> void:
-	if not is_instance_valid(parent) or not parent.is_inside_tree():
+	var id := cue_file(style, bounce)
+	play_named(parent, str(PACK_STYLE.get(id, "")), id, pitch)
+
+
+static func play_named(parent: Node, key: String, fallback: String = "", pitch: float = 1.0, gain_db: float = 0.0) -> void:
+	if not is_instance_valid(parent) or not parent.is_inside_tree() or (key.is_empty() and fallback.is_empty()):
 		return
-	var index := AudioServer.get_bus_index(BUS)
-	if index < 0:
-		apply_percent(saved_percent())
-		index = _bus()
+	ensure_effects_bus()
+	var index := _bus()
 	if AudioServer.is_bus_mute(index):
 		return
-	var id := cue_file(style, bounce)
-	if not _samples.has(id):
-		var resource := ROOT + id + ".wav"
-		if not ResourceLoader.exists(resource, "AudioStream"):
+	var path := PACK + key + ".ogg"
+	if key.is_empty() or not key.is_valid_identifier() or not ResourceLoader.exists(path, "AudioStream"):
+		if fallback.is_empty() or not fallback.is_valid_identifier():
 			return
-		_samples[id] = load(resource) as AudioStream
-	var sample: AudioStream = _samples[id]
+		path = ROOT + fallback + ".wav"
+		if not ResourceLoader.exists(path, "AudioStream"):
+			return
+	if not _samples.has(path):
+		_samples[path] = load(path) as AudioStream
+	var sample: AudioStream = _samples[path]
 	if sample == null:
 		return
+	# Bound parallel voices from repeated taps. A stale screen owns its own
+	# audio players and frees them along with its animation.
+	var voices: Array[Node] = []
+	for child in parent.get_children():
+		if child is AudioStreamPlayer and str(child.name).begins_with("CombatSfx_"):
+			voices.append(child)
+	if voices.size() >= 7:
+		var oldest := voices[0] as AudioStreamPlayer
+		oldest.stop()
+		parent.remove_child(oldest)
+		oldest.queue_free()
 	var player := AudioStreamPlayer.new()
-	player.name = "CombatSfx_" + id
+	player.name = "CombatSfx_" + (fallback if not fallback.is_empty() else key)
 	player.stream = sample
 	player.bus = BUS
-	player.pitch_scale = pitch
-	parent.add_child(player)
+	player.pitch_scale = clampf(pitch, .5, 2.0)
+	player.volume_db = clampf(gain_db, -40.0, 0.0)
+	parent.add_child(player, true)
 	player.finished.connect(player.queue_free)
 	player.play()
