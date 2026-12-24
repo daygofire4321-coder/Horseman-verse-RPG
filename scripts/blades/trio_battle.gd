@@ -3,6 +3,7 @@ extends RefCounted
 ## award outing XP after resolution. Pair and trio Bond gauges NEVER enter saves.
 const T := preload("res://scripts/blades/techniques.gd")
 const A := preload("res://scripts/blades/adventures.gd")
+const Morgan := preload("res://scripts/blades/morgan_boss.gd")
 const MODES := {"story":Vector2(.82,.68),"normal":Vector2(1,1),"hard":Vector2(1.12,1.18),"nightmare":Vector2(1.25,1.38)}
 const TEAM := [T.DRAGON,T.JACKET,T.VYRDEN]
 # Three combat slots are preserved. The original trio remains the default;
@@ -53,6 +54,10 @@ var last_enemy_hits: Dictionary = {}
 var last_damage := 0
 var configured := false
 var invasion := false
+var morgan := false
+var spell_status:Dictionary={}
+var last_enemy_spell:Dictionary={}
+var last_status_hits:Dictionary={}
 var spec: Dictionary = {}
 
 func configure(record: Dictionary, data: Dictionary, difficulty := "normal", practice := false) -> bool:
@@ -67,6 +72,9 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	spec = record.duplicate(true)
 	spec["lineup"]=lineup
 	invasion=bool(record.get("invasion",false))
+	morgan=str(record.get("boss_profile",""))==Morgan.ID
+	if morgan and invasion:return false
+	spell_status.clear();last_enemy_spell.clear();last_status_hits.clear()
 	label = str(record.get("label","Explore Tremors"))
 	enemy = str(record.enemy)
 	enemy_texture = str(record.get("enemy_sprite",""))
@@ -78,10 +86,10 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 		var learned := T.known(data,who,18)
 		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
 	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
-	if practice: enemy_max = maxi(enemy_max,950)
+	if practice and not morgan: enemy_max = maxi(enemy_max,950)
 	enemy_hp = enemy_max
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
-	if practice: enemy_attack = maxi(12,mini(enemy_attack,24))
+	if practice and not morgan: enemy_attack = maxi(12,mini(enemy_attack,24))
 	ready=party.duplicate()
 	bonds.clear()
 	for id in PAIRS:
@@ -112,14 +120,35 @@ func can_bond(id: String) -> bool:
 	for who in pair:
 		if not alive(who) or who not in ready:return false
 	return true
+func next_spell()->Dictionary:
+	return Morgan.spell(round_number) if morgan else {}
+func wide_round()->bool:
+	return Morgan.all_targets(round_number) if morgan else round_number%3==0
+func remaining_status(who:String,id:String)->int:
+	return maxi(0,int(spell_status.get(who,{}).get(id,0))-round_number+1) if morgan and alive(who) else 0
+func active_statuses(who:String)->String:
+	var labels:=PackedStringArray()
+	for id in [Morgan.MIST,Morgan.NEEDLES]:
+		var n:=remaining_status(who,id)
+		if n>0:labels.append("%s %d" % [Morgan.status_name(id),n])
+	return " / ".join(labels)
+func party_status_text()->String:
+	var labels:=PackedStringArray()
+	for who in party:
+		var effects:=active_statuses(who)
+		if not effects.is_empty():labels.append("%s: %s" % [LABELS[who],effects])
+	return "  •  ".join(labels)
 func telegraph() -> String:
+	if morgan:
+		var next:=next_spell()
+		return "%s • %s" % [next.name,"All allies" if next.scope=="all" else str(LABELS.get(planned_target,"Ally"))]
 	var target:="Wide strike • all allies" if round_number%3==0 else "Target: "+str(LABELS.get(planned_target,"Ally"))
 	if invasion:
 		if round_number%3==2:return "Shell braced • "+target
 		if round_number%3==0:return "Exposed belly • "+target
 	return target
 func can_cover(who: String) -> bool:
-	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and round_number%3!=0 and not cover.has(who)
+	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and not wide_round() and not cover.has(who)
 func _gain_bond(who: String, amount: int) -> void:
 	for key in bonds:
 		if key!="trio" and who in PAIRS[key].members:
@@ -140,6 +169,14 @@ func _spend(who: String, id: String, activated := false) -> void:
 	if not activated and int(state.active)>0:state.active=int(state.active)-1
 	T.tick(state.cooldowns,id)
 	ready.erase(who)
+func _outgoing(amount:int,attackers:Array)->int:
+	if not morgan or attackers.is_empty():return amount
+	var factor:=0.0
+	for who in attackers:
+		factor+=Morgan.MIST_MULTIPLIER if remaining_status(who,Morgan.MIST)>0 else 1.0
+	return maxi(1,roundi(float(amount)*factor/float(attackers.size()))) if amount>0 else 0
+func _clear_enemy_feedback()->void:
+	last_enemy_hits.clear();last_enemy_spell.clear();last_status_hits.clear()
 func _damage(amount: int) -> int:
 	if exposed and amount>0:
 		amount=roundi(float(amount)*1.15)
@@ -161,7 +198,7 @@ func _bond(id: String) -> String:
 	if not can_bond(id):return ""
 	var info:Dictionary=PAIRS[id]
 	last_actor=actor();last_action="bond";last_members=info.members.duplicate()
-	last_damage=0;last_enemy_hits.clear()
+	last_damage=0;_clear_enemy_feedback()
 	var bonus:=0
 	for who in info.members:
 		bonus+=int(members[who].level)-1
@@ -173,7 +210,7 @@ func _bond(id: String) -> String:
 		ward=true
 	elif id=="calysta_vyrden":_heal(.10)
 	elif id=="clover_vyrden":slow=true
-	var amount:=_damage(int(info.damage)+bonus*3)
+	var amount:=_damage(_outgoing(int(info.damage)+bonus*3,info.members))
 	if id=="clover_champ" and enemy_hp>0:exposed=true
 	message="%s! %d damage." % [info.name,amount]
 	if id=="calysta_vyrden":message+=" Allies recover a little HP."
@@ -190,7 +227,7 @@ func act(action: String) -> String:
 	if action=="activate" and not can_activate():return ""
 	if action.begins_with("cover:") and not can_cover(action.substr(6)):return ""
 	if action not in ["strike","guard","activate"] and not action.begins_with("cover:") and not unavailable(action).is_empty():return ""
-	last_actor=who;last_action=action;last_members=[who];last_damage=0;last_enemy_hits.clear()
+	last_actor=who;last_action=action;last_members=[who];last_damage=0;_clear_enemy_feedback()
 	var activated:=action=="activate"
 	var power:=int(state.active)>0
 	if power and who==T.JACKET:guarding[who]=.5
@@ -215,13 +252,13 @@ func act(action: String) -> String:
 			damage=int(technique.damage)+level_bonus
 			_charge(who,int(technique.charge))
 			if float(technique.counter)<1.0:guarding[who]=minf(float(guarding.get(who,1.0)),float(technique.counter))
-		var inflicted:=_damage(damage)
+		var inflicted:=_damage(_outgoing(damage,[who]))
 		if inflicted>0:_gain_bond(who,21)
 		message="%s deals %d damage." % [LABELS[who] if action=="strike" else str(technique.name),inflicted]
 	_spend(who,action,activated)
 	_end_round()
 	return message
-func _enemy_hit(who: String, base: int) -> void:
+func _enemy_hit(who: String, base: int, status_id:String="") -> void:
 	if not alive(who):return
 	var actual:=who
 	var guardian:=str(cover.get(who,""))
@@ -235,14 +272,42 @@ func _enemy_hit(who: String, base: int) -> void:
 	if int(state.active)>0 and actual==T.JACKET:multiplier=minf(multiplier,.50)
 	if ward:multiplier*=.65
 	if slow:multiplier*=.76
+	if remaining_status(actual,Morgan.NEEDLES)>0:multiplier*=Morgan.NEEDLE_MULTIPLIER
 	var hit:=mini(int(state.hp),maxi(1,ceili(float(base)*multiplier)))
 	state.hp=int(state.hp)-hit
 	last_enemy_hits[actual]=int(last_enemy_hits.get(actual,0))+hit
 	if guarding.has(actual):_charge(actual,35)
 	message+=" %s −%d HP." % [LABELS[actual],hit]
+	if morgan and not status_id.is_empty() and alive(actual):
+		# Brace/defensive techniques or a trio ward prevent new status;
+		# damage still respects existing guard and vulnerability rules.
+		if float(guarding.get(actual,1.0))<=.38 or ward:
+			message+=" %s resists." % LABELS[actual]
+		else:
+			var row:Dictionary=spell_status.get(actual,{})
+			row[status_id]=round_number+Morgan.STATUS_DURATION
+			spell_status[actual]=row
+			last_status_hits[actual]=status_id
+			message+=" %s %s." % [LABELS[actual],Morgan.status_name(status_id)]
+func _cast_morgan()->void:
+	var spell:=next_spell()
+	last_enemy_spell=spell.duplicate()
+	message+=" Morgan casts %s!" % spell.name
+	var amount:=maxi(1,roundi(float(enemy_attack)*float(spell.power)))
+	if spell.scope=="all":
+		for who in party:_enemy_hit(who,amount,str(spell.status))
+	else:_enemy_hit(planned_target,amount,str(spell.status))
+func _expire_morgan_status()->void:
+	if not morgan:return
+	for who in spell_status.keys():
+		var row:Dictionary=spell_status[who]
+		for id in row.keys():
+			if int(row[id])<round_number or not alive(who):row.erase(id)
+		if row.is_empty():spell_status.erase(who)
 func _end_round() -> void:
 	if finished() or not ready.is_empty():return
-	if round_number%3==0:
+	if morgan:_cast_morgan()
+	elif round_number%3==0:
 		for who in party:_enemy_hit(who,maxi(1,roundi(enemy_attack*.68)))
 	else:
 		_enemy_hit(planned_target,enemy_attack)
@@ -255,6 +320,7 @@ func _end_round() -> void:
 				break
 	guarding.clear();cover.clear();ward=false;slow=false
 	round_number+=1
+	_expire_morgan_status()
 	for who in party:
 		if alive(who):ready.append(who)
 	if ready.is_empty():result="defeat";return

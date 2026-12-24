@@ -2,6 +2,10 @@ extends "res://scripts/blades/practice_stage.gd"
 ## Independent three-fighter battlefield. Sprites remain grounded, HP stays
 ## visible, and each action swaps only its actual participants' poses.
 const Trio := preload("res://scripts/blades/trio_battle.gd")
+const MORGAN_CAST_TIME:=1.28
+const MORGAN_FOG:=preload("res://assets/blades/practice/morgan_spell_fog.webp")
+const MORGAN_NEEDLES:=preload("res://assets/blades/practice/morgan_spell_needles.webp")
+const MORGAN_LIGHTNING:=preload("res://assets/blades/practice/morgan_spell_lightning.webp")
 const CHAMP_BOND_FX := preload("res://assets/blades/practice/bond_clover_champ_fx.webp")
 var state: RefCounted
 var backdrop: Texture2D
@@ -9,6 +13,9 @@ var foe: Texture2D
 var foe_region := Rect2()
 var foe_action:Texture2D
 var foe_action_region:=Rect2()
+var foe_windup:Texture2D
+var foe_windup_region:=Rect2()
+var enemy_spell:Dictionary={}
 var normal: Dictionary = {}
 var powered: Dictionary = {}
 var atlases: Dictionary = {}
@@ -20,6 +27,7 @@ var last_powered: Dictionary = {}
 
 func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,background:Texture2D)->void:
 	state=battle; backdrop=background; combat_cue=cue; last_powered=previous_power.duplicate()
+	enemy_spell=state.last_enemy_spell.duplicate() if state.morgan and not cue.is_empty() else {}
 	var acting:=str(state.last_actor) if not str(state.last_actor).is_empty() else Techniques.DRAGON
 	var animation:="guard" if cue.begins_with("cover:") else cue
 	if cue.begins_with("bond:"):
@@ -42,7 +50,7 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 			if bmp.is_compressed():bmp.decompress()
 			foe_region=Rect2(bmp.get_used_rect())
 	if foe!=null and foe_region.size.x<1:foe_region=Rect2(Vector2.ZERO,foe.get_size())
-	var action_key:=str(state.spec.get("enemy_action_sprite",""))
+	var action_key:=("morgan_cast_"+str(enemy_spell.fx)) if not enemy_spell.is_empty() else str(state.spec.get("enemy_action_sprite",""))
 	if not action_key.is_empty() and action_key.is_valid_identifier():
 		var action_path:="res://assets/blades/practice/"+action_key+".png"
 		if ResourceLoader.exists(action_path):
@@ -53,6 +61,19 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_action_region=Rect2(bitmap.get_used_rect())
 			if foe_action_region.size.x<1:foe_action_region=Rect2(Vector2.ZERO,foe_action.get_size())
 
+	if state.morgan:
+		var windup_key:=str(state.spec.get("enemy_windup_sprite",""))
+		var windup_path:="res://assets/blades/practice/"+windup_key+".png"
+		if windup_key.is_valid_identifier() and ResourceLoader.exists(windup_path):
+			foe_windup=load(windup_path)
+			var bitmap:=foe_windup.get_image()
+			if bitmap!=null:
+				if bitmap.is_compressed():bitmap.decompress()
+				foe_windup_region=Rect2(bitmap.get_used_rect())
+			if foe_windup_region.size.x<1:foe_windup_region=Rect2(Vector2.ZERO,foe_windup.get_size())
+
+func _player_time()->float:
+	return (3.10 if bond_id=="clover_champ" else 2.65) if not bond_id.is_empty() else _cue_length(move)
 func _ready()->void:
 	if not bond_id.is_empty():
 		var timeline:=create_tween()
@@ -69,6 +90,12 @@ func _ready()->void:
 			_audio_at(timeline,.10,"windup","charge",1.04,-7)
 			_audio_at(timeline,.42,"claw" if cue_kind(move)=="strike" else "magic_light","claw" if cue_kind(move)=="strike" else "ward",1.08,-4)
 		else:_play_action_audio()
+	if not enemy_spell.is_empty():
+		var timeline:=create_tween()
+		_audio_at(timeline,_player_time()+.08,"windup","charge",.79,-6)
+		var cue:="storm" if enemy_spell.fx=="lightning" else ("magic_burst" if enemy_spell.fx=="needles" else "dust")
+		_audio_at(timeline,_player_time()+.40,cue,"impact",.83,-4)
+		_audio_at(timeline,_player_time()+.59,"heavy_hit","impact",.90,-7)
 	set_process(not reduced)
 	if reduced:elapsed=10.0
 
@@ -136,7 +163,13 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 	if is_alive and who==Techniques.VYRDEN and empowered_now:
 		_butterflies(at-Vector2(0,span*.42),span*.40,elapsed,0.9,true)
 	if p>=1.0 or reduced:
-		_meter(at-Vector2(0,dims.y*.99),span*.42,float(info.hp)/float(info.max_hp),Color("#a4d8bc"))
+		var meter_color:=Color("#a4d8bc")
+		if state.morgan and state.remaining_status(who,"needles")>0:meter_color=Color("#ef97bc")
+		elif state.morgan and state.remaining_status(who,"mist")>0:meter_color=Color("#b99bed")
+		_meter(at-Vector2(0,dims.y*.99),span*.42,float(info.hp)/float(info.max_hp),meter_color)
+		if state.morgan and is_alive:
+			if state.remaining_status(who,"mist")>0:_diamond(at+Vector2(-span*.25,-dims.y*.99),span*.027,Color("#a18be7"))
+			if state.remaining_status(who,"needles")>0:_diamond(at+Vector2(span*.25,-dims.y*.99),span*.027,Color("#f3a0cb"))
 		if who==state.actor() and is_alive:
 			draw_arc(at-Vector2(0,span*.10),span*.28,0,TAU,28,Color("#f4d88a"),1.7,true)
 
@@ -152,18 +185,22 @@ func _draw()->void:
 	}
 	var enemy_at:=Vector2(size.x*(.755 if state.invasion else .78),base)
 	var is_bond:=not bond_id.is_empty()
-	var length:=(3.10 if bond_id=="clover_champ" else 2.65) if is_bond else _cue_length(move)
+	var length:=_player_time()
 	var p:=1.0 if reduced or combat_cue.is_empty() else clampf(elapsed/maxf(.1,length),0,1)
+	var spell_p:=clampf((elapsed-length)/MORGAN_CAST_TIME,0.0,1.0) if not enemy_spell.is_empty() else 1.0
+	if reduced and not enemy_spell.is_empty():spell_p=.62
+	var casting:=not enemy_spell.is_empty() and spell_p>0.0 and spell_p<1.0
 	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
-		var striking:bool=foe_action!=null and not state.last_enemy_hits.is_empty() and p>=.58 and p<.96
+		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if state.morgan else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
 		var texture:Texture2D=foe_action if striking else foe
 		var region:Rect2=foe_action_region if striking else foe_region
+		if casting and spell_p<.25 and foe_windup!=null:texture=foe_windup;region=foe_windup_region
 		var fit:=minf(size.x*(.46 if state.invasion else .38)/region.size.x,size.y*(.94 if state.invasion else .86)/region.size.y)
 		var dims:=region.size*fit
 		var bob:=0.0 if reduced else sin(elapsed*3.0)*span*.012
 		var foe_position:=enemy_at
-		if p<1 and not state.last_enemy_hits.is_empty():
+		if not state.morgan and p<1 and not state.last_enemy_hits.is_empty():
 			bob+=span*.04*sin(p*PI)
 			var strike_lunge:=smoothstep(.58,.77,p)*(1.0-smoothstep(.80,.99,p))
 			foe_position.x-=minf(span*.34,size.x*.07)*strike_lunge
@@ -175,7 +212,9 @@ func _draw()->void:
 	# Backmost party member first; the two front sprites don't cover its feet.
 	for who in [state.party[2],state.party[1],state.party[0]]:
 		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,enemy_at)
-	if p>=1.0:return
+	if p>=1.0:
+		if casting:_morgan_spell_fx(enemy_at,homes,span,spell_p)
+		return
 	var hit:=sin(smoothstep(.18,.90,p)*PI)
 	var target:=enemy_at-Vector2(0,span*.50)
 	if is_bond and bond_id=="clover_champ":
@@ -217,6 +256,51 @@ func _draw()->void:
 		elif move=="activate":_activation(origin,span,p,hit,Techniques.is_calysta(last_actor))
 		elif not Techniques.definition(move).is_empty():_technique_fx(move,origin,target,span,p,hit)
 		else:_strike(origin,target,span,p,hit,Techniques.is_calysta(last_actor))
-		if not state.last_enemy_hits.is_empty() and p>.60:
+		if not state.morgan and not state.last_enemy_hits.is_empty() and p>.60:
 			for who in state.last_enemy_hits:
 				_rays(homes[who]-Vector2(0,span*.36),span*.28,8,-2.3,3.8,p,Color("#eea494"),hit)
+
+# The black mist, needles and lightning use actual generated transparent FX.
+# Effects follow the resolved target(s), including an ally who intercepted a
+# single-target spell. Morgan never lunges into melee during a cast.
+func _morgan_spell_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->void:
+	var charge:=smoothstep(.03,.24,p)*(1.0-smoothstep(.27,.45,p))
+	var bloom:=smoothstep(.27,.47,p)*(1.0-smoothstep(.77,.99,p))
+	var tint:=Color("#bb8fe8")
+	var origin:=enemy_at-Vector2(span*.07,span*.60)
+	_oval(origin,Vector2(span*.28,span*.15),Color(tint,charge*.7),maxf(1.0,span*.012))
+	_rays(origin,span*.45,11,-PI,TAU,1.0-charge,tint,charge)
+	if bloom<.01:return
+	var all:=str(enemy_spell.scope)=="all"
+	var kind:=str(enemy_spell.fx)
+	if all and kind=="fog":
+		var swell:=smoothstep(.27,.65,p) if not reduced else 1.0
+		var width:=size.x*.52*(.65+.35*swell)
+		var h:=minf(size.y*.84,width*.60)
+		var dest:=Rect2(Vector2(0,size.y*.95-h),Vector2(width,h))
+		if not reduced:
+			var drift:=Vector2(width*.08*sin(p*TAU),-h*.12*swell)
+			draw_texture_rect(MORGAN_FOG,Rect2(dest.position+drift,dest.size*Vector2(.94,.91)),false,Color(.84,.80,1,bloom*.40))
+		draw_texture_rect(MORGAN_FOG,dest,false,Color(1,1,1,bloom*.90))
+	for who in state.last_enemy_hits:
+		if not homes.has(who):continue
+		var at:Vector2=homes[who]
+		var dest:Rect2
+		if kind=="needles":
+			var growth:=lerpf(.35,1.0,smoothstep(.29,.58,p)) if not reduced else 1.0
+			var height:=minf(span*(.94 if all else 1.36),size.y*.90)*growth
+			var width:=height*float(MORGAN_NEEDLES.get_width())/float(MORGAN_NEEDLES.get_height())
+			dest=Rect2(at-Vector2(width*.50,height),Vector2(width,height))
+			draw_texture_rect(MORGAN_NEEDLES,dest,false,Color(1,1,1,bloom))
+		elif kind=="lightning":
+			var height:=minf(size.y*.97,span*1.38)
+			var width:=height*float(MORGAN_LIGHTNING.get_width())/float(MORGAN_LIGHTNING.get_height())
+			dest=Rect2(at-Vector2(width*.50,height),Vector2(width,height))
+			var pulse:=.86+.14*sin(p*TAU*5.0) if not reduced else 1.0
+			draw_texture_rect(MORGAN_LIGHTNING,dest,false,Color(1,1,1,bloom*pulse))
+		elif not all:
+			var dims:=Vector2(span*.96,span*.62)
+			draw_texture_rect(MORGAN_FOG,Rect2(at-dims*Vector2(.5,1),dims),false,Color(1,1,1,bloom))
+		_rays(at-Vector2(0,span*.37),span*.37,8,-PI,TAU,p,tint,bloom*.74)
+		if state.last_status_hits.has(who):
+			_oval(at,Vector2(span*.30,span*.06),Color(Color("#c1a4fa"),bloom),maxf(1.0,span*.021))
