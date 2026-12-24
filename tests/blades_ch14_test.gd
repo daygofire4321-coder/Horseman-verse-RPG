@@ -94,7 +94,7 @@ func run():
 			check(b.success() and b.hydra_bond==0 and b.hydra_last_actor=="both","Actual duo Bond Ultimate wins Hydra encounter")
 			var bond_stage:=opener.find_child("BladesHydraBattleStage",true,false)
 			check(bond_stage!=null and bond_stage.hydra_cue=="bond" and opener.find_child("BladesHydraBondCutin",true,false)!=null,"Actual joint full-screen cinematic starts")
-			await create_timer(2.6).timeout
+			await create_timer(preload("res://scripts/blades/hydra_stage.gd").BOND_TIME+.20).timeout
 			await click("BladesStoryBattleContinue")
 
 	check(visits==74 and Save.read().checkpoint=="chapter14_complete","All 74 pages cleared")

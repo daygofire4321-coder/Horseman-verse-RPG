@@ -227,6 +227,9 @@ jobs:
           export XDG_DATA_HOME="$(mktemp -d)"
           timeout 240s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/blades_visual_polish_test.gd 2>&1 | tee "$RUNNER_TEMP/blades-visual-polish.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/blades-visual-polish.log"
+          export XDG_DATA_HOME="$(mktemp -d)"
+          timeout 240s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/blades_move_polish_test.gd 2>&1 | tee "$RUNNER_TEMP/blades-move-polish.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/blades-move-polish.log"
 
 
       - name: Verify Blades training, techniques, cooldowns and compact controls

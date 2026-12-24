@@ -4,6 +4,7 @@ extends Control
 ## compact landscape HUD. Approved idle textures and new on-model action art share a foot anchor.
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const MoveFX := preload("res://scripts/blades/combat_fx.gd")
 const CRIMSON_WAVE_PATH := "res://assets/blades/practice/crimson_cataclysm_wave.webp"
 const CRIMSON_IMPACT_PATH := "res://assets/blades/practice/crimson_cataclysm_impact.webp"
 const GOLDEN_HORIZON_WAVE := preload("res://assets/blades/practice/golden_horizon_wave.webp")
@@ -109,6 +110,10 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 		actions=load("res://assets/blades/practice/vyrden_action_atlas.png")
 		blade_sprite=load("res://assets/blades/practice/vyrden_blade.png")
 		blade_actions=load("res://assets/blades/practice/vyrden_blade_action_atlas.png")
+	elif who==Techniques.CHAMP:
+		sprite=load("res://assets/blades/practice/champ.png")
+		actions=load("res://assets/blades/practice/champ_action_atlas.png")
+		blade_sprite=sprite;blade_actions=actions;frame_size=DRAGON_FRAME
 	elif who==Techniques.JACKET:
 		sprite=JACKET_IDLE;actions=JACKET_ACTIONS;blade_sprite=JACKET_BLADE;blade_actions=JACKET_BLADE_ACTIONS;frame_size=DRAGON_FRAME
 	elif Techniques.is_finale(who):
@@ -171,7 +176,9 @@ func _play_action_audio() -> void:
 		_audio_at(timeline,duration*.66,"heavy_hit","impact",.92,-6.0)
 	elif Techniques.is_vyrden(fighter):
 		_audio_at(timeline,.05,"magic_light" if kind=="activate" else "windup","charge",1.08,-6.0)
-		_audio_at(timeline,impact,"magic_burst" if kind=="strike" else "magic_light","ward",1.02,-4.0)
+		if move in ["vyrden_white_tempest","staffless_tempest","staffless_whitefire"]:
+			_audio_at(timeline,duration*.31,"magic_launch","blade",1.05,-6.0)
+		_audio_at(timeline,duration*MoveFX.contact_at(move),"magic_burst" if kind=="strike" else "magic_light","ward",1.02,-4.0)
 	elif kind == "activate":
 		_audio_at(timeline, .0, "sword_draw", "charge", 1.0, -5.0)
 		_audio_at(timeline, duration * .42, "magic_burst" if gold else "fire_short", "fire", 1.0, -3.0)
@@ -223,6 +230,11 @@ static func cue_kind(action: String) -> String:
 
 static func _cue_length(action: String) -> float:
 	match action:
+		"vyrden_butterfly_volley","vyrden_white_swarm","staffless_whitefire":return 1.24
+		"vyrden_white_tempest","staffless_tempest","staffless_reflection":return 1.46
+		"vyrden_fae_ward","staffless_barrier":return 1.08
+		"champ_pounce","champ_ambush":return 1.05
+		"champ_fade","champ_guardian":return .92
 		"dragon_breath", "half_dragon_breath", "corruption_breath": return 1.14
 		"black_flame_wave", "half_dragon_inferno", "corruption_gram": return 1.08
 		"excalibur_radiance":return 1.80
@@ -301,7 +313,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.lift=.024*release
 		result.contact=smoothstep(.55,.64,p)*(1.0-smoothstep(.78,.99,p))
 		return result
-	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix"]:
+	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix","black_flame_wave","half_dragon_inferno"]:
 		# This is a ranged exhalation; don't slide the fighter into melee.
 		var inhale := smoothstep(0.0, 0.29, p) * (1.0 - smoothstep(0.32, 0.46, p))
 		var exhale := smoothstep(0.31, 0.46, p) * (1.0 - smoothstep(0.73, 0.98, p))
@@ -309,7 +321,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.step = -0.035 * inhale + 0.07 * exhale
 		result.contact = exhale
 		return result
-	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally"]:
+	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally","corruption_wing","excalibur_parry"]:
 		# Deflect first, then visibly close the distance to counter.
 		var brace := smoothstep(0.02, 0.24, p) * (1.0 - smoothstep(0.29, 0.43, p))
 		var thrust := smoothstep(0.35, 0.55, p) * (1.0 - smoothstep(0.64, 0.99, p))
@@ -352,7 +364,7 @@ static func frame_at(action: String, progress: float, still: bool) -> int:
 		return -1
 	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath"]:
 		return 1 if progress > 0.32 and progress < 0.85 else (0 if progress > 0.035 and progress < 0.94 else -1)
-	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally"]:
+	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally","corruption_wing","excalibur_parry"]:
 		if progress > 0.38 and progress < 0.73:
 			return 1
 		return 2 if progress > 0.10 and progress < 0.38 else -1
@@ -393,6 +405,8 @@ func _draw() -> void:
 	if many:dummy=_formation_point(target_index,base,target_side)
 	if Techniques.is_finale(fighter) and move in ["staffless_whitefire","staffless_tempest","corruption_breath","excalibur_phoenix","fafnirs_tempest"] and progress>=.32 and progress<.78 and not reduced:
 		pose_frame=3
+	if Techniques.is_vyrden(fighter) and move!="magics_true_nature" and progress>.22 and progress<.69 and not reduced:
+		pose_frame=3 if kind in ["strike","activate"] else 2
 	if move=="magics_true_nature" and progress<1.0 and not reduced:
 		pose_frame=3 if progress<.46 else (1 if progress<.76 else -1)
 	if (fighter in [Techniques.DRAGON,Techniques.JACKET] or (Techniques.is_finale(fighter) and actions.get_width()>=frame_size.x*5)) and progress >= 1.0 and not reduced and fposmod(elapsed, 1.2) > 0.6:
@@ -440,7 +454,7 @@ func _draw() -> void:
 	if active and progress >= 1.0:
 		if Techniques.is_vyrden(fighter):_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
 		elif fighter!=Techniques.MORDRED:_partner_idle(player, side, energy, gold)
-	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance", "fafnirs_tempest", "magics_true_nature", "clarent_crimson_cataclysm"] and progress < 1.0 and not reduced and progress > 0.26:
+	if kind == "strike" and not MoveFX.is_ranged(move) and not Techniques.is_vyrden(fighter) and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
@@ -462,17 +476,30 @@ func _draw() -> void:
 		if many:
 			for index in last_hits:
 				var point:=_formation_point(int(index),base,target_side)-Vector2(0,target_side*.66)
-				_floating_hit(point,int(last_hits[index]),target_side,progress,text_tint,.48)
+				_floating_hit(point,int(last_hits[index]),target_side,progress,text_tint,MoveFX.contact_at(move))
 		else:
-			_floating_hit(spot,display_damage,side,progress,text_tint,.48)
+			_floating_hit(spot,display_damage,side,progress,text_tint,MoveFX.contact_at(move))
 		_floating_hit(player-Vector2(0,side*.67),display_counter,side,progress,Color("#ff9090"),.71)
 		if display_damage>0 or not last_hits.is_empty():_impact_echo(spot,target_side,progress,text_tint)
 	if progress >= 1.0:
 		return
+	# Target-aware supplemental choreography; use resolved damage, never
+	# create an impact on a target the engine did not hit.
+	MoveFX.effect(self,fighter,move,home,spot,side,progress,int(last_hits.get(target_index,display_damage)) if many else display_damage,reduced,empowered)
+	if many and move in ["fafnirs_tempest","mordred_cleave"]:
+		for index in last_hits:
+			if int(index)==target_index:continue
+			var point:=_formation_point(int(index),base,target_side)-Vector2(0,target_side*.50)
+			MoveFX.effect(self,fighter,move,home,point,target_side,progress,int(last_hits[index]),reduced)
 	if move=="clarent_crimson_cataclysm":
 		_crimson_wave(player,spot,target_side,side,progress,1.0)
 		return
 	if fighter==Techniques.MORDRED and move in ["mordred_crush","mordred_cleave","mordred_ram","strike"]:
+		if many and move=="mordred_cleave":
+			for index in last_hits:
+				if int(index)==target_index:continue
+				var point:=_formation_point(int(index),base,target_side)-Vector2(0,target_side*.5)
+				_crimson_impact(point,target_side*.80,hit*.65)
 		_rays(spot,side*.63,14,-PI,TAU,progress,Color("#ff5964"),hit)
 		_crescent(spot,side*.47,-2,1.8,side*.12,Color("#ae1530"),Color("#ffcbbe"),hit)
 		return

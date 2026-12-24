@@ -100,17 +100,21 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 			elif key=="recover":foe_recover=visual;foe_recover_region=region
 
 func _player_time()->float:
-	return (3.10 if bond_id=="clover_champ" else 2.65) if not bond_id.is_empty() else _cue_length(move)
+	return MoveFX.bond_duration(bond_id) if not bond_id.is_empty() else _cue_length(move)
 func _ready()->void:
 	if not bond_id.is_empty():
 		var timeline:=create_tween()
 		_audio_at(timeline,.02,"magic_burst","charge",.95,-5)
-		_audio_at(timeline,.40,"bond_launch","blade",1.0,-4)
-		_audio_at(timeline,1.55,"bond_boom","impact",.92,-4)
+		_audio_at(timeline,_player_time()*.47,"bond_launch","blade",1.0,-4)
+		_audio_at(timeline,_player_time()*.73,"bond_boom","impact",.92,-4)
+		if bond_id=="trio":
+			_audio_at(timeline,_player_time()*.31,"magic_light","charge",1.12,-6)
+			_audio_at(timeline,_player_time()*.61,"blade_whoosh","blade",.88,-5)
+			_audio_at(timeline,_player_time()*.82,"heavy_hit","impact",.83,-6)
 		if bond_id=="clover_champ":
-			_audio_at(timeline,1.10,"fire","fire",.84,-5)
-			_audio_at(timeline,1.92,"claw","claw",.95,-4)
-			_audio_at(timeline,2.03,"heavy_hit","impact",.90,-5)
+			_audio_at(timeline,_player_time()*.43,"fire","fire",.84,-5)
+			_audio_at(timeline,_player_time()*.66,"claw","claw",.95,-4)
+			_audio_at(timeline,_player_time()*.76,"heavy_hit","impact",.90,-5)
 	elif not combat_cue.is_empty():
 		if state.last_actor==Techniques.CHAMP:
 			var timeline:=create_tween()
@@ -139,7 +143,7 @@ func _back()->void:
 	draw_texture_rect_region(backdrop,Rect2(Vector2.ZERO,size),Rect2((dim-visible)*Vector2(.5,.68),visible))
 	draw_rect(Rect2(Vector2.ZERO,size),Color(0.018,.02,.04,.20))
 
-func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p:float,enemy_at:Vector2)->void:
+func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p:float,enemy_at:Vector2,cover_point:Vector2)->void:
 	var info:Dictionary=state.members[who]
 	var is_alive:=int(info.hp)>0
 	var empowered_now:=who!=Techniques.CHAMP and (int(info.active)>0 or (animated and bool(last_powered.get(who,false)) and p<1.0) or (animated and is_bond and p<1.0))
@@ -150,27 +154,38 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 		var sheet:Texture2D=empowered_atlases[who] if empowered_now else atlases[who]
 		var cell_size:=DRAGON_FRAME if who in [Techniques.DRAGON,Techniques.JACKET,Techniques.CHAMP] else FRAME_SIZE
 		frame=expanded_melee_frame(who,move,p,false,empowered_now,int(sheet.get_width()/cell_size.x) if sheet!=null else 0)
+		if who==Techniques.CHAMP and p>.30 and p<.76:frame=1 if cue_kind(move)=="strike" else 2
+		if who==Techniques.VYRDEN and p>.23 and p<.69:frame=3 if cue_kind(move) in ["strike","activate"] else 2
 		if is_bond and bond_id=="clover_champ":
 			# Clover releases the curtain of fire from his side; Champ emerges
 			# from invisibility to spring through it with all six paws.
 			if who==Techniques.CHAMP:
-				var leap:=smoothstep(.40,.67,p)*(1.0-smoothstep(.75,.98,p))
+				var leap:=MoveFX.bond_progress(p,who,bond_id)
 				moving=at.lerp(enemy_at,leap*.88)+Vector2(0,-span*.16*sin(leap*PI))
 				frame=3 if p<.40 else (1 if p<.78 else 0)
 			else:
-				var strike:=smoothstep(.28,.62,p)*(1.0-smoothstep(.76,.98,p))
+				var strike:=MoveFX.bond_progress(p,who,bond_id)
 				moving=at.lerp(enemy_at,strike*.40)+Vector2(0,-span*.10*strike)
 				frame=1 if p>.35 and p<.76 else 0
 		elif is_bond:
-			var sweep:=sin(p*PI)*.58
-			moving=at.lerp(enemy_at,sweep)+Vector2(0,-span*.20*sin(p*PI))
-			frame=5 if empowered_now and who in [Techniques.DRAGON,Techniques.JACKET] and p>.29 and p<.49 else (1 if p>.30 and p<.75 else 0)
+			var sweep:=MoveFX.bond_progress(p,who,bond_id)
+			moving=at.lerp(enemy_at,sweep*(.12 if who==Techniques.VYRDEN else .68))+Vector2(0,-span*.16*sweep)
+			frame=3 if who==Techniques.VYRDEN and p<.65 else (5 if empowered_now and who in [Techniques.DRAGON,Techniques.JACKET] and p>.44 and p<.66 else (1 if p>.48 and p<.82 else 0))
 		elif who!=Techniques.VYRDEN and cue_kind(move)=="strike":
 			moving=at.lerp(enemy_at,float(phase.step)*.62)+Vector2(0,-float(phase.lift)*span)
-		elif cue_kind(move)=="guard":moving.x-=span*.05*float(phase.contact)
+		elif cue_kind(move)=="guard":
+			# Named counters visibly close the distance after the brace.
+			moving=at.lerp(enemy_at,float(phase.step)*.62)+Vector2(0,-span*float(phase.lift))
+		if combat_cue.begins_with("cover:"):
+			var intercept:=MoveFX.pulse(p,.03,.25,.65,.96)
+			moving=at.lerp(cover_point+Vector2(span*.19,0),intercept)
+			frame=2 if p>.20 and p<.83 else 0
 		if who==Techniques.VYRDEN and not is_bond and move!="activate": moving.y-=span*.10*sin(p*PI)
 	elif not reduced and is_alive:
 		moving.y-=sin(elapsed*3.0+float(state.party.find(who)))*span*.011
+	if not reduced and state.last_enemy_hits.has(who) and not combat_cue.is_empty():
+		var retaliation:=clampf((elapsed-_player_time())/MORGAN_CAST_TIME,0,1) if not enemy_spell.is_empty() else clampf((p-.60)/.40,0,1)
+		moving-=MoveFX.recoil(retaliation,int(state.last_enemy_hits[who])>0,span)
 	var tex:Texture2D=(powered[who] if empowered_now else normal[who]) if frame<0 else (empowered_atlases[who] if empowered_now else atlases[who])
 	if tex==null:return
 	var cell:=DRAGON_FRAME if who in [Techniques.DRAGON,Techniques.JACKET,Techniques.CHAMP] else FRAME_SIZE
@@ -225,7 +240,7 @@ func _draw()->void:
 	var spell_p:=clampf((elapsed-length)/MORGAN_CAST_TIME,0.0,1.0) if not enemy_spell.is_empty() else 1.0
 	if reduced and not enemy_spell.is_empty():spell_p=.62
 	var casting:=not enemy_spell.is_empty() and spell_p>0.0 and spell_p<1.0
-	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.55,.98,p))
+	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.75 if is_bond else .55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
 		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
 		var texture:Texture2D=foe_action if striking else foe
@@ -254,10 +269,10 @@ func _draw()->void:
 		if state.mordred and state.helmet_intact:_diamond(enemy_at-Vector2(0,dims.y+13),span*.043,Color("#f2d6ab"))
 	# Backmost party member first; the two front sprites don't cover its feet.
 	for who in [state.party[2],state.party[1],state.party[0]]:
-		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,enemy_at)
+		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,enemy_at,homes.get(combat_cue.substr(6),homes[who]))
 	if not reduced and not combat_cue.is_empty():
-		_floating_hit(enemy_at-Vector2(0,span*.72),int(state.last_damage),span,p,Color("#ffdf9b"),.47)
-		if state.last_damage>0:_impact_echo(enemy_at-Vector2(0,span*.45),span,p,Color("#ffdf9b"))
+		_floating_hit(enemy_at-Vector2(0,span*.72),int(state.last_damage),span,p,Color("#ffdf9b"),.73 if is_bond else MoveFX.contact_at(move))
+		if state.last_damage>0 and not is_bond:_impact_echo(enemy_at-Vector2(0,span*.45),span,p,Color("#ffdf9b"))
 		for who in state.last_enemy_hits:
 			if homes.has(who):
 				var target_point:Vector2=homes[who]-Vector2(0,span*.61)
@@ -268,13 +283,19 @@ func _draw()->void:
 			if state.mordred:_mordred_attack_fx(enemy_at,homes,span,spell_p)
 			else:_morgan_spell_fx(enemy_at,homes,span,spell_p)
 		return
-	var hit:=sin(smoothstep(.18,.90,p)*PI)
+	var hit:=sin(smoothstep(.38,.96,p)*PI) if is_bond else sin(smoothstep(.18,.90,p)*PI)
 	var target:=enemy_at-Vector2(0,span*.50)
+	if is_bond:MoveFX.bond(self,bond_id,homes,participants,target,span,p,reduced)
+	elif combat_cue.begins_with("cover:") and homes.has(combat_cue.substr(6)):
+		var protected:Vector2=homes[combat_cue.substr(6)]
+		MoveFX.shield(self,protected+Vector2(span*.18,-span*.42),span,p,MoveFX.color(str(state.last_actor)),"parry")
+	elif state.last_actor in homes:
+		MoveFX.effect(self,str(state.last_actor),move,homes[state.last_actor],target,span,p,int(state.last_damage),reduced,bool(last_powered.get(state.last_actor,false)) or move=="activate")
 	if is_bond and bond_id=="clover_champ":
 		var clover_origin:Vector2=homes[Techniques.DRAGON]-Vector2(0,span*.37)
-		var blaze:=smoothstep(.29,.46,p)*(1.0-smoothstep(.76,.99,p))
+		var blaze:=smoothstep(.36,.49,p)*(1.0-smoothstep(.79,.99,p))
 		_flame_plume(clover_origin.lerp(target,smoothstep(.31,.59,p)),span*1.25,Vector2(.72,-.24),p*8.0,blaze,9,.28,.76)
-		var strike:=smoothstep(.59,.69,p)*(1.0-smoothstep(.83,1.0,p))
+		var strike:=smoothstep(.66,.74,p)*(1.0-smoothstep(.87,1.0,p))
 		var slash_size:=Vector2(span*1.90,span*1.08)*(0.55+0.45*smoothstep(.60,.75,p))
 		if strike>.01:
 			draw_texture_rect(CHAMP_BOND_FX,Rect2(target-slash_size*.5,slash_size),false,Color(1,1,1,strike))
@@ -305,9 +326,14 @@ func _draw()->void:
 			_rays(center,span*.40,8,-PI,TAU,p,Color("#ffe0a5"),mark)
 		elif last_actor==Techniques.VYRDEN:
 			_butterflies((origin-Vector2(0,span*.42)).lerp(target,smoothstep(.17,.75,p)),span*.55,p*7.0,hit,bool(last_powered.get(last_actor,false)) or move=="activate")
-		elif cue_kind(move)=="guard":_guard(origin,span,p,hit,Techniques.is_calysta(last_actor))
+		elif not Techniques.definition(move).is_empty():
+			# Named guards require their special counter/wing art just like
+			# solo battles, instead of being swallowed by basic Guard.
+			if move in ["phoenix_shelter","jacket_phoenix_aegis","excalibur_shelter"]:_phoenix_wings(origin,span,p,hit)
+			_technique_fx(move,origin,target,span,p,hit)
+		elif cue_kind(move)=="guard":
+			if not combat_cue.begins_with("cover:"):_guard(origin,span,p,hit,Techniques.is_calysta(last_actor))
 		elif move=="activate":_activation(origin,span,p,hit,Techniques.is_calysta(last_actor))
-		elif not Techniques.definition(move).is_empty():_technique_fx(move,origin,target,span,p,hit)
 		else:_strike(origin,target,span,p,hit,Techniques.is_calysta(last_actor))
 		if not state.morgan and not state.mordred and not state.last_enemy_hits.is_empty() and p>.60:
 			for who in state.last_enemy_hits:

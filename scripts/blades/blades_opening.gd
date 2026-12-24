@@ -863,10 +863,10 @@ func _hydra_cinematic_overlay() -> void:
 	add_child(cutin);cutin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cutin.modulate.a=0.0
 	var anim:=cutin.create_tween()
-	anim.tween_interval(.55)
-	anim.tween_property(cutin,"modulate:a",1.0,.22)
-	anim.tween_interval(.98)
-	anim.tween_property(cutin,"modulate:a",0.0,.45)
+	anim.tween_interval(.14)
+	anim.tween_property(cutin,"modulate:a",1.0,.20)
+	anim.tween_interval(.76)
+	anim.tween_property(cutin,"modulate:a",0.0,.27)
 	anim.tween_callback(cutin.queue_free)
 
 func _story_battle_act(action: String) -> void:
@@ -1951,9 +1951,9 @@ func _trio_act(action:String)->void:
 	if trio_battle.act(action).is_empty():return
 	trio_cue=action;trio_prior_power=previous;trio_submenu=""
 	if action.begins_with("bond:"):
-		trio_cinematic_until=Time.get_ticks_msec()+(3100 if action=="bond:clover_champ" else 2300)
+		trio_cinematic_until=Time.get_ticks_msec()+(1650 if bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)) else roundi(PracticeStage.MoveFX.bond_duration(action.substr(5))*1000.0))
 	if (trio_battle.morgan or trio_battle.mordred) and not trio_battle.last_enemy_spell.is_empty() and not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
-		var player_time:float=3.10 if action=="bond:clover_champ" else (2.65 if action.begins_with("bond:") else PracticeStage._cue_length("guard" if action.begins_with("cover:") else action))
+		var player_time:float=PracticeStage.MoveFX.bond_duration(action.substr(5)) if action.begins_with("bond:") else PracticeStage._cue_length("guard" if action.begins_with("cover:") else action)
 		trio_cinematic_until=maxi(trio_cinematic_until,Time.get_ticks_msec()+roundi((player_time+TrioStage.MORGAN_CAST_TIME)*1000.0))
 	_render()
 
@@ -1975,8 +1975,8 @@ func _trio_cinematic(id:String)->void:
 		anim.tween_interval(.66);anim.tween_property(cutin,"modulate:a",0.0,.28)
 	else:
 		cutin.modulate.a=0
-		anim.tween_interval(.30);anim.tween_property(cutin,"modulate:a",1.0,.25)
-		anim.tween_interval(1.22);anim.tween_property(cutin,"modulate:a",0.0,.42)
+		anim.tween_interval(.12);anim.tween_property(cutin,"modulate:a",1.0,.20)
+		anim.tween_interval(.76);anim.tween_property(cutin,"modulate:a",0.0,.27)
 	anim.tween_callback(cutin.queue_free)
 
 func _finish_trio()->void:

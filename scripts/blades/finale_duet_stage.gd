@@ -77,6 +77,8 @@ func _draw()->void:
 	var spot:=foe-Vector2(0,unit*.48)
 	if p<1:
 		var origin:=calysta if actor==Techniques.EXCALIBUR else clover
+		MoveFX.effect(self,actor,move,origin,spot,unit,p,int(battle.last_damage),reduced)
+		if move=="excalibur_shelter":_phoenix_wings(origin,unit,p,contact)
 		if move=="excalibur_radiance":_radiant_wave(origin,spot,unit,unit,p,contact)
 		elif not Techniques.definition(move).is_empty():_technique_fx(move,origin,spot,unit,p,contact)
 		elif cue_kind(move)=="strike":_strike(origin,spot,unit,p,contact,actor==Techniques.EXCALIBUR)
@@ -91,7 +93,7 @@ func _draw()->void:
 			if battle.hydra_last_counter>0:_rays(clover-Vector2(0,unit*.38),unit*.43,10,-PI,TAU,p,Color("#ff4c5d"),enemy_phase)
 			if battle.hydra_last_ally_counter>0:_rays(calysta-Vector2(0,unit*.38),unit*.43,10,-PI,TAU,p,Color("#ff4c5d"),enemy_phase)
 	if not reduced and not cue.is_empty():
-		_floating_hit(spot,int(battle.last_damage),unit,p,Color("#ffe4a9"),.45)
+		_floating_hit(spot,int(battle.last_damage),unit,p,Color("#ffe4a9"),MoveFX.contact_at(move))
 		_floating_hit(clover-Vector2(0,unit*.65),int(battle.hydra_last_counter),unit,p,Color("#ff9090"),.68)
 		_floating_hit(calysta-Vector2(0,unit*.65),int(battle.hydra_last_ally_counter),unit,p,Color("#ff9090"),.68)
 		if battle.last_damage>0:_impact_echo(spot,unit,p,Color("#ffdf9b"))

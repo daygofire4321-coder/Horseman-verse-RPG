@@ -4,7 +4,7 @@ extends "res://scripts/blades/practice_stage.gd"
 const HYDRA := preload("res://assets/blades/practice/ch14_hydra.png")
 const CLASH := preload("res://assets/blades/story/ch14_clash.webp")
 const LERNA := preload("res://assets/blades/story/ch14_lerna.webp")
-const BOND_TIME := 2.4
+const BOND_TIME := 3.65
 var battle: RefCounted
 var last_actor := ""
 var ally_actor := "calysta"
@@ -48,10 +48,10 @@ func _ready() -> void:
 		var timeline := create_tween()
 		_audio_at(timeline, .0, "magic_burst", "charge", .9, -5.0)
 		_audio_at(timeline, .28, "dragon_wing", "fire", .85, -7.0)
-		_audio_at(timeline, .52, "bond_launch", "blade", 1.0, -4.0)
-		_audio_at(timeline, 1.12, "bond_boom", "impact", .92, -3.0)
-		_audio_at(timeline, 1.52, "rubble", "", .9, -7.0)
-		_audio_at(timeline, 2.07, "victory", "", 1.0, -8.0)
+		_audio_at(timeline, BOND_TIME*.47, "bond_launch", "blade", 1.0, -4.0)
+		_audio_at(timeline, BOND_TIME*.73, "bond_boom", "impact", .92, -3.0)
+		_audio_at(timeline, BOND_TIME*.83, "rubble", "", .9, -7.0)
+		_audio_at(timeline, BOND_TIME*.93, "victory", "", 1.0, -8.0)
 	else:
 		_play_action_audio()
 		if hydra_hit and not hydra_cue.is_empty():
@@ -101,7 +101,7 @@ func _draw()->void:
 	var impact:float=phase.contact
 	var bond:=hydra_cue=="bond"
 	var bp:=clampf(elapsed/BOND_TIME,0,1) if not reduced else 1.0
-	var hydra_alpha:=1.0 if enemy_ratio>0 else (1.0-smoothstep(.58,.95,bp) if bond else 0.0)
+	var hydra_alpha:=1.0 if enemy_ratio>0 else (1.0-smoothstep(.75,.97,bp) if bond else 0.0)
 	var hydra_texture:Texture2D=HYDRA
 	var region:=Rect2(Vector2.ZERO,HYDRA.get_size())
 	if hydra_hit and not reduced:
@@ -123,21 +123,32 @@ func _draw()->void:
 	if clo_frame<0 and not reduced and fposmod(elapsed,1.2)>.6:clo_frame=4
 	if cal_frame<0 and not reduced and fposmod(elapsed,1.1)>.55:cal_frame=4
 	if bond:
-		var sweep:=sin(bp*PI/2.0)*0.9
+		var sweep:=MoveFX.bond_progress(bp,Techniques.DRAGON,"clover_calysta")*.9
 		var cp:Dictionary={"step":sweep,"lift":.24*sin(bp*PI)}
 		var lp:Dictionary={"step":sweep*1.6,"lift":.30*sin(bp*PI)}
 		_hero(ally_actor,calysta_home,unit,lp,1)
 		_hero(Techniques.DRAGON,clover_home,unit,cp,5)
 	else:
-		_hero(ally_actor,calysta_home,unit,phase if Techniques.is_calysta(last_actor) else stationary,cal_frame)
-		_hero(Techniques.DRAGON,clover_home,unit,phase if last_actor==Techniques.DRAGON else stationary,clo_frame)
+		var clo_loc:=clover_home
+		var cal_loc:=calysta_home
+		if hydra_cue=="guard_ally" and not reduced:
+			var intercept:=MoveFX.pulse(p,.03,.25,.65,.96)
+			if last_actor==Techniques.DRAGON:clo_loc=clover_home.lerp(calysta_home+Vector2(unit*.24,0),intercept)
+			elif Techniques.is_calysta(last_actor):cal_loc=calysta_home.lerp(clover_home+Vector2(unit*.24,0),intercept)
+		_hero(ally_actor,cal_loc,unit,phase if Techniques.is_calysta(last_actor) else stationary,cal_frame)
+		_hero(Techniques.DRAGON,clo_loc,unit,phase if last_actor==Techniques.DRAGON else stationary,clo_frame)
 	var target:=hydra_home-Vector2(unit*.10,hydra_size.y*.48)
 	if not bond and p<1.0:
 		var actor_home:=calysta_home if Techniques.is_calysta(last_actor) else clover_home
+		if hydra_cue=="guard_ally" and not reduced:
+			var protected:=clover_home if Techniques.is_calysta(last_actor) else calysta_home
+			MoveFX.shield(self,protected+Vector2(unit*.24,-unit*.42),unit,p,MoveFX.color(last_actor),"parry")
+		else:MoveFX.effect(self,last_actor,move,actor_home,target,unit,p,int(battle.last_damage),reduced)
+		if move in ["phoenix_shelter","jacket_phoenix_aegis"]:_phoenix_wings(actor_home,unit,p,impact)
 		if not Techniques.definition(hydra_cue).is_empty():
 			_technique_fx(hydra_cue,actor_home,target,unit,p,impact)
 		elif cue_kind(move)=="strike": _strike(actor_home,target,unit,p,impact,Techniques.is_calysta(last_actor))
-		elif cue_kind(move)=="guard": _guard(actor_home,unit,p,impact,Techniques.is_calysta(last_actor))
+		elif cue_kind(move)=="guard" and hydra_cue!="guard_ally": _guard(actor_home,unit,p,impact,Techniques.is_calysta(last_actor))
 		elif hydra_cue=="activate": _activation(actor_home,unit,p,impact,Techniques.is_calysta(last_actor))
 		if hydra_hit and p>.58 and p<.94:
 			var hit:=sin(smoothstep(.58,.94,p)*PI)
@@ -145,25 +156,26 @@ func _draw()->void:
 			if hydra_fire:
 				_rays(calysta_home-Vector2(0,unit*.43),unit*.37,8,-2.3,3.4,p,Color("#a9ff4d"),hit)
 	if bond:
+		MoveFX.bond(self,"clover_calysta",{Techniques.DRAGON:clover_home,ally_actor:calysta_home},[Techniques.DRAGON,ally_actor],target,unit,bp,reduced)
 		var charge:=smoothstep(.02,.20,bp)*(1.0-smoothstep(.35,.50,bp))
 		_flames(clover_home,unit*.90,bp*8,charge)
 		_rays(calysta_home-Vector2(0,unit*.40),unit*.48,14,-3,6,bp,GOLD,charge)
-		var cut:=smoothstep(.25,.52,bp)*(1.0-smoothstep(.68,.92,bp))
+		var cut:=smoothstep(.47,.69,bp)*(1.0-smoothstep(.82,.97,bp))
 		_crescent(target,unit*.77,-3.0,1.8,unit*.19,FIRE_CORE,Color("#51b6ff"),cut)
 		_crescent(target,unit*.70,-1.7,3.2,unit*.18,GOLD,IVORY,cut)
 		# Full cinematic illustration, not a background with duplicate cast.
-		var art_alpha:=smoothstep(.20,.34,bp)*(1.0-smoothstep(.82,.99,bp))
+		var art_alpha:=smoothstep(.08,.18,bp)*(1.0-smoothstep(.32,.44,bp))
 		if art_alpha>.01:
 			var ar:=CLASH.get_size()
 			var af:=minf(size.x/ar.x,size.y/ar.y)
 			var asz:=ar*af
 			draw_rect(Rect2(Vector2.ZERO,size),Color(0,0,0,art_alpha*.65))
 			draw_texture_rect(CLASH,Rect2((size-asz)*.5,asz),false,Color(1,1,1,art_alpha))
-		var flash:=smoothstep(.43,.50,bp)*(1.0-smoothstep(.50,.64,bp))
+		var flash:=smoothstep(.68,.74,bp)*(1.0-smoothstep(.78,.89,bp))
 		draw_rect(Rect2(Vector2.ZERO,size),Color(1,1,.9,flash*.35))
 		return
 	if not reduced and not hydra_cue.is_empty() and not bond:
-		_floating_hit(target,int(battle.last_damage),unit,p,Color("#ffdf9b"),.45)
+		_floating_hit(target,int(battle.last_damage),unit,p,Color("#ffdf9b"),MoveFX.contact_at(move))
 		_floating_hit(clover_home-Vector2(0,unit*.65),int(battle.hydra_last_counter),unit,p,Color("#ff9090"),.68)
 		_floating_hit(calysta_home-Vector2(0,unit*.65),int(battle.hydra_last_ally_counter),unit,p,Color("#ff9090"),.68)
 		if battle.last_damage>0:_impact_echo(target,unit,p,Color("#ffdf9b"))
