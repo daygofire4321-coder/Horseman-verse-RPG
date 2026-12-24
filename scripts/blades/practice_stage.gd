@@ -55,6 +55,13 @@ var elapsed := 0.0
 var reduced := false
 var audio_counter := false
 var audio_result := ""
+# Set only by the independent formation practice preview. All story stages
+# use the original single target until assigned a real multi-target roster.
+var formation:Array[int]=[]
+var formation_max:Array[int]=[]
+var selected_target:=1
+var last_target:=1
+var last_hits:Dictionary={}
 
 func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: bool, was_powered := false) -> void:
 	fighter = who
@@ -159,6 +166,7 @@ static func _cue_length(action: String) -> float:
 	match action:
 		"dragon_breath", "half_dragon_breath", "corruption_breath": return 1.14
 		"black_flame_wave", "half_dragon_inferno", "corruption_gram": return 1.08
+		"excalibur_radiance":return 1.36
 		"phoenix_shelter", "jacket_phoenix_aegis", "excalibur_shelter": return 1.10
 		"turning_kick", "claw_rush", "radiant_break", "half_dragon_claw_dash", "jacket_roundhouse", "jacket_golden_slash": return 0.96
 		"street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally": return 0.85
@@ -204,6 +212,15 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.lift = .07*pulse
 		result.lean = -.06*pulse if cue_kind(action)=="guard" else .09*pulse
 		result.contact = pulse
+		return result
+	if action=="excalibur_radiance":
+		# Swing from her own side; only the huge projectile crosses the field.
+		var windup:=smoothstep(.02,.22,p)*(1.0-smoothstep(.25,.40,p))
+		var release:=smoothstep(.23,.40,p)*(1.0-smoothstep(.58,.94,p))
+		result.step=-.035*windup+.055*release
+		result.lean=-.12*windup+.14*release
+		result.lift=.024*release
+		result.contact=smoothstep(.46,.64,p)*(1.0-smoothstep(.73,.98,p))
 		return result
 	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix"]:
 		# This is a ranged exhalation; don't slide the fighter into melee.
@@ -290,6 +307,10 @@ func _draw() -> void:
 	var progress: float = phase.progress
 	var hit: float = phase.contact
 	var pose_frame := frame_at(move, progress, reduced)
+	var many:=not formation.is_empty()
+	var target_index:=last_target if progress<1.0 else selected_target
+	var target_side:=minf(side*.73,size.x*.24) if many else side
+	if many:dummy=_formation_point(target_index,base,target_side)
 	if Techniques.is_finale(fighter) and move in ["staffless_whitefire","staffless_tempest","corruption_breath","excalibur_phoenix"] and progress>=.32 and progress<.78 and not reduced:
 		pose_frame=3
 	if (fighter in [Techniques.DRAGON,Techniques.JACKET] or (Techniques.is_finale(fighter) and actions.get_width()>=frame_size.x*5)) and progress >= 1.0 and not reduced and fposmod(elapsed, 1.2) > 0.6:
@@ -300,7 +321,7 @@ func _draw() -> void:
 	var player := home + Vector2(maxf(-side * 0.12, path * phase.step), -side * phase.lift)
 	var idle := 0.0 if reduced or progress < 1.0 else sin(elapsed * 3.1)
 	var height := side * (1.0 + idle * 0.011)
-	var spot := dummy - Vector2(side * 0.02, side * 0.53)
+	var spot := dummy - Vector2(target_side * 0.02, target_side * 0.53)
 	var energy := GOLD if gold else VIOLET
 	_court(base, side)
 	_shadow(Vector2(player.x, base), side, 1.0 - float(phase.lift))
@@ -308,7 +329,23 @@ func _draw() -> void:
 	var dummy_alpha := 1.0 if target_present or retained else 0.0
 	if not target_present and not retained and kind == "strike" and not reduced:
 		dummy_alpha = 1.0 - smoothstep(0.54, 0.91, progress)
-	if dummy_alpha > 0.005:
+	if many:
+		for index in formation.size():
+			var at:=_formation_point(index,base,target_side)
+			var alpha:=1.0 if formation[index]>0 else (1.0-smoothstep(.53,.92,progress) if last_hits.has(index) and not reduced else 0.0)
+			if alpha<=.005:continue
+			_shadow(at,target_side,alpha)
+			var struck:=last_hits.has(index) and progress<1.0
+			var shove:=hit*target_side*.12 if struck else 0.0
+			_dummy(at+Vector2(shove,0),target_side,alpha,shove/maxf(1,target_side))
+			if progress>=1.0 and index==selected_target and formation[index]>0:
+				_oval(at,Vector2(target_side*.30,target_side*.06),GOLD,maxf(1.0,target_side*.018))
+			var meter:=Rect2(at+Vector2(-target_side*.25,-target_side*.93),Vector2(target_side*.50,maxf(2.0,target_side*.035)))
+			draw_rect(meter,Color(.2,.14,.13,alpha))
+			draw_rect(Rect2(meter.position,Vector2(meter.size.x*float(formation[index])/float(formation_max[index]),meter.size.y)),Color(.9,.67,.32,alpha))
+			if move=="excalibur_radiance" and struck and index!=last_target:
+				_rays(at-Vector2(0,target_side*.48),target_side*.42,7,-PI,TAU,progress,GOLD,hit*.65)
+	elif dummy_alpha > 0.005:
 		_shadow(dummy, side, dummy_alpha)
 		var shove := hit * side * (0.17 if empowered else 0.10) if kind == "strike" else 0.0
 		var counter := sin(smoothstep(0.04, 0.53, progress) * PI) if kind == "guard" and not reduced else 0.0
@@ -316,7 +353,7 @@ func _draw() -> void:
 	if active and progress >= 1.0:
 		if Techniques.is_vyrden(fighter):_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
 		else:_partner_idle(player, side, energy, gold)
-	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix"] and progress < 1.0 and not reduced and progress > 0.26:
+	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath", "corruption_breath", "excalibur_phoenix", "excalibur_radiance"] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
@@ -348,6 +385,9 @@ func _draw() -> void:
 					_crescent(orb,side*.35,-PI,PI*progress,side*.065,IVORY,Color.WHITE,glow)
 		_butterflies(player.lerp(spot,smoothstep(.18,.69,progress))-Vector2(0,side*.17),side*.55,progress*4.0,sin(progress*PI),empowered or move=="activate")
 		return
+	if move=="excalibur_radiance":
+		_radiant_wave(player,spot,side,progress,hit)
+		return
 	if not Techniques.definition(move).is_empty():
 		_technique_fx(move, player, spot, side, progress, hit)
 		return
@@ -358,6 +398,26 @@ func _draw() -> void:
 			_guard(player, side, progress, hit, gold)
 		"activate":
 			_activation(player, side, progress, hit, gold)
+
+func _formation_point(index:int,base:float,target_side:float)->Vector2:
+	# Stable horizontal slots, even when a middle dummy is knocked out.
+	return Vector2(size.x*(.61+.15*float(index)),base-target_side*(.05 if index==1 else .0))
+
+func _radiant_wave(at:Vector2,spot:Vector2,span:float,p:float,hit:float)->void:
+	var origin:=at+Vector2(.18,-.58)*span
+	var charge:=smoothstep(.02,.25,p)*(1.0-smoothstep(.27,.40,p))
+	_rays(origin,span*.29,10,-PI,TAU,1.0-charge,GOLD,charge)
+	if p<.28:return
+	var flight:=smoothstep(.28,.68,p)
+	var opacity:=smoothstep(.28,.36,p)*(1.0-smoothstep(.75,.99,p))
+	# Broad luminous crescent, layered core and trailing arcs as it travels.
+	var wave:=origin.lerp(spot,flight)+Vector2(-span*.33,0)
+	var radius:=span*(.51+.22*flight)
+	for i in [2,1,0]:
+		var trail:=wave-Vector2(span*.13*i,0)
+		_crescent(trail,radius*(1.0-.10*i),-1.25,1.25,span*(.21-.04*i),GOLD,IVORY,opacity*(1.0-.29*i))
+	_rays(spot,span*.65,16,-PI,TAU,flight,GOLD,hit)
+	_diamond(spot,span*.14*hit,Color(IVORY,hit))
 
 ## Each learned move has its own choreography and effect, emitted after the
 ## accepted turn. Geometry scales with the stage, not the device resolution.

@@ -5,6 +5,8 @@ const T:=preload("res://scripts/blades/techniques.gd")
 const P:=preload("res://scripts/blades/weapon_practice.gd")
 const B:=preload("res://scripts/blades/story_battle.gd")
 const Trio:=preload("res://scripts/blades/trio_battle.gd")
+const Stage:=preload("res://scripts/blades/practice_stage.gd")
+const WAVE:="excalibur_radiance"
 var game:Control
 var view:SubViewport
 var opener:Control
@@ -53,6 +55,33 @@ func run():
 				check(b.gauge==0 and b.active_turns==0,"Gauge remains absent")
 				turn+=1
 			check(b.success(),"Native form wins test target "+who+" "+difficulty)
+	# Actual 20% adjacency, including edge, empty slot, overkill, invalid
+	# primary, and no accidental splash on ordinary techniques.
+	check(T.impact_damage(WAVE,100,[100,100,100,100,100],2)=={1:20,2:100,3:20},"Only immediate neighbors")
+	check(T.impact_damage(WAVE,100,[100,100,100],0)=={0:100,1:20},"Edge target")
+	check(T.impact_damage(WAVE,100,[100,0,5,100,100],2)=={2:5,3:20},"No jumping dead slots; splash uses outgoing hit")
+	check(T.impact_damage(WAVE,100,[100,0,100],1).is_empty(),"A dead primary is invalid")
+	check(T.impact_damage(WAVE,100,[100],-1).is_empty(),"Negative target is invalid")
+	check(T.impact_damage("strike",100,[100,100,100],1)=={1:100},"Ordinary strikes are single target")
+	check(T.impact_damage(WAVE,71,[100],0)=={0:71},"Boss gets full single-target damage")
+	for step in range(1,20):
+		check(absf(float(Stage.beat(T.EXCALIBUR,WAVE,1.36*step/20.0,false).step))<.07,"Golden Horizon remains ranged")
+	var wave:=P.new(T.EXCALIBUR)
+	check(wave.formation==[75,150,75] and wave.selected_target==1,"Default central target in real formation")
+	var note:=wave.act(WAVE)
+	check(wave.formation==[61,79,61] and wave.target_hp==201 and wave.last_hits=={0:14,1:71,2:14},"Integrated 71 primary and 14 per neighboring dummy")
+	check(note.contains("Center 71") and note.contains("Left 14") and note.contains("Right 14"),"Damage report lists each target")
+	check(wave.cooldowns[WAVE]==3 and wave.act(WAVE)=="","AoE respects three-turn cooldown")
+	var edge:=P.new(T.EXCALIBUR)
+	check(edge.select_target(0) and edge.turn==0,"Target selection does not consume turn")
+	edge.act(WAVE)
+	check(edge.formation==[4,136,75],"Far target untouched")
+	edge.act("strike")
+	check(edge.formation[0]==0 and edge.selected_target==1 and not edge.select_target(0),"KO remains in slot, selects nearest living target")
+	check(not edge.finished() and edge.target_hp==211,"Defeating one enemy does not end battle")
+	var direct:=P.new(T.EXCALIBUR)
+	direct.act("excalibur_phoenix")
+	check(direct.formation==[75,90,75],"Other techniques do not gain splash")
 	data.checkpoint="chapter26_complete"
 	for who in T.FINALE_FORMS:
 		check(T.actor_unlocked(data,who) and T.known(data,who)==T.starters(who),"Native kit ready on actual finale clear")
@@ -73,8 +102,18 @@ func run():
 			var stage=opener.find_child("BladesPracticeStage",true,false)
 			check(stage!=null and stage.sprite!=null and stage.sprite.resource_path.ends_with(who+".png") and stage.actions!=null and stage.actions.get_width()>=1024,"Dedicated native visual assets "+who)
 			check(stage.active and stage.empowered and stage.sprite==stage.blade_sprite,"Permanent visual form")
+			if who==T.EXCALIBUR:
+				check(button("BladesPracticeTarget1").disabled and not button("BladesPracticeTarget0").disabled,"Center initially selected")
+				await click("BladesPracticeTarget0");all_fit()
+				check(opener.practice.selected_target==0 and opener.practice.turn==0,"UI selects edge target without consuming a turn")
 			await click("BladesMoves");all_fit()
 			await click("BladesTechnique_"+T.starters(who)[0]);all_fit()
+			if who==T.EXCALIBUR:
+				check(opener.practice.formation==[4,136,75],"UI ranged attack applies neighbor splash")
+				var after=opener.find_child("BladesPracticeStage",true,false)
+				check(after.formation==[4,136,75] and after.last_hits=={0:71,1:14},"Stage receives actual target hit map")
+				await click("BladesStrike");all_fit()
+				check(button("BladesPracticeTarget0").disabled and opener.practice.selected_target==1,"KO target is no longer selectable")
 			check(opener.practice.gauge==0 and opener.practice.active_turns==0,"No gauge after UI attack")
 			await click("BladesPracticeBack")
 		await click("BladesFinaleBack")

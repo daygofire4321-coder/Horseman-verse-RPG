@@ -1470,7 +1470,7 @@ func _practice_view() -> void:
 		header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		header.add_theme_constant_override("separation", 4)
 		split.add_child(header)
-		_add_practice_stage(split, accent, Vector2(112, 65))
+		_add_practice_stage(split, accent, Vector2(156 if not practice.formation.is_empty() else 112, 65))
 	else:
 		_add_practice_stage(box, accent, Vector2(0, 128.0 if _compact() else 216.0))
 	_text(header, "%s  •  %s" % [Techniques.display_name(practice.fighter), practice.partner], 21 if _compact() else 28, accent)
@@ -1494,11 +1494,24 @@ func _practice_view() -> void:
 		shine.set_corner_radius_all(3)
 		meter.add_theme_stylebox_override("fill", shine)
 		header.add_child(meter)
+	if not practice.formation.is_empty():
+		var targets:=HBoxContainer.new()
+		box.add_child(targets)
+		for index in practice.formation.size():
+			var selected:=index==practice.selected_target and not practice.finished()
+			var label:="%s%s %d/%d" % ["▸ " if selected else "",Practice.TARGET_LABELS[index],practice.formation[index],practice.formation_max[index]]
+			var b:=_button(targets,"BladesPracticeTarget"+str(index),label,_select_practice_target.bind(index))
+			b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			b.disabled=practice.formation[index]<=0 or practice.finished() or selected
+			if short:
+				b.custom_minimum_size.y=30
+				b.add_theme_font_size_override("font_size",13)
+			if selected:b.add_theme_color_override("font_disabled_color",accent)
 	if practice.finished():
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
-		_text(box, preview_note if preview_note != "" else ("All four native techniques are available." if finale else "Strike +25  •  Successful guard +35"), 15)
+		_text(box, preview_note if preview_note != "" else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if not practice.formation.is_empty() else ("All four native techniques are available." if finale else "Strike +25  •  Successful guard +35")), 13 if short else 15)
 		if technique_menu and not practice.known_moves.is_empty():
 			_move_buttons(box, practice, _practice_act)
 		else:
@@ -1527,11 +1540,20 @@ func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void
 	var stage := PracticeStage.new()
 	stage.custom_minimum_size = minimum
 	stage.setup(practice.fighter, accent, practice_cue, practice.active_turns > 0, practice.target_hp > 0, practice_cue_powered)
+	stage.formation=practice.formation.duplicate()
+	stage.formation_max=practice.formation_max.duplicate()
+	stage.selected_target=practice.selected_target
+	stage.last_target=practice.last_target
+	stage.last_hits=practice.last_hits.duplicate() if not practice_cue.is_empty() else {}
 	if practice.finished() and not practice_cue.is_empty():
 		stage.audio_result = "victory" if practice.target_hp <= 0 else "defeat"
 	practice_cue = ""
 	practice_cue_powered = false
 	area.add_child(stage)
+
+func _select_practice_target(index:int)->void:
+	if mode=="practice" and practice.select_target(index):
+		_render()
 
 func _practice_act(move: String) -> void:
 	var was_powered := practice.active_turns > 0

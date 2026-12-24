@@ -19,6 +19,14 @@ var target_hp := MAX_TARGET_HP
 var active_turns := 0
 var known_moves: Array = []
 var cooldowns: Dictionary = {}
+# Native Excalibur's trial has three independent dummies totaling the same
+# 300 HP as the other finale trials; all other practice encounters stay solo.
+var formation:Array[int]=[]
+var formation_max:Array[int]=[]
+var selected_target:=1
+var last_target:=1
+var last_hits:Dictionary={}
+const TARGET_LABELS:=["Left","Center","Right"]
 
 func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 	fighter = chosen
@@ -31,7 +39,39 @@ func _init(chosen: String, learned: Array = [], player_level := 1) -> void:
 		max_hp = Techniques.finale_base_hp(fighter) + damage_bonus*4
 		max_target_hp = 300
 		target_hp = max_target_hp
+		if chosen==Techniques.EXCALIBUR:
+			formation_max=[75,150,75]
+			formation=formation_max.duplicate()
 	hp = max_hp
+
+func select_target(index:int)->bool:
+	if finished() or index<0 or index>=formation.size() or formation[index]<=0:return false
+	selected_target=index
+	return true
+
+func _damage_target(id:String,amount:int)->String:
+	if formation.is_empty():
+		target_hp=maxi(0,target_hp-amount)
+		return "%d damage" % amount
+	last_target=selected_target
+	last_hits=Techniques.impact_damage(id,amount,formation,last_target)
+	for index in last_hits:
+		formation[index]-=int(last_hits[index])
+	target_hp=0
+	for remaining in formation:target_hp+=remaining
+	var parts:=PackedStringArray()
+	parts.append("%s %d" % [TARGET_LABELS[last_target],int(last_hits.get(last_target,0))])
+	for index in [last_target-1,last_target+1]:
+		if last_hits.has(index):parts.append("%s %d" % [TARGET_LABELS[index],int(last_hits[index])])
+	if formation[selected_target]<=0:
+		for distance in range(1,formation.size()):
+			if selected_target-distance>=0 and formation[selected_target-distance]>0:
+				selected_target-=distance
+				break
+			if selected_target+distance<formation.size() and formation[selected_target+distance]>0:
+				selected_target+=distance
+				break
+	return " / ".join(parts)
 
 func finished() -> bool:
 	return hp == 0 or target_hp == 0
@@ -52,6 +92,8 @@ func act(move: String) -> String:
 	if move == "activate" and not can_activate():
 		return ""
 	turn += 1
+	last_hits.clear()
+	last_target=selected_target
 	var guarding := move == "guard"
 	var activated := move == "activate"
 	var damage := 0
@@ -63,14 +105,12 @@ func act(move: String) -> String:
 			"A protective ward holds" if Techniques.is_calysta(fighter) else "Your strikes burn stronger"]
 	elif not technique.is_empty():
 		damage = int(technique.damage) + damage_bonus
-		target_hp = maxi(0, target_hp - damage)
-		note = "%s deals %d damage." % [technique.name, damage]
+		note = "%s deals %s." % [technique.name,_damage_target(move,damage)]
 		if active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + int(technique.charge))
 	elif move == "strike":
 		damage = Techniques.basic_damage(fighter,active_turns>0)+damage_bonus
-		target_hp = maxi(0, target_hp - damage)
-		note = "Strike deals %d damage." % damage
+		note = "Strike deals %s." % _damage_target(move,damage)
 		if active_turns == 0 and not Techniques.is_finale(fighter):
 			gauge = mini(LIMIT, gauge + 25)
 	else:

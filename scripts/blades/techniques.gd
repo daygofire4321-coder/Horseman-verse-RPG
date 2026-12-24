@@ -19,7 +19,7 @@ const FINALE_STARTERS := {
 		{"id":"corruption_claw","name":"Ruinous Talons","damage":55,"counter":.65,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"A wing-propelled claw assault. 55 damage; take 65% retaliation."}
 	],
 	EXCALIBUR: [
-		{"id":"excalibur_radiance","name":"Excalibur: Radiant Verdict","damage":64,"counter":.75,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"A tremendous golden sword arc. 64 damage."},
+		{"id":"excalibur_radiance","name":"Excalibur: Golden Horizon","damage":64,"counter":.75,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","adjacent_splash":0.20,"description":"A huge ranged wave of golden energy. 64 base damage to the selected target; 20% to each immediate living neighbor."},
 		{"id":"excalibur_phoenix","name":"Golden Phoenix","damage":53,"counter":.65,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"Cali’s golden flames sweep the battlefield. 53 damage."},
 		{"id":"excalibur_shelter","name":"Wings of Sanctuary","damage":25,"counter":.12,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"A radiant shield and counter. 25 damage; take 12% retaliation."},
 		{"id":"excalibur_parry","name":"Heroine’s Resolve","damage":38,"counter":.25,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Deflect and return a golden blow. 38 damage; take 25% retaliation."}
@@ -142,6 +142,20 @@ static func definition(id: String) -> Dictionary:
 			if entry.id == id:
 				return entry
 	return {}
+
+# Resolve the ordered battlefield slots, not a compressed list of survivors.
+# Splash is 20% of the outgoing primary hit before overkill; a dead slot is
+# not skipped and a distant enemy cannot inherit the skipped hit.
+static func impact_damage(id:String, amount:int, health:Array, primary:int)->Dictionary:
+	var hits:Dictionary={}
+	if amount<=0 or primary<0 or primary>=health.size() or int(health[primary])<=0:return hits
+	hits[primary]=mini(amount,int(health[primary]))
+	var splash:=roundi(float(amount)*float(definition(id).get("adjacent_splash",0.0)))
+	if splash>0:
+		for neighbor in [primary-1,primary+1]:
+			if neighbor>=0 and neighbor<health.size() and int(health[neighbor])>0:
+				hits[neighbor]=mini(splash,int(health[neighbor]))
+	return hits
 
 static func actor_has(who: String, id: String) -> bool:
 	if id in starters(who): return true
