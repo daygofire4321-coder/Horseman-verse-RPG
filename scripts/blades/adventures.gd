@@ -3,6 +3,7 @@ extends RefCounted
 ## grants identical XP. Read-only event selection cannot reroll or advance it.
 const Content := preload("res://scripts/core/content_store.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
+const Journal := preload("res://scripts/blades/field_journal.gd")
 const PATHS := {"clover":"res://data/blades/adventures_clover.json", "calysta":"res://data/blades/adventures_calysta.json","tremors":"res://data/blades/adventures_tremors.json"}
 const XP_PER_EVENT := 25
 const XP_PER_LEVEL := 100
@@ -140,6 +141,7 @@ static func defer_tremor(data:Dictionary,expected_id:String)->bool:
 	if not available(data,"tremors"):return false
 	var next:=next_event(data,"tremors")
 	if next.is_empty() or next.id!=expected_id:return false
+	Journal.preserve(data,order(data,"tremors"))
 	var state:Dictionary=data.get("adventures",{}).duplicate(true)
 	if not state.has("seed"):state.seed=LEGACY_SEED
 	state.tremor_cursor=mini(MAX_COUNT,cursor(data)+1)
@@ -253,15 +255,28 @@ static func next_event(data: Dictionary, who: String) -> Dictionary:
 	return {} if events.is_empty() else events[(cursor(data) if who=="tremors" else completed(data,who)) % events.size()]
 
 
+## Log a real visible encounter, without consuming the outing or awarding XP.
+## For the Tarasque, require the current deterministic invasion to be active.
+static func observe_tremor(data:Dictionary,expected_id:String,invader:=false)->bool:
+	if not available(data,"tremors"):return false
+	var event:=next_event(data,"tremors")
+	if event.is_empty() or str(event.id)!=expected_id:return false
+	if invader and not invasion_roll(data):return false
+	var key:=Journal.TARASQUE if invader else str(event.creature_sprite)
+	return Journal.observe(data,order(data,"tremors"),key)
+
 ## Only accepts the exact currently offered event and the caller's COPY.
 ## The opener commits this together with XP, money and the daily gate.
-static func complete(data: Dictionary, who: String, expected_id: String, invasion_victory:=false) -> Dictionary:
+static func complete(data: Dictionary, who: String, expected_id: String, invasion_victory:=false, invasion_seen:=false) -> Dictionary:
 	if invasion_victory and (who!="tremors" or not invasion_roll(data)):return {}
 	if not available(data, who):
 		return {}
 	var event := next_event(data, who)
 	if event.is_empty() or event.id != expected_id:
 		return {}
+	var discovered:Array=[]
+	if who=="tremors":
+		discovered=Journal.record(data,order(data,"tremors"),event,invasion_victory,invasion_seen and invasion_roll(data))
 	var old_level := level(data, who)
 	var state: Dictionary = data.get("adventures", {}).duplicate(true)
 	if not state.has("seed"):
@@ -285,4 +300,4 @@ static func complete(data: Dictionary, who: String, expected_id: String, invasio
 	else:
 		data["deed_today"] = true
 		data["deeds"] = mini(MAX_COUNT, int(data.get("deeds", 0)) + 1)
-	return {"xp":XP_PER_EVENT+(INVASION_BONUS if invasion_victory else 0), "cash":gold, "level":level(data, who), "leveled":level(data, who) > old_level}
+	return {"xp":XP_PER_EVENT+(INVASION_BONUS if invasion_victory else 0), "cash":gold, "level":level(data, who), "leveled":level(data, who) > old_level,"journal_discovered":discovered}

@@ -109,12 +109,13 @@ func run():
 	check(Save.write(data),"Rare seed persists")
 	await open_game(Vector2i(650,320))
 	await enter_ambush()
+	check(Save.read().field_journal.has("tremor_tarasque") and Save.read().field_journal.tremor_tarasque.outcome=="observed","Rare journal entry unlocks on sight, not victory")
 	var line_index:int=opener.adventure_line
 	await click("BladesInvasionRetreat")
 	check(opener.mode=="adventure" and opener.adventure_line==line_index,"Retreat resumes exact original dialogue")
 	# Reload before finishing: the roll cannot be farmed or lost.
 	await open_game(Vector2i(360,640))
-	await enter_ambush();await click("BladesInvasionRetreat")
+	await enter_ambush();check(int(Save.read().field_journal.tremor_tarasque.visits)==1,"Reload does not duplicate Tarasque sighting");await click("BladesInvasionRetreat")
 	await resolve_original()
 	check(A.xp(Save.read(),"tremors")==25 and A.invasion_wins(Save.read())==0,"Retreat earns only ordinary outing XP")
 	check(A.cursor(Save.read())==31 and not A.available(Save.read(),"tremors"),"Ordinary day and cursor consumed")
@@ -135,6 +136,7 @@ func run():
 	check(b.finished() and not b.success(),"Guarding indefinitely loses, no free rewards")
 	opener._render();await settle()
 	check(A.invasion_wins(Save.read())==0 and A.completed(Save.read(),"tremors")==0,"Defeat cannot award")
+	check(Save.read().field_journal.tremor_tarasque.outcome=="observed","Defeat retains observed journal entry")
 	await click("BladesTrioRetry")
 	b=opener.trio_battle
 	strategy(b);check(b.success(),"Retry can defeat rare boss")
@@ -147,6 +149,7 @@ func run():
 	await click("BladesAdventureCollect")
 	var final:=Save.read()
 	check(A.invasion_wins(final)==1 and A.completed(final,"tremors")==1 and A.cursor(final)==31,"One and only one rare completion")
+	check(final.field_journal.tremor_tarasque.outcome=="repelled" and int(final.field_journal.tremor_tarasque.visits)==1,"Victory upgrades sighting exactly once")
 	for who in B.TEAM:check(A.xp(final,who)==50,"Bonus EXP each "+who)
 	check(not A.available(final,"tremors") and not A.invasion_roll(final),"Day ends; no second roll")
 	check(A.complete(final,"tremors",original,true).is_empty(),"Cannot duplicate rare reward")

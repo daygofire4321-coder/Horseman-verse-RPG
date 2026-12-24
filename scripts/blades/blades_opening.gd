@@ -11,6 +11,7 @@ const Practice := preload("res://scripts/blades/weapon_practice.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
+const Journal := preload("res://scripts/blades/field_journal.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
@@ -68,6 +69,10 @@ var previous_story_portrait := ""
 var preview_note := ""
 var practice: Practice
 var chapter_list_page := 0
+var journal_page:=0
+var journal_key:=""
+var journal_artist:="calysta"
+var journal_lore:=false
 var trio_battle: Trio
 var trio_practice := false
 var trio_spec: Dictionary = {}
@@ -231,6 +236,8 @@ func _render() -> void:
 		"chapters": _chapters_view()
 		"routines": _routine_view()
 		"tremor_party": _tremor_party_view()
+		"field_journal":_journal_view()
+		"journal_entry":_journal_entry_view()
 		"training": _training_view()
 		"adventure": _adventure_view()
 		"tremor_invasion": _invasion_view()
@@ -1202,9 +1209,12 @@ func _clear_adventure() -> void:
 func _start_adventure(who: String) -> void:
 	if mode != "routines" or not Adventures.available(progress, who):
 		return
-	if who=="tremors" and not progress.get("adventures",{}).has("tremor_invasion_seed"):
-		var seeded:=progress.duplicate(true)
-		if not Adventures.prepare_invasion(seeded) or not _commit(seeded):return
+	if who=="tremors":
+		var sighting:=progress.duplicate(true)
+		var seeded:=Adventures.prepare_invasion(sighting)
+		var offered:=Adventures.next_event(sighting,who)
+		var found:=Adventures.observe_tremor(sighting,str(offered.get("id","")))
+		if (seeded or found) and not _commit(sighting):return
 	invasion_checked=false;invasion_win=false;invasion_index=0
 	var event := Adventures.next_event(progress, who)
 	if event.is_empty():
@@ -1300,10 +1310,15 @@ func _adventure_view() -> void:
 func _adventure_next() -> void:
 	if mode == "adventure" and adventure_line + 1 < adventure_lines.size():
 		var prior_speaker:=str(adventure_lines[adventure_line].speaker)
+		var checkpoint:=adventure_actor=="tremors" and adventure_phase=="intro" and not invasion_checked and prior_speaker=="Vyrden"
+		var invaded:=checkpoint and Adventures.invasion_roll(progress)
+		if invaded:
+			var sighting:=progress.duplicate(true)
+			if Adventures.observe_tremor(sighting,str(adventure_event.id),true) and not _commit(sighting):return
 		adventure_line += 1
-		if adventure_actor=="tremors" and adventure_phase=="intro" and not invasion_checked and prior_speaker=="Vyrden":
+		if checkpoint:
 			invasion_checked=true
-			if Adventures.invasion_roll(progress):
+			if invaded:
 				invasion_index=0
 				_go("tremor_invasion")
 				return
@@ -1361,7 +1376,7 @@ func _collect_adventure() -> void:
 	if mode != "adventure" or adventure_phase != "resolution" or adventure_line + 1 != adventure_lines.size():
 		return
 	var data := progress.duplicate(true)
-	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")),invasion_win)
+	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")),invasion_win,invasion_checked and Adventures.invasion_roll(progress))
 	if reward.is_empty() or not _commit(data):
 		return
 	var who := "The team" if adventure_actor=="tremors" and Techniques.actor_unlocked(progress,Techniques.CHAMP) else ("All three" if adventure_actor=="tremors" else adventure_actor.capitalize())
@@ -1372,6 +1387,8 @@ func _collect_adventure() -> void:
 		preview_note += " $%d saved." % int(reward.cash)
 	if bool(reward.leveled):
 		preview_note += " Level %d!" % int(reward.level)
+	var discoveries:Array=reward.get("journal_discovered",[])
+	if not discoveries.is_empty():preview_note+=" Journal: +%d new." % discoveries.size()
 	_render()
 
 
@@ -1759,7 +1776,14 @@ func _tremor_color(event:Dictionary)->Color:
 	return {"harmless":Color("#a3e5b4"),"low":Color("#b9dcbf"),"moderate":Color("#f3d283"),"high":Color("#f4a47a"),"critical":Color("#ff858e")}.get(str(event.get("severity","")),COLORS.quiet)
 
 func _tremor_routines(box:VBoxContainer)->void:
-	_text(box,"Day %d  •  Explore Tremors" % int(progress.day),15,COLORS.quiet)
+	var heading:=HBoxContainer.new();box.add_child(heading)
+	var day_label:=_text(heading,"Day %d  •  Explore Tremors" % int(progress.day),15,COLORS.quiet)
+	day_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var journal:=_button(heading,"BladesFieldJournal","Field journal",_enter_journal)
+	journal.custom_minimum_size=Vector2(106 if _compact() else 140,32 if get_viewport_rect().size.y<395 else 38)
+	journal.autowrap_mode=TextServer.AUTOWRAP_OFF
+	journal.add_theme_font_size_override("font_size",13 if _compact() else 16)
+	journal.tooltip_text="Collect the trio’s sketches when you encounter creatures."
 	_text(box, str(Trio.LINEUP_LABELS[Trio.selected_lineup(progress)])+"  •  "+Adventures.progress_text(progress,"tremors"),14,COLORS.calysta)
 	if not preview_note.is_empty():_text(box,preview_note,14)
 	if Adventures.invasion_wins(progress)>0:_text(box,"Tarasque invasions repelled: %d" % Adventures.invasion_wins(progress),13,COLORS.quiet)
@@ -1794,6 +1818,160 @@ func _tremor_pass(expected:String)->void:
 	if Adventures.defer_tremor(data,expected) and _commit(data):
 		preview_note="Tremor deferred. No XP awarded."
 		_render()
+
+# Field journal: no scrolling, no save writes while reading, no spoilers for
+# undiscovered creatures. Only actual sightings unlock their three pages.
+func _journal_entries()->Dictionary:
+	return Journal.entries(progress,Adventures.order(progress,"tremors"))
+
+func _enter_journal()->void:
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):return
+	journal_page=0;journal_key="";journal_artist="calysta";journal_lore=false
+	_go("field_journal")
+
+func _journal_page_turn(delta:int)->void:
+	if mode!="field_journal":return
+	journal_page+=delta
+	_render()
+
+func _journal_open(key:String)->void:
+	if mode!="field_journal" or not _journal_entries().has(key):return
+	journal_key=key;journal_artist="calysta";journal_lore=false
+	_go("journal_entry")
+
+func _journal_choose_artist(artist:String)->void:
+	if mode!="journal_entry" or artist not in Journal.AUTHORS:return
+	journal_artist=artist;journal_lore=false;_render()
+
+func _journal_toggle_lore()->void:
+	if mode!="journal_entry":return
+	journal_lore=not journal_lore;_render()
+
+func _journal_cards_per_page()->int:
+	return 4 if _compact() else 8
+
+func _journal_view()->void:
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):
+		_go("routines");return
+	var entries:=_journal_entries()
+	var records:=Journal.catalog()
+	var short:=get_viewport_rect().size.y<395
+	var page_size:=_journal_cards_per_page()
+	var pages:=maxi(1,ceili(float(records.size())/float(page_size)))
+	journal_page=clampi(journal_page,0,pages-1)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,"TREMOR FIELD JOURNAL",17 if short else (22 if _compact() else 29),COLORS.calysta,true)
+	_text(box,"%d / %d creatures  •  %d sketches" % [entries.size(),records.size(),entries.size()*Journal.AUTHORS.size()],13 if short else 16,COLORS.quiet,true).name="BladesJournalProgress"
+	if entries.is_empty() and not short:_text(box,"Encounter a creature to add the trio’s first sketches.",13,COLORS.quiet,true)
+	var grid:=GridContainer.new();grid.columns=2 if _compact() else 4
+	grid.add_theme_constant_override("h_separation",6);grid.add_theme_constant_override("v_separation",6)
+	box.add_child(grid)
+	for index in range(journal_page*page_size,mini(records.size(),(journal_page+1)*page_size)):
+		var record:Dictionary=records[index]
+		var key:=str(record.key)
+		var known:=entries.has(key)
+		var caption:="%02d  %s" % [index+1,str(record.name) if known else "???"]
+		var card:=_button(grid,"BladesJournalCard_"+str(index),caption,_journal_open.bind(key))
+		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		card.disabled=not known
+		card.custom_minimum_size.y=38 if short else (64 if _compact() else 88)
+		card.add_theme_font_size_override("font_size",13 if _compact() else 16)
+		if known:
+			card.tooltip_text="%s • %s • 3 sketches" % [record.name,Adventures.severity_label(record)]
+			card.add_theme_color_override("font_color",_tremor_color(record))
+			if not _compact():
+				var thumb_path:=Journal.image_path(key,"calysta")
+				if ResourceLoader.exists(thumb_path):
+					card.icon=load(thumb_path);card.expand_icon=true
+					card.add_theme_constant_override("icon_max_width",54)
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	var prev:=_button(footer,"BladesJournalPrev","‹",_journal_page_turn.bind(-1));prev.disabled=journal_page==0
+	prev.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_text(footer,"%d / %d" % [journal_page+1,pages],14,COLORS.quiet,true).vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var next:=_button(footer,"BladesJournalNext","›",_journal_page_turn.bind(1));next.disabled=journal_page+1==pages
+	next.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesJournalBack","Back",_go.bind("routines")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if short:
+		for b in footer.get_children():
+			if b is Button:b.custom_minimum_size.y=32
+	_spacer(true)
+
+func _journal_entry_back()->void:
+	var records:=Journal.catalog()
+	for index in records.size():
+		if records[index].key==journal_key:
+			journal_page=floori(float(index)/_journal_cards_per_page());break
+	_go("field_journal")
+
+func _journal_entry_view()->void:
+	var entries:=_journal_entries()
+	var record:=Journal.info(journal_key)
+	if record.is_empty() or not entries.has(journal_key):
+		_go("field_journal");return
+	var short:=get_viewport_rect().size.y<395
+	var wide:=get_viewport_rect().size.x>=600
+	var item:Dictionary=entries[journal_key]
+	_spacer(true)
+	var box:=_panel(960)
+	var title:=_text(box,str(record.name),18 if short else 27,COLORS.calysta,true)
+	title.name="BladesJournalCreatureName"
+	_text(box,"%s  •  Sightings: %d" % [Adventures.severity_label(record),int(item.visits)],13 if short else 16,_tremor_color(record),true)
+	var tabs:=HBoxContainer.new();box.add_child(tabs)
+	for author in Journal.AUTHORS:
+		var tab:=_button(tabs,"BladesJournalArtist_"+author,author.capitalize(),_journal_choose_artist.bind(author))
+		tab.tooltip_text=str(Journal.LABELS[author]);tab.disabled=journal_artist==author and not journal_lore
+		tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size.y=30 if short else 38
+		tab.add_theme_font_size_override("font_size",13 if _compact() else 16)
+	var content:BoxContainer=HBoxContainer.new() if wide else VBoxContainer.new()
+	content.add_theme_constant_override("separation",8)
+	box.add_child(content)
+	if not journal_lore:
+		# The sketches themselves are parchment-colored artist originals.
+		var frame:=PanelContainer.new()
+		var paper:=StyleBoxFlat.new()
+		paper.bg_color=Color("#f7eed7");paper.border_color=Color("#a78b5d");paper.set_border_width_all(2);paper.set_content_margin_all(4)
+		frame.add_theme_stylebox_override("panel",paper)
+		frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		content.add_child(frame)
+		var art:=TextureRect.new();art.name="BladesJournalSketch";art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		var path:=Journal.image_path(journal_key,journal_artist)
+		if ResourceLoader.exists(path):art.texture=load(path)
+		art.custom_minimum_size=Vector2(140 if wide else 100,115 if short else (225 if _compact() else 280))
+		frame.add_child(art)
+	var paper_card:=PanelContainer.new()
+	var paper_style:=StyleBoxFlat.new()
+	paper_style.bg_color=Color("#f5ebd5");paper_style.border_color=Color("#9c8058")
+	paper_style.set_border_width_all(2);paper_style.set_content_margin_all(8)
+	paper_card.add_theme_stylebox_override("panel",paper_style)
+	paper_card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	content.add_child(paper_card)
+	var writing:=VBoxContainer.new();writing.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	paper_card.add_child(writing)
+	var paper_ink:=Color("#382d24")
+	var paper_accent:=Color("#735120")
+	if journal_lore:
+		_text(writing,"Vyrden’s field observations",15 if short else 19,paper_accent).name="BladesJournalLoreHeading"
+		_text(writing,str(record.lore),14 if _compact() else 18,paper_ink).name="BladesJournalLore"
+		if not short:
+			_text(writing,"Encounter: "+str(record.event),14,paper_accent)
+	else:
+		_text(writing,str(Journal.LABELS[journal_artist]),14 if short else 17,paper_accent)
+		var note:=Journal.note(journal_key,journal_artist)
+		if not note.is_empty():
+			_text(writing,"“%s”" % note,14 if _compact() else 18,paper_ink).name="BladesJournalNote"
+		if not short and int(item.first_day)>0:_text(writing,"First recorded: Day %d" % int(item.first_day),13,paper_accent)
+		if not short:_text(writing,"Field record: "+str(item.outcome).capitalize(),13,paper_accent)
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	var lore:=_button(footer,"BladesJournalLoreToggle","View sketch" if journal_lore else "Vyrden’s lore",_journal_toggle_lore)
+	lore.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var back:=_button(footer,"BladesJournalEntryBack","Journal index",_journal_entry_back)
+	back.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if short:
+		lore.custom_minimum_size.y=32;back.custom_minimum_size.y=32
+	_spacer(true)
 
 func _tremor_party_view()->void:
 	if not Techniques.actor_unlocked(progress,Techniques.CHAMP):
