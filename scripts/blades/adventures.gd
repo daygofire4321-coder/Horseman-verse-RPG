@@ -10,6 +10,8 @@ const MAX_LEVEL := 8
 const MAX_COUNT := 1000000
 const LEGACY_SEED := 726137
 const TREMOR_LEGACY_COUNT := 15
+const INVASION_CHANCE := 1 # exactly one successful outcome in 100
+const INVASION_BONUS := 25
 const SEVERITY := {"harmless":"Harmless","low":"Low","moderate":"Moderate","high":"High","critical":"Critical"}
 const SEVERITY_LEVELS := {"harmless":Vector2i(4,4),"low":Vector2i(4,5),"moderate":Vector2i(5,6),"high":Vector2i(6,7),"critical":Vector2i(7,8)}
 static var _catalogs: Dictionary = {}
@@ -113,6 +115,27 @@ static func cursor(data:Dictionary)->int:
 	# counts declined optional threats without ever granting them XP.
 	return clampi(int(data.get("adventures",{}).get("tremor_cursor",completed(data,"tremors"))),0,MAX_COUNT)
 
+static func invasion_wins(data:Dictionary)->int:
+	return clampi(int(data.get("adventures",{}).get("tremor_invasion_wins",0)),0,MAX_COUNT)
+
+static func prepare_invasion(data:Dictionary)->bool:
+	# Seed is separate from the shuffled encounter deck. Initialize once and
+	# commit before showing the outing, including on older Chapter 18 saves.
+	if not available(data,"tremors"):return false
+	var state:Dictionary=data.get("adventures",{}).duplicate(true)
+	if state.has("tremor_invasion_seed"):return false
+	state.tremor_invasion_seed=randi_range(1,2147483647)
+	data["adventures"]=state
+	return true
+
+static func invasion_roll(data:Dictionary)->bool:
+	if not available(data,"tremors"):return false
+	var seed:=int(data.get("adventures",{}).get("tremor_invasion_seed",0))
+	if seed<1:return false
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed+cursor(data)*1000003+90437
+	return rng.randi_range(1,100)<=INVASION_CHANCE
+
 static func defer_tremor(data:Dictionary,expected_id:String)->bool:
 	if not available(data,"tremors"):return false
 	var next:=next_event(data,"tremors")
@@ -130,18 +153,20 @@ static func valid_state(data: Dictionary) -> bool:
 	if not state is Dictionary:
 		return false
 	for key in state:
-		if key not in ["seed", "clover", "calysta", "tremors", "tremor_last_day", "tremor_cursor"]:
+		if key not in ["seed", "clover", "calysta", "tremors", "tremor_last_day", "tremor_cursor", "tremor_invasion_seed", "tremor_invasion_wins"]:
 			return false
 		var n: Variant = state[key]
 		if not (n is int or n is float) or not is_finite(float(n)) or n < 0 or n != floor(n):
 			return false
-		if key == "seed" and n > 2147483647:
+		if key in ["seed","tremor_invasion_seed"] and n > 2147483647:
 			return false
 		if key=="tremor_last_day" and n > int(data.get("day",1)):
 			return false
-		if key != "seed" and n > MAX_COUNT:
+		if key=="tremor_invasion_seed" and n<1:return false
+		if key not in ["seed","tremor_invasion_seed"] and n > MAX_COUNT:
 			return false
 	if state.has("tremor_cursor") and int(state.tremor_cursor)<int(state.get("tremors",0)):return false
+	if int(state.get("tremor_invasion_wins",0))>int(state.get("tremors",0)):return false
 	return true
 
 
@@ -161,7 +186,7 @@ static func completed(data: Dictionary, who: String) -> int:
 
 
 static func xp(data: Dictionary, who: String) -> int:
-	return completed(data, who) * XP_PER_EVENT
+	return completed(data,who)*XP_PER_EVENT+(invasion_wins(data)*INVASION_BONUS if who=="tremors" or who in Techniques.CURRENT_TRIO else 0)
 
 
 static func level(data: Dictionary, who: String) -> int:
@@ -222,7 +247,8 @@ static func next_event(data: Dictionary, who: String) -> Dictionary:
 
 ## Only accepts the exact currently offered event and the caller's COPY.
 ## The opener commits this together with XP, money and the daily gate.
-static func complete(data: Dictionary, who: String, expected_id: String) -> Dictionary:
+static func complete(data: Dictionary, who: String, expected_id: String, invasion_victory:=false) -> Dictionary:
+	if invasion_victory and (who!="tremors" or not invasion_roll(data)):return {}
 	if not available(data, who):
 		return {}
 	var event := next_event(data, who)
@@ -242,6 +268,7 @@ static func complete(data: Dictionary, who: String, expected_id: String) -> Dict
 	if who=="tremors":
 		state.tremor_cursor=mini(MAX_COUNT,old_cursor+1)
 		state.tremor_last_day=int(data.day)
+		if invasion_victory:state.tremor_invasion_wins=mini(MAX_COUNT,int(state.get("tremor_invasion_wins",0))+1)
 	elif who == "clover":
 		data["street_today"] = true
 		if event.kind == "combat":
@@ -250,4 +277,4 @@ static func complete(data: Dictionary, who: String, expected_id: String) -> Dict
 	else:
 		data["deed_today"] = true
 		data["deeds"] = mini(MAX_COUNT, int(data.get("deeds", 0)) + 1)
-	return {"xp":XP_PER_EVENT, "cash":gold, "level":level(data, who), "leveled":level(data, who) > old_level}
+	return {"xp":XP_PER_EVENT+(INVASION_BONUS if invasion_victory else 0), "cash":gold, "level":level(data, who), "leveled":level(data, who) > old_level}

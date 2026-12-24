@@ -37,6 +37,7 @@ var last_members: Array = []
 var last_enemy_hits: Dictionary = {}
 var last_damage := 0
 var configured := false
+var invasion := false
 var spec: Dictionary = {}
 
 func configure(record: Dictionary, data: Dictionary, difficulty := "normal", practice := false) -> bool:
@@ -46,6 +47,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	var raw_attack := int(record.get("enemy_attack",0))
 	if raw_hp < 1 or raw_attack < 1 or raw_hp > 2000 or raw_attack > 200: return false
 	spec = record.duplicate(true)
+	invasion=bool(record.get("invasion",false))
 	label = str(record.get("label","Explore Tremors"))
 	enemy = str(record.enemy)
 	enemy_texture = str(record.get("enemy_sprite",""))
@@ -87,7 +89,11 @@ func can_bond(id: String) -> bool:
 		if not alive(who) or who not in ready:return false
 	return true
 func telegraph() -> String:
-	return "Wide strike • all allies" if round_number%3==0 else "Target: "+str(LABELS.get(planned_target,"Ally"))
+	var target:="Wide strike • all allies" if round_number%3==0 else "Target: "+str(LABELS.get(planned_target,"Ally"))
+	if invasion:
+		if round_number%3==2:return "Shell braced • "+target
+		if round_number%3==0:return "Exposed belly • "+target
+	return target
 func can_cover(who: String) -> bool:
 	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and round_number%3!=0 and not cover.has(who)
 func _gain_bond(who: String, amount: int) -> void:
@@ -110,6 +116,9 @@ func _spend(who: String, id: String, activated := false) -> void:
 	T.tick(state.cooldowns,id)
 	ready.erase(who)
 func _damage(amount: int) -> int:
+	if invasion and amount>0:
+		if round_number%3==2:amount=maxi(1,roundi(float(amount)*.70))
+		elif round_number%3==0:amount=roundi(float(amount)*1.35)
 	var damage:=mini(enemy_hp,maxi(0,amount))
 	enemy_hp-=damage
 	last_damage+=damage
@@ -194,6 +203,7 @@ func _enemy_hit(who: String, base: int) -> void:
 		message+=" %s took the hit for %s." % [LABELS[guardian],LABELS[who]]
 	var state:Dictionary=members[actual]
 	var multiplier:=float(guarding.get(actual,1.0))
+	if invasion and round_number%3==2:multiplier*=.76
 	if int(state.active)>0 and actual==T.JACKET:multiplier=minf(multiplier,.50)
 	if ward:multiplier*=.65
 	if slow:multiplier*=.76

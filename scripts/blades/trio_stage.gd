@@ -6,6 +6,8 @@ var state: RefCounted
 var backdrop: Texture2D
 var foe: Texture2D
 var foe_region := Rect2()
+var foe_action:Texture2D
+var foe_action_region:=Rect2()
 var normal: Dictionary = {}
 var powered: Dictionary = {}
 var atlases: Dictionary = {}
@@ -39,6 +41,16 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 			if bmp.is_compressed():bmp.decompress()
 			foe_region=Rect2(bmp.get_used_rect())
 	if foe!=null and foe_region.size.x<1:foe_region=Rect2(Vector2.ZERO,foe.get_size())
+	var action_key:=str(state.spec.get("enemy_action_sprite",""))
+	if not action_key.is_empty() and action_key.is_valid_identifier():
+		var action_path:="res://assets/blades/practice/"+action_key+".png"
+		if ResourceLoader.exists(action_path):
+			foe_action=load(action_path)
+			var bitmap:=foe_action.get_image()
+			if bitmap!=null:
+				if bitmap.is_compressed():bitmap.decompress()
+				foe_action_region=Rect2(bitmap.get_used_rect())
+			if foe_action_region.size.x<1:foe_action_region=Rect2(Vector2.ZERO,foe_action.get_size())
 
 func _ready()->void:
 	if not bond_id.is_empty():
@@ -112,14 +124,17 @@ func _draw()->void:
 		Techniques.JACKET:Vector2(size.x*.13,base),
 		Techniques.VYRDEN:Vector2(size.x*.245,base-span*.31)
 	}
-	var enemy_at:=Vector2(size.x*.78,base)
+	var enemy_at:=Vector2(size.x*(.755 if state.invasion else .78),base)
 	var is_bond:=not bond_id.is_empty()
 	var length:=2.65 if is_bond else _cue_length(move)
 	var p:=1.0 if reduced or combat_cue.is_empty() else clampf(elapsed/maxf(.1,length),0,1)
 	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
-		var fit:=minf(size.x*.38/foe_region.size.x,size.y*.86/foe_region.size.y)
-		var dims:=foe_region.size*fit
+		var striking:bool=foe_action!=null and not state.last_enemy_hits.is_empty() and p>=.58 and p<.96
+		var texture:Texture2D=foe_action if striking else foe
+		var region:Rect2=foe_action_region if striking else foe_region
+		var fit:=minf(size.x*(.46 if state.invasion else .38)/region.size.x,size.y*(.94 if state.invasion else .86)/region.size.y)
+		var dims:=region.size*fit
 		var bob:=0.0 if reduced else sin(elapsed*3.0)*span*.012
 		var foe_position:=enemy_at
 		if p<1 and not state.last_enemy_hits.is_empty():
@@ -127,7 +142,9 @@ func _draw()->void:
 			var strike_lunge:=smoothstep(.58,.77,p)*(1.0-smoothstep(.80,.99,p))
 			foe_position.x-=minf(span*.34,size.x*.07)*strike_lunge
 		_shadow(foe_position,dims.x*.66,alpha)
-		draw_texture_rect_region(foe,Rect2(foe_position-Vector2(dims.x*.5,dims.y+bob),dims),foe_region,Color(1,1,1,alpha))
+		draw_texture_rect_region(texture,Rect2(foe_position-Vector2(dims.x*.5,dims.y+bob),dims),region,Color(1,1,1,alpha))
+		if state.invasion and state.round_number%3==2 and int(state.enemy_hp)>0:
+			draw_arc(foe_position-Vector2(0,dims.y*.38), minf(dims.x*.42,dims.y*.58),-2.8,.2,28,Color(.94,.68,.31,.74),2.1,true)
 		if p>=1 or reduced:_meter(enemy_at-Vector2(0,dims.y+6),dims.x*.58,float(state.enemy_hp)/float(state.enemy_max),Color("#e88373"))
 	# Backmost party member first; the two front sprites don't cover its feet.
 	for who in [Techniques.VYRDEN,Techniques.JACKET,Techniques.DRAGON]:

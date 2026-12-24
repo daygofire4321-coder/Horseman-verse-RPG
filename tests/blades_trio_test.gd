@@ -129,6 +129,12 @@ func run():
 	check(FileAccess.get_file_as_string(Save.PATH)==before,"Trio practice never writes")
 	await click("BladesPracticePickerBack");await click("BladesRoutines")
 	check(enabled("BladesExploreTremors") and not enabled("BladesGoodDeeds") and not enabled("BladesCleanStreets"),"Shared new routine replaces obsolete routes")
+	var ordinary:=Save.read()
+	var seeded:Dictionary=ordinary.get("adventures",{}).duplicate(true)
+	seeded.tremor_invasion_seed=1;ordinary["adventures"]=seeded
+	while A.invasion_roll(ordinary):seeded.tremor_invasion_seed+=1
+	check(Save.write(ordinary),"Deterministic ordinary outing fixture")
+	opener.progress=Save.read();opener._render();await settle()
 	var event:=A.next_event(Save.read(),"tremors")
 	await click("BladesExploreTremors")
 	for i in 15:

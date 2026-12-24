@@ -39,7 +39,8 @@ func fixture(index:int=0,level:int=4)->Dictionary:
 	data.street_savings_lost=450
 	data.day=50;data.deeds=7
 	# Cursor may be ahead of completions as declined outings award no XP.
-	data.adventures={"seed":12345,"clover":3,"calysta":7,"tremor_cursor":index+30,"tremors":4*(level-4)}
+	data.adventures={"seed":12345,"clover":3,"calysta":7,"tremor_cursor":index+30,"tremors":4*(level-4),"tremor_invasion_seed":1}
+	while A.invasion_roll(data):data.adventures.tremor_invasion_seed+=1
 	return data
 func strategy(b:B):
 	for i in 90:

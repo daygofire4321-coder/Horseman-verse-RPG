@@ -17,6 +17,21 @@ const StoryBattleStage := preload("res://scripts/blades/story_battle_stage.gd")
 const HydraStage := preload("res://scripts/blades/hydra_stage.gd")
 const Trio := preload("res://scripts/blades/trio_battle.gd")
 const TrioStage := preload("res://scripts/blades/trio_stage.gd")
+# Optional game-exclusive invasion; not part of the regular 30-event deck.
+const TARASQUE := {"title":"The Tarasque","severity":"critical","recommended_level":8,"creature":"Tarasque","creature_sprite":"tremor_tarasque","label":"CRITICAL INVASION • The Tarasque","enemy":"Tarasque","enemy_sprite":"tremor_tarasque","enemy_action_sprite":"tremor_tarasque_charge","enemy_hp":220,"enemy_attack":16,"invasion":true}
+const INVASION_LINES := [
+	{"speaker":"Narrator","text":"A second tremor tears through the ground, far stronger than the first. The creature you were following retreats as an enormous armored beast forces its way into the area."},
+	{"speaker":"Vyrden","text":"A Tarasque. Tales from the Rhône speak of a fearsome river dragon subdued by Martha. Look at that shell. Our blows will turn aside until it exposes its softer underside.","portrait":"vyrden_concerned"},
+	{"speaker":"Clover","text":"Great. The big bastard invited itself to our little field trip.","portrait":"clover_dragon_smirk"},
+	{"speaker":"Calysta","text":"If we can draw it away from everyone else, we should! But if it's too dangerous, we can get out of here and come back to our investigation.","portrait":"calysta_jacket_determined"},
+	{"speaker":"Vyrden","text":"Wait for the shell to open, my friends. If we choose to engage, we must do so together.","portrait":"vyrden_serene"}
+]
+const INVASION_RESOLUTION := [
+	{"speaker":"Narrator","text":"The enormous shell shudders. The Tarasque turns away from the trio and withdraws into the distortion, leaving the area quiet."},
+	{"speaker":"Clover","text":"Next time, Vee, warn me before we meet a walking mountain.","portrait":"clover_dragon_smirk"},
+	{"speaker":"Vyrden","text":"I believe the mountain failed to make an appointment.","portrait":"vyrden_amused"},
+	{"speaker":"Calysta","text":"Everyone's safe. That was quite a detour! Let's head home.","portrait":"calysta_jacket_confident"}
+]
 const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json", "res://data/blades/chapters_18.json"]
 const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17", "chapter_18"]
 const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
@@ -61,6 +76,9 @@ var adventure_event: Dictionary = {}
 var adventure_phase := ""
 var adventure_lines: Array = []
 var adventure_line := 0
+var invasion_checked:=false
+var invasion_win:=false
+var invasion_index:=0
 var practice_cue := ""
 var practice_cue_powered := false
 var training_actor := "calysta"
@@ -201,6 +219,7 @@ func _render() -> void:
 		"routines": _routine_view()
 		"training": _training_view()
 		"adventure": _adventure_view()
+		"tremor_invasion": _invasion_view()
 		"pick": _practice_picker()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
@@ -1087,11 +1106,16 @@ func _clear_adventure() -> void:
 	adventure_phase = ""
 	adventure_lines = []
 	adventure_line = 0
+	invasion_checked=false;invasion_win=false;invasion_index=0
 
 
 func _start_adventure(who: String) -> void:
 	if mode != "routines" or not Adventures.available(progress, who):
 		return
+	if who=="tremors" and not progress.get("adventures",{}).has("tremor_invasion_seed"):
+		var seeded:=progress.duplicate(true)
+		if not Adventures.prepare_invasion(seeded) or not _commit(seeded):return
+	invasion_checked=false;invasion_win=false;invasion_index=0
 	var event := Adventures.next_event(progress, who)
 	if event.is_empty():
 		preview_note = "No adventures are available in this build."
@@ -1116,9 +1140,10 @@ func _adventure_view() -> void:
 	var short := get_viewport_rect().size.y < 390
 	var color: Color = COLORS.get(adventure_actor, COLORS.quiet)
 	var tremor:=adventure_actor=="tremors"
-	_text(box,str(adventure_event.title),16 if short and tremor else (20 if _compact() else 28),color)
+	var display_event:Dictionary=TARASQUE if invasion_win else adventure_event
+	_text(box,str(display_event.title),16 if short and tremor else (20 if _compact() else 28),color)
 	if tremor:
-		_text(box,"Tremor level: %s  •  Suggested Lv %d" % [Adventures.severity_label(adventure_event),int(adventure_event.recommended_level)],12 if short else 15,_tremor_color(adventure_event)).name="BladesTremorRating"
+		_text(box,"Tremor level: %s  •  Suggested Lv %d" % [Adventures.severity_label(display_event),int(display_event.recommended_level)],12 if short else 15,_tremor_color(display_event)).name="BladesTremorRating"
 	var data: Dictionary = adventure_lines[adventure_line]
 	var row := HBoxContainer.new()
 	box.add_child(row)
@@ -1128,7 +1153,7 @@ func _adventure_view() -> void:
 	var art := _art_texture("portraits", portrait_key if not portrait_key.is_empty() else adventure_actor + "_neutral")
 	var art_parent:Container=row
 	if tremor:
-		var creature:=_art_texture("practice",str(adventure_event.get("creature_sprite","")))
+		var creature:=_art_texture("practice",str(display_event.get("creature_sprite","")))
 		if creature!=null:
 			var narrow:=get_viewport_rect().size.x<500
 			art_parent=VBoxContainer.new() if narrow else HBoxContainer.new()
@@ -1139,7 +1164,7 @@ func _adventure_view() -> void:
 			beast.texture=creature;beast.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;beast.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			beast.custom_minimum_size=Vector2(90,73) if short else (Vector2(100,87) if narrow else Vector2(180,132))
 			beast.mouse_filter=Control.MOUSE_FILTER_IGNORE
-			beast.tooltip_text=str(adventure_event.creature)
+			beast.tooltip_text=str(display_event.creature)
 			art_parent.add_child(beast)
 	if art != null:
 		var portrait := TextureRect.new()
@@ -1160,7 +1185,7 @@ func _adventure_view() -> void:
 	if not last:
 		_button(box, "BladesAdventureNext", "Continue", _adventure_next)
 	elif adventure_phase == "resolution":
-		_button(box, "BladesAdventureCollect", "Finish • +%d XP" % Adventures.XP_PER_EVENT, _collect_adventure)
+		_button(box, "BladesAdventureCollect", "Finish • +%d XP" % (Adventures.XP_PER_EVENT+(Adventures.INVASION_BONUS if invasion_win else 0)), _collect_adventure)
 	elif adventure_event.kind == "combat" or adventure_phase=="approach":
 		_button(box, "BladesAdventureFight", "Intervene" if adventure_actor == "calysta" else "Confront", _adventure_fight)
 	elif tremor and adventure_event.kind=="dialogue":
@@ -1184,7 +1209,14 @@ func _adventure_view() -> void:
 
 func _adventure_next() -> void:
 	if mode == "adventure" and adventure_line + 1 < adventure_lines.size():
+		var prior_speaker:=str(adventure_lines[adventure_line].speaker)
 		adventure_line += 1
+		if adventure_actor=="tremors" and adventure_phase=="intro" and not invasion_checked and prior_speaker=="Vyrden":
+			invasion_checked=true
+			if Adventures.invasion_roll(progress):
+				invasion_index=0
+				_go("tremor_invasion")
+				return
 		_render()
 
 
@@ -1239,7 +1271,7 @@ func _collect_adventure() -> void:
 	if mode != "adventure" or adventure_phase != "resolution" or adventure_line + 1 != adventure_lines.size():
 		return
 	var data := progress.duplicate(true)
-	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")))
+	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")),invasion_win)
 	if reward.is_empty() or not _commit(data):
 		return
 	var who := "All three" if adventure_actor=="tremors" else adventure_actor.capitalize()
@@ -1522,6 +1554,7 @@ func _vn_skip_read() -> void:
 
 # Audio is presentation only: no saves, no campaign mutations, no rerender replay.
 func audio_context() -> Dictionary:
+	if mode=="tremor_invasion":return {"music":"tournament","story_key":"blades:tarasque_ambush_"+str(Adventures.cursor(progress)),"cue":"quake"}
 	if mode=="trio_battle" and trio_battle!=null:
 		return {"music":"arena" if trio_practice else "tournament"} if not trio_battle.finished() else {"music":""}
 	if mode == "story_battle" and story_battle != null:
@@ -1579,6 +1612,7 @@ func _tremor_routines(box:VBoxContainer)->void:
 	_text(box,"Day %d  •  Explore Tremors" % int(progress.day),15,COLORS.quiet)
 	_text(box, "Clover, Calysta & Vyrden  •  "+Adventures.progress_text(progress,"tremors"),14,COLORS.calysta)
 	if not preview_note.is_empty():_text(box,preview_note,14)
+	if Adventures.invasion_wins(progress)>0:_text(box,"Tarasque invasions repelled: %d" % Adventures.invasion_wins(progress),13,COLORS.quiet)
 	var event:=Adventures.next_event(progress,"tremors")
 	var available:=Adventures.available(progress,"tremors") and not event.is_empty()
 	if available:
@@ -1646,11 +1680,11 @@ func _trio_battle_view()->void:
 		members_text.append("%s %d/%d" % [Trio.LABELS[who],info.hp,info.max_hp])
 	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
 	if b.finished():
-		_text(box,"Victory. Continue the investigation." if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
+		_text(box,("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.") if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
 		if b.success():
 			_button(box,"BladesTrioContinue","Return to practice" if trio_practice else "Continue",_finish_trio)
 		else:_button(box,"BladesTrioRetry","Retry",_begin_trio.bind(trio_spec,trio_practice))
-		_button(box,"BladesTrioLeave","Back",_leave_trio)
+		_button(box,"BladesTrioLeave","Withdraw safely" if b.invasion else "Back",_leave_trio)
 	else:
 		var actor:=b.actor()
 		var status:Dictionary=b.members[actor]
@@ -1691,7 +1725,7 @@ func _trio_battle_view()->void:
 			activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
 			_button(second,"BladesTrioMoves","Techniques",_trio_switch.bind("moves")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_button(second,"BladesTrioBonds","Bond Ultimates",_trio_switch.bind("bonds")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			_button(second if short else box,"BladesTrioLeave","Back",_leave_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			_button(second if short else box,"BladesTrioLeave","Withdraw" if b.invasion else "Back",_leave_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if short:
 		for button in box.find_children("*","Button",true,false):
 			button.custom_minimum_size.y=32;button.add_theme_font_size_override("font_size",12)
@@ -1733,11 +1767,65 @@ func _trio_cinematic(id:String)->void:
 func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
 	var training:=trio_practice
+	var rare:=trio_battle.invasion
 	trio_battle=null;trio_spec.clear();trio_submenu=""
 	if training:_go("pick")
+	elif rare:
+		invasion_win=true
+		adventure_phase="resolution";adventure_lines=INVASION_RESOLUTION.duplicate(true);adventure_line=0
+		_go("adventure")
 	else:_adventure_resolution([])
 
 func _leave_trio()->void:
+	var rare:=bool(trio_spec.get("invasion",false))
 	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
 	if trio_practice:_go("pick")
+	elif rare:_invasion_retreat()
 	else:_leave_adventure()
+
+func _invasion_view()->void:
+	if adventure_actor!="tremors" or not invasion_checked:
+		_leave_adventure();return
+	underlay.texture=_art_texture("story",str(adventure_event.get("location","ch07_city_street")))
+	underlay.modulate=Color(.65,.61,.65)
+	_spacer(true)
+	var box:=_panel(900)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"⚠  CRITICAL TREMOR INVASION",17 if short else 25,Color("#ff9292")).name="BladesInvasionAlert"
+	_text(box,"Tarasque • Suggested Lv8 • Rare 1% encounter",13 if short else 16,COLORS.quiet)
+	var row:=HBoxContainer.new();box.add_child(row)
+	var art:=TextureRect.new();art.name="BladesInvasionArt"
+	art.texture=_art_texture("story","tarasque_invasion") if invasion_index==0 and str(adventure_event.get("location","")) in ["ch07_city_street","alley","adventure_shops","ch06_parking","ch08_alley","adventure_bus_stop"] else _art_texture("practice","tremor_tarasque")
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size=Vector2(125,95) if short else (Vector2(115,130) if _compact() else Vector2(280,190))
+	art.mouse_filter=Control.MOUSE_FILTER_IGNORE;row.add_child(art)
+	var dialogue:=VBoxContainer.new();dialogue.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(dialogue)
+	var line:Dictionary=INVASION_LINES[invasion_index]
+	_text(dialogue,str(line.speaker),15 if short else 18,COLORS.calysta)
+	_text(dialogue,str(line.text),15 if _compact() else 19)
+	if invasion_index+1<INVASION_LINES.size():
+		_button(box,"BladesInvasionNext","Continue",_invasion_next)
+	else:
+		var commands:=HBoxContainer.new();box.add_child(commands)
+		_button(commands,"BladesInvasionFight","Challenge Tarasque",_invasion_fight).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(commands,"BladesInvasionRetreat","Let it pass",_invasion_retreat).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_text(box,"Victory: +50 XP to each ally. Retreat: resume the original investigation.",12 if short else 14,COLORS.quiet)
+	if short:
+		for button in box.find_children("*","Button",true,false):
+			button.custom_minimum_size.y=34;button.add_theme_font_size_override("font_size",13)
+	_spacer(true)
+
+func _invasion_next()->void:
+	if mode=="tremor_invasion" and invasion_index+1<INVASION_LINES.size():
+		invasion_index+=1;_render()
+
+func _invasion_fight()->void:
+	if mode=="tremor_invasion" and invasion_index+1==INVASION_LINES.size() and Adventures.invasion_roll(progress):
+		_begin_trio(TARASQUE,false)
+
+func _invasion_retreat()->void:
+	if adventure_actor!="tremors" or not invasion_checked:return
+	invasion_win=false
+	# The group waits for the invader to move on, then continues the original
+	# authored outing at its saved dialogue cursor. No reward or second roll.
+	_go("adventure")
