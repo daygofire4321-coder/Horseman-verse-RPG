@@ -69,6 +69,11 @@ func setup(who: String, tint: Color, cue: String, charged: bool, target_alive: b
 		blade_sprite = DRAGON_BLADE
 		blade_actions = DRAGON_BLADE_ACTIONS
 		frame_size = DRAGON_FRAME
+	elif who==Techniques.VYRDEN:
+		sprite=load("res://assets/blades/practice/vyrden.png")
+		actions=load("res://assets/blades/practice/vyrden_action_atlas.png")
+		blade_sprite=load("res://assets/blades/practice/vyrden_blade.png")
+		blade_actions=load("res://assets/blades/practice/vyrden_blade_action_atlas.png")
 	elif who==Techniques.JACKET:
 		sprite=JACKET_IDLE;actions=JACKET_ACTIONS;blade_sprite=JACKET_BLADE;blade_actions=JACKET_BLADE_ACTIONS;frame_size=DRAGON_FRAME
 	accent = tint
@@ -103,7 +108,10 @@ func _play_action_audio() -> void:
 	var kind := cue_kind(move)
 	var impact := duration * .51
 	var gold := Techniques.is_calysta(fighter) or fighter == "arthur"
-	if kind == "activate":
+	if fighter==Techniques.VYRDEN:
+		_audio_at(timeline,.05,"magic_light" if kind=="activate" else "windup","charge",1.08,-6.0)
+		_audio_at(timeline,impact,"magic_burst" if kind=="strike" else "magic_light","ward",1.02,-4.0)
+	elif kind == "activate":
 		_audio_at(timeline, .0, "sword_draw", "charge", 1.0, -5.0)
 		_audio_at(timeline, duration * .42, "magic_burst" if gold else "fire_short", "fire", 1.0, -3.0)
 	elif kind == "guard":
@@ -290,7 +298,8 @@ func _draw() -> void:
 		var counter := sin(smoothstep(0.04, 0.53, progress) * PI) if kind == "guard" and not reduced else 0.0
 		_dummy(dummy + Vector2(shove - side * 0.11 * counter, 0), side, dummy_alpha, shove / side)
 	if active and progress >= 1.0:
-		_partner_idle(player, side, energy, gold)
+		if fighter==Techniques.VYRDEN:_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
+		else:_partner_idle(player, side, energy, gold)
 	if kind == "strike" and move not in ["dragon_breath", "half_dragon_breath"] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
@@ -298,7 +307,7 @@ func _draw() -> void:
 			_pose(player - Vector2(distance, 0), side, height, float(phase.lean) * 0.65,
 					Color(energy if empowered else STEEL, maxf(0.0, velocity * (0.31 - 0.064 * i))),
 					frame_at(move, progress - i * 0.048, false), progress - i * 0.048)
-	if move == "activate" and not gold and progress < 1.0:
+	if move == "activate" and not gold and fighter!=Techniques.VYRDEN and progress < 1.0:
 		var kindling := smoothstep(0.0, 0.29, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
 		_flames(player, side * 1.19, progress, kindling)
 	if move in ["phoenix_shelter","jacket_phoenix_aegis"] and progress < 1.0:
@@ -306,6 +315,9 @@ func _draw() -> void:
 	_pose(player, side, height, phase.lean, Color.WHITE, pose_frame, progress)
 
 	if progress >= 1.0:
+		return
+	if fighter==Techniques.VYRDEN:
+		_butterflies(player.lerp(spot,smoothstep(.18,.69,progress))-Vector2(0,side*.17),side*.55,progress*4.0,sin(progress*PI),empowered or move=="activate")
 		return
 	if not Techniques.definition(move).is_empty():
 		_technique_fx(move, player, spot, side, progress, hit)
@@ -717,3 +729,12 @@ func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
 	draw_circle(torso.get_center(), side * 0.087, edge, false, maxf(1.0, side * 0.016), true)
 	draw_circle(torso.get_center(), side * 0.025, edge, true, -1, true)
 	draw_set_transform(Vector2.ZERO)
+
+func _butterflies(center:Vector2,radius:float,time:float,alpha:float,white:bool)->void:
+	var tint:=Color(1,1,1,alpha*.9) if white else Color(.20,.18,.29,alpha*.95)
+	for i in 10:
+		var angle:=float(i)*TAU/10.0+time*.9
+		var at:=center+Vector2(cos(angle),sin(angle)*.70)*radius*(.48+.40*sin(float(i)*3.0+time))
+		var w:=maxf(2.0,radius*.085)*(.55+.45*absf(sin(time*9.0+i)))
+		draw_colored_polygon(PackedVector2Array([at,at+Vector2(-w,-w),at+Vector2(-w*1.35,0),at+Vector2(-w,w*.55)]),tint)
+		draw_colored_polygon(PackedVector2Array([at,at+Vector2(w,-w),at+Vector2(w*1.35,0),at+Vector2(w,w*.55)]),tint)

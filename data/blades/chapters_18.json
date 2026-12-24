@@ -1,0 +1,551 @@
+{
+  "sections": [
+    {
+      "id": "chapter_18",
+      "title": "Chapter eighteen: Preparations",
+      "lead": "clover",
+      "pages": [
+        {
+          "id": "ch18_tremor",
+          "speaker": "Narrator",
+          "text": "Clover flaps his right wing, narrowly avoiding the lunge of a six-legged cat invisible to everybody but him. His dragonic vision traces its magical residue.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "checkpoint": true
+        },
+        {
+          "id": "ch18_thoughts",
+          "speaker": "Narrator",
+          "text": "He thinks of Calysta’s account of Arthur and Mordred. Fafnir has mostly remained silent since the revelation; Clover wonders what it would be like to have a companion he could trust.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street"
+        },
+        {
+          "id": "ch18_what",
+          "speaker": "Clover",
+          "text": "What is this thing?",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "id": "ch18_wampus",
+          "speaker": "Vyrden",
+          "text": "A wampus-cat, a fairly tame and unremarkable creature of unknown magical origin.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch18_tame",
+          "speaker": "Clover",
+          "text": "Doesn’t seem very tame to me, Vee.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_dominance",
+          "speaker": "Vyrden",
+          "text": "It’s tame when you assert your dominance over it, present yourself as its alpha.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "vyrden_flustered"
+        },
+        {
+          "id": "ch18_ear",
+          "speaker": "Clover",
+          "text": "Like…biting its ear?",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_combat",
+          "speaker": "Vyrden",
+          "text": "Like defeating it in combat.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch18_pin",
+          "speaker": "Narrator",
+          "text": "The feline circles. Clover wants to end this without further collateral damage. Vyrden watches from the sidelines.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "action": "Subdue the wampus-cat",
+          "battle": {
+            "id": "ch18_wampus",
+            "fighter": "clover_dragon",
+            "label": "Subdue the Wampus-cat",
+            "enemy": "Wampus-cat",
+            "enemy_hp": 112,
+            "enemy_attack": 13,
+            "player_hp": 140,
+            "allow_blade": false,
+            "outcome": "win",
+            "enemy_sprite": "ch18_champ",
+            "nonlethal_ko": true,
+            "narrative": "Use your strength and scales to pin the beast. No need to kill it."
+          }
+        },
+        {
+          "id": "ch18_submission",
+          "speaker": "Narrator",
+          "text": "Clover meets the cat’s charge head-on and catches its paws. He forces it onto its back, holding it until the struggling stops. He notices a few scratches where Fafnir’s scales have not yet spread.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "checkpoint": true
+        },
+        {
+          "id": "ch18_let_up",
+          "speaker": "Vyrden",
+          "text": "You can probably let her up. I’m fairly certain she understands.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch18_kill",
+          "speaker": "Clover",
+          "text": "Sure I don’t have to kill it? Can we really let it run around on its own?",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch18_purr",
+          "speaker": "Narrator",
+          "text": "The cat rises and rubs against him with a powerful purr.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street"
+        },
+        {
+          "id": "ch18_pet",
+          "speaker": "Clover",
+          "text": "I didn’t come out here behind Calysta’s back just to get a pet cat…",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_name",
+          "speaker": "Vyrden",
+          "text": "And yet, here we are. I’m sure she’ll be thrilled. Perhaps give her a name; I suggest a misnomer.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch18_champ",
+          "speaker": "Clover",
+          "text": "Why not Champ?",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_accept",
+          "speaker": "Vyrden",
+          "text": "Not what my pick would have been, but you are the one who bested her.",
+          "location": "City streets • Morning",
+          "art": "ch07_city_street",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch18_teleport",
+          "speaker": "Narrator",
+          "text": "With a wave of Vyrden’s staff, butterflies transport all three of them into Calysta’s backyard. Champ follows Clover, purring.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "checkpoint": true
+        },
+        {
+          "id": "ch18_not_enemies",
+          "speaker": "Vyrden",
+          "text": "Thankfully not all the beasts awakening must be enemies.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch18_dont",
+          "speaker": "Clover",
+          "text": "Don’t say that loud enough for Calysta to hear, she’d die trying to tame them.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_faith",
+          "speaker": "Vyrden",
+          "text": "I believe that when push comes to shove, she will do what is right. She did accept killing the hydra, after all.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch18_jealous",
+          "speaker": "Narrator",
+          "text": "Calysta steps into the yard. The way Vyrden looks at her makes Clover uneasy.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_jealousy",
+          "speaker": "Fafnir",
+          "text": "Jealousy.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_tackle",
+          "speaker": "Narrator",
+          "text": "Calysta raises her hand for a high five. An invisible Champ happily tackles her, pinning her to the ground.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_champ_stop",
+          "speaker": "Clover",
+          "text": "Champ!",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_angry"
+        },
+        {
+          "id": "ch18_what_happened",
+          "speaker": "Calysta",
+          "text": "What’s happening?!",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch18_friend",
+          "speaker": "Vyrden",
+          "text": "Clover made a friend while we were out. It was a small errand, I assure you.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch18_visible",
+          "speaker": "Narrator",
+          "text": "The cat becomes visible as Clover pushes her away. She looks at him pitifully.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_woah",
+          "speaker": "Calysta",
+          "text": "Woah!! Where’d you get it!?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch18_explore",
+          "speaker": "Vyrden",
+          "text": "I felt a small tremor, so I took Clover to help me investigate while you were away.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch18_alright",
+          "speaker": "Calysta",
+          "text": "Did it go alright?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch18_without",
+          "speaker": "Vyrden",
+          "text": "Without a hitch.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch18_relief",
+          "speaker": "Narrator",
+          "text": "Relief crosses Calysta’s face. Clover is grateful Vyrden didn’t mention the scratches.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_introduce",
+          "speaker": "Vyrden",
+          "text": "If you didn’t pick it up through context clues, Clover’s cat is named Champ, and she’s a wampus-cat.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch18_friendly",
+          "speaker": "Clover",
+          "text": "She wasn’t quite that friendly when I first found her…",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch18_fur_baby",
+          "speaker": "Calysta",
+          "text": "This cute little fur-baby?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "id": "ch18_tiger",
+          "speaker": "Vyrden",
+          "text": "Remember, that isn’t a kitten. It’s effectively a supernatural tiger.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch18_lost",
+          "speaker": "Clover",
+          "text": "You’ve already lost her…",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_inside",
+          "speaker": "Calysta",
+          "text": "Is this baby going to sleep inside?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "id": "ch18_no",
+          "speaker": "Clover",
+          "text": "No.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_pug",
+          "speaker": "Vyrden",
+          "text": "Champ would eat your pug.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_amused"
+        },
+        {
+          "id": "ch18_friends",
+          "speaker": "Calysta",
+          "text": "But…they could be friends…",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch18_snack",
+          "speaker": "Clover",
+          "text": "He’d be a snack.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "id": "ch18_long_morning",
+          "speaker": "Vyrden",
+          "text": "Let’s go inside, Clover’s had a very long morning.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch18_commands",
+          "speaker": "Clover",
+          "text": "Champ, don’t be noticed, and don’t hurt any humans.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "id": "ch18_no_pugs",
+          "speaker": "Calysta",
+          "text": "No pugs either.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch18_lets_go",
+          "speaker": "Vyrden",
+          "text": "Let’s go inside, Clover.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "id": "ch18_stitches",
+          "speaker": "Narrator",
+          "text": "Clover sees Vyrden’s smile beneath the cloud of fae magic. Each kind word and every out-of-character outburst has been a stitch in the wounds the world left on his soul.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_cruel",
+          "speaker": "Fafnir",
+          "text": "Who would cherish such a weak, crying child?",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_hope",
+          "speaker": "Narrator",
+          "text": "Clover hides the hurt and holds on to a small shard of hope. He counts himself grateful to have met Vyrden.",
+          "location": "Calysta’s backyard",
+          "art": "ch09_backyard"
+        },
+        {
+          "id": "ch18_alert",
+          "speaker": "Narrator",
+          "text": "Vyrden stops short in the doorway, pale and shaking. Both phones ring with earthquake alerts as a tremor shakes the house.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "checkpoint": true
+        },
+        {
+          "id": "ch18_stop",
+          "speaker": "Clover",
+          "text": "Why’d ya stop? Vyrden?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch18_waking",
+          "speaker": "Vyrden",
+          "text": "He’s starting to wake up…",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch18_england",
+          "speaker": "Calysta",
+          "text": "Shouldn’t the earthquakes be in England? How are we feeling them all the way here?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "id": "ch18_not_only",
+          "speaker": "Vyrden",
+          "text": "Because Mordred isn’t the only thing waking up…",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_angry"
+        },
+        {
+          "id": "ch18_what_else",
+          "speaker": "Clover",
+          "text": "What else?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch18_everything",
+          "speaker": "Vyrden",
+          "text": "Everything.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch18_cali",
+          "speaker": "Excalibur",
+          "text": "That shouldn’t be possible.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "cali_phoenix_alarm"
+        },
+        {
+          "id": "ch18_manipulation",
+          "speaker": "Vyrden",
+          "text": "Correct. Every sleeping threat is on a different biological timer. Some magical manipulation has to be in play. There’s no other possibility.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "id": "ch18_who",
+          "speaker": "Clover",
+          "text": "Could it be Merlin or Fafnir?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch18_close",
+          "speaker": "Vyrden",
+          "text": "If it was Fafnir, in such close quarters, I would have felt it.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "id": "ch18_mean",
+          "speaker": "Clover",
+          "text": "What does this mean then?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "id": "ch18_enemy",
+          "speaker": "Vyrden",
+          "text": "We have an enemy hidden in the shadows that we don’t understand, an enemy that doesn’t care about the world at large, and on top of that, they possess magic.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch18_handle",
+          "speaker": "Calysta",
+          "text": "We can handle it. How long do we have before things start waking up?",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "id": "ch18_three_days",
+          "speaker": "Vyrden",
+          "text": "We have less than three days. Mordred will be the first, then the earth will become a battlefield for all the supernatural beings from ages past.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "vyrden_exhausted"
+        },
+        {
+          "id": "ch18_ready",
+          "speaker": "Clover",
+          "text": "Then I guess we’ll have to be ready by then…",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "id": "ch18_end",
+          "speaker": "Narrator",
+          "text": "Clover does his best to ease his friends’ fear. Calysta smiles and nods. The three prepare for what comes next.",
+          "location": "Calysta’s living room",
+          "art": "calysta_home",
+          "action": "Finish Chapter Eighteen"
+        }
+      ]
+    }
+  ]
+}

@@ -15,17 +15,20 @@ const ART := "res://assets/blades/"
 const StoryBattle := preload("res://scripts/blades/story_battle.gd")
 const StoryBattleStage := preload("res://scripts/blades/story_battle_stage.gd")
 const HydraStage := preload("res://scripts/blades/hydra_stage.gd")
-const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json"]
-const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17"]
+const Trio := preload("res://scripts/blades/trio_battle.gd")
+const TrioStage := preload("res://scripts/blades/trio_stage.gd")
+const STORY_FILES := [STORY_PATH, "res://data/blades/chapters_04_06.json", "res://data/blades/chapters_07_09.json", "res://data/blades/chapters_10_12.json", "res://data/blades/chapters_13_14.json", "res://data/blades/chapters_15_17.json", "res://data/blades/chapters_18.json"]
+const SECTION_IDS := ["calysta_opening", "clover_dream", "clover_store", "chapter_04", "chapter_05", "chapter_06", "chapter_07", "chapter_08", "chapter_09", "chapter_10", "chapter_11", "chapter_12", "chapter_13", "chapter_14", "chapter_15", "chapter_16", "chapter_17", "chapter_18"]
 const COMPLETE := "opening_complete" # Legacy checkpoint: first three sections only.
 const CH12_COMPLETE := "chapter12_complete"
 const CH14_COMPLETE := "chapter14_complete"
 const CH17_COMPLETE := "chapter17_complete"
+const CH18_COMPLETE := "chapter18_complete"
 # Game-scale values for the manuscript's two explicit cash deposits.
 const STORY_SAVINGS := {"ch05_custody": 105, "ch12_road_home": 35}
 const SAVINGS_REVEAL := "ch12_savings_stolen"
 const COLORS := {
-	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"), Techniques.JACKET: Color("#f4c76c"),
+	"calysta": Color("#e5bd69"), "clover": Color("#ac9acc"), Techniques.DRAGON: Color("#83b6e5"), Techniques.JACKET: Color("#f4c76c"), Techniques.VYRDEN: Color("#e8e0f2"),
 	"paper": Color("#f3edf4"), "quiet": Color("#bdc4df"), "ink": Color("#151728")
 }
 
@@ -41,6 +44,13 @@ var story_text_page := 0
 var preview_note := ""
 var practice: Practice
 var chapter_list_page := 0
+var trio_battle: Trio
+var trio_practice := false
+var trio_spec: Dictionary = {}
+var trio_submenu := ""
+var trio_cue := ""
+var trio_prior_power: Dictionary = {}
+var trio_cinematic_until := 0
 var story_battle: StoryBattle
 var story_battle_spec: Dictionary = {}
 var story_battle_cue := ""
@@ -127,13 +137,17 @@ static func dragon_unlocked(data: Dictionary) -> bool:
 	return Techniques.actor_unlocked(data, Techniques.DRAGON)
 
 
+static func vyrden_unlocked(data:Dictionary)->bool:
+	return Techniques.actor_unlocked(data,Techniques.VYRDEN)
+
+
 static func jacket_unlocked(data: Dictionary) -> bool:
 	return Techniques.actor_unlocked(data, Techniques.JACKET)
 
 
 static func opening_passed(data: Dictionary) -> bool:
 	var key := str(data.get("checkpoint", ""))
-	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_", "ch15_", "ch16_", "ch17_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
+	return key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE] or key.left(5) in ["ch04_", "ch05_", "ch06_", "ch07_", "ch08_", "ch09_", "ch10_", "ch11_", "ch12_", "ch13_", "ch14_", "ch15_", "ch16_", "ch17_", "ch18_"] or bool(data.get("flags", {}).get("grocery_store_resolved", false))
 
 
 func _checkpoint_index() -> int:
@@ -190,6 +204,7 @@ func _render() -> void:
 		"pick": _practice_picker()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
+		"trio_battle": _trio_battle_view()
 		_: _menu_view()
 
 func _panel(width := 720.0) -> VBoxContainer:
@@ -251,6 +266,7 @@ func _go(target: String) -> void:
 	_render()
 
 func leave_scene_for_menu() -> void:
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
@@ -261,17 +277,17 @@ func _menu_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "BLADES OF COURAGE AND FEROCITY", 21 if _compact() else 31, COLORS.calysta)
-	_text(box, "Chapters 1–17 • Calysta and Clover", 14 if _compact() else 18, COLORS.quiet)
+	_text(box, "Chapters 1–18 • Calysta, Clover & Vyrden", 14 if _compact() else 18, COLORS.quiet)
 	var key := str(progress["checkpoint"])
 	var begun := not key.is_empty()
-	var complete := key == CH17_COMPLETE
+	var complete := key == CH18_COMPLETE
 	if complete:
-		_text(box, "Chapter Seventeen complete", 15, COLORS.paper)
+		_text(box, "Chapter Eighteen complete", 15, COLORS.paper)
 	if Save.is_blocked():
 		_text(box, "The Blades save cannot be used. The original file won’t be replaced.", 15, Color("#ffc2a8"))
 	elif not complete:
-		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE] or _checkpoint_index() >= 0)
-		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else ("Continue Chapter Fifteen" if key == CH14_COMPLETE else "Continue story")))
+		var valid := not story_pages.is_empty() and (not begun or key in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE] or _checkpoint_index() >= 0)
+		var title := "Begin the story" if not begun else ("Continue Chapter Four" if key == COMPLETE else ("Continue Chapter Thirteen" if key == CH12_COMPLETE else ("Continue Chapter Fifteen" if key == CH14_COMPLETE else ("Continue Chapter Eighteen" if key==CH17_COMPLETE else "Continue story"))))
 		var start := _button(box, "BladesContinue" if begun else "BladesBegin", title, _open_story)
 		start.disabled = not valid
 		if not valid:
@@ -302,6 +318,8 @@ func _cleared_sections() -> Array[Dictionary]:
 	elif progress["checkpoint"] == CH14_COMPLETE:
 		boundary = _section_start("chapter_15")
 	elif progress["checkpoint"] == CH17_COMPLETE:
+		boundary = _section_start("chapter_18")
+	elif progress["checkpoint"] == CH18_COMPLETE:
 		boundary = story_pages.size()
 	var start := 0
 	while start < boundary:
@@ -381,7 +399,7 @@ func leave_replay() -> void:
 
 
 func resume_from_title() -> void:
-	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE] and _checkpoint_index() >= 0:
+	if progress.get("checkpoint", "") not in ["", COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE, CH18_COMPLETE] and _checkpoint_index() >= 0:
 		_open_story()
 
 
@@ -392,8 +410,8 @@ func _open_story() -> void:
 	story_battle = null
 	story_battle_spec.clear()
 	var index := _checkpoint_index()
-	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE]:
-		index = _section_start({COMPLETE:"chapter_04", CH12_COMPLETE:"chapter_13", CH14_COMPLETE:"chapter_15"}[progress["checkpoint"]])
+	if progress["checkpoint"] in [COMPLETE, CH12_COMPLETE, CH14_COMPLETE, CH17_COMPLETE]:
+		index = _section_start({COMPLETE:"chapter_04", CH12_COMPLETE:"chapter_13", CH14_COMPLETE:"chapter_15", CH17_COMPLETE:"chapter_18"}[progress["checkpoint"]])
 		if index < 0 or not _save_checkpoint(index):
 			return
 	if index < 0:
@@ -406,9 +424,9 @@ func _open_story() -> void:
 	story_text_page = 0
 	_go("story")
 
-func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false, fourteen_finish := false) -> bool:
+func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false, fourteen_finish := false, seventeen_finish := false) -> bool:
 	var data := progress.duplicate(true)
-	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if fourteen_finish else (CH17_COMPLETE if next >= story_pages.size() else story_pages[next]["id"])))
+	var key: String = COMPLETE if opening_finish else (CH12_COMPLETE if twelve_finish else (CH14_COMPLETE if fourteen_finish else (CH17_COMPLETE if seventeen_finish else (CH18_COMPLETE if next >= story_pages.size() else story_pages[next]["id"]))))
 	data["checkpoint"] = key
 	var flags: Dictionary = data["flags"]
 	match key:
@@ -425,6 +443,10 @@ func _save_checkpoint(next: int, opening_finish := false, twelve_finish := false
 			flags["ch14_dragon_revealed"] = true
 			flags["ch13_jacket_revealed"] = true
 		CH17_COMPLETE: flags["chapter17_complete"] = true
+		CH18_COMPLETE:
+			flags["chapter18_complete"]=true
+			flags["ch18_trio_unlocked"]=true
+			flags["ch18_champ_adopted"]=true
 		"ch16_fafnir_reveal": flags["ch16_fafnir_revealed"] = true
 		"ch14_gram_transforms": flags["ch14_dragon_revealed"] = true
 		"ch13_annie_door": flags["ch13_jacket_revealed"] = true
@@ -496,6 +518,10 @@ func _advance_story_page() -> void:
 		return
 	if not replaying and next == _section_start("chapter_15"):
 		if _save_checkpoint(next, false, false, true):
+			_go("menu")
+		return
+	if not replaying and next == _section_start("chapter_18"):
+		if _save_checkpoint(next, false, false, false, true):
 			_go("menu")
 		return
 	if next >= story_pages.size():
@@ -1023,6 +1049,9 @@ func _routine_view() -> void:
 	_spacer(true)
 	var box := _panel()
 	_text(box, "DAILY ROUTINES", 20 if _compact() else 28, COLORS.calysta)
+	if Techniques.actor_unlocked(progress,Techniques.VYRDEN):
+		_tremor_routines(box)
+		return
 	var deeds := int(progress["deeds"])
 	var goal := "Community goal met" if deeds >= 3 else "Goal %d/3" % deeds
 	_text(box, "Day %d  •  Good deeds: %d  •  %s" % [progress["day"], deeds, goal], 14, COLORS.quiet).name = "BladesCommunityGoal"
@@ -1090,7 +1119,10 @@ func _adventure_view() -> void:
 	var data: Dictionary = adventure_lines[adventure_line]
 	var row := HBoxContainer.new()
 	box.add_child(row)
-	var art := _art_texture("portraits", adventure_actor + "_neutral")
+	var portrait_key:=str(data.get("portrait",""))
+	if adventure_actor=="tremors" and portrait_key.is_empty():
+		portrait_key = {"Clover":"clover_dragon_neutral","Calysta":"calysta_jacket_confident","Vyrden":"vyrden_serene"}.get(str(data.speaker),"")
+	var art := _art_texture("portraits", portrait_key if not portrait_key.is_empty() else adventure_actor + "_neutral")
 	if art != null:
 		var portrait := TextureRect.new()
 		portrait.texture = art
@@ -1140,6 +1172,10 @@ func _adventure_fight() -> void:
 	if mode != "adventure" or adventure_phase != "intro" or adventure_event.get("kind") != "combat" or adventure_line + 1 != adventure_lines.size():
 		return
 	var spec: Dictionary = adventure_event.battle.duplicate(true)
+	if adventure_actor=="tremors":
+		spec["label"]=adventure_event.title
+		_begin_trio(spec,false)
+		return
 	spec["id"] = adventure_event.id
 	spec["label"] = adventure_event.title
 	spec["outcome"] = "win"
@@ -1165,7 +1201,7 @@ func _collect_adventure() -> void:
 	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")))
 	if reward.is_empty() or not _commit(data):
 		return
-	var who := adventure_actor.capitalize()
+	var who := "All three" if adventure_actor=="tremors" else adventure_actor.capitalize()
 	_clear_adventure()
 	mode = "routines"
 	preview_note = "%s earned %d XP." % [who, reward.xp]
@@ -1187,9 +1223,9 @@ func _training_view() -> void:
 	var short := get_viewport_rect().size.y < 390
 	_text(box, "TECHNIQUE TRAINING", 19 if _compact() else 28, COLORS.calysta)
 	var pick := GridContainer.new()
-	pick.columns=2 if get_viewport_rect().size.x<520 else 4
+	pick.columns=2 if get_viewport_rect().size.x<520 else (5 if Techniques.actor_unlocked(progress,Techniques.VYRDEN) else 4)
 	box.add_child(pick)
-	for who in ["calysta", "clover", Techniques.JACKET, Techniques.DRAGON]:
+	for who in ["calysta", "clover", Techniques.JACKET, Techniques.DRAGON,Techniques.VYRDEN]:
 		if not Techniques.actor_unlocked(progress, who): continue
 		var button_id := "BladesTrain" + str(who).capitalize()
 		var b := _button(pick, button_id, "Half-Dragon" if who == Techniques.DRAGON else ("Jacket" if who==Techniques.JACKET else who.capitalize()), _select_training.bind(who))
@@ -1297,7 +1333,12 @@ func _practice_picker() -> void:
 		_button(choices,"BladesPracticeJacket","Calysta (Jacket) · Excalibur",_begin_practice.bind(Techniques.JACKET)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.actor_unlocked(progress,Techniques.DRAGON):
 		_button(choices,"BladesPracticeHalfDragon","Clover (Half-Dragon) · Gram",_begin_practice.bind(Techniques.DRAGON)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.actor_unlocked(progress,Techniques.VYRDEN):
+		_button(choices,"BladesPracticeVyrden","Vyrden · White Butterflies",_begin_practice.bind(Techniques.VYRDEN)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(choices,"BladesPracticeTrio","Trio Bond Practice",_practice_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_button(box, "BladesPracticePickerBack", "Back to Blades", _go.bind("menu"))
+	if get_viewport_rect().size.y<390:
+		for b in box.find_children("*","Button",true,false):b.custom_minimum_size.y=34
 	_spacer(true)
 
 func _begin_practice(fighter: String) -> void:
@@ -1326,7 +1367,7 @@ func _practice_view() -> void:
 	_text(header, "%s  •  %s" % [Techniques.display_name(practice.fighter), practice.partner], 21 if _compact() else 28, accent)
 	_text(header, "Lv%d HP %d/%d  •  Target %d/%d  •  Turn %d" % [practice.level, practice.hp, practice.max_hp,
 		practice.target_hp, Practice.MAX_TARGET_HP, practice.turn], 15, COLORS.quiet)
-	var status := "Weapon gauge  %d%%" % practice.gauge
+	var status := ("Fae gauge  %d%%" if practice.fighter==Techniques.VYRDEN else "Weapon gauge  %d%%") % practice.gauge
 	if practice.active_turns > 0:
 		status = "%s active  •  %d turns left" % [practice.partner, practice.active_turns]
 	_text(header, status, 17, accent).name = "BladesGaugeText"
@@ -1440,6 +1481,8 @@ func _vn_skip_read() -> void:
 
 # Audio is presentation only: no saves, no campaign mutations, no rerender replay.
 func audio_context() -> Dictionary:
+	if mode=="trio_battle" and trio_battle!=null:
+		return {"music":"arena" if trio_practice else "tournament"} if not trio_battle.finished() else {"music":""}
 	if mode == "story_battle" and story_battle != null:
 		if story_battle.finished():
 			return {"music": ""}
@@ -1476,7 +1519,7 @@ func audio_context() -> Dictionary:
 		"ch09_onwards": "dragon_wing", "ch09_shots": "gunfire", "ch10_door_knock": "door_close",
 		"ch10_teleported": "magic_launch", "ch11_first_tremors": "quake", "ch12_savings_stolen": "deep_hit",
 		"ch12_end": "explosion", "ch13_phoenix": "dragon_wing", "ch13_hydra_rises": "quake",
-		"ch14_gram_transforms": "sword_draw", "ch17_spell":"magic_burst", "ch17_blast":"explosion", "ch17_clarent":"sword_draw", "ch17_final_blow":"sword_clash", "ch17_sleep":"magic_light"
+		"ch14_gram_transforms": "sword_draw", "ch17_spell":"magic_burst", "ch17_blast":"explosion", "ch17_clarent":"sword_draw", "ch17_final_blow":"sword_clash", "ch17_sleep":"magic_light", "ch18_tremor":"dragon_wing", "ch18_teleport":"magic_launch", "ch18_alert":"quake"
 	}
 	return {"music": music, "ambience": ambience, "story_key": "blades:" + id, "cue": str(cues.get(id, ""))}
 
@@ -1485,3 +1528,153 @@ func _page_index_for_audio(id: String) -> int:
 		if story_pages[i].id == id:
 			return i
 	return story_pages.size()
+
+# Chapter Eighteen introduces a shared outing, rather than awarding separate
+# event rewards to three duplicate copies of a party battle.
+func _tremor_routines(box:VBoxContainer)->void:
+	_text(box,"Day %d  •  Explore Tremors" % int(progress.day),15,COLORS.quiet)
+	_text(box, "Clover, Calysta & Vyrden  •  "+Adventures.progress_text(progress,"tremors"),14,COLORS.calysta)
+	if not preview_note.is_empty():_text(box,preview_note,14)
+	var outing:=_button(box,"BladesExploreTremors","Explore Tremors",_start_adventure.bind("tremors"))
+	outing.disabled=not Adventures.available(progress,"tremors")
+	outing.tooltip_text="Investigate magical disturbances together. Each finished outing grants 25 XP to all three; no hunger or stolen-savings rewards."
+	_text(box,"One shared outing a day. Earlier street and deed routines are retired in this story phase.",13,COLORS.quiet)
+	var row:=HBoxContainer.new();box.add_child(row)
+	_button(row,"BladesTraining","Training",_go.bind("training")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(row,"BladesNextDay","Next day",_next_day).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(row,"BladesRoutineBack","Back",_go.bind("menu")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
+	_spacer(true)
+
+func _practice_trio()->void:
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):return
+	_begin_trio({"label":"Trio Bond Practice","enemy":"Training echo","enemy_sprite":"ch06_shadow_swordsman","enemy_hp":280,"enemy_attack":9},true)
+
+func _begin_trio(record:Dictionary,training:bool)->void:
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):return
+	var candidate:=Trio.new()
+	if not candidate.configure(record,progress,_battle_difficulty(),training):return
+	trio_battle=candidate;trio_spec=record.duplicate(true);trio_practice=training
+	trio_submenu="";trio_cue="";trio_prior_power.clear();trio_cinematic_until=0
+	_go("trio_battle")
+
+func _trio_battle_view()->void:
+	if trio_battle==null:
+		_go("pick" if trio_practice else "routines");return
+	var b:=trio_battle
+	_spacer(true)
+	var box:=_panel(980)
+	var short:=get_viewport_rect().size.y<395
+	var compact:=_compact()
+	_text(box,b.label+"  •  Round "+str(b.round_number),16 if short else (20 if compact else 23),COLORS.calysta)
+	var stage:=TrioStage.new()
+	stage.custom_minimum_size=Vector2(0,(87 if not trio_submenu.is_empty() else 108) if short else (156 if compact else 212))
+	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var scene:=str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins"
+	var lastcue:=trio_cue
+	stage.setup_trio(b,lastcue,trio_prior_power,_art_texture("story",scene))
+	trio_cue="";trio_prior_power.clear()
+	box.add_child(stage)
+	var hp_line:="%s %d/%d  |  %s" % [b.enemy,b.enemy_hp,b.enemy_max,b.telegraph() if not b.finished() else "Encounter concluded"]
+	_text(box,hp_line,12 if short else 15,COLORS.quiet)
+	var members_text:=PackedStringArray()
+	for who in Trio.TEAM:
+		var info:Dictionary=b.members[who]
+		members_text.append("%s %d/%d" % [Trio.LABELS[who],info.hp,info.max_hp])
+	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
+	if b.finished():
+		_text(box,"Victory. Continue the investigation." if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
+		if b.success():
+			_button(box,"BladesTrioContinue","Return to practice" if trio_practice else "Continue",_finish_trio)
+		else:_button(box,"BladesTrioRetry","Retry",_begin_trio.bind(trio_spec,trio_practice))
+		_button(box,"BladesTrioLeave","Back",_leave_trio)
+	else:
+		var actor:=b.actor()
+		var status:Dictionary=b.members[actor]
+		var active_text:="  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge
+		_text(box,Trio.LABELS[actor]+"'s turn"+active_text,14 if short else 17,COLORS.calysta)
+		if not short and not b.message.is_empty():_text(box,b.message,13 if compact else 15)
+		if trio_submenu=="bonds":
+			var row:HBoxContainer
+			var i:=0
+			for key in Trio.PAIRS:
+				if i%2==0:row=HBoxContainer.new();box.add_child(row)
+				var info:Dictionary=Trio.PAIRS[key]
+				var tagline:="USED" if key=="trio" and b.trio_used else "%d%%" % int(b.bonds[key])
+				var button:=_button(row,"BladesTrioBond_"+key,str(info.name)+" • "+tagline,_trio_act.bind("bond:"+key))
+				button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.disabled=not b.can_bond(key)
+				button.tooltip_text="Requires conscious partners with unspent turns and full gauge. The trio attack can only be used once per battle."
+				i+=1
+			_button(box,"BladesTrioBackActions","Back to actions",_trio_switch.bind(""))
+		elif trio_submenu=="moves":
+			var row:HBoxContainer
+			for i in status.moves.size():
+				if i%2==0:row=HBoxContainer.new();box.add_child(row)
+				var id:String=status.moves[i]
+				var info:=Techniques.definition(id)
+				var reason:=b.unavailable(id)
+				var button:=_button(row,"BladesTrioMove_"+id,str(info.name)+( " • "+reason if not reason.is_empty() else ""),_trio_act.bind(id))
+				button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.disabled=not reason.is_empty();button.tooltip_text=str(info.description)
+			_button(box,"BladesTrioBackActions","Back to actions",_trio_switch.bind(""))
+		else:
+			var first:=HBoxContainer.new();box.add_child(first)
+			_button(first,"BladesTrioStrike","Strike",_trio_act.bind("strike")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			_button(first,"BladesTrioGuard","Guard",_trio_act.bind("guard")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			var protect:=_button(first,"BladesTrioCover","Cover "+str(Trio.LABELS.get(b.planned_target,"Ally")),_trio_act.bind("cover:"+b.planned_target))
+			protect.size_flags_horizontal=Control.SIZE_EXPAND_FILL;protect.disabled=not b.can_cover(b.planned_target)
+			protect.tooltip_text="Intercept the telegraphed attack on your ally. Successful cover adds 10% to their pair Bond."
+			var second:=HBoxContainer.new();box.add_child(second)
+			var activate:=_button(second,"BladesTrioActivate","White Butterflies" if actor==Techniques.VYRDEN else "Blade Mode",_trio_act.bind("activate"))
+			activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
+			_button(second,"BladesTrioMoves","Techniques",_trio_switch.bind("moves")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			_button(second,"BladesTrioBonds","Bond Ultimates",_trio_switch.bind("bonds")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			_button(second if short else box,"BladesTrioLeave","Back",_leave_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if short:
+		for button in box.find_children("*","Button",true,false):
+			button.custom_minimum_size.y=32;button.add_theme_font_size_override("font_size",12)
+	_spacer(true)
+	if lastcue.begins_with("bond:"):_trio_cinematic(lastcue.substr(5))
+
+func _trio_switch(target:String)->void:
+	if Time.get_ticks_msec()<trio_cinematic_until:return
+	trio_submenu=target;_render()
+
+func _trio_act(action:String)->void:
+	if mode!="trio_battle" or trio_battle==null or Time.get_ticks_msec()<trio_cinematic_until:return
+	var previous:Dictionary={}
+	for who in Trio.TEAM:previous[who]=int(trio_battle.members[who].active)>0
+	if trio_battle.act(action).is_empty():return
+	trio_cue=action;trio_prior_power=previous;trio_submenu=""
+	if action.begins_with("bond:"):
+		trio_cinematic_until=Time.get_ticks_msec()+2300
+	_render()
+
+func _trio_cinematic(id:String)->void:
+	var cutin:=TextureRect.new()
+	cutin.name="BladesTrioBondCutin"
+	cutin.texture=_art_texture("story",str(Trio.PAIRS[id].art))
+	if cutin.texture==null:return
+	cutin.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;cutin.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cutin.mouse_filter=Control.MOUSE_FILTER_IGNORE;cutin.z_index=22
+	add_child(cutin);cutin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var reduced:=bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false))
+	var anim:=cutin.create_tween()
+	if reduced:
+		anim.tween_interval(1.65)
+	else:
+		cutin.modulate.a=0
+		anim.tween_interval(.30);anim.tween_property(cutin,"modulate:a",1.0,.25)
+		anim.tween_interval(1.22);anim.tween_property(cutin,"modulate:a",0.0,.42)
+	anim.tween_callback(cutin.queue_free)
+
+func _finish_trio()->void:
+	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
+	var training:=trio_practice
+	trio_battle=null;trio_spec.clear();trio_submenu=""
+	if training:_go("pick")
+	else:_adventure_resolution([])
+
+func _leave_trio()->void:
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+	if trio_practice:_go("pick")
+	else:_leave_adventure()

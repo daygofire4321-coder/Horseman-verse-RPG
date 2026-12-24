@@ -3,7 +3,7 @@ extends RefCounted
 ## grants identical XP. Read-only event selection cannot reroll or advance it.
 const Content := preload("res://scripts/core/content_store.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
-const PATHS := {"clover":"res://data/blades/adventures_clover.json", "calysta":"res://data/blades/adventures_calysta.json"}
+const PATHS := {"clover":"res://data/blades/adventures_clover.json", "calysta":"res://data/blades/adventures_calysta.json","tremors":"res://data/blades/adventures_tremors.json"}
 const XP_PER_EVENT := 25
 const XP_PER_LEVEL := 100
 const MAX_LEVEL := 8
@@ -72,12 +72,14 @@ static func valid_state(data: Dictionary) -> bool:
 	if not state is Dictionary:
 		return false
 	for key in state:
-		if key not in ["seed", "clover", "calysta"]:
+		if key not in ["seed", "clover", "calysta", "tremors", "tremor_last_day"]:
 			return false
 		var n: Variant = state[key]
 		if not (n is int or n is float) or not is_finite(float(n)) or n < 0 or n != floor(n):
 			return false
 		if key == "seed" and n > 2147483647:
+			return false
+		if key=="tremor_last_day" and n > int(data.get("day",1)):
 			return false
 		if key != "seed" and n > MAX_COUNT:
 			return false
@@ -85,6 +87,7 @@ static func valid_state(data: Dictionary) -> bool:
 
 
 static func completed(data: Dictionary, who: String) -> int:
+	if who in Techniques.CURRENT_TRIO: who="tremors"
 	if not PATHS.has(who):
 		return 0
 	var state: Dictionary = data.get("adventures", {})
@@ -92,6 +95,7 @@ static func completed(data: Dictionary, who: String) -> int:
 		return clampi(int(state[who]), 0, MAX_COUNT)
 	# Legacy saves had a deed counter and $35 per street victory. Retro-credit
 	# both, including money lost in the canon theft, without modifying saves.
+	if who=="tremors":return 0
 	if who == "calysta":
 		return clampi(int(data.get("deeds", 0)), 0, MAX_COUNT)
 	return clampi(int(float(int(data.get("street_savings", 0)) + int(data.get("street_savings_lost", 0))) / 35.0), 0, MAX_COUNT)
@@ -104,7 +108,7 @@ static func xp(data: Dictionary, who: String) -> int:
 static func level(data: Dictionary, who: String) -> int:
 	# The separate later incarnation starts at a fixed join level. No
 	# legacy street earnings are copied into its independent progression.
-	if who in [Techniques.DRAGON,Techniques.JACKET]: return 4
+	if who in Techniques.CURRENT_TRIO or who=="tremors": return clampi(4+int(float(xp(data,who))/XP_PER_LEVEL),4,MAX_LEVEL)
 	return clampi(1 + int(float(xp(data, who)) / XP_PER_LEVEL), 1, MAX_LEVEL)
 
 
@@ -114,6 +118,9 @@ static func progress_text(data: Dictionary, who: String) -> String:
 
 
 static func available(data: Dictionary, who: String) -> bool:
+	if who=="tremors":
+		return Techniques.actor_unlocked(data,Techniques.VYRDEN) and completed(data,who)<MAX_COUNT and int(data.get("adventures",{}).get("tremor_last_day",0))<int(data.get("day",1))
+	if Techniques.actor_unlocked(data,Techniques.VYRDEN):return false
 	if Techniques.completed_chapter(data) < 3 or completed(data, who) >= MAX_COUNT:
 		return false
 	if who == "calysta":
@@ -131,7 +138,7 @@ static func order(data: Dictionary, who: String) -> Array:
 	var tail := source.slice(prefix)
 	var rng := RandomNumberGenerator.new()
 	var seed := int(data.get("adventures", {}).get("seed", LEGACY_SEED))
-	rng.seed = seed + (397 if who == "calysta" else 803)
+	rng.seed = seed + (397 if who == "calysta" else (1229 if who=="tremors" else 803))
 	for i in range(tail.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var swapped: Variant = tail[i]
@@ -164,7 +171,9 @@ static func complete(data: Dictionary, who: String, expected_id: String) -> Dict
 	state[who] = mini(MAX_COUNT, old_count + 1)
 	data["adventures"] = state
 	var gold := 0
-	if who == "clover":
+	if who=="tremors":
+		state.tremor_last_day=int(data.day)
+	elif who == "clover":
 		data["street_today"] = true
 		if event.kind == "combat":
 			gold = mini(35, 1000000 - int(data.get("street_savings", 0)))

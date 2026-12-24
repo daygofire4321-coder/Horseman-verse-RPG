@@ -1,0 +1,1040 @@
+{
+  "events": [
+    {
+      "id": "tremors_crossroads",
+      "title": "The Sword Beneath the Street",
+      "kind": "combat",
+      "location": "ch07_city_street",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A tremor passes beneath an empty intersection. A sword-shaped shadow briefly rises out of the cracked pavement."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "That is magic, not a mortal soul. Curious. The residue seems to be trying to give itself a shape.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Yeah, well, its choice of shape is pointing a sword at us.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Let’s get it away from the street before somebody gets hurt.",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "choices": [],
+      "enemy": "Unstable sword echo",
+      "enemy_hp": 128,
+      "enemy_attack": 9,
+      "enemy_sprite": "ch06_shadow_swordsman",
+      "battle": {
+        "enemy": "Unstable sword echo",
+        "enemy_hp": 128,
+        "enemy_attack": 9,
+        "enemy_sprite": "ch06_shadow_swordsman"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The echo scatters into faint, harmless motes. No body remains."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "There is no further disturbance here. We should leave before the gathering crowd arrives.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We did it! And the intersection is empty.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Great. That’s the first time traffic’s actually helped me.",
+          "portrait": "clover_dragon_smirk"
+        }
+      ]
+    },
+    {
+      "id": "tremors_aftershock",
+      "title": "An Aftershock at the Bus Stop",
+      "kind": "dialogue",
+      "location": "adventure_bus_stop",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "The sidewalk is uneven after a tremor. A few people have gathered near a bus stop, arguing over whether the road is safe."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Somebody could trip. We should help them get clear.",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "The city’s got enough problems without adding three people who look like us to its evacuation plan.",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Then perhaps our assistance ought to be rather ordinary. Let us leave the magic out of this.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Point out the safe route",
+          "text": "Excuse me! There’s a clear path over there. Can everyone walk that way? The waiting passengers move back from the damaged section.",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Excuse me! There’s a clear path over there. Can everyone walk that way?",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The waiting passengers move back from the damaged section."
+            }
+          ]
+        },
+        {
+          "label": "Check for lingering magic",
+          "text": "I’ll keep an eye on the ground. You two get them out of here. I shall keep my senses open as well. You have the right idea.",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "I’ll keep an eye on the ground. You two get them out of here.",
+              "portrait": "clover_dragon_determined"
+            },
+            {
+              "speaker": "Vyrden",
+              "text": "I shall keep my senses open as well. You have the right idea.",
+              "portrait": "vyrden_serene"
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The trio waits until the passengers are safely clear. The tremor fades without another incident."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Nobody hurt. I like those odds.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "For once, we agree.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A welcome victory, even without drawing a blade.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_parking_echo",
+      "title": "The Knight in the Empty Lot",
+      "kind": "combat",
+      "location": "ch06_parking",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A parking lot rattles. A black-armored magical reflection materializes among the painted lines, its sword scraping the ground."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "It resembles one of my old faeling constructs, but it lacks the pattern of a living soul. I cannot simply order it to disperse.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "So we can stop it without hurting a real person?",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Finally, an opponent without something complicated attached to it.",
+          "portrait": "clover_dragon_determined"
+        }
+      ],
+      "choices": [],
+      "enemy": "Armored magical echo",
+      "enemy_hp": 151,
+      "enemy_attack": 11,
+      "enemy_sprite": "ch08_black_knight",
+      "battle": {
+        "enemy": "Armored magical echo",
+        "enemy_hp": 151,
+        "enemy_attack": 11,
+        "enemy_sprite": "ch08_black_knight"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The armor collapses into a brief haze before vanishing. The empty lot is quiet again."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Okay! No people, no damage to parked cars. That went pretty well.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "You sound surprised.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Perhaps she is simply pleased we have learned to aim.",
+          "portrait": "vyrden_amused"
+        }
+      ]
+    },
+    {
+      "id": "tremors_lost_phone",
+      "title": "A Signal and a Spark",
+      "kind": "dialogue",
+      "location": "adventure_park",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A faint magical tremor ripples through a park. Someone searches under a bench for a dropped phone while other visitors hurry away."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "There is a disturbance beneath us, yet nothing has taken form. It appears to be subsiding.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Let’s help them find it before everyone leaves.",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Not everything that lights up is your responsibility, you know.",
+          "portrait": "clover_dragon_smirk"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Search beside the bench",
+          "text": "I’ll look over here. Calysta spots the phone nestled beneath a fallen leaf.",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I’ll look over here.",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "Calysta spots the phone nestled beneath a fallen leaf."
+            }
+          ]
+        },
+        {
+          "label": "Ask where it was last seen",
+          "text": "Where were you sitting before the ground started shaking? The owner points to a nearby bench. The phone is found beneath it.",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "Where were you sitting before the ground started shaking?",
+              "portrait": "clover_dragon_neutral"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The owner points to a nearby bench. The phone is found beneath it."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The owner thanks them and leaves. Vyrden confirms that the remaining trace of magic has faded."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A small kindness. Worth our time, I would say.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Well, at least the phone wasn’t trying to eat anyone.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "See? Exploring tremors can go right for once!",
+          "portrait": "calysta_jacket_teasing"
+        }
+      ]
+    },
+    {
+      "id": "tremors_underpass",
+      "title": "A Doorway of Shadows",
+      "kind": "combat",
+      "location": "ch08_stairs",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A faint pulse of magic gathers at the foot of a stairway. A distorted swordsman emerges, blocking the steps."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "It could trap someone down here. We need to clear the way!",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A brittle echo. If we disrupt its shape, the magic should settle without harm.",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "speaker": "Clover",
+          "text": "You get the stairs. I’ll take the thing trying to ruin them.",
+          "portrait": "clover_dragon_determined"
+        }
+      ],
+      "choices": [],
+      "enemy": "Fractured shadow",
+      "enemy_hp": 142,
+      "enemy_attack": 10,
+      "enemy_sprite": "ch06_shadow_swordsman",
+      "battle": {
+        "enemy": "Fractured shadow",
+        "enemy_hp": 142,
+        "enemy_attack": 10,
+        "enemy_sprite": "ch06_shadow_swordsman"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The silhouette breaks apart. The stairs are safe to use again."
+        },
+        {
+          "speaker": "Clover",
+          "text": "I hate things that can just come out of the floor.",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "An entirely reasonable preference.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Come on. We can check the landing before we go.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ]
+    },
+    {
+      "id": "tremors_roofline",
+      "title": "Watching the Rooftops",
+      "kind": "dialogue",
+      "location": "ch16_day_roof",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "From a quiet rooftop, the trio traces the fading direction of a recent tremor. Distant traffic continues as normal."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "We need not chase every flutter of magic. Observe first, and distinguish the dangerous disturbances from the harmless ones.",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "speaker": "Clover",
+          "text": "You’re saying I can sit down for five minutes?",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Five whole minutes. I’ll even keep watch.",
+          "portrait": "calysta_jacket_teasing"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Observe from above",
+          "text": "I can see the residue from here. There, near that block. And it is already diminishing. Well observed.",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "I can see the residue from here. There, near that block.",
+              "portrait": "clover_dragon_neutral"
+            },
+            {
+              "speaker": "Vyrden",
+              "text": "And it is already diminishing. Well observed.",
+              "portrait": "vyrden_serene"
+            }
+          ]
+        },
+        {
+          "label": "Compare where the tremor was felt",
+          "text": "It shook harder on the other side of the street. Maybe it was moving away? An excellent observation. I believe you are correct.",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "It shook harder on the other side of the street. Maybe it was moving away?",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Vyrden",
+              "text": "An excellent observation. I believe you are correct.",
+              "portrait": "vyrden_serene"
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "They wait until the remaining magical pressure dwindles. There is no fight to be had."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We found something out without getting punched!",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Don’t jinx it.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A delightful improvement over our usual methods, is it not?",
+          "portrait": "vyrden_amused"
+        }
+      ]
+    },
+    {
+      "id": "tremors_alley_whisper",
+      "title": "The Alley That Echoes",
+      "kind": "combat",
+      "location": "ch05_alley_night",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "An empty alley answers a passing tremor with a metallic hiss. A dark imitation warrior forms from the residual magic."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "There is no living creature behind that blade. Nevertheless, it should not be allowed into the street.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Good. I’d rather face the sword than spend another hour listening to you explain it.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We can do both! Just maybe not at the same time.",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "choices": [],
+      "enemy": "Restless imitation",
+      "enemy_hp": 148,
+      "enemy_attack": 12,
+      "enemy_sprite": "ch06_shadow_swordsman",
+      "battle": {
+        "enemy": "Restless imitation",
+        "enemy_hp": 148,
+        "enemy_attack": 12,
+        "enemy_sprite": "ch06_shadow_swordsman"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The imitation dissolves before it can escape the alley."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Ah. The silence is rather more pleasant than the echo.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "No broken windows, either.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "If anybody asks, we were never here.",
+          "portrait": "clover_dragon_neutral"
+        }
+      ]
+    },
+    {
+      "id": "tremors_market_edge",
+      "title": "The Shaken Shopfront",
+      "kind": "dialogue",
+      "location": "adventure_shops",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A tremor rattles a shop window. A shopkeeper worries that another jolt might send loose items tumbling onto the pavement."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We can help them bring the stuff inside.",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "speaker": "Clover",
+          "text": "You’re volunteering me for moving boxes, aren’t you?",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "No magic required. The ground is quiet for now, but a little precaution would do no harm.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Move the loose goods with permission",
+          "text": "Is it alright if we carry these inside? The shopkeeper gratefully points to a few light boxes that need shifting.",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Is it alright if we carry these inside?",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The shopkeeper gratefully points to a few light boxes that need shifting."
+            }
+          ]
+        },
+        {
+          "label": "Keep the pavement clear",
+          "text": "I’ll make sure nobody walks under it while you help. The shopkeeper moves the loose display goods safely inside.",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "I’ll make sure nobody walks under it while you help.",
+              "portrait": "clover_dragon_neutral"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The shopkeeper moves the loose display goods safely inside."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The shopkeeper thanks them. Nothing falls, and Vyrden detects no return of the tremor."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "That was productive.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "And I didn’t even have to break the door.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Progress of a most encouraging kind.",
+          "portrait": "vyrden_amused"
+        }
+      ]
+    },
+    {
+      "id": "tremors_cliff_echo",
+      "title": "A Blade on the Wind",
+      "kind": "combat",
+      "location": "ch10_cliff",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A disturbance runs through the cliffside, briefly gathering into a black-armored figure well away from the edge."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Everyone stay on the flat part. No heroics near that drop.",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Wasn’t planning on throwing myself off a cliff today.",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "There is nothing living beneath that armor. Keep our blows controlled, and the magic should disperse.",
+          "portrait": "vyrden_thoughtful"
+        }
+      ],
+      "choices": [],
+      "enemy": "Cliffside echo",
+      "enemy_hp": 164,
+      "enemy_attack": 12,
+      "enemy_sprite": "ch08_black_knight",
+      "battle": {
+        "enemy": "Cliffside echo",
+        "enemy_hp": 164,
+        "enemy_attack": 12,
+        "enemy_sprite": "ch08_black_knight"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The figure falls into wisps and vanishes. The trio retreats from the disturbed ground."
+        },
+        {
+          "speaker": "Clover",
+          "text": "Next time, let’s pick somewhere without a cliff.",
+          "portrait": "clover_dragon_tired"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We did keep everyone safe.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A worthy result. I too would favour firmer ground next time.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_butterfly_pause",
+      "title": "Butterflies on the Breeze",
+      "kind": "dialogue",
+      "location": "ch09_backyard",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A tremor is felt near the house, but the garden remains intact. Vyrden’s faelings hover close to the ground."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Are they worried? They look worried.",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "They are responding to my attention. It is I who am being cautious.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Guess I’d be nervous too, if they were sharing your workload.",
+          "portrait": "clover_dragon_smirk"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Wait for Vyrden’s assessment",
+          "text": "Thank you. I can sense it fading now. The faelings settle into a gentler pattern.",
+          "reply": [
+            {
+              "speaker": "Vyrden",
+              "text": "Thank you. I can sense it fading now.",
+              "portrait": "vyrden_serene"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The faelings settle into a gentler pattern."
+            }
+          ]
+        },
+        {
+          "label": "Walk the perimeter together",
+          "text": "Come on. We can make sure everything’s okay out here. They check the garden and nearby ground without finding another disturbance.",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "Come on. We can make sure everything’s okay out here.",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "They check the garden and nearby ground without finding another disturbance."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The last trace of the tremor fades. The faelings return to Vyrden."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "No threat. A pleasant surprise.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Then let’s go inside before one decides to show up.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "I’ll take that as a win.",
+          "portrait": "calysta_jacket_confident"
+        }
+      ]
+    },
+    {
+      "id": "tremors_seafront",
+      "title": "A Tremor by the Water",
+      "kind": "combat",
+      "location": "ch10_entrance",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "The tremor sends a ripple through a quiet stretch near the coast. A spectral swordsman takes form where people might pass later."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "The magic is concentrated here. It has taken a rather unpleasant shape.",
+          "portrait": "vyrden_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "It does that a lot, doesn’t it?",
+          "portrait": "clover_dragon_determined"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Let’s make sure none of it reaches the water or the path.",
+          "portrait": "calysta_jacket_determined"
+        }
+      ],
+      "choices": [],
+      "enemy": "Coastal shadow echo",
+      "enemy_hp": 158,
+      "enemy_attack": 11,
+      "enemy_sprite": "ch06_shadow_swordsman",
+      "battle": {
+        "enemy": "Coastal shadow echo",
+        "enemy_hp": 158,
+        "enemy_attack": 11,
+        "enemy_sprite": "ch06_shadow_swordsman"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The shape disintegrates, leaving the surrounding rock and the coastal path undamaged."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Clear! We can get back before anyone comes by.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Can we call this one a day?",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "For the moment, yes. The disturbance has passed.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_school_edge",
+      "title": "The Quiet Corridor",
+      "kind": "dialogue",
+      "location": "ch06_school",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "After a distant tremor, the trio stops outside the school grounds. A worried student asks whether the recent shaking will happen again."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We can’t promise it won’t, but you should tell an adult if anything seems dangerous.",
+          "portrait": "calysta_jacket_concerned"
+        },
+        {
+          "speaker": "Clover",
+          "text": "And if you see something that looks wrong, get away from it.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "There is wisdom in caution. One need not be brave at the expense of one’s safety.",
+          "portrait": "vyrden_serene"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Listen to the student’s concern",
+          "text": "What happened when you felt it? The student explains where the ground shook hardest. Vyrden notes that the magic has already dissipated.",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "What happened when you felt it?",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "The student explains where the ground shook hardest. Vyrden notes that the magic has already dissipated."
+            }
+          ]
+        },
+        {
+          "label": "Help them locate a trusted adult",
+          "text": "Is a teacher nearby? Better to ask someone here. They wait until a teacher comes over and checks on the student.",
+          "reply": [
+            {
+              "speaker": "Clover",
+              "text": "Is a teacher nearby? Better to ask someone here.",
+              "portrait": "clover_dragon_neutral"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "They wait until a teacher comes over and checks on the student."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The student is reassured. No further magic gathers near the school."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "Helping someone feel safe counts too.",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "I know. Never said it didn’t.",
+          "portrait": "clover_dragon_neutral"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "You both handled that with care.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_cave_echo",
+      "title": "The Empty Cave’s Challenge",
+      "kind": "combat",
+      "location": "ch13_sea_cave",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A tremor echoes off the rock walls. In a dry, open section near the cave entrance, an armored magical residue forms and bars the return path."
+        },
+        {
+          "speaker": "Calysta",
+          "text": "No fighting deeper in the cave. We keep it right here.",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Agreed. This is a lingering echo, not another beast nesting within.",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "speaker": "Clover",
+          "text": "One less thing to worry about. Let’s finish up.",
+          "portrait": "clover_dragon_determined"
+        }
+      ],
+      "choices": [],
+      "enemy": "Stonebound armor echo",
+      "enemy_hp": 176,
+      "enemy_attack": 13,
+      "enemy_sprite": "ch08_black_knight",
+      "battle": {
+        "enemy": "Stonebound armor echo",
+        "enemy_hp": 176,
+        "enemy_attack": 13,
+        "enemy_sprite": "ch08_black_knight"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The magically animated armor vanishes into a faint shimmer. They return to the open air."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "How refreshing it is to see the sky again.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "And the cave’s still standing. Excellent!",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Yeah, let’s not test that twice.",
+          "portrait": "clover_dragon_neutral"
+        }
+      ]
+    },
+    {
+      "id": "tremors_streetlight",
+      "title": "The Last Flicker",
+      "kind": "dialogue",
+      "location": "ch08_alley",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A flickering streetlight briefly reflects an unfamiliar blue shimmer. A weak trace of magic passes and then disappears, leaving the lamp intact."
+        },
+        {
+          "speaker": "Clover",
+          "text": "I saw something, right there. Wait. It’s gone.",
+          "portrait": "clover_dragon_concerned"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Very good. There is no need to expend our strength on a disturbance that has already settled.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "We can still make sure nobody is nearby if it comes back.",
+          "portrait": "calysta_jacket_concerned"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Wait together at a safe distance",
+          "text": "They watch from the open end of the alley. No shape returns. The residue has completely faded.",
+          "reply": [
+            {
+              "speaker": "Narrator",
+              "text": "They watch from the open end of the alley. No shape returns."
+            },
+            {
+              "speaker": "Vyrden",
+              "text": "The residue has completely faded.",
+              "portrait": "vyrden_serene"
+            }
+          ]
+        },
+        {
+          "label": "Check the neighboring street",
+          "text": "I’ll look for anyone who needs help. I’ll keep watch here. There are no injuries or further disturbances.",
+          "reply": [
+            {
+              "speaker": "Calysta",
+              "text": "I’ll look for anyone who needs help.",
+              "portrait": "calysta_jacket_confident"
+            },
+            {
+              "speaker": "Clover",
+              "text": "I’ll keep watch here.",
+              "portrait": "clover_dragon_neutral"
+            },
+            {
+              "speaker": "Narrator",
+              "text": "There are no injuries or further disturbances."
+            }
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "speaker": "Calysta",
+          "text": "Sometimes it’s enough to just be here, huh?",
+          "portrait": "calysta_jacket_confident"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Don’t make a speech out of it.",
+          "portrait": "clover_dragon_smirk"
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "A quiet evening is something to cherish.",
+          "portrait": "vyrden_serene"
+        }
+      ]
+    },
+    {
+      "id": "tremors_hydra_resonance",
+      "title": "Practice Against an Old Fear",
+      "kind": "combat",
+      "location": "ch09_backyard",
+      "intro": [
+        {
+          "speaker": "Narrator",
+          "text": "A faint tremor fades before it reaches the house. Vyrden suggests a controlled practice exercise to prepare for a larger disturbance."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "I can form an imitation of that dreadful Hydra from my faelings. Not the creature itself, of course. Merely a shape to challenge our coordination.",
+          "portrait": "vyrden_thoughtful"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "A chance to practice working together without anybody else in danger? I’m in!",
+          "portrait": "calysta_jacket_determined"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Fine. But if that thing starts growing real heads, I’m leaving.",
+          "portrait": "clover_dragon_determined"
+        }
+      ],
+      "choices": [],
+      "enemy": "Hydra training echo",
+      "enemy_hp": 190,
+      "enemy_attack": 14,
+      "enemy_sprite": "ch14_hydra",
+      "battle": {
+        "enemy": "Hydra training echo",
+        "enemy_hp": 190,
+        "enemy_attack": 14,
+        "enemy_sprite": "ch14_hydra"
+      },
+      "resolution": [
+        {
+          "speaker": "Narrator",
+          "text": "The facsimile breaks back into faelings. The trio checks the surrounding ground; no more tremors are felt."
+        },
+        {
+          "speaker": "Vyrden",
+          "text": "Much better. We should remember that teamwork before the next real danger finds us.",
+          "portrait": "vyrden_serene"
+        },
+        {
+          "speaker": "Calysta",
+          "text": "And next time, we do it without anyone losing a wing or anything!",
+          "portrait": "calysta_jacket_teasing"
+        },
+        {
+          "speaker": "Clover",
+          "text": "Thanks. I suddenly feel a lot more confident in our safety record.",
+          "portrait": "clover_dragon_smirk"
+        }
+      ]
+    }
+  ]
+}

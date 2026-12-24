@@ -41,7 +41,7 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	lead_hp_ratio = clampf(float(battle.hp) / maxf(1.0, battle.max_hp), 0.0, 1.0)
 	enemy_hp_ratio = clampf(float(battle.target_hp) / maxf(1.0, battle.max_target_hp), 0.0, 1.0)
 	enemy_flipped = bool(battle.spec.get("enemy_faces_right", false))
-	retain_knockout = fighter == "calysta" and bool(battle.spec.get("nonlethal_ko", false))
+	retain_knockout = (fighter == "calysta" or battle.spec.get("id","")=="ch18_wampus") and bool(battle.spec.get("nonlethal_ko", false))
 	# The climax can supply an alternate, unarmed canon form without changing
 	# normal/practice sprites or the separate powered weapon form.
 	var alternate_idle := _load_story_texture(battle.spec.get("player_sprite", ""))
@@ -193,6 +193,7 @@ func keep_defeated_target() -> bool:
 
 
 func _dummy(at: Vector2, side: float, opacity: float, tilt: float) -> void:
+	if enemy_name=="Wampus-cat":side*=1.45
 	var phase: Dictionary = beat(fighter, move, elapsed, reduced)
 	var p: float = phase.progress
 	if not target_present and retain_knockout and (reduced or p > 0.49):

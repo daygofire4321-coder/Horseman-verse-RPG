@@ -3,6 +3,12 @@ extends RefCounted
 ## resources or changes to the canonical outcomes.
 const DRAGON := "clover_dragon"
 const JACKET := "calysta_jacket"
+const VYRDEN := "vyrden"
+const CURRENT_TRIO := [DRAGON,JACKET,VYRDEN]
+const VYRDEN_STARTERS := [
+	{"id":"vyrden_butterfly_volley","name":"Butterfly Volley","damage":21,"counter":.90,"charge":24,"cooldown":2,"form":"any","cue":"strike","description":"A burst of fae butterflies. 21 damage and +24 gauge outside White Butterfly mode."},
+	{"id":"vyrden_white_swarm","name":"White Swarm","damage":34,"counter":.8,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"Brilliant white butterflies concentrate fae magic. 34 damage; empowered only."}
+]
 const DRAGON_STARTERS := [
 	{"id":"half_dragon_breath", "name":"Draconic Breath", "damage":20, "counter":1.0, "charge":20, "cooldown":2, "form":"any", "cue":"strike", "description":"A controlled stream of black-blue fire. 20 damage, +20 gauge outside Blade mode."},
 	{"id":"half_dragon_inferno", "name":"Gram’s Black Inferno", "damage":36, "counter":1.0, "charge":0, "cooldown":3, "form":"blade", "cue":"strike", "description":"Cleave with a broad wave of black flame. 36 damage. Blade mode only."}
@@ -12,6 +18,10 @@ const JACKET_STARTERS := [
 	{"id":"jacket_golden_slash", "name":"Golden Arc", "damage":28, "counter":1.0, "charge":0, "cooldown":2, "form":"blade", "cue":"strike", "description":"Excalibur cuts a broad golden arc. 28 damage. Blade mode only."}
 ]
 const PATHS := {
+	VYRDEN: [
+		{"id":"vyrden_fae_ward","name":"Fae Ward","after":18,"sessions":2,"damage":8,"counter":.25,"charge":30,"cooldown":2,"form":"any","cue":"guard","description":"Butterflies ward the impact and counter. 8 damage, guarded counter at 25%."},
+		{"id":"vyrden_white_tempest","name":"White Tempest","after":18,"sessions":3,"damage":42,"counter":.6,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"An empowered torrent of white butterflies. 42 damage; reduce retaliation."}
+	],
 	JACKET: [
 		{"id":"jacket_cali_rally", "name":"Cali’s Rally", "after":14, "sessions":2, "damage":9, "counter":.25, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Trust Cali’s warning; brace and counter. 9 damage, counter reduced to 25%, +30 gauge."},
 		{"id":"jacket_phoenix_aegis", "name":"Phoenix Aegis", "after":14, "sessions":3, "damage":16, "counter":.15, "charge":0, "cooldown":3, "form":"blade", "cue":"guard", "description":"Golden phoenix wings shelter Calysta and push back her opponent. 16 damage, counter reduced to 15%."}
@@ -42,6 +52,7 @@ static func is_calysta(who: String) -> bool:
 
 static func actor_unlocked(data: Dictionary, who: String) -> bool:
 	if not PATHS.has(who):return false
+	if who==VYRDEN:return bool(data.get("flags",{}).get("ch18_trio_unlocked",false)) or completed_chapter(data)>=18
 	if who==DRAGON:return bool(data.get("flags", {}).get("ch14_dragon_revealed", false)) or completed_chapter(data)>=14
 	if who==JACKET:
 		return bool(data.get("flags",{}).get("ch13_jacket_revealed",false)) or completed_chapter(data)>=13 or str(data.get("checkpoint","")) in ["ch13_annie_door","ch13_cave_entrance","ch13_reveal","ch13_lerna_arrival"]
@@ -49,6 +60,8 @@ static func actor_unlocked(data: Dictionary, who: String) -> bool:
 
 static func starters(who: String) -> Array:
 	var ids: Array = []
+	if who == VYRDEN:
+		for entry in VYRDEN_STARTERS: ids.append(entry.id)
 	if who == DRAGON:
 		for entry in DRAGON_STARTERS: ids.append(entry.id)
 	if who==JACKET:
@@ -56,7 +69,7 @@ static func starters(who: String) -> Array:
 	return ids
 
 static func definition(id: String) -> Dictionary:
-	for entry in DRAGON_STARTERS+JACKET_STARTERS:
+	for entry in DRAGON_STARTERS+JACKET_STARTERS+VYRDEN_STARTERS:
 		if entry.id == id: return entry
 	for who in PATHS:
 		for entry in PATHS[who]:
@@ -73,6 +86,8 @@ static func actor_has(who: String, id: String) -> bool:
 
 static func completed_chapter(data: Dictionary) -> int:
 	var key := str(data.get("checkpoint", ""))
+	if key == "chapter18_complete":
+		return 18
 	if key == "chapter17_complete":
 		return 17
 	if key == "chapter14_complete":
@@ -82,7 +97,7 @@ static func completed_chapter(data: Dictionary) -> int:
 	if key == "opening_complete":
 		return 3
 	if key.begins_with("ch") and key.length() >= 5 and key.substr(2, 2).is_valid_int() and key[4] == "_":
-		return clampi(int(key.substr(2, 2)) - 1, 0, 16)
+		return clampi(int(key.substr(2, 2)) - 1, 0, 17)
 	return 3 if bool(data.get("flags", {}).get("grocery_store_resolved", false)) else 0
 
 static func entry(data: Dictionary, who: String) -> Dictionary:
@@ -96,9 +111,9 @@ static func next_move(data: Dictionary, who: String) -> Dictionary:
 			return move
 	return {}
 
-static func known(data: Dictionary, who: String, chapter_cap := 14) -> Array:
+static func known(data: Dictionary, who: String, chapter_cap := 18) -> Array:
 	if not actor_unlocked(data, who): return []
-	var result: Array = starters(who) if chapter_cap >= 13 else []
+	var result: Array = starters(who) if chapter_cap >= (18 if who==VYRDEN else 13) else []
 	var cap := mini(completed_chapter(data), chapter_cap)
 	for move in PATHS.get(who, []):
 		if move.id in entry(data, who).learned and int(move.after) <= cap:
@@ -169,7 +184,7 @@ static func unavailable(who: String, id: String, ids: Array, cooldowns: Dictiona
 	if int(cooldowns.get(id, 0)) > 0:
 		return "Cooldown %d" % int(cooldowns[id])
 	if move.form == "blade" and not active:
-		return "Blade mode"
+		return "White Butterflies" if who==VYRDEN else "Blade mode"
 	if move.form == "normal" and active:
 		return "Unarmed only"
 	return ""
