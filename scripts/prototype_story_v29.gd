@@ -3031,6 +3031,8 @@ func _love_unlock_snapshot(data: Dictionary, legacy := false) -> Dictionary:
 	return result
 
 
+const BladesSecrets:=preload("res://scripts/blades/secret_subchapters.gd")
+
 func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if not BladesOpening.opening_passed(data):
 		return {}
@@ -3038,6 +3040,10 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 		"practice/calysta": {"kind":"Practice fighter unlocked","name":"Calysta & Excalibur"},
 		"practice/clover": {"kind":"Practice fighter unlocked","name":"Clover & Gram"},
 	}
+	if BladesSecrets.state(data).discovered:
+		fighters["blades/secret_first_clash"]={"kind":"Subchapter unlocked","name":BladesSecrets.TITLE}
+	if BladesSecrets.state(data).cleared:
+		fighters["blades/secret_first_clash_reward"]={"kind":"Unique reward unlocked","name":"Scorched Feather"}
 	if BladesOpening.jacket_unlocked(data):
 		fighters["practice/calysta_jacket"] = {"kind":"Practice fighter unlocked","name":"Calysta (Jacket) & Excalibur"}
 	if BladesOpening.dragon_unlocked(data):

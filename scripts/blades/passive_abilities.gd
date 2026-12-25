@@ -64,6 +64,8 @@ static func player_slots(who:String)->Array:
 static func enemy_slots(record:Dictionary)->Array:
 	var key:=str(record.get("enemy_sprite",""))
 	var name:=str(record.get("enemy",""))
+	if bool(record.get("secret_first_clash",false)):
+		return [ability_row("black_breath","Black Flame Breath","native",0,"His mouth glows crimson before every heavy fireball. Guard or use Cali’s Guidance."),ability_row("scaled_claw","Draconic Claw","def_first",2,"The first damaging hit is softened by 2.")]
 	if name in ["Training echo","Training dummy","Practice dummy"]:
 		return [ability_row("training","Practice Target","native",0,"Retaliates predictably to let you test your techniques.")]
 	match str(record.get("vault_profile","")):

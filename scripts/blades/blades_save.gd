@@ -9,6 +9,7 @@ const Vault := preload("res://scripts/blades/relic_vault.gd")
 const Investigations := preload("res://scripts/blades/special_investigations.gd")
 const CloverMystery := preload("res://scripts/blades/clover_mystery.gd")
 const Folklore := preload("res://scripts/blades/folklore_cases.gd")
+const Secrets := preload("res://scripts/blades/secret_subchapters.gd")
 const Slots := preload("res://scripts/core/save_slots.gd")
 
 static func initial() -> Dictionary:
@@ -25,7 +26,7 @@ static func _valid(value: Dictionary) -> bool:
 		var count: Variant = value.get(key, 0) if key.begins_with("street_") else value.get(key)
 		if (not count is int and not count is float) or count < 0 or count > 1000000 or count != floor(count):
 			return false
-	return value["day"] >= 1 and Techniques.valid_training(value) and Adventures.valid_state(value) and Adventures.Journal.valid_state(value) and Binder.valid_state(value) and Investigations.valid_state(value) and CloverMystery.valid_state(value) and Folklore.valid_state(value) and Vault.valid_state(value)
+	return value["day"] >= 1 and Techniques.valid_training(value) and Adventures.valid_state(value) and Adventures.Journal.valid_state(value) and Binder.valid_state(value) and Investigations.valid_state(value) and CloverMystery.valid_state(value) and Folklore.valid_state(value) and Secrets.valid_state(value) and Vault.valid_state(value)
 
 static func _find_path(slot: int = 0) -> String:
 	var primary := Slots.file_path(PATH, slot)

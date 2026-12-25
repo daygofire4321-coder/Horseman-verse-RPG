@@ -182,6 +182,18 @@ func can_use(move: String) -> bool:
 func is_morgan_duel() -> bool:
 	return spec.get("id", "") == "ch22_morgan_duel" and fighter == Techniques.VYRDEN and outcome == "survive"
 
+func is_first_clash()->bool:
+	return bool(spec.get("secret_first_clash",false)) and spec.get("id","")=="first_clash" and fighter=="calysta"
+
+func first_clash_attack(exchange:int)->String:
+	return ["Claw swipe","Black fireball","Retreating strike"][posmod(exchange-1,3)]
+
+func first_clash_telegraph()->String:
+	match first_clash_attack(turn+1):
+		"Black fireball":return "Crimson glows in his mouth • GUARD!"
+		"Retreating strike":return "His flames fade • opening to strike"
+		_:return "The stranger raises his scaled claw"
+
 func morgan_telegraph() -> String:
 	return "Black particles condense — guard the spike!" if (turn + 1) % 2 == 0 else "Morgan gathers raw magic"
 
@@ -271,6 +283,7 @@ func act(move: String) -> String:
 		if not technique.is_empty():
 			ratio = minf(ratio, float(technique.counter))
 		var force_multiplier := 1.5 if is_morgan_duel() and turn % 2 == 0 else 1.0
+		if is_first_clash():force_multiplier=[.92,1.75,.58][posmod(turn-1,3)]
 		var incoming:=_incoming(float(enemy_attack)*force_multiplier,ratio,turn)
 		if fighter==Techniques.MORDRED:
 			if helmet_intact and Mordred.heavy(incoming):
@@ -278,7 +291,7 @@ func act(move: String) -> String:
 				note+=" Fafnir’s Armor shattered!"
 			else:incoming=maxi(1,ceili(float(incoming)*Mordred.PLAYER_DEFENSE))
 		last_counter = _take_hit(fighter,incoming,turn,guarding or (not technique.is_empty() and float(technique.counter)<1.0))
-		note += " %s counters: %d HP." % [enemy, last_counter]
+		note += (" %s: %d HP." % [first_clash_attack(turn),last_counter]) if is_first_clash() else (" %s counters: %d HP." % [enemy, last_counter])
 		if allow_blade and guarding and not active_before:
 			gauge = mini(LIMIT, gauge + 35)
 	if not activated and active_before:

@@ -7,6 +7,7 @@ const T:=preload("res://scripts/blades/techniques.gd")
 const Inv:=preload("res://scripts/blades/special_investigations.gd")
 const CloverMystery:=preload("res://scripts/blades/clover_mystery.gd")
 const Folklore:=preload("res://scripts/blades/folklore_cases.gd")
+const Secrets:=preload("res://scripts/blades/secret_subchapters.gd")
 const KEY:="relic_vault"
 const INVITATION_MISSIONS:=4
 const CLEAR_REWARD:=100
@@ -64,12 +65,13 @@ const SPECIAL_ITEMS:=[
 	["doppelgangers_mirror","Doppelgänger's Mirror","ward",0,"resist_deception",1,.35,3,0,"True Reflection: once per battle, prevent a deception or confusion status. Direct damage still applies."],
 	["wayfarers_compass","Wayfarer's Compass","ward",0,"def_period",3,.35,3,0,"Reduce direct damage by 3 every third round."],
 	["silver_dance_brooch","Silver Dance Brooch","ward",0,"resist_deception",1,.35,3,0,"Once per battle, resist a deception or enchanting dance status. Direct damage still applies."],
-	["afanc_riverstone","Floodkeeper's Riverstone","relic",0,"guard_heal",6,.35,3,0,"Once per battle, recover 6 HP after successfully covering an ally."]
+	["afanc_riverstone","Floodkeeper's Riverstone","relic",0,"guard_heal",6,.35,3,0,"Once per battle, recover 6 HP after successfully covering an ally."],
+	["scorched_feather","Scorched Feather","ward",0,"def_first",4,.35,3,0,"Reduce the first damaging hit of each optional battle by 4."]
 ]
 
 static func _earned_rewards(data:Dictionary)->Array:
-	if not Inv.valid_state(data) or not CloverMystery.valid_state(data) or not Folklore.valid_state(data):return []
-	var rewards:=Inv.reward_ids(data)+CloverMystery.reward_ids(data)+Folklore.reward_ids(data)
+	if not Inv.valid_state(data) or not CloverMystery.valid_state(data) or not Folklore.valid_state(data) or not Secrets.valid_state(data):return []
+	var rewards:=Inv.reward_ids(data)+CloverMystery.reward_ids(data)+Folklore.reward_ids(data)+Secrets.reward_ids(data)
 	var result:Array=[]
 	for row in SPECIAL_ITEMS:
 		if row[0] in rewards:result.append(row[0])

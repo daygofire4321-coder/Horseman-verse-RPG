@@ -24,6 +24,8 @@ var enemy_name := ""
 var countered := false
 var player_defeated := false
 var always_blade := false
+var first_clash := false
+var first_clash_fire := false
 var morgan_duel := false
 var morgan_spike := false
 var finale_spell:Dictionary={}
@@ -41,6 +43,8 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 	name = "BladesStoryBattleStage"
 	scenery = background
 	enemy_name = battle.enemy
+	first_clash=battle.is_first_clash()
+	first_clash_fire=first_clash and battle.first_clash_attack(battle.turn)=="Black fireball"
 	morgan_duel = battle.is_morgan_duel()
 	morgan_spike = battle.turn % 2 == 0
 	finale_spell=battle.finale_last_spell.duplicate() if battle.is_finale_holdout() and not cue.is_empty() else {}
@@ -76,6 +80,7 @@ func setup_story(battle: RefCounted, tint: Color, cue: String, was_powered := fa
 		enemy_region = _region_for(path, enemy_texture)
 	var action_key:Variant=battle.spec.get("enemy_action_sprite","")
 	if battle.is_morgan_finale() and not finale_spell.is_empty():action_key="morgan_cast_"+str(finale_spell.fx)
+	if first_clash and not first_clash_fire:action_key=""
 	var attack_path := _texture_path(action_key)
 	enemy_action_texture = _load_story_texture(attack_path)
 	if enemy_action_texture != null:
@@ -173,6 +178,7 @@ func pose_texture(frame: int, progress: float) -> Texture2D:
 func _draw() -> void:
 	super._draw()
 	if morgan_duel and countered: _draw_morgan_counter()
+	if first_clash_fire and countered:_draw_first_clash_fire()
 	if not finale_spell.is_empty():_draw_finale_counter()
 	if sprite == null or size.x < 10.0 or size.y < 10.0:
 		return
@@ -192,6 +198,30 @@ func _draw() -> void:
 
 ## Morgan's particles travel as black mineral shards; a condensed spike is
 ## deliberately distinct from ordinary raw-magic counter fire.
+func _draw_first_clash_fire()->void:
+	var phase:=beat(fighter,move,elapsed,reduced)
+	var p:float=phase.progress
+	var begin:=.32 if cue_kind(move)=="guard" else .55
+	if p<begin or p>=.98:return
+	var t:=clampf((p-begin)/(.98-begin),0.,1.)
+	var side:=minf(size.y*.76,size.x*.42)
+	var base:=size.y-clampf(size.y*.046,5.,13.)
+	var source:=Vector2(size.x*.70,base-side*.69)
+	var target:=Vector2(size.x*.27,base-side*.46)
+	var alpha:=sin(t*PI)
+	if reduced:t=.65;alpha=.8
+	for i in 8:
+		var delay:=float(i)*.055
+		var travel:=clampf(t-delay,0.,1.)
+		var point:=source.lerp(target,travel)+Vector2(0,sin(i*2.3+t*10.)*side*.055)
+		var radius:=side*(.07+.05*sin(travel*PI))*(1.0-i*.055)
+		draw_circle(point,radius*1.22,Color(.48,.10,.72,alpha*.55))
+		draw_circle(point,radius,Color(.035,.018,.06,alpha*.95))
+		draw_colored_polygon(PackedVector2Array([point+Vector2(radius*.8,-radius*.45),point+Vector2(radius*2.0,-radius*.8),point+Vector2(radius*1.25,radius*.36),point+Vector2(0,radius*.54)]),Color(.07,.025,.12,alpha*.84))
+	if t>.58:
+		var hit:=sin((t-.58)/.42*PI)
+		draw_arc(target,side*.23,0.,TAU,24,Color(.72,.25,.96,hit*.9),maxf(1.,side*.018),true)
+
 func _draw_morgan_counter() -> void:
 	var phase := beat(fighter,move,elapsed,reduced)
 	var p:float = phase.progress

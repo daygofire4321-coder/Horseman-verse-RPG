@@ -15,6 +15,7 @@ const Journal := preload("res://scripts/blades/field_journal.gd")
 const Binder := preload("res://scripts/blades/tremor_binder.gd")
 const RelicVault := preload("res://scripts/blades/relic_vault.gd")
 const Investigations := preload("res://scripts/blades/special_investigations.gd")
+const Secrets := preload("res://scripts/blades/secret_subchapters.gd")
 const Folklore := preload("res://scripts/blades/folklore_cases.gd")
 const CloverMystery := preload("res://scripts/blades/clover_mystery.gd")
 const Passives:=preload("res://scripts/blades/passive_abilities.gd")
@@ -97,6 +98,12 @@ var investigation_id:=""
 var investigation_lines:Array=[]
 var investigation_line:=0
 var investigation_action:=""
+var secret_active:=false
+var secret_return:="secret_archive"
+var secret_lines:Array=[]
+var secret_index:=0
+var secret_ending:=false
+var secret_first_clear:=false
 var folklore_id:=""
 var folklore_replay:=false
 var folklore_copy:Dictionary={}
@@ -389,6 +396,8 @@ func _render() -> void:
 		"vault_equip":_vault_equip_view()
 		"vault_archive":_vault_archive_view()
 		"investigations":_investigation_board()
+		"secret_archive":_secret_archive_view()
+		"secret_scene":_secret_scene_view()
 		"folklore_board":_folklore_board(false)
 		"folklore_archive":_folklore_board(true)
 		"folklore_case":_folklore_case()
@@ -607,6 +616,7 @@ func leave_scene_for_menu() -> void:
 	investigation_id="";investigation_lines.clear();investigation_action="";vault_gear_return="vault_hub"
 	mystery_replay=false;mystery_replay_data.clear();mystery_return="investigations"
 	folklore_replay=false;folklore_copy.clear();folklore_id="";folklore_lines.clear();folklore_return="folklore_board"
+	secret_active=false;secret_lines.clear();secret_ending=false;secret_first_clear=false
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
@@ -636,7 +646,7 @@ func _menu_view() -> void:
 	_button(box, "BladesChapterSelect", "Chapter Select", _enter_chapters)
 	if opening_passed(progress):
 		_button(box, "BladesRoutines", "Daily routines", _go.bind("routines"))
-		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) or bool(RelicVault.state(progress).get("accepted",false)) or CloverMystery.available(progress) else "Weapon Partner Practice", _go.bind("pick"))
+		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) or bool(RelicVault.state(progress).get("accepted",false)) or CloverMystery.available(progress) or Secrets.state(progress).discovered else "Weapon Partner Practice", _go.bind("pick"))
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -915,7 +925,7 @@ func _battle_difficulty() -> String:
 
 func _begin_encounter(data: Dictionary, optional_street := false) -> bool:
 	var spec := data.duplicate(true)
-	if spec.get("initial_blade", false):
+	if spec.get("initial_blade", false) and not bool(spec.get("secret_first_clash",false)):
 		spec["always_blade"] = true
 	if spec.get("id") == "ch12_warehouse_fight":
 		spec["allow_blade"] = false
@@ -962,6 +972,7 @@ func _start_story_battle(data: Dictionary) -> void:
 
 
 func _story_battle_background() -> Texture2D:
+	if secret_active:return _art_texture("story","ch08_alley")
 	if street_battle:
 		return _art_texture("story", str(adventure_event.get("location", "alley")))
 	var page: Dictionary = story_pages[page_index]
@@ -1018,6 +1029,9 @@ func _story_battle_view() -> void:
 	if holdout and not story_battle.finished():
 		message = "%s • %d/%d exchanges" % [story_battle.finale_telegraph() if story_battle.is_finale_holdout() else story_battle.morgan_telegraph(), mini(story_battle.turn + 1,story_battle.turn_limit), story_battle.turn_limit]
 		if story_battle.turn>0:message = "%d dealt / %d taken • " % [story_battle.last_damage,story_battle.last_counter] + message
+	elif story_battle.is_first_clash() and not story_battle.finished():
+		message=story_battle.first_clash_telegraph()
+		if story_battle.turn>0:message="%d dealt / %d taken • " % [story_battle.last_damage,story_battle.last_counter]+message
 	elif memory and not story_battle.finished():
 		message += "  •  Exchange %d / %d" % [story_battle.turn + 1, story_battle.turn_limit]
 	if story_battle.finished():
@@ -1026,6 +1040,7 @@ func _story_battle_view() -> void:
 			message = "The battle continues in the story." if story_battle.is_finale_holdout() else "Vyrden finds an opening. The battle continues in the story."
 		elif memory:
 			message = "Arthur cannot bring himself to take his son’s life. The memory continues."
+		if story_battle.is_first_clash() and story_battle.success():message="The boy stops attacking. Calysta lowers her blade."
 		if street_battle and story_battle.success():
 			message = "Enemies knocked out, still alive." if adventure_actor == "calysta" else "Enemies defeated."
 	var battle_log:=_text(box,message,13 if short else 15,COLORS.quiet)
@@ -1033,7 +1048,7 @@ func _story_battle_view() -> void:
 	if short:battle_log.max_lines_visible=2;battle_log.clip_text=true
 	if story_battle.finished():
 		if story_battle.success():
-			_button(box, "BladesStoryBattleContinue", "Continue" if street_battle else "Continue the story", _finish_story_battle)
+			_button(box, "BladesStoryBattleContinue", "Continue" if street_battle or secret_active else "Continue the story", _finish_story_battle)
 		else:
 			_button(box, "BladesStoryBattleRetry", "Retry encounter", _retry_story_battle)
 	elif technique_menu and not story_battle.known_moves.is_empty():
@@ -1059,7 +1074,7 @@ func _story_battle_view() -> void:
 		box.add_child(buttons)
 		footer = buttons
 		_button(footer, "BladesMovesBack", "Basic actions", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(footer, "BladesStoryBattleLeave", "Back to routines" if street_battle else "Return to checkpoint", _leave_story_battle).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesStoryBattleLeave", "Leave alternate duel" if secret_active else ("Back to routines" if street_battle else "Return to checkpoint"), _leave_story_battle).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save_warning = _text(box, "", 13, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -1194,6 +1209,13 @@ func _retry_story_battle() -> void:
 func _finish_story_battle() -> void:
 	if story_battle == null or not story_battle.success():
 		return
+	if secret_active:
+		if not story_battle.is_first_clash():return
+		var data:=progress.duplicate(true)
+		secret_first_clear=not Secrets.state(data).cleared
+		if secret_first_clear and (not Secrets.clear(data) or not _commit(data)):return
+		story_battle=null;story_battle_spec.clear();secret_ending=true;secret_index=0;secret_lines=Secrets.ENDING.duplicate(true)
+		_go("secret_scene");return
 	if street_battle:
 		if adventure_event.is_empty() or adventure_event.get("kind") != "combat":
 			return
@@ -1210,6 +1232,7 @@ func _finish_story_battle() -> void:
 
 
 func _leave_story_battle() -> void:
+	if secret_active:_secret_exit();return
 	var optional_street := street_battle
 	story_battle = null
 	story_battle_spec.clear()
@@ -1422,7 +1445,14 @@ func _story_view() -> void:
 			var auxiliary := child as Button
 			auxiliary.custom_minimum_size.y = 34
 			auxiliary.add_theme_font_size_override("font_size", 13)
-	primary = _button(box, "BladesAdvance", caption, _advance_story)
+	if inspection.is_empty() and page.id==Secrets.ANCHOR:
+		var branch_row:=HBoxContainer.new();branch_row.add_theme_constant_override("separation",4);box.add_child(branch_row)
+		primary=_button(branch_row,"BladesAdvance",caption,_advance_story)
+		primary.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var secret:=_button(branch_row,"BladesSecretFirstClash","Follow a black glimmer",_secret_open.bind(false))
+		secret.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		if ultra_wide:primary.custom_minimum_size.y=34;secret.custom_minimum_size.y=34;secret.add_theme_font_size_override("font_size",13);primary.add_theme_font_size_override("font_size",13)
+	else:primary = _button(box, "BladesAdvance", caption, _advance_story)
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	paragraphs.resized.connect(_page_controls.bind(generation))
@@ -1849,6 +1879,8 @@ func _practice_picker() -> void:
 		_button(choices,"BladesBinderArchive","Binder archive" if short else "Special Encounters • Tremor Binder",_go.bind("binder_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if bool(CloverMystery.state(progress).completed) or not Folklore.reward_ids(progress).is_empty():
 		_button(choices,"BladesSpecialQuests","Special quests",_go.bind("clover_mystery_archive" if bool(CloverMystery.state(progress).completed) else "folklore_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Secrets.state(progress).discovered:
+		_button(choices,"BladesSecretArchive","Secret subchapters",_go.bind("secret_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(choices,"BladesPracticeMorgan","Morgan • Boss Practice",_practice_morgan).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(choices,"BladesPracticeMordred","Mordred • Boss Practice",_practice_mordred).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -3906,3 +3938,82 @@ func _folklore_finish_battle()->void:
 	var data:=_folklore_data().duplicate(true)
 	if Folklore.victory(data,id) and _folklore_commit(data):
 		_folklore_clear_battle();_go("folklore_case")
+
+# Secret subchapter – original discarded encounter idea. This branch is
+# anchored to Chapter 9's airborne approach, not the Chapter 13 reunion.
+# The only writes are one-time discovery and first victory; the actual
+# chapter page and original save checkpoint remain exactly where they were.
+func _secret_open(archive:bool)->void:
+	if archive:
+		if mode!="secret_archive" or not Secrets.state(progress).discovered:return
+	else:
+		if mode!="story" or page_index<0 or page_index>=story_pages.size() or story_pages[page_index].id!=Secrets.ANCHOR or not inspection.is_empty() or not Secrets.available(progress):return
+		if not Secrets.state(progress).discovered:
+			var data:=progress.duplicate(true)
+			if not Secrets.discover(data) or not _commit(data):return
+	secret_return="secret_archive" if archive else "story"
+	secret_active=true;secret_ending=false;secret_first_clear=false;secret_index=0
+	secret_lines=Secrets.INTRO.duplicate(true)
+	_go("secret_scene")
+
+func _secret_archive_view()->void:
+	if not Secrets.state(progress).discovered:_go("pick");return
+	underlay.texture=_art_texture("story","ch09_roofnight");underlay.modulate=Color(.72,.72,.8)
+	_spacer(true)
+	var box:=_panel(830)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"SECRET SUBCHAPTERS",18 if short else 26,COLORS.calysta)
+	_text(box,"Chapter 9 • Alternate outcome",13 if short else 16,COLORS.quiet)
+	var cleared:=bool(Secrets.state(progress).cleared)
+	_button(box,"BladesSecretReplay",Secrets.TITLE+(" • Cleared" if cleared else " • Discovered"),_secret_open.bind(true))
+	_text(box,"Scorched Feather acquired. Replay for fun." if cleared else "Win the duel to earn a unique reward.",13 if short else 16)
+	_button(box,"BladesSecretArchiveBack","Back to Extras",_go.bind("pick"))
+	_spacer(true)
+
+func _secret_scene_view()->void:
+	if not secret_active or secret_lines.is_empty():_secret_exit();return
+	var short:=get_viewport_rect().size.y<395
+	var wide:=short and get_viewport_rect().size.x>=600
+	underlay.texture=_art_texture("story","ch08_alley");underlay.modulate=Color(.72,.72,.8)
+	var line:Dictionary=secret_lines[secret_index]
+	var art:=_art_texture("story",str(line.get("art","")))
+	var portrait:=_art_texture("portraits",str(line.get("portrait","")))
+	_spacer(true)
+	var box:=_panel(960)
+	_text(box,Secrets.TITLE.to_upper(),16 if short else 25,COLORS.calysta)
+	_text(box,"Alternate Chapter 9 • "+("Resolution" if secret_ending else "First encounter"),12 if short else 15,COLORS.quiet)
+	var layout:BoxContainer=HBoxContainer.new() if wide else VBoxContainer.new()
+	box.add_child(layout)
+	if art!=null or portrait!=null:
+		var frame:=TextureRect.new();frame.name="BladesSecretIllustration"
+		frame.texture=art if art!=null else portrait;frame.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;frame.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		frame.custom_minimum_size=Vector2(270 if art!=null else 105,132) if wide else Vector2(0,190 if _compact() else 250)
+		frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		layout.add_child(frame)
+		if not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):StoryMotion.reveal(frame,true,art!=null)
+	var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;layout.add_child(words)
+	_text(words,str(line.speaker),15 if short else 19,COLORS.calysta)
+	_text(words,str(line.text),14 if short else (16 if _compact() else 20),COLORS.paper)
+	_text(words,"%d / %d" % [secret_index+1,secret_lines.size()],12,COLORS.quiet)
+	if secret_ending and secret_index==secret_lines.size()-1:
+		_text(words,"UNIQUE ITEM • Scorched Feather" if secret_first_clear else "Replay complete • No duplicate reward",13 if short else 17,COLORS.calysta)
+		if not short and secret_first_clear:
+			_text(words,"Equip later in optional encounters • first damaging hit reduced by 4.",13,COLORS.quiet)
+	var last:=secret_index+1==secret_lines.size()
+	var nav:=HBoxContainer.new();box.add_child(nav)
+	_button(nav,"BladesSecretNext",("Return to story" if secret_return=="story" else "Return to archive") if last and secret_ending else ("Begin duel" if last else "Continue"),_secret_next).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(nav,"BladesSecretLeave","Leave alternate scene",_secret_exit).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for b in nav.get_children():
+		if short:b.custom_minimum_size.y=31;b.add_theme_font_size_override("font_size",13)
+	_vault_warning(box);_spacer(true)
+
+func _secret_next()->void:
+	if mode!="secret_scene" or not secret_active:return
+	if secret_index+1<secret_lines.size():secret_index+=1;_render();return
+	if secret_ending:_secret_exit();return
+	_begin_encounter(Secrets.encounter())
+
+func _secret_exit()->void:
+	story_battle=null;story_battle_spec.clear();street_battle=false;secret_active=false;secret_ending=false;secret_first_clear=false
+	secret_lines.clear();secret_index=0
+	_go(secret_return)
