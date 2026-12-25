@@ -19,12 +19,21 @@ func run():
 	root.add_child(view)
 	var actors:=["clover","calysta",T.DRAGON,T.JACKET,T.VYRDEN,T.CHAMP]+T.NATIVE_FORMS
 	var classes:Dictionary={}
+	var drill_cells:Dictionary={}
 	for who in actors:
 		var ids:=T.starters(who)
 		for entry in T.PATHS.get(who,[]):ids.append(entry.id)
 		for id in ids:
 			var def:=T.definition(id)
-			check(FX.STYLE.has(id),"Every named technique authored: "+id)
+			# Painted drill effects are individually authored in a separate atlas.
+			if FX.DRILLS.has(id):
+				var cell:int=FX.DRILLS[id][0]
+				var atlas:=FX.drill_texture(id)
+				check(not FX.STYLE.has(id) and cell>=0 and cell<12 and not drill_cells.has(cell),"Unique authored drill tile: "+id)
+				check(atlas!=null and atlas.get_width()%4==0 and atlas.get_height()%3==0,"Valid painted drill atlas: "+id)
+				drill_cells[cell]=id
+			else:
+				check(FX.STYLE.has(id),"Every named technique authored: "+id)
 			classes[FX.style(who,id)]=true
 			check(FX.contact_at(id)>.35 and FX.contact_at(id)<.80,"Readable contact phase "+id)
 			var st:=Stage.new()
@@ -41,6 +50,7 @@ func run():
 				total+=1
 			st.free()
 	check(classes.size()>=20,"Distinct technique silhouettes")
+	check(drill_cells.size()==FX.DRILLS.size(),"Every painted drill rendered by technique suite")
 	for key in ["swarm","ward","whitefire","burst"]:
 		var art:Texture2D=load("res://assets/blades/practice/vyrden_fx_"+key+".webp")
 		check(art!=null and art.get_width()>100 and art.get_height()>100,"Generated Vyrden FX "+key)
