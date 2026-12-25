@@ -5,6 +5,7 @@ extends RefCounted
 const A:=preload("res://scripts/blades/adventures.gd")
 const T:=preload("res://scripts/blades/techniques.gd")
 const Inv:=preload("res://scripts/blades/special_investigations.gd")
+const CloverMystery:=preload("res://scripts/blades/clover_mystery.gd")
 const KEY:="relic_vault"
 const INVITATION_MISSIONS:=4
 const CLEAR_REWARD:=100
@@ -58,12 +59,13 @@ const SPECIAL_ITEMS:=[
 	["oathbound_crest","Oathbound Crest","ward",0,"def_cover",2,.35,3,0,"Take 2 less direct damage when intercepting for an ally."],
 	["silvered_reflection","Silvered Reflection","ward",0,"def_heavy",3,.35,30,0,"Reduce a direct hit of 30 damage or more by 3."],
 	["guiding_lantern","Guiding Lantern","relic",0,"guard_heal",5,.35,3,0,"Once per battle, recover 5 HP after successfully covering an ally."],
-	["drowned_bell_fragment","Drowned Bell Fragment","relic",0,"atk_period",3,.35,3,0,"Deal +3 damage on every third round."]
+	["drowned_bell_fragment","Drowned Bell Fragment","relic",0,"atk_period",3,.35,3,0,"Deal +3 damage on every third round."],
+	["doppelgangers_mirror","Doppelgänger's Mirror","ward",0,"resist_deception",1,.35,3,0,"True Reflection: once per battle, prevent a deception or confusion status. Direct damage still applies."]
 ]
 
 static func _earned_rewards(data:Dictionary)->Array:
-	if not Inv.valid_state(data):return []
-	var rewards:=Inv.reward_ids(data)
+	if not Inv.valid_state(data) or not CloverMystery.valid_state(data):return []
+	var rewards:=Inv.reward_ids(data)+CloverMystery.reward_ids(data)
 	var result:Array=[]
 	for row in SPECIAL_ITEMS:
 		if row[0] in rewards:result.append(row[0])

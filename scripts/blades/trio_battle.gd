@@ -120,6 +120,7 @@ var vault_healing_done:=0
 var vault_counter_spent:=false
 var vault_rooted:Dictionary={}
 var vault_charmed:Dictionary={}
+var vault_deceived:Dictionary={}
 var vault_inspected:=false
 
 
@@ -130,9 +131,20 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	var raw_hp := int(record.get("enemy_hp",0))
 	var raw_attack := int(record.get("enemy_attack",0))
 	if raw_hp < 1 or raw_attack < 1 or raw_hp > 2000 or raw_attack > 200: return false
-	lineup=str(record.get("lineup",selected_lineup(data)))
-	if not allowed_lineup(data,lineup):return false
-	party=LINEUPS[lineup].duplicate()
+	var requested_profile:=str(record.get("vault_profile",""))
+	# This narrative-only duel is never a selectable or saved party lineup.
+	if requested_profile=="investigation_clover_duel":
+		if not T.actor_unlocked(data,T.JACKET) or not T.actor_unlocked(data,T.VYRDEN):return false
+		lineup="trio"
+		party=[T.JACKET,T.VYRDEN]
+	elif requested_profile=="investigation_doppelganger":
+		if not T.actor_unlocked(data,T.DRAGON) or not T.actor_unlocked(data,T.JACKET) or not T.actor_unlocked(data,T.VYRDEN):return false
+		lineup="trio"
+		party=TEAM.duplicate()
+	else:
+		lineup=str(record.get("lineup",selected_lineup(data)))
+		if not allowed_lineup(data,lineup):return false
+		party=LINEUPS[lineup].duplicate()
 	binder_species_key=""
 	binder_moves.clear()
 	binder_data=data.duplicate(true)
@@ -147,7 +159,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	vault_phase=1;vault_round_phase=1;vault_components.clear();vault_target="core"
 	last_vault_target="";last_vault_component_broke="";vault_hit_note=""
 	vault_heal_budget=0;vault_healing_done=0;vault_counter_spent=false
-	vault_rooted.clear();vault_charmed.clear()
+	vault_rooted.clear();vault_charmed.clear();vault_deceived.clear()
 	vault_inspected=bool(record.get("inspected",false)) and not bool(record.get("surprise",false))
 	first_bound_phase=1;first_bound_round_phase=1;first_bound_seal_ready=false;first_bound_sealed=false
 	first_bound_ward_spent=false;first_bound_reinforced=false;first_bound_hit_note=""
@@ -187,6 +199,9 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 			learned=["binder_observe","binder_command"]+binder_moves.keys()+(["binder_seal"] if first_bound else ["binder_tag"])
 		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
 	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
+	if vault_profile=="investigation_clover_duel":
+		# Two allies; HP represents a controlled sparring threshold, not lethal damage.
+		enemy_max=maxi(1,roundi(enemy_max*.73))
 	if practice and not morgan and not mordred and not first_bound and vault_profile.is_empty(): enemy_max = maxi(enemy_max,950)
 	enemy_hp = enemy_max
 	if vault_profile==VaultRules.BOSS:
@@ -256,6 +271,7 @@ func active_statuses(who:String)->String:
 		if n>0:labels.append("%s %d" % [Morgan.status_name(id),n])
 	if alive(who) and int(vault_rooted.get(who,0))>=round_number:labels.append("Rooted")
 	if alive(who) and int(vault_charmed.get(who,0))>=round_number:labels.append("Charm stolen")
+	if alive(who) and int(vault_deceived.get(who,0))>=round_number:labels.append("Deceived")
 	return " / ".join(labels)
 func party_status_text()->String:
 	var labels:=PackedStringArray()
@@ -311,6 +327,7 @@ func _outgoing(amount:int,attackers:Array)->int:
 	for who in attackers:
 		var modifier:=Morgan.MIST_MULTIPLIER if remaining_status(who,Morgan.MIST)>0 else 1.0
 		if int(vault_charmed.get(who,0))>=round_number:modifier*=.85
+		if int(vault_deceived.get(who,0))>=round_number:modifier*=.85
 		factor+=modifier
 	return maxi(1,roundi(float(amount)*factor/float(attackers.size()))) if amount>0 else 0
 func _clear_enemy_feedback()->void:
@@ -542,6 +559,8 @@ func _end_round() -> void:
 			if int(vault_rooted[who])<round_number:vault_rooted.erase(who)
 		for who in vault_charmed.keys():
 			if int(vault_charmed[who])<round_number:vault_charmed.erase(who)
+		for who in vault_deceived.keys():
+			if int(vault_deceived[who])<round_number:vault_deceived.erase(who)
 	_expire_morgan_status()
 	for who in party:
 		if alive(who):ready.append(who)
@@ -759,7 +778,7 @@ func vault_effects()->String:
 		if vault_phase==3:notes.append("Core exposed")
 		return " • ".join(notes)
 	if vault_profile in VaultRules.MIMICS:return ("Inspected • ambush weakened" if vault_inspected else "Uninspected • surprise bite") if round_number==1 else "Grip roots; false treasure counters"
-	if vault_profile in VaultRules.INVESTIGATIONS:return str(next_spell().get("hint",""))
+	if vault_profile in VaultRules.INVESTIGATIONS+VaultRules.MYSTERY:return str(next_spell().get("hint",""))
 	if vault_profile=="gnome_wardens":return "Ward reduces damage; strike on open rounds"
 	if vault_profile=="gnome_vanguard":return "Odd-round ward • even-round misfire"
 	if vault_profile=="gnome_scouts":return "Guard against stolen charm"
@@ -790,12 +809,19 @@ func _vault_damage(amount:int)->int:
 			vault_hit_note=" %s shatters; its effect is permanently disabled." % str(component.name)
 		_vault_update_phase()
 		return hit
-	if vault_profile in VaultRules.INVESTIGATIONS:
+	if vault_profile in VaultRules.INVESTIGATIONS+VaultRules.MYSTERY:
 		var spell_id:=str(next_spell().id)
 		if spell_id in ["knight_oath","mirror_reflect"]:
 			amount=maxi(1,roundi(float(amount)*(.82 if vault_inspected else .68)))
 			vault_hit_note=" Guarded stance softens the hit."
-		elif spell_id in ["train_brake","knight_open","mirror_shatter","lantern_dim"]:
+		elif spell_id=="doppel_guard" and not vault_counter_spent:
+			vault_counter_spent=true
+			amount=maxi(1,roundi(float(amount)*(.82 if vault_inspected else .62)))
+			vault_hit_note=" The stolen stance deflects the first blow; now open."
+		elif spell_id=="duel_wing":
+			amount=maxi(1,roundi(float(amount)*.78))
+			vault_hit_note=" Clover’s wing guard softens the hit."
+		elif spell_id in ["train_brake","knight_open","mirror_shatter","lantern_dim","doppel_open"]:
 			amount=maxi(1,roundi(float(amount)*1.18))
 			vault_hit_note=" Exposed defenses amplify the hit."
 	elif vault_profile=="gnome_wardens" and next_spell().id=="gnome_ward":
@@ -862,12 +888,18 @@ func _cast_vault()->void:
 			last_enemy_spell["primary"]=receiver
 			_enemy_hit(planned_target,base)
 			if alive(receiver) and not braced:
-				if attack.id=="stolen_charm":
+				if attack.id=="doppel_feint":
+					if abilities.resist_deception(receiver,round_number):
+						message+=" %s sees through the false attack." % LABELS[receiver]
+					else:
+						vault_deceived[receiver]=round_number+1
+						message+=" %s is deceived; next-round damage reduced by 15%%." % LABELS[receiver]
+				elif attack.id=="stolen_charm":
 					vault_charmed[receiver]=round_number+1
 					abilities.suppress_gear(receiver,round_number+1)
 					message+=" %s loses their charm for one round; equipment is not lost." % LABELS[receiver]
 				elif attack.id in ["mimic_grip","lantern_snare"]:
 					vault_rooted[receiver]=round_number+1
 					message+=" %s is rooted and cannot cover next round." % LABELS[receiver]
-			elif braced and attack.id in ["stolen_charm","mimic_grip","lantern_snare"]:message+=" The brace prevents the status."
+			elif braced and attack.id in ["stolen_charm","mimic_grip","lantern_snare","doppel_feint"]:message+=" The brace prevents the status."
 	_vault_heal_core()

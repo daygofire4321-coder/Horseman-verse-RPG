@@ -2,7 +2,8 @@ extends RefCounted
 ## Vault telegraphs are an encounter-local extension to Trio Battle. They do
 ## not create extra party slots, extra turns or new saved combat currencies.
 const INVESTIGATIONS:=["investigation_midnight_express","investigation_forgotten_knight","investigation_mirror_thief","investigation_lantern_keeper","investigation_drowned_bell"]
-const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]+INVESTIGATIONS
+const MYSTERY:=["investigation_doppelganger","investigation_clover_duel"]
+const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]+INVESTIGATIONS+MYSTERY
 const MIMICS:=["mimic_first","mimic_second"]
 const BOSS:="gilded_poltergeist"
 const COMPONENTS:=["helm","blade","amulet"]
@@ -21,6 +22,18 @@ static func components(maximum:int)->Dictionary:
 static func next(profile:String,round_number:int,phase:int,inspected:bool)->Dictionary:
 	var beat:=posmod(round_number-1,3)
 	match profile:
+		"investigation_doppelganger":
+			if phase==2:
+				if beat==0:return spell("doppel_lunge","Unmasked Fury","single",1.40,"inv_doppel","The impostor abandons its pretense; guard")
+				if beat==1:return spell("doppel_sweep","Shapeshifter’s Lash","all",.72,"inv_doppel","Brace together")
+				return spell("doppel_open","Broken Disguise","none",0.0,"inv_doppel","Unmasked and vulnerable")
+			if beat==0:return spell("doppel_feint","False Blade Feint","single",.90 if inspected else 1.18,"inv_doppel","An imitation, not Gram; brace against deception")
+			if beat==1:return spell("doppel_guard","Stolen Stance","none",0.0,"inv_doppel","First hit is softened; wait for the opening")
+			return spell("doppel_slash","Counterfeit Slash","all",.61 if inspected else .73,"inv_doppel","Superficial blade imitation")
+		"investigation_clover_duel":
+			if beat==0:return spell("duel_claw","Restrained Claw Dash","single",.78,"inv_duel","Clover pulls his strikes; sparring only")
+			if beat==1:return spell("duel_wing","Half-Dragon Wing Guard","none",0.0,"inv_duel","Wing ward softens blows; prepare")
+			return spell("duel_breath","Controlled Dragon Breath","all",.50,"inv_duel","Nonlethal training breath; brace")
 		"investigation_midnight_express":
 			if beat==0:return spell("train_brake","Emergency Brake","none",0.0,"inv_rail","Brake briefly opens the conductor’s defenses")
 			if beat==1:return spell("train_charge","Last Departure","single",1.20 if inspected else 1.40,"inv_rail","Guard the marked passenger")

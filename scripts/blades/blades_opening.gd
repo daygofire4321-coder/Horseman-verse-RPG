@@ -15,6 +15,7 @@ const Journal := preload("res://scripts/blades/field_journal.gd")
 const Binder := preload("res://scripts/blades/tremor_binder.gd")
 const RelicVault := preload("res://scripts/blades/relic_vault.gd")
 const Investigations := preload("res://scripts/blades/special_investigations.gd")
+const CloverMystery := preload("res://scripts/blades/clover_mystery.gd")
 const Passives:=preload("res://scripts/blades/passive_abilities.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
@@ -95,6 +96,13 @@ var investigation_id:=""
 var investigation_lines:Array=[]
 var investigation_line:=0
 var investigation_action:=""
+var mystery_replay:=false
+var mystery_replay_data:Dictionary={}
+var mystery_return:="investigations"
+var mystery_page:=0
+var mystery_lines:Array=[]
+var mystery_index:=0
+var mystery_action:=""
 const VAULT_TITLES := {"gnome_scouts":"Gnome scouts","mimic_first":"The suspicious chest","gnome_wardens":"Gnome wardens","mimic_second":"The antique cabinet","gnome_vanguard":"Gnome vanguard","gilded_poltergeist":"The Gilded Poltergeist"}
 const VAULT_AREAS := {"gnome_scouts":"vault_gnomes","mimic_first":"vault_outer","gnome_wardens":"vault_restricted","mimic_second":"vault_restricted","gnome_vanguard":"vault_central","gilded_poltergeist":"vault_central"}
 const VAULT_INVITE := [
@@ -375,6 +383,9 @@ func _render() -> void:
 		"investigations":_investigation_board()
 		"investigation_case":_investigation_case()
 		"investigation_dialogue":_investigation_dialogue()
+		"clover_mystery":_mystery_view()
+		"clover_mystery_dialogue":_mystery_dialogue_view()
+		"clover_mystery_archive":_mystery_archive_view()
 		"field_journal":_journal_view()
 		"journal_entry":_journal_entry_view()
 		"training": _training_view()
@@ -582,6 +593,7 @@ func leave_scene_for_menu() -> void:
 	binder_shrine_replay=false;binder_party_return="routines"
 	vault_replay_queue.clear();vault_replay_index=0
 	investigation_id="";investigation_lines.clear();investigation_action="";vault_gear_return="vault_hub"
+	mystery_replay=false;mystery_replay_data.clear();mystery_return="investigations"
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
@@ -611,7 +623,7 @@ func _menu_view() -> void:
 	_button(box, "BladesChapterSelect", "Chapter Select", _enter_chapters)
 	if opening_passed(progress):
 		_button(box, "BladesRoutines", "Daily routines", _go.bind("routines"))
-		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) or bool(RelicVault.state(progress).get("accepted",false)) else "Weapon Partner Practice", _go.bind("pick"))
+		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) or bool(RelicVault.state(progress).get("accepted",false)) or CloverMystery.available(progress) else "Weapon Partner Practice", _go.bind("pick"))
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -1822,6 +1834,8 @@ func _practice_picker() -> void:
 		_button(choices,"BladesVaultArchive","Vault archive" if short else "Relic Vault • Archive",_go.bind("vault_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Binder.recruited(progress):
 		_button(choices,"BladesBinderArchive","Binder archive" if short else "Special Encounters • Tremor Binder",_go.bind("binder_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if bool(CloverMystery.state(progress).completed):
+		_button(choices,"BladesSpecialQuests","Special quests",_go.bind("clover_mystery_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(choices,"BladesPracticeMorgan","Morgan • Boss Practice",_practice_morgan).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(choices,"BladesPracticeMordred","Mordred • Boss Practice",_practice_mordred).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2413,8 +2427,11 @@ func _trio_battle_view()->void:
 		var effect:=b.active_statuses(who)
 		members_text.append("%s %d/%d%s" % [Trio.LABELS[who],info.hp,info.max_hp,(" ("+effect+")") if not effect.is_empty() else ""])
 	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
-	if b.finished():
-		var success_text:="Investigation encounter cleared. Continue." if not str(b.spec.get("investigation_id","")).is_empty() else ("Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")))
+	if b.finished() and bool(trio_spec.get("mystery_duel",false)):
+		_text(box,"Sparring ends. Nobody is seriously hurt." if b.success() else "Vyrden calls a halt to the misunderstanding. Nobody is seriously hurt.",13 if short else 16,COLORS.paper)
+		_button(box,"BladesMysteryEndDuel","End the misunderstanding",_mystery_duel_resolve.bind("win" if b.success() else "loss"))
+	elif b.finished():
+		var success_text:="Investigation encounter cleared. Continue." if bool(b.spec.get("clover_mystery",false)) or not str(b.spec.get("investigation_id","")).is_empty() else ("Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")))
 		if not b.binding_confirmed.is_empty():success_text=str(Binder.species(b.binding_confirmed).get("name","Creature"))+" bound! Continue the investigation."
 		_text(box,success_text if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
 		if b.success():
@@ -2541,6 +2558,8 @@ func _trio_cinematic(id:String)->void:
 func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
 	var training:=trio_practice
+	if bool(trio_spec.get("clover_mystery",false)):
+		_mystery_battle_finish();return
 	if not str(trio_spec.get("investigation_id","")).is_empty():
 		_investigation_finish_battle();return
 	if not trio_battle.vault_profile.is_empty():
@@ -2574,6 +2593,10 @@ func _finish_trio()->void:
 	else:_adventure_resolution([])
 
 func _leave_trio()->void:
+	if bool(trio_spec.get("clover_mystery",false)):
+		if bool(trio_spec.get("mystery_duel",false)):
+			_mystery_duel_resolve("withdraw");return
+		_mystery_clear_battle();_go("clover_mystery");return
 	if not str(trio_spec.get("investigation_id","")).is_empty():
 		investigation_id=str(trio_spec.investigation_id)
 		trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
@@ -3343,6 +3366,11 @@ func _investigation_board()->void:
 		btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		btn.disabled=not open
 		btn.tooltip_text="Suggested Lv "+str(rec.level)+" • "+("Reward earned" if bool(st.completed) else ("Optional supernatural case" if open else "Complete more Tremor outings"))
+	var mystery_state:=CloverMystery.state(progress)
+	var mystery_label:="A Clover Too Many"+(" • Solved" if bool(mystery_state.completed) else (" • In progress" if bool(mystery_state.accepted) else (" • Lv 6" if CloverMystery.available(progress) else " • 3 Tremors")))
+	var mystery_btn:=_button(grid,"BladesInvestigationCloverMystery",mystery_label,_mystery_open.bind("investigations"))
+	mystery_btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL;mystery_btn.disabled=not CloverMystery.available(progress)
+	mystery_btn.tooltip_text="Identify a convincing impostor • Optional investigation"
 	var footer:=HBoxContainer.new();box.add_child(footer)
 	if RelicVault.gear_available(progress):
 		_button(footer,"BladesInvestigationGear","Equipment",_investigation_gear).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -3469,3 +3497,228 @@ func _investigation_finish_battle()->void:
 		if not Investigations.record_victory(data,investigation_id) or not _commit(data):return
 	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
 	_go("investigation_case")
+
+# A Clover Too Many: the actual witness/interrogation case has its own durable
+# record, and full scenario replays operate exclusively on a temporary copy.
+func _mystery_data()->Dictionary:
+	return mystery_replay_data if mystery_replay else progress
+
+func _mystery_commit(data:Dictionary)->bool:
+	if mystery_replay:
+		if not CloverMystery.valid_state(data):return false
+		mystery_replay_data=data;return true
+	return _commit(data)
+
+func _mystery_open(from_mode:String)->void:
+	if not CloverMystery.available(progress):return
+	mystery_replay=false;mystery_replay_data.clear();mystery_page=0;mystery_return=from_mode
+	_go("clover_mystery")
+
+func _mystery_exit()->void:
+	mystery_replay=false;mystery_replay_data.clear();mystery_lines.clear();mystery_action=""
+	_go(mystery_return)
+
+func _mystery_replay_start()->void:
+	if not bool(CloverMystery.state(progress).completed):return
+	mystery_replay=true;mystery_replay_data=progress.duplicate(true)
+	mystery_replay_data.erase(CloverMystery.KEY)
+	mystery_page=0;_go("clover_mystery")
+
+func _mystery_archive_view()->void:
+	var st:=CloverMystery.state(progress)
+	if not bool(st.completed):_go("pick");return
+	_spacer(true)
+	var box:=_panel(780)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"SPECIAL QUESTS • BLADES",19 if short else 26,COLORS.calysta)
+	_text(box,CloverMystery.TITLE+" • Complete",16 if short else 22,COLORS.paper)
+	_text(box,"%d clues • %d questions • %s" % [st.clues.size(),st.questions.size(),"Correct deduction" if CloverMystery.is_correct(progress) else "Mistaken identity"],13 if short else 16,COLORS.quiet)
+	_text(box,"Hidden confrontation: "+("Discovered • "+str(st.duel_result).capitalize() if not str(st.duel_result).is_empty() else "Not discovered"),12 if short else 15,COLORS.quiet)
+	_text(box,"Unique reward: "+CloverMystery.REWARD_NAME,14 if short else 18,COLORS.calysta)
+	_button(box,"BladesMysteryArchiveReplay","Replay full investigation • No rewards",_mystery_archive_replay)
+	_button(box,"BladesMysteryArchiveBack","Back to Extras",_go.bind("pick"))
+	_binder_small_buttons(box);_spacer(true)
+
+func _mystery_archive_replay()->void:
+	mystery_return="clover_mystery_archive";_mystery_replay_start()
+
+func _mystery_view()->void:
+	if not CloverMystery.available(progress):_mystery_exit();return
+	var data:=_mystery_data()
+	var st:=CloverMystery.state(data)
+	var short:=get_viewport_rect().size.y<395
+	var narrow:=get_viewport_rect().size.x<520
+	underlay.texture=_art_texture("story","investigation_clover_mystery");underlay.modulate=Color(.70,.70,.78)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,CloverMystery.TITLE.to_upper()+(" • REPLAY" if mystery_replay else ""),18 if short else 25,COLORS.calysta)
+	if bool(st.completed):
+		_text(box,"Mystery solved • "+("Correct deduction" if CloverMystery.is_correct(data) else "Misunderstanding resolved"),15 if short else 20,COLORS.paper)
+		var item:=RelicVault.item(CloverMystery.REWARD_ID)
+		var row:=HBoxContainer.new();box.add_child(row)
+		var tex:=_vault_item_icon(CloverMystery.REWARD_ID)
+		if tex!=null:
+			var icon:=TextureRect.new();icon.texture=tex;icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.custom_minimum_size=Vector2(44,44) if short else Vector2(72,72);row.add_child(icon)
+		var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(words)
+		_text(words,("Replay only • Original reward unchanged" if mystery_replay else "Unique reward: "+CloverMystery.REWARD_NAME),14 if short else 18,COLORS.calysta)
+		_text(words,str(item.get("description","")),12 if short else 16,COLORS.paper)
+		if not mystery_replay:_button(box,"BladesMysteryReplay","Replay full investigation • No rewards",_mystery_replay_start)
+	elif not bool(st.accepted):
+		_text(box,"Suggested Lv 6 • Optional investigation. No day cost.",13 if short else 16,COLORS.quiet)
+		_button(box,"BladesMysteryAccept","Investigate the sightings",_mystery_dialog.bind(CloverMystery.INTRO,"accept"))
+	elif not bool(st.confronted):
+		_text(box,"Optional witness evidence • %d/%d" % [st.clues.size(),CloverMystery.CLUES.size()],14 if short else 18,COLORS.quiet)
+		var grid:=GridContainer.new();grid.columns=2 if not narrow else 1;box.add_child(grid)
+		for i in CloverMystery.CLUES.size():
+			var clue:Dictionary=CloverMystery.CLUES[i]
+			var seen:bool=i in st.clues
+			var button:=_button(grid,"BladesMysteryClue_"+str(i),("✓ " if seen else "")+str(clue.title),_mystery_dialog.bind(clue.lines,"read" if seen else "clue:"+str(i)))
+			button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(box,"BladesMysteryConfront","Find the two Clovers",_mystery_dialog.bind(CloverMystery.confrontation_lines(data),"confront"))
+	elif int(st.accusation)<0:
+		# Both suspects deliberately display the EXACT same texture. Neither
+		# label, position, portrait, nor selection order reveals the answer.
+		var suspects:=HBoxContainer.new();suspects.alignment=BoxContainer.ALIGNMENT_CENTER;box.add_child(suspects)
+		var same:=_art_texture("portraits","clover_dragon_neutral")
+		for side in ["A","B"]:
+			var column:=VBoxContainer.new();column.size_flags_horizontal=Control.SIZE_EXPAND_FILL;suspects.add_child(column)
+			var portrait:=TextureRect.new();portrait.name="BladesMysteryPortrait"+side;portrait.texture=same
+			portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			portrait.custom_minimum_size=Vector2(48,43) if short else Vector2(100,110 if narrow else 135)
+			column.add_child(portrait)
+			_text(column,"Clover "+side,12 if short else 16,COLORS.paper,true)
+		var page_size:=3 if short and not narrow else (4 if narrow else 6)
+		var pages:=maxi(1,ceili(float(CloverMystery.QUESTIONS.size())/float(page_size)))
+		mystery_page=clampi(mystery_page,0,pages-1)
+		var question_grid:=GridContainer.new();question_grid.columns=3 if not narrow and short else 2;box.add_child(question_grid)
+		for i in range(mystery_page*page_size,mini(CloverMystery.QUESTIONS.size(),(mystery_page+1)*page_size)):
+			var asked:bool=i in st.questions
+			var title:=str(CloverMystery.QUESTIONS[i])
+			var q:=_button(question_grid,"BladesMysteryQuestion_"+str(i),("✓ " if asked else "")+title,_mystery_dialog.bind(CloverMystery.question_lines(data,i),"read" if asked else "question:"+str(i)))
+			q.size_flags_horizontal=Control.SIZE_EXPAND_FILL;q.disabled=asked
+		var nav:=HBoxContainer.new();box.add_child(nav)
+		var prev:=_button(nav,"BladesMysteryPrev","‹",_mystery_page_turn.bind(-1));prev.disabled=mystery_page==0
+		var count:=_text(nav,"%d/%d • %d asked" % [mystery_page+1,pages,st.questions.size()],12 if short else 14,COLORS.quiet,true)
+		count.size_flags_horizontal=Control.SIZE_EXPAND_FILL;count.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		var next:=_button(nav,"BladesMysteryNextQuestions","›",_mystery_page_turn.bind(1));next.disabled=mystery_page+1==pages
+		var hint:=_button(nav,"BladesMysteryHint","Ask Vyrden",_mystery_dialog.bind(CloverMystery.hint_lines(data),"hint"));hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL;hint.disabled=int(st.hints)>=3
+		_button(nav,"BladesMysteryEvidence","Clues",_mystery_evidence).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var accusations:=HBoxContainer.new();box.add_child(accusations)
+		for i in 2:
+			_button(accusations,"BladesMysteryAccuse_"+str(i),"Accuse Clover "+["A","B"][i],_mystery_accuse.bind(i)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	elif CloverMystery.duel_pending(data):
+		_text(box,"Clover has had quite enough. Controlled sparring only.",14 if short else 19,COLORS.paper)
+		_button(box,"BladesMysteryDuel","Calysta & Vyrden vs. Clover",_mystery_start_battle.bind(true))
+		_button(box,"BladesMysterySkipDuel","Let Vyrden stop the misunderstanding",_mystery_duel_resolve.bind("withdraw"))
+	elif bool(st.won):
+		_text(box,"The shapeshifter is defeated.",15 if short else 20,COLORS.paper)
+		_button(box,"BladesMysteryClaim","Hear the conclusion & claim reward" if not mystery_replay else "Hear the conclusion",_mystery_dialog.bind(CloverMystery.ENDING,"finish"))
+	else:
+		_text(box,"The impostor has been exposed. The real Clover rejoins Calysta and Vyrden.",14 if short else 18,COLORS.paper)
+		_button(box,"BladesMysteryFight","Confront the Doppelgänger",_mystery_dialog.bind(CloverMystery.reveal_lines(data),"fight"))
+	_button(box,"BladesMysteryBack","Back" if short else "Return to cases / Extras",_mystery_exit)
+	_vault_warning(box);_binder_small_buttons(box)
+	if short and int(st.accusation)<0 and bool(st.confronted):
+		for b in box.find_children("*","Button",true,false):
+			b.custom_minimum_size.y=27;b.add_theme_font_size_override("font_size",12)
+	_spacer(true)
+
+# Commit the deduction BEFORE showing its result; backing out of the
+# dialogue cannot erase a wrong accusation or farm the correct distinction.
+func _mystery_accuse(side:int)->void:
+	if mode!="clover_mystery":return
+	var data:=_mystery_data().duplicate(true)
+	var lines:=CloverMystery.accusation_lines(data,side)
+	if not lines.is_empty() and CloverMystery.accuse(data,side) and _mystery_commit(data):
+		_mystery_dialog(lines,"read")
+
+func _mystery_evidence()->void:
+	if mode!="clover_mystery":return
+	var data:=_mystery_data()
+	var st:=CloverMystery.state(data)
+	var lines:Array=[]
+	if st.clues.is_empty():
+		lines=[{"speaker":"Calysta","portrait":"calysta_jacket_concerned","text":"We haven't recorded witness evidence. I can still ask the two Clovers questions."}]
+	else:
+		for i in st.clues:lines.append_array(CloverMystery.CLUES[int(i)].lines)
+	_mystery_dialog(lines,"read")
+
+func _mystery_page_turn(delta:int)->void:
+	if mode=="clover_mystery":mystery_page+=delta;_render()
+
+func _mystery_dialog(lines:Array,action:String)->void:
+	if mode!="clover_mystery" or lines.is_empty():return
+	mystery_lines=lines.duplicate(true);mystery_index=0;mystery_action=action
+	_go("clover_mystery_dialogue")
+
+func _mystery_dialogue_view()->void:
+	if mystery_lines.is_empty():_go("clover_mystery");return
+	var short:=get_viewport_rect().size.y<395
+	var loc:="investigation_clover_confrontation" if mystery_action=="confront" else "investigation_clover_mystery"
+	underlay.texture=_art_texture("story",loc)
+	if underlay.texture==null:underlay.texture=_art_texture("story","investigation_clover_mystery")
+	underlay.modulate=Color(.73,.73,.8)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,CloverMystery.TITLE.to_upper()+(" • REPLAY" if mystery_replay else ""),17 if short else 25,COLORS.calysta)
+	var line:Dictionary=mystery_lines[mystery_index]
+	var row:=HBoxContainer.new();box.add_child(row)
+	var art:=_art_texture("portraits",str(line.get("portrait","")))
+	if art!=null:
+		var portrait:=TextureRect.new();portrait.texture=art;portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size=Vector2(68,86) if short else Vector2(105 if _compact() else 152,140 if _compact() else 180)
+		row.add_child(portrait)
+	var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(words)
+	_text(words,str(line.speaker),15 if short else 18,COLORS.calysta)
+	_text(words,str(line.text),14 if short else (16 if _compact() else 19),COLORS.paper).name="BladesMysteryDialogueText"
+	_text(words,"%d / %d" % [mystery_index+1,mystery_lines.size()],12,COLORS.quiet)
+	var caption:="Continue"
+	if mystery_index+1==mystery_lines.size():
+		if mystery_action=="accept":caption="Begin investigation"
+		elif mystery_action=="confront":caption="Question the suspects"
+		elif mystery_action.begins_with("accuse:"):caption="Confirm accusation"
+		elif mystery_action=="fight":caption="Begin encounter"
+		elif mystery_action=="finish":caption="Finish replay" if mystery_replay else "Claim unique reward"
+		else:caption="Return to investigation"
+	_button(box,"BladesMysteryNext",caption,_mystery_next)
+	_button(box,"BladesMysteryDialogueBack","Back",_go.bind("clover_mystery"))
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _mystery_next()->void:
+	if mode!="clover_mystery_dialogue":return
+	if mystery_index+1<mystery_lines.size():
+		mystery_index+=1;_render();return
+	var action:=mystery_action
+	if action=="fight":_mystery_start_battle(false);return
+	if action=="read":_go("clover_mystery");return
+	var data:=_mystery_data().duplicate(true)
+	var changed:=false
+	if action=="accept":changed=CloverMystery.accept(data)
+	elif action.begins_with("clue:"):changed=CloverMystery.examine(data,int(action.substr(5)))
+	elif action=="confront":changed=CloverMystery.confront(data)
+	elif action.begins_with("question:"):changed=CloverMystery.ask(data,int(action.substr(9)))
+	elif action=="hint":changed=CloverMystery.request_hint(data)
+	elif action=="finish":changed=CloverMystery.finish(data)
+	if changed and _mystery_commit(data):_go("clover_mystery")
+
+func _mystery_start_battle(duel:bool)->void:
+	if mode not in ["clover_mystery","clover_mystery_dialogue"]:return
+	var rec:=CloverMystery.encounter(_mystery_data(),duel,false)
+	if not rec.is_empty():_begin_trio(rec,mystery_replay)
+
+func _mystery_clear_battle()->void:
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+
+func _mystery_duel_resolve(outcome:String)->void:
+	if not CloverMystery.duel_pending(_mystery_data()):return
+	if mode not in ["clover_mystery","trio_battle"]:return
+	var data:=_mystery_data().duplicate(true)
+	if CloverMystery.record_duel(data,outcome) and _mystery_commit(data):
+		_mystery_clear_battle();_go("clover_mystery")
+
+func _mystery_battle_finish()->void:
+	if trio_battle==null or not trio_battle.success():return
+	if bool(trio_spec.get("mystery_duel",false)):_mystery_duel_resolve("win");return
+	var data:=_mystery_data().duplicate(true)
+	if CloverMystery.record_victory(data) and _mystery_commit(data):
+		_mystery_clear_battle();_go("clover_mystery")

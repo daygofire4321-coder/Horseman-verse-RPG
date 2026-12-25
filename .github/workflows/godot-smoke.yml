@@ -280,6 +280,17 @@ jobs:
             ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/${suite}.log"
           done
 
+      - name: Verify A Clover Too Many investigation, duel, mirror and full replay
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          set -o pipefail
+          for suite in clover_mystery_state clover_mystery_reward clover_mystery_combat clover_mystery_e2e; do
+            export XDG_DATA_HOME="$(mktemp -d)"
+            timeout 300s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script "res://tests/${suite}_test.gd" 2>&1 | tee "$RUNNER_TEMP/${suite}.log"
+            ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/${suite}.log"
+          done
+
       - name: Verify Blades progression, prepared party balance, and equipment economy
         env:
           PALEVERSE_ISOLATED_TEST: "1"

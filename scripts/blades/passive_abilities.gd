@@ -72,6 +72,8 @@ static func enemy_slots(record:Dictionary)->Array:
 		"investigation_mirror_thief":return [ability_row("mirror_rhythm","Stolen Reflections","native",0,"Mimics the trio's abilities; the ward shatters below half health."),ability_row("reflection_opening","Borrowed Strike","atk_first",2,"First damaging attack deals +2.")]
 		"investigation_lantern_keeper":return [ability_row("wandering_light","Wandering Light","native",0,"Unguarded marked hits prevent covering allies next round. Attack in the dimming window."),ability_row("flickering_veil","Flickering Veil","def_first",3,"First damaging hit reduced by 3.")]
 		"investigation_drowned_bell":return [ability_row("dread_toll","Dread Toll","native",0,"Alternates charged area tolls and marked undertow. Below half health the toll intensifies."),ability_row("last_echo","Last Echo","atk_low",1,"Deal +1 damage below 35% HP.")]
+		"investigation_doppelganger":return [ability_row("false_dragon","False Dragon","native",0,"A counterfeit Clover’s feint weakens the next round unless braced or protected by True Reflection. Its disguise breaks below half HP."),ability_row("false_guard","Borrowed Reflexes","def_first",3,"First damaging hit reduced by 3.")]
+		"investigation_clover_duel":return [ability_row("true_dragon","True Dragon","native",0,"The real Clover uses genuine draconic claw, wing guard and breath in a controlled, nonlethal duel."),ability_row("duel_resolve","Draconic Resolve","atk_low",1,"Deal +1 damage below 35% HP.")]
 		"gnome_scouts":return [ability_row("swift_thief","Swift Thief","atk_first",2,"First direct attack deals +2."),ability_row("stolen_charm","Stolen Charm","native",0,"An unguarded marked hit suppresses equipment and weakens the next move for one round.")]
 		"gnome_wardens":return [ability_row("armored_ward","Armored Ward","native",0,"Warded rounds soften incoming moves; use the recovery window."),ability_row("plate_first","Gilded Plate","def_first",4,"First damaging hit reduced by 4.")]
 		"gnome_vanguard":return [ability_row("unstable_ward","Unstable Enchantment","native",0,"Alternates between protected rounds and exposed misfires.")]
@@ -201,13 +203,14 @@ func equip(who:String,items:Array)->void:
 	if who==ENEMY or not profiles.has(who):return
 	var rows:Array=[]
 	var seen:Dictionary={}
-	var limits:={"def_first":5,"def_guard":2,"def_low":2,"def_heavy":3,"heal_low_once":5,"atk_first":4,"atk_period":3,"atk_low":3,"atk_active":1,"heal_plus":2,"guard_heal":5,"def_cover":2,"def_active":1,"def_healthy":2,"def_period":3,"atk_healthy":2,"atk_normal":1}
+	var limits:={"def_first":5,"def_guard":2,"def_low":2,"def_heavy":3,"heal_low_once":5,"atk_first":4,"atk_period":3,"atk_low":3,"atk_active":1,"heal_plus":2,"guard_heal":5,"def_cover":2,"def_active":1,"def_healthy":2,"def_period":3,"atk_healthy":2,"atk_normal":1,"resist_deception":1}
 	for item in items:
 		if not item is Dictionary:continue
 		var slot:=str(item.get("slot",""))
 		var trigger:=str(item.get("effect",""))
 		var id:=str(item.get("id",""))
 		if not slot in ["ward","relic"] or seen.has(slot) or not limits.has(trigger) or id.is_empty():continue
+		if trigger=="resist_deception" and (slot!="ward" or id!="doppelgangers_mirror"):continue
 		var value:=clampi(int(item.get("value",0)),0,int(limits[trigger]))
 		if value<=0:continue
 		var threshold:=.25 if trigger=="heal_low_once" else (.75 if trigger in ["atk_healthy","def_healthy"] else .35)
@@ -223,6 +226,19 @@ func _combat_rows(who:String,turn:int)->Array:
 	var base:Array=profiles.get(who,[]).duplicate()
 	if int(gear_suppressed.get(who,0))<turn:base.append_array(gear_profiles.get(who,[]))
 	return base
+
+# Call only once a defined deceptive status would actually take effect; this
+# never alters damage, unrelated debuffs, or an encounter's action selection.
+func resist_deception(who:String,turn:int=1)->bool:
+	if who==ENEMY or int(gear_suppressed.get(who,0))>=turn:return false
+	for row in gear_profiles.get(who,[]):
+		if row.trigger!="resist_deception":continue
+		var key:=who+":"+str(row.id)
+		if spent.has(key):continue
+		spent[key]=true
+		_announce(who,row,"True Reflection prevented deception")
+		return true
+	return false
 
 func bonus_healing(who:String,amount:int,turn:int)->int:
 	if amount<=0:return amount

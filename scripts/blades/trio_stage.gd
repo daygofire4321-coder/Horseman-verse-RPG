@@ -344,9 +344,9 @@ func _draw()->void:
 	var base:=size.y*.95
 	var homes:Dictionary={
 		state.party[0]:Vector2(size.x*.35,base),
-		state.party[1]:Vector2(size.x*.13,base),
-		state.party[2]:Vector2(size.x*.245,base-span*(.20 if state.party[2]==Techniques.CHAMP else .31))
+		state.party[1]:Vector2(size.x*.13,base)
 	}
+	if state.party.size()>2:homes[state.party[2]]=Vector2(size.x*.245,base-span*(.20 if state.party[2]==Techniques.CHAMP else .31))
 	var enemy_at:=Vector2(size.x*(.755 if state.invasion or first_bound or vault_is_boss else .78),base)
 	var component_homes:=_vault_component_homes()
 	# Actual damage/FX follow the resolved target, not a later UI selection.
@@ -360,7 +360,7 @@ func _draw()->void:
 	var spell_p:=clampf((elapsed-length)/MORGAN_CAST_TIME,0.0,1.0) if not enemy_spell.is_empty() else 1.0
 	if reduced and not enemy_spell.is_empty():spell_p=.62
 	var casting:=not enemy_spell.is_empty() and spell_p>0.0 and spell_p<1.0
-	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.75 if is_bond else .55,.98,p))
+	var alpha:=1.0 if int(state.enemy_hp)>0 or vault_profile=="investigation_clover_duel" else (1.0-smoothstep(.75 if is_bond else .55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
 		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred or first_bound or not vault_profile.is_empty()) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
 		var texture:Texture2D=foe_action if striking else foe
@@ -423,7 +423,8 @@ func _draw()->void:
 		if state.mordred and state.helmet_intact:_diamond(enemy_at-Vector2(0,dims.y+13),span*.043,Color("#f2d6ab"))
 	if vault_is_boss:_vault_draw_components(component_homes,p,span)
 	# Backmost party member first; the two front sprites don't cover its feet.
-	for who in [state.party[2],state.party[1],state.party[0]]:
+	var draw_order:Array=state.party.duplicate();draw_order.reverse()
+	for who in draw_order:
 		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,actor_target,homes.get(combat_cue.substr(6),homes[who]))
 	if not reduced and not combat_cue.is_empty():
 		_floating_hit(hit_at+Vector2(0,span*.19 if actual_component else -span*.22),int(state.last_damage),impact_span,p,Color("#ffdf9b"),.73 if is_bond else MoveFX.contact_at(move))
@@ -848,7 +849,7 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 	var impact:=smoothstep(.34,.52,p)*(1.0-smoothstep(.72,.99,p))
 	var tint:=VAULT_VIOLET if fx in ["enchanted_wave","enchanted_misfire","mimic_lure","stolen_charm","poltergeist_amulet","poltergeist_storm","poltergeist_core"] else VAULT_GOLD
 	if fx.begins_with("inv_"):
-		var colors:Dictionary={"inv_rail":Color("#9ce5f2"),"inv_knight":VAULT_GOLD,"inv_mirror":Color("#d8b4ff"),"inv_lantern":Color("#a6ee80"),"inv_bell":Color("#65b8ef")}
+		var colors:Dictionary={"inv_rail":Color("#9ce5f2"),"inv_knight":VAULT_GOLD,"inv_mirror":Color("#d8b4ff"),"inv_lantern":Color("#a6ee80"),"inv_bell":Color("#65b8ef"),"inv_doppel":Color("#ee6caa"),"inv_duel":Color("#ac7be1")}
 		tint=colors.get(fx,VAULT_GOLD)
 		_seal_circle(origin,span*.26,tint,charge,p*.36)
 		_rays(origin,span*.27,10,-PI,TAU,p,tint,charge*.75)
@@ -877,7 +878,7 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 				var shift:=Vector2(0,(i-1)*span*.10)
 				draw_line(point+shift+Vector2(span*.19,0),point+shift-Vector2(span*.20,0),Color(tint,impact),maxf(1,span*.021),true)
 			_rays(target,span*.35,8,-PI,TAU,p,tint,impact)
-		elif fx=="inv_mirror":
+		elif fx in ["inv_mirror","inv_doppel"]:
 			_diamond(target,span*.18,Color(tint,impact*.65))
 			_rays(target,span*.45,12,-PI,TAU,p,tint,impact)
 		elif fx=="inv_lantern":
@@ -887,7 +888,7 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 			for i in 3:
 				_oval(target,Vector2(span*(.19+i*.11),span*(.08+i*.044)),Color(tint,impact*(1.0-i*.18)),maxf(1,span*.014))
 			_rays(target,span*.36,8,-PI,TAU,p,tint,impact)
-		elif fx in ["gnome_rush","armored_strike","poltergeist_blade","inv_knight"]:
+		elif fx in ["gnome_rush","armored_strike","poltergeist_blade","inv_knight","inv_duel"]:
 			_crescent(target,span*.38,-2.6,.8,span*.085,tint,Color.WHITE,impact)
 			_rays(target,span*.32,8,-PI,TAU,p,tint,impact*.73)
 		elif fx=="mimic_bite":
@@ -923,6 +924,7 @@ func _vault_status(who:String,key:String)->bool:
 func _vault_status_marker(who:String,at:Vector2,span:float)->void:
 	if _vault_status(who,"vault_rooted"):_diamond(at-Vector2(span*.255,0),span*.026,Color("#d6a86d"))
 	if _vault_status(who,"vault_charmed"):_diamond(at+Vector2(span*.255,0),span*.026,VAULT_VIOLET)
+	if _vault_status(who,"vault_deceived"):_diamond(at+Vector2(span*.255,0),span*.026,Color("#ee6caa"))
 
 func _vault_reaction_fx(homes:Dictionary,span:float,p:float)->void:
 	# Blade and false-treasure reactions occur immediately on a player hit,
@@ -940,11 +942,11 @@ func _vault_enemy_stance(at:Vector2,dims:Vector2,span:float,alpha:float)->void:
 	var id:=str(spell.get("id",""))
 	var center:=at-Vector2(0,dims.y*.43)
 	var pulse:=.55 if reduced else .55+.14*sin(elapsed*2.4)
-	if id in ["gnome_ward","enchanted_wave","knight_oath","mirror_reflect"]:
+	if id in ["gnome_ward","enchanted_wave","knight_oath","mirror_reflect","doppel_guard","duel_wing"]:
 		var tint:=VAULT_GOLD if id in ["gnome_ward","knight_oath"] else VAULT_VIOLET
 		_oval(center,Vector2(dims.x*.56,dims.y*.48),Color(tint,alpha*pulse),maxf(1.2,span*.014))
 		_diamond(center-Vector2(0,dims.y*.32),span*.035,Color(tint,alpha*pulse))
-	elif id in ["enchanted_misfire","knight_open","mirror_shatter","train_brake","lantern_dim"]:
+	elif id in ["enchanted_misfire","knight_open","mirror_shatter","train_brake","lantern_dim","doppel_open"]:
 		# Broken arc explicitly contrasts the intact enchantment.
 		draw_arc(center,minf(dims.x*.48,dims.y*.45),-.6,2.1,24,Color(VAULT_VIOLET,alpha*pulse*.58),maxf(1.1,span*.012),true)
 	elif id=="mimic_lure":
