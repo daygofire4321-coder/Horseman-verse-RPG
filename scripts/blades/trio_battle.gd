@@ -193,6 +193,10 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 		vault_components=VaultRules.components(enemy_max)
 		vault_heal_budget=ceili(float(enemy_max)*.12)
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
+	# Endgame investigations need a real defensive plan on Nightmare;
+	# lower difficulties and ordinary Vault encounters keep existing scaling.
+	if difficulty=="nightmare" and vault_profile in ["investigation_mirror_thief","investigation_lantern_keeper","investigation_drowned_bell"]:
+		enemy_attack=roundi(enemy_attack*(1.18 if vault_profile=="investigation_drowned_bell" else 1.14))
 	if practice and not morgan and not mordred and not first_bound and vault_profile.is_empty(): enemy_attack = maxi(12,mini(enemy_attack,24))
 	ready=party.duplicate()
 	bonds.clear()
@@ -755,6 +759,7 @@ func vault_effects()->String:
 		if vault_phase==3:notes.append("Core exposed")
 		return " • ".join(notes)
 	if vault_profile in VaultRules.MIMICS:return ("Inspected • ambush weakened" if vault_inspected else "Uninspected • surprise bite") if round_number==1 else "Grip roots; false treasure counters"
+	if vault_profile in VaultRules.INVESTIGATIONS:return str(next_spell().get("hint",""))
 	if vault_profile=="gnome_wardens":return "Ward reduces damage; strike on open rounds"
 	if vault_profile=="gnome_vanguard":return "Odd-round ward • even-round misfire"
 	if vault_profile=="gnome_scouts":return "Guard against stolen charm"
@@ -785,7 +790,15 @@ func _vault_damage(amount:int)->int:
 			vault_hit_note=" %s shatters; its effect is permanently disabled." % str(component.name)
 		_vault_update_phase()
 		return hit
-	if vault_profile=="gnome_wardens" and next_spell().id=="gnome_ward":
+	if vault_profile in VaultRules.INVESTIGATIONS:
+		var spell_id:=str(next_spell().id)
+		if spell_id in ["knight_oath","mirror_reflect"]:
+			amount=maxi(1,roundi(float(amount)*(.82 if vault_inspected else .68)))
+			vault_hit_note=" Guarded stance softens the hit."
+		elif spell_id in ["train_brake","knight_open","mirror_shatter","lantern_dim"]:
+			amount=maxi(1,roundi(float(amount)*1.18))
+			vault_hit_note=" Exposed defenses amplify the hit."
+	elif vault_profile=="gnome_wardens" and next_spell().id=="gnome_ward":
 		amount=maxi(1,roundi(float(amount)*.65))
 		vault_hit_note=" The armored ward softens the hit."
 	elif vault_profile=="gnome_vanguard":
@@ -817,12 +830,13 @@ func _vault_post_hit()->void:
 	if vault_profile.is_empty() or finished() or last_damage<=0 or vault_counter_spent or not alive(last_actor):return
 	var blade_counter:=vault_profile==VaultRules.BOSS and last_vault_target=="core" and _vault_alive("blade")
 	var mimic_counter:bool=vault_profile in VaultRules.MIMICS and next_spell().id=="mimic_lure"
-	if not blade_counter and not mimic_counter:return
+	var investigation_counter:bool=vault_profile in VaultRules.INVESTIGATIONS and str(next_spell().id) in ["knight_oath","mirror_reflect"]
+	if not blade_counter and not mimic_counter and not investigation_counter:return
 	vault_counter_spent=true
-	message+=" Restless Blade counters the attacker." if blade_counter else " The false treasure snaps shut on the attacker."
+	message+=" The guarded stance counters the attacker." if investigation_counter else (" Restless Blade counters the attacker." if blade_counter else " The false treasure snaps shut on the attacker.")
 	# A reaction is attributed to the actual attacking actor, not a
 	# telegraphed target, and cannot consume an unrelated ally's cover.
-	_enemy_hit(last_actor,maxi(1,roundi(float(enemy_attack)*(.26 if blade_counter else .38))),"",false)
+	_enemy_hit(last_actor,maxi(1,roundi(float(enemy_attack)*(.22 if investigation_counter and vault_inspected else (.32 if investigation_counter else (.26 if blade_counter else .38))))),"",false)
 
 func _vault_heal_core()->void:
 	if vault_profile!=VaultRules.BOSS or not _vault_alive("amulet") or vault_healing_done>=vault_heal_budget or enemy_hp>=enemy_max:return
@@ -852,8 +866,8 @@ func _cast_vault()->void:
 					vault_charmed[receiver]=round_number+1
 					abilities.suppress_gear(receiver,round_number+1)
 					message+=" %s loses their charm for one round; equipment is not lost." % LABELS[receiver]
-				elif attack.id=="mimic_grip":
+				elif attack.id in ["mimic_grip","lantern_snare"]:
 					vault_rooted[receiver]=round_number+1
 					message+=" %s is rooted and cannot cover next round." % LABELS[receiver]
-			elif braced and attack.id in ["stolen_charm","mimic_grip"]:message+=" The brace prevents the status."
+			elif braced and attack.id in ["stolen_charm","mimic_grip","lantern_snare"]:message+=" The brace prevents the status."
 	_vault_heal_core()

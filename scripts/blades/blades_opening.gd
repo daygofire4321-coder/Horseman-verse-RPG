@@ -14,6 +14,7 @@ const Adventures := preload("res://scripts/blades/adventures.gd")
 const Journal := preload("res://scripts/blades/field_journal.gd")
 const Binder := preload("res://scripts/blades/tremor_binder.gd")
 const RelicVault := preload("res://scripts/blades/relic_vault.gd")
+const Investigations := preload("res://scripts/blades/special_investigations.gd")
 const Passives:=preload("res://scripts/blades/passive_abilities.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
@@ -89,6 +90,11 @@ var vault_item_id:=""
 var vault_gear_actor:=Techniques.DRAGON
 var vault_gear_slot:="ward"
 var vault_gear_page:=0
+var vault_gear_return:="vault_hub"
+var investigation_id:=""
+var investigation_lines:Array=[]
+var investigation_line:=0
+var investigation_action:=""
 const VAULT_TITLES := {"gnome_scouts":"Gnome scouts","mimic_first":"The suspicious chest","gnome_wardens":"Gnome wardens","mimic_second":"The antique cabinet","gnome_vanguard":"Gnome vanguard","gilded_poltergeist":"The Gilded Poltergeist"}
 const VAULT_AREAS := {"gnome_scouts":"vault_gnomes","mimic_first":"vault_outer","gnome_wardens":"vault_restricted","mimic_second":"vault_restricted","gnome_vanguard":"vault_central","gilded_poltergeist":"vault_central"}
 const VAULT_INVITE := [
@@ -366,6 +372,9 @@ func _render() -> void:
 		"vault_gear":_vault_gear_view()
 		"vault_equip":_vault_equip_view()
 		"vault_archive":_vault_archive_view()
+		"investigations":_investigation_board()
+		"investigation_case":_investigation_case()
+		"investigation_dialogue":_investigation_dialogue()
 		"field_journal":_journal_view()
 		"journal_entry":_journal_entry_view()
 		"training": _training_view()
@@ -572,6 +581,7 @@ func leave_scene_for_menu() -> void:
 	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
 	binder_shrine_replay=false;binder_party_return="routines"
 	vault_replay_queue.clear();vault_replay_index=0
+	investigation_id="";investigation_lines.clear();investigation_action="";vault_gear_return="vault_hub"
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
@@ -2104,6 +2114,11 @@ func _tremor_routines(box:VBoxContainer)->void:
 	var skip:=_button(actions,"BladesTremorPass","Pass today (0 XP)",_tremor_pass.bind(str(event.get("id",""))))
 	skip.size_flags_horizontal=Control.SIZE_EXPAND_FILL;skip.disabled=not available
 	skip.tooltip_text="Decline this encounter. Uses today's outing and advances to another tremor without XP or loot."
+	var cases:=_button(actions,"BladesInvestigations","Cases" if _compact() else "Special Investigations",_go.bind("investigations"))
+	cases.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	cases.tooltip_text="Optional supernatural mysteries • unique rewards and replayable bosses."
+	if _compact():
+		outing.text="Explore";skip.text="Pass (0 XP)"
 	_text(box,"One shared outing a day. You can decline dangerous tremors.",13,COLORS.quiet)
 	var row:=HBoxContainer.new();box.add_child(row)
 	_button(row,"BladesTraining","Training",_go.bind("training")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2399,7 +2414,7 @@ func _trio_battle_view()->void:
 		members_text.append("%s %d/%d%s" % [Trio.LABELS[who],info.hp,info.max_hp,(" ("+effect+")") if not effect.is_empty() else ""])
 	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
 	if b.finished():
-		var success_text:="Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation."))
+		var success_text:="Investigation encounter cleared. Continue." if not str(b.spec.get("investigation_id","")).is_empty() else ("Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")))
 		if not b.binding_confirmed.is_empty():success_text=str(Binder.species(b.binding_confirmed).get("name","Creature"))+" bound! Continue the investigation."
 		_text(box,success_text if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
 		if b.success():
@@ -2526,6 +2541,8 @@ func _trio_cinematic(id:String)->void:
 func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
 	var training:=trio_practice
+	if not str(trio_spec.get("investigation_id","")).is_empty():
+		_investigation_finish_battle();return
 	if not trio_battle.vault_profile.is_empty():
 		_vault_finish_battle();return
 	var rare:=trio_battle.invasion
@@ -2557,6 +2574,10 @@ func _finish_trio()->void:
 	else:_adventure_resolution([])
 
 func _leave_trio()->void:
+	if not str(trio_spec.get("investigation_id","")).is_empty():
+		investigation_id=str(trio_spec.investigation_id)
+		trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+		_go("investigation_case");return
 	if trio_battle!=null and not trio_battle.vault_profile.is_empty():
 		var replay:=trio_practice
 		trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
@@ -2887,6 +2908,7 @@ func _binder_resolve_binding(confirm:bool)->void:
 # Relic Merchant's Vault is optional side content. All live mutations go through
 # _commit; archive encounters use the same combat records in practice mode.
 func _vault_hub_view()->void:
+	vault_gear_return="vault_hub"
 	var state:Dictionary=RelicVault.state(progress)
 	if not bool(state.accepted) and not RelicVault.available(progress):
 		_go("routines");return
@@ -3092,6 +3114,7 @@ func _vault_replay_next()->void:
 	_begin_trio(record,true)
 
 func _vault_open_shop()->void:
+	vault_gear_return="vault_hub"
 	vault_shop_page=0;_go("vault_shop")
 
 func _vault_shop_backdrop()->void:
@@ -3136,6 +3159,8 @@ func _vault_shop_turn(delta:int)->void:
 	if mode=="vault_shop":vault_shop_page+=delta;_render()
 
 func _vault_item_icon(id:String)->Texture2D:
+	if bool(RelicVault.item(id).get("reward_only",false)):
+		return _art_texture("ui","investigation_"+id)
 	var path:="res://assets/blades/ui/vault_relic_atlas.webp"
 	var index:=-1
 	for i in RelicVault.ITEMS.size():
@@ -3199,9 +3224,9 @@ func _vault_unlocked_fighters()->Array:
 	return actors
 
 func _vault_gear_view()->void:
-	if not RelicVault.shop_unlocked(progress):_go("vault_hub");return
+	if not RelicVault.gear_available(progress):_go(vault_gear_return);return
 	var actors:=_vault_unlocked_fighters()
-	if actors.is_empty():_go("vault_hub");return
+	if actors.is_empty():_go(vault_gear_return);return
 	if vault_gear_actor not in actors:vault_gear_actor=str(actors[0])
 	var state:Dictionary=RelicVault.state(progress)
 	var gear:Dictionary=state.equipped.get(vault_gear_actor,{})
@@ -3229,8 +3254,9 @@ func _vault_gear_view()->void:
 			var effect:=_text(box,str(item.description),12 if short else 14,COLORS.quiet);effect.tooltip_text=str(item.description)
 			if short:effect.max_lines_visible=2;effect.clip_text=true
 	var footer:=HBoxContainer.new();box.add_child(footer)
-	_button(footer,"BladesVaultGearShop","Collection",_vault_open_shop).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	_button(footer,"BladesVaultGearBack","Back to estate",_go.bind("vault_hub")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if RelicVault.shop_unlocked(progress):
+		_button(footer,"BladesVaultGearShop","Collection",_vault_open_shop).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesVaultGearBack","Back to cases" if vault_gear_return=="investigations" else "Back to estate",_go.bind(vault_gear_return)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_binder_small_buttons(box);_spacer(true)
 
 func _vault_select_fighter(index:int,actors:Array)->void:
@@ -3247,10 +3273,13 @@ func _vault_owner(id:String,state:Dictionary)->String:
 	return ""
 
 func _vault_equip_view()->void:
-	if not RelicVault.shop_unlocked(progress) or vault_gear_actor not in _vault_unlocked_fighters():_go("vault_gear");return
+	if not RelicVault.gear_available(progress) or vault_gear_actor not in _vault_unlocked_fighters():_go("vault_gear");return
 	var state:Dictionary=RelicVault.state(progress)
 	var current:=str(state.equipped.get(vault_gear_actor,{}).get(vault_gear_slot,""))
-	var items:Array=RelicVault.shop_items(progress).filter(func(item):return bool(item.owned) and str(item.slot)==vault_gear_slot)
+	var items:Array=[]
+	for id in RelicVault.owned_items(progress):
+		var item:=RelicVault.item(str(id))
+		if str(item.get("slot",""))==vault_gear_slot:items.append(item)
 	_vault_shop_backdrop()
 	_spacer(true)
 	var box:=_panel(810)
@@ -3269,6 +3298,9 @@ func _vault_equip_view()->void:
 		var badge:=" • Equipped" if owner==vault_gear_actor else (" • Transfer from "+Techniques.display_name(owner) if not owner.is_empty() else "")
 		var button:=_button(box,"BladesVaultEquip_"+str(item.id),str(item.name)+badge,_vault_equip_item.bind(str(item.id)))
 		button.disabled=str(item.id)==current;button.tooltip_text=str(item.description)
+		if bool(item.get("reward_only",false)):
+			button.icon=_vault_item_icon(str(item.id));button.expand_icon=true
+			button.add_theme_constant_override("icon_max_width",24 if short else 38)
 		var effect:=_text(box,str(item.description),11 if short else 13,COLORS.quiet);effect.tooltip_text=str(item.description)
 		if short:effect.max_lines_visible=1;effect.clip_text=true
 	var footer:=HBoxContainer.new();box.add_child(footer)
@@ -3285,3 +3317,155 @@ func _vault_equip_item(id:String)->void:
 	if mode!="vault_equip":return
 	var data:=progress.duplicate(true)
 	if RelicVault.equip(data,vault_gear_actor,vault_gear_slot,id) and _commit(data):_go("vault_gear")
+
+# Five persistent optional supernatural cases, independent of daily outing,
+# journal, merchant and story flags. Only explicit transactions write saves.
+func _investigation_board()->void:
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):_go("routines");return
+	underlay.texture=_art_texture("story","ch17_quiet_ruins")
+	underlay.modulate=Color(.68,.68,.78)
+	var short:=get_viewport_rect().size.y<395
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,"SPECIAL INVESTIGATIONS",18 if short else 26,COLORS.calysta)
+	_text(box,"Optional cases • No day cost • Unique relics",12 if short else 15,COLORS.quiet)
+	var grid:=GridContainer.new();grid.columns=2 if get_viewport_rect().size.x>=520 else 1;box.add_child(grid)
+	for id in Investigations.IDS:
+		var rec:=Investigations.record(id)
+		var st:=Investigations.state(progress,id)
+		var open:bool=Investigations.available(progress,id)
+		var caption:=str(rec.title)
+		if bool(st.completed):caption+=" • Solved"
+		elif bool(st.accepted):caption+=" • In progress"
+		elif not open:caption+=" • "+str(rec.required_tremors)+" Tremors"
+		else:caption+=" • Lv "+str(rec.level)
+		var btn:=_button(grid,"BladesInvestigation_"+id,caption,_investigation_open.bind(id))
+		btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		btn.disabled=not open
+		btn.tooltip_text="Suggested Lv "+str(rec.level)+" • "+("Reward earned" if bool(st.completed) else ("Optional supernatural case" if open else "Complete more Tremor outings"))
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	if RelicVault.gear_available(progress):
+		_button(footer,"BladesInvestigationGear","Equipment",_investigation_gear).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesInvestigationBack","Daily routines",_go.bind("routines")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _investigation_open(id:String)->void:
+	if mode!="investigations" or not Investigations.available(progress,id):return
+	investigation_id=id;_go("investigation_case")
+
+func _investigation_gear()->void:
+	if not RelicVault.gear_available(progress):return
+	vault_gear_return="investigations";_go("vault_gear")
+
+func _investigation_case()->void:
+	var rec:=Investigations.record(investigation_id)
+	if rec.is_empty() or not Investigations.available(progress,investigation_id):_go("investigations");return
+	var st:=Investigations.state(progress,investigation_id)
+	var short:=get_viewport_rect().size.y<395
+	underlay.texture=_art_texture("story",str(rec.location));underlay.modulate=Color(.7,.7,.78)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,str(rec.title).to_upper(),18 if short else 26,COLORS.calysta)
+	if bool(st.completed):
+		var item:=RelicVault.item(str(rec.reward_id))
+		var row:=HBoxContainer.new();box.add_child(row)
+		var icon_tex:=_vault_item_icon(str(rec.reward_id))
+		if icon_tex!=null:
+			var icon:=TextureRect.new();icon.texture=icon_tex;icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;icon.custom_minimum_size=Vector2(45,45) if short else Vector2(76,76);row.add_child(icon)
+		var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(words)
+		_text(words,"Unique reward acquired: "+str(rec.reward_name),15 if short else 19,COLORS.calysta)
+		_text(words,str(item.get("description","A memento of a solved investigation.")),12 if short else 16,COLORS.paper)
+		_button(box,"BladesInvestigationReplay","Replay boss • No rewards",_investigation_start.bind(true))
+		_button(box,"BladesInvestigationReadEnding","Read the resolution",_investigation_dialog.bind(rec.ending,"read"))
+	elif not bool(st.accepted):
+		_text(box,"Suggested Lv "+str(rec.level)+" • Leave and return at any time.",14 if short else 18,COLORS.quiet)
+		_button(box,"BladesInvestigationAccept","Investigate the report",_investigation_dialog.bind(rec.intro,"accept"))
+	elif bool(st.won):
+		_text(box,"Disturbance resolved. Claim your unique reward.",14 if short else 18,COLORS.paper)
+		_button(box,"BladesInvestigationClaim","Complete investigation",_investigation_dialog.bind(rec.ending,"finish"))
+	elif st.clues.size()<rec.clues.size():
+		_text(box,"Gather evidence • %d/%d clues" % [st.clues.size(),rec.clues.size()],14 if short else 18,COLORS.quiet)
+		for i in rec.clues.size():
+			var clue:Dictionary=rec.clues[i]
+			var found:bool=i in st.clues
+			var btn:=_button(box,"BladesInvestigationClue_"+str(i),("✓ " if found else "")+str(clue.title),_investigation_dialog.bind(clue.lines,"read" if found else "clue:"+str(i)))
+			btn.tooltip_text="Revisit evidence" if found else "Investigate clue"
+	elif int(st.choice)<0:
+		_text(box,"What should the trio do?",14 if short else 18,COLORS.paper)
+		for i in rec.choices.size():
+			var choice:Dictionary=rec.choices[i]
+			_button(box,"BladesInvestigationChoice_"+str(i),str(choice.label),_investigation_dialog.bind(choice.lines,"choice:"+str(i)))
+	else:
+		_text(box,"Evidence gathered • "+str(rec.enemy)+" • Suggested Lv "+str(rec.level),14 if short else 18,COLORS.paper)
+		_text(box,"Your approach: "+str(rec.choices[int(st.choice)].label),12 if short else 15,COLORS.quiet)
+		_button(box,"BladesInvestigationFight","Confront the disturbance",_investigation_dialog.bind(rec.battle,"fight"))
+		if Techniques.actor_unlocked(progress,Techniques.CHAMP) or Binder.recruited(progress):
+			_button(box,"BladesInvestigationParty","Party",_open_tremor_party.bind("investigation_case"))
+	_button(box,"BladesInvestigationCaseBack","Back to cases",_go.bind("investigations"))
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _investigation_dialog(lines:Array,action:String)->void:
+	if mode!="investigation_case" or lines.is_empty():return
+	investigation_lines=lines.duplicate(true);investigation_line=0;investigation_action=action
+	_go("investigation_dialogue")
+
+func _investigation_dialogue()->void:
+	var rec:=Investigations.record(investigation_id)
+	if rec.is_empty() or investigation_lines.is_empty():_go("investigation_case");return
+	var short:=get_viewport_rect().size.y<395
+	underlay.texture=_art_texture("story",str(rec.location));underlay.modulate=Color(.73,.73,.8)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,str(rec.title).to_upper(),17 if short else 25,COLORS.calysta)
+	var line:Dictionary=investigation_lines[investigation_line]
+	var row:=HBoxContainer.new();box.add_child(row)
+	var art:=_art_texture("portraits",str(line.get("portrait","")))
+	if art!=null:
+		var portrait:=TextureRect.new();portrait.texture=art;portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size=Vector2(68,86) if short else Vector2(105 if _compact() else 152,140 if _compact() else 180)
+		row.add_child(portrait)
+	var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(words)
+	_text(words,str(line.speaker),15 if short else 18,COLORS.calysta)
+	_text(words,str(line.text),14 if short else (16 if _compact() else 19),COLORS.paper).name="BladesInvestigationDialogueText"
+	_text(words,"%d / %d" % [investigation_line+1,investigation_lines.size()],12,COLORS.quiet)
+	var label:="Continue"
+	if investigation_line+1==investigation_lines.size():
+		if investigation_action=="accept":label="Accept case"
+		elif investigation_action.begins_with("clue:"):label="Record evidence"
+		elif investigation_action.begins_with("choice:"):label="Confirm approach"
+		elif investigation_action=="fight":label="Begin encounter"
+		elif investigation_action=="finish":label="Claim unique reward"
+		else:label="Return to case"
+	_button(box,"BladesInvestigationNext",label,_investigation_next)
+	_button(box,"BladesInvestigationDialogueBack","Back",_go.bind("investigation_case"))
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _investigation_next()->void:
+	if mode!="investigation_dialogue":return
+	if investigation_line+1<investigation_lines.size():
+		investigation_line+=1;_render();return
+	var action:=investigation_action
+	if action=="fight":_investigation_start(false);return
+	if action=="read":_go("investigation_case");return
+	var data:=progress.duplicate(true)
+	var changed:=false
+	if action=="accept":changed=Investigations.accept(data,investigation_id)
+	elif action.begins_with("clue:"):changed=Investigations.examine(data,investigation_id,int(action.substr(5)))
+	elif action.begins_with("choice:"):changed=Investigations.choose(data,investigation_id,int(action.substr(7)))
+	elif action=="finish":changed=Investigations.finish(data,investigation_id)
+	if changed and _commit(data):_go("investigation_case")
+
+func _investigation_start(replay:bool)->void:
+	if mode not in ["investigation_case","investigation_dialogue"]:return
+	var rec:=Investigations.encounter(progress,investigation_id,replay)
+	if rec.is_empty():return
+	_begin_trio(rec,replay)
+
+func _investigation_finish_battle()->void:
+	if trio_battle==null or not trio_battle.success():return
+	investigation_id=str(trio_spec.get("investigation_id",""))
+	if not trio_practice:
+		var data:=progress.duplicate(true)
+		if not Investigations.record_victory(data,investigation_id) or not _commit(data):return
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+	_go("investigation_case")

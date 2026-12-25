@@ -1,7 +1,8 @@
 extends RefCounted
 ## Vault telegraphs are an encounter-local extension to Trio Battle. They do
 ## not create extra party slots, extra turns or new saved combat currencies.
-const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]
+const INVESTIGATIONS:=["investigation_midnight_express","investigation_forgotten_knight","investigation_mirror_thief","investigation_lantern_keeper","investigation_drowned_bell"]
+const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]+INVESTIGATIONS
 const MIMICS:=["mimic_first","mimic_second"]
 const BOSS:="gilded_poltergeist"
 const COMPONENTS:=["helm","blade","amulet"]
@@ -20,6 +21,27 @@ static func components(maximum:int)->Dictionary:
 static func next(profile:String,round_number:int,phase:int,inspected:bool)->Dictionary:
 	var beat:=posmod(round_number-1,3)
 	match profile:
+		"investigation_midnight_express":
+			if beat==0:return spell("train_brake","Emergency Brake","none",0.0,"inv_rail","Brake briefly opens the conductor’s defenses")
+			if beat==1:return spell("train_charge","Last Departure","single",1.20 if inspected else 1.40,"inv_rail","Guard the marked passenger")
+			return spell("train_whistle","Midnight Whistle","all",.61 if inspected else .73,"inv_rail","Brace for the spectral carriage")
+		"investigation_forgotten_knight":
+			if beat==0:return spell("knight_oath","Oathguard","none",0.0,"inv_knight","Armor softens blows and counters the first attacker; prepare")
+			if beat==1:return spell("knight_lunge","Trial of Steel","single",1.40 if inspected else 1.55,"inv_knight","Guard the knight’s challenge")
+			return spell("knight_open","Broken Stance","none",0.0,"inv_knight","The knight’s stance is open to extra damage")
+		"investigation_mirror_thief":
+			if beat==0:return spell("mirror_black","Copied Black Flames","single",1.10 if phase==1 else 1.30,"inv_mirror","Guard the echo of Clover")
+			if beat==1:return spell("mirror_gold","Copied Golden Edge","all",.63 if phase==1 else .75,"inv_mirror","Guard the echo of Calysta")
+			if phase==1:return spell("mirror_reflect","Copied Fae Ward","none",0.0,"inv_mirror","Mirror counters the first strike; prepare or attack once")
+			return spell("mirror_shatter","Shattered Glass","none",0.0,"inv_mirror","The imitation breaks; exposed to extra damage")
+		"investigation_lantern_keeper":
+			if beat==0:return spell("lantern_snare","Wandering Light","single",.89 if inspected else 1.10,"inv_lantern","Brace or the light roots you next round")
+			if beat==1:return spell("lantern_glow","Lantern Flare","all",.57 if inspected else .69,"inv_lantern","Brace for the flare")
+			return spell("lantern_dim","Dimming Ember","none",0.0,"inv_lantern","The lantern’s ward falters")
+		"investigation_drowned_bell":
+			if beat==0:return spell("bell_charge","Rising Tide","none",0.0,"inv_bell","Water gathers; attack before the pulse")
+			if beat==1:return spell("bell_toll","Drowned Toll","all",(.66 if phase==1 else .89)-(.08 if inspected else 0.0),"inv_bell","A louder pulse at low HP; brace together")
+			return spell("bell_drag","Undertow","single",1.15 if phase==1 else 1.45,"inv_bell","Guard the marked ally against the tide")
 		"gnome_scouts": # Thieves: a slash, an announced theft, then a recovery.
 			if beat==0:return spell("gnome_rush","Fast Slash","single",1.25,"gnome_rush")
 			if beat==1:return spell("stolen_charm","Stolen Charm","single",.95,"stolen_charm","Guard the mark to keep your charm")

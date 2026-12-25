@@ -4,6 +4,7 @@ extends RefCounted
 ## transaction with BladesSave, never the Love Beyond or canon savings data.
 const A:=preload("res://scripts/blades/adventures.gd")
 const T:=preload("res://scripts/blades/techniques.gd")
+const Inv:=preload("res://scripts/blades/special_investigations.gd")
 const KEY:="relic_vault"
 const INVITATION_MISSIONS:=4
 const CLEAR_REWARD:=100
@@ -50,6 +51,24 @@ const ITEMS:=[
 	["crescent_fang","Crescent Fang","relic",45,"heal_plus",2,.35,3,10,"Binder companion healing restores 2 additional HP."]
 ]
 
+# Earned investigation rewards are derived from completed case records. They
+# never enter merchant stock or the wallet's mutable purchase ledger.
+const SPECIAL_ITEMS:=[
+	["midnight_ticket","Midnight Ticket","relic",0,"atk_first",3,.35,3,0,"Deal +3 damage on the first damaging move of each battle."],
+	["oathbound_crest","Oathbound Crest","ward",0,"def_cover",2,.35,3,0,"Take 2 less direct damage when intercepting for an ally."],
+	["silvered_reflection","Silvered Reflection","ward",0,"def_heavy",3,.35,30,0,"Reduce a direct hit of 30 damage or more by 3."],
+	["guiding_lantern","Guiding Lantern","relic",0,"guard_heal",5,.35,3,0,"Once per battle, recover 5 HP after successfully covering an ally."],
+	["drowned_bell_fragment","Drowned Bell Fragment","relic",0,"atk_period",3,.35,3,0,"Deal +3 damage on every third round."]
+]
+
+static func _earned_rewards(data:Dictionary)->Array:
+	if not Inv.valid_state(data):return []
+	var rewards:=Inv.reward_ids(data)
+	var result:Array=[]
+	for row in SPECIAL_ITEMS:
+		if row[0] in rewards:result.append(row[0])
+	return result
+
 static func _default()->Dictionary:
 	return {"accepted":false,"visited":false,"clues":[],"mimics":{},"wins":[],"completed":false,"marks":0,"paid_through":0,"owned":[],"equipped":{}}
 
@@ -82,7 +101,12 @@ static func valid_state(data:Dictionary)->bool:
 	if not _unique_known(s.clues,CLUES) or not _unique_known(s.wins,ENCOUNTERS) or not _unique_known(s.owned,_item_ids()):return false
 	if not s.mimics is Dictionary or not s.equipped is Dictionary:return false
 	if not s.accepted:
-		return s==_default()
+		# Cases may award gear before the invitation. No merchant progress,
+		# wallet or purchased stock can exist in that state.
+		var merchant:=s.duplicate(true)
+		merchant.equipped={}
+		merchant.marks=int(merchant.marks);merchant.paid_through=int(merchant.paid_through)
+		if merchant!=_default():return false
 	if not s.visited and (not s.clues.is_empty() or not s.wins.is_empty() or not s.mimics.is_empty()):return false
 	if s.clues.size()!=CLUES.size() and (not s.wins.is_empty() or not s.mimics.is_empty()):return false
 	if s.wins!=ENCOUNTERS.slice(0,s.wins.size()):return false
@@ -93,7 +117,8 @@ static func valid_state(data:Dictionary)->bool:
 	for id in s.wins:
 		if id in MIMICS and not s.mimics.has(id):return false
 	if s.completed and s.wins.size()!=ENCOUNTERS.size():return false
-	if not s.completed and (not s.owned.is_empty() or not s.equipped.is_empty()):return false
+	if not s.completed and not s.owned.is_empty():return false
+	var owned:Array=s.owned+_earned_rewards(data)
 	var assigned:Dictionary={}
 	for who in s.equipped:
 		if not who is String or not wearer_available(data,who):return false
@@ -103,7 +128,7 @@ static func valid_state(data:Dictionary)->bool:
 			if slot not in SLOTS or not gear[slot] is String:return false
 			var id:String=gear[slot]
 			var info:=item(id)
-			if info.is_empty() or info.slot!=slot or id not in s.owned or assigned.has(id):return false
+			if info.is_empty() or info.slot!=slot or id not in owned or assigned.has(id):return false
 			assigned[id]=true
 	return true
 
@@ -121,6 +146,7 @@ static func available(data:Dictionary)->bool:
 static func accept(data:Dictionary)->bool:
 	if not available(data):return false
 	var next:=_default()
+	next.equipped=state(data).equipped.duplicate(true)
 	next.accepted=true;next.paid_through=A.completed(data,"tremors")
 	_commit(data,next)
 	return true
@@ -196,12 +222,19 @@ static func award_outing(data:Dictionary)->bool:
 static func shop_unlocked(data:Dictionary)->bool:
 	return bool(state(data).completed)
 
+static func owned_items(data:Dictionary)->Array:
+	return state(data).owned+_earned_rewards(data)
+
+static func gear_available(data:Dictionary)->bool:
+	return shop_unlocked(data) or not _earned_rewards(data).is_empty()
+
 static func item(id:String)->Dictionary:
-	for row in ITEMS:
+	for row in ITEMS+SPECIAL_ITEMS:
 		if row[0]==id:
 			var original:=int(row[3])
-			var price:=maxi(1,ceili(float(original)*(1.0-DISCOUNT_PERCENT/100.0)))
-			return {"id":id,"name":row[1],"slot":row[2],"base_price":original,"price":price,"effect":row[4],"value":row[5],"threshold":row[6],"period":row[7],"min_completed":row[8],"description":row[9]}
+			var reward_only:=original==0
+			var price:=0 if reward_only else maxi(1,ceili(float(original)*(1.0-DISCOUNT_PERCENT/100.0)))
+			return {"reward_only":reward_only,"id":id,"name":row[1],"slot":row[2],"base_price":original,"price":price,"effect":row[4],"value":row[5],"threshold":row[6],"period":row[7],"min_completed":row[8],"description":row[9]}
 	return {}
 
 static func shop_items(data:Dictionary)->Array:
@@ -216,7 +249,7 @@ static func shop_items(data:Dictionary)->Array:
 
 static func buy(data:Dictionary,id:String)->bool:
 	var s:=state(data);var info:=item(id)
-	if not s.completed or info.is_empty() or id in s.owned or int(s.marks)<int(info.price) or A.completed(data,"tremors")<int(info.min_completed):return false
+	if not s.completed or info.is_empty() or bool(info.reward_only) or id in s.owned or int(s.marks)<int(info.price) or A.completed(data,"tremors")<int(info.min_completed):return false
 	s.marks=int(s.marks)-int(info.price);s.owned.append(id);_commit(data,s)
 	return true
 
@@ -234,12 +267,12 @@ static func equipped(data:Dictionary,who:String)->Array[Dictionary]:
 
 static func equip(data:Dictionary,who:String,slot:String,id:String)->bool:
 	var s:=state(data)
-	if not s.completed or slot not in SLOTS or not wearer_available(data,who):return false
+	if not gear_available(data) or slot not in SLOTS or not wearer_available(data,who):return false
 	var gear:Dictionary=s.equipped.get(who,{})
 	if str(gear.get(slot,""))==id:return false
 	if id!="":
 		var info:=item(id)
-		if info.is_empty() or info.slot!=slot or id not in s.owned:return false
+		if info.is_empty() or info.slot!=slot or id not in owned_items(data):return false
 		# Transfer the one copy from its former wearer before assigning.
 		for old_wearer in s.equipped.keys():
 			var previous:Dictionary=s.equipped[old_wearer]

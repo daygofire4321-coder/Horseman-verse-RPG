@@ -67,6 +67,11 @@ static func enemy_slots(record:Dictionary)->Array:
 	if name in ["Training echo","Training dummy","Practice dummy"]:
 		return [ability_row("training","Practice Target","native",0,"Retaliates predictably to let you test your techniques.")]
 	match str(record.get("vault_profile","")):
+		"investigation_midnight_express":return [ability_row("last_departure","Last Departure","native",0,"Alternates between marked charges, whistle and braking. Braking leaves an opening."),ability_row("ticket_guard","Spectral Ticket","def_first",3,"First damaging hit reduced by 3.")]
+		"investigation_forgotten_knight":return [ability_row("oathguard","Oathguard","native",0,"Oathguard softens hits and counters once; strike when its stance breaks."),ability_row("ancient_plate","Ancient Plate","def_first",4,"First damaging hit reduced by 4.")]
+		"investigation_mirror_thief":return [ability_row("mirror_rhythm","Stolen Reflections","native",0,"Mimics the trio's abilities; the ward shatters below half health."),ability_row("reflection_opening","Borrowed Strike","atk_first",2,"First damaging attack deals +2.")]
+		"investigation_lantern_keeper":return [ability_row("wandering_light","Wandering Light","native",0,"Unguarded marked hits prevent covering allies next round. Attack in the dimming window."),ability_row("flickering_veil","Flickering Veil","def_first",3,"First damaging hit reduced by 3.")]
+		"investigation_drowned_bell":return [ability_row("dread_toll","Dread Toll","native",0,"Alternates charged area tolls and marked undertow. Below half health the toll intensifies."),ability_row("last_echo","Last Echo","atk_low",1,"Deal +1 damage below 35% HP.")]
 		"gnome_scouts":return [ability_row("swift_thief","Swift Thief","atk_first",2,"First direct attack deals +2."),ability_row("stolen_charm","Stolen Charm","native",0,"An unguarded marked hit suppresses equipment and weakens the next move for one round.")]
 		"gnome_wardens":return [ability_row("armored_ward","Armored Ward","native",0,"Warded rounds soften incoming moves; use the recovery window."),ability_row("plate_first","Gilded Plate","def_first",4,"First damaging hit reduced by 4.")]
 		"gnome_vanguard":return [ability_row("unstable_ward","Unstable Enchantment","native",0,"Alternates between protected rounds and exposed misfires.")]

@@ -847,7 +847,12 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 	var charge:=smoothstep(.03,.27,p)*(1.0-smoothstep(.33,.52,p))
 	var impact:=smoothstep(.34,.52,p)*(1.0-smoothstep(.72,.99,p))
 	var tint:=VAULT_VIOLET if fx in ["enchanted_wave","enchanted_misfire","mimic_lure","stolen_charm","poltergeist_amulet","poltergeist_storm","poltergeist_core"] else VAULT_GOLD
-	if fx.begins_with("poltergeist_"):
+	if fx.begins_with("inv_"):
+		var colors:Dictionary={"inv_rail":Color("#9ce5f2"),"inv_knight":VAULT_GOLD,"inv_mirror":Color("#d8b4ff"),"inv_lantern":Color("#a6ee80"),"inv_bell":Color("#65b8ef")}
+		tint=colors.get(fx,VAULT_GOLD)
+		_seal_circle(origin,span*.26,tint,charge,p*.36)
+		_rays(origin,span*.27,10,-PI,TAU,p,tint,charge*.75)
+	elif fx.begins_with("poltergeist_"):
 		var key:=fx.trim_prefix("poltergeist_")
 		var positions:=_vault_component_homes()
 		if positions.has(key) and int(vault_components.get(key,{}).get("hp",0))>0:origin=positions[key]
@@ -866,7 +871,23 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 	for who in state.last_enemy_hits:
 		if not homes.has(who):continue
 		var target:Vector2=homes[who]-Vector2(0,span*.39)
-		if fx in ["gnome_rush","armored_strike","poltergeist_blade"]:
+		if fx=="inv_rail":
+			var point:=origin.lerp(target,smoothstep(.32,.55,p))
+			for i in 3:
+				var shift:=Vector2(0,(i-1)*span*.10)
+				draw_line(point+shift+Vector2(span*.19,0),point+shift-Vector2(span*.20,0),Color(tint,impact),maxf(1,span*.021),true)
+			_rays(target,span*.35,8,-PI,TAU,p,tint,impact)
+		elif fx=="inv_mirror":
+			_diamond(target,span*.18,Color(tint,impact*.65))
+			_rays(target,span*.45,12,-PI,TAU,p,tint,impact)
+		elif fx=="inv_lantern":
+			_seal_circle(target,span*.28,tint,impact,p*.6)
+			for i in 5:_diamond(target+Vector2(cos(i*TAU/5+p),sin(i*TAU/5+p))*span*.22,span*.04,Color(tint,impact))
+		elif fx=="inv_bell":
+			for i in 3:
+				_oval(target,Vector2(span*(.19+i*.11),span*(.08+i*.044)),Color(tint,impact*(1.0-i*.18)),maxf(1,span*.014))
+			_rays(target,span*.36,8,-PI,TAU,p,tint,impact)
+		elif fx in ["gnome_rush","armored_strike","poltergeist_blade","inv_knight"]:
 			_crescent(target,span*.38,-2.6,.8,span*.085,tint,Color.WHITE,impact)
 			_rays(target,span*.32,8,-PI,TAU,p,tint,impact*.73)
 		elif fx=="mimic_bite":
@@ -919,11 +940,11 @@ func _vault_enemy_stance(at:Vector2,dims:Vector2,span:float,alpha:float)->void:
 	var id:=str(spell.get("id",""))
 	var center:=at-Vector2(0,dims.y*.43)
 	var pulse:=.55 if reduced else .55+.14*sin(elapsed*2.4)
-	if id in ["gnome_ward","enchanted_wave"]:
-		var tint:=VAULT_GOLD if id=="gnome_ward" else VAULT_VIOLET
+	if id in ["gnome_ward","enchanted_wave","knight_oath","mirror_reflect"]:
+		var tint:=VAULT_GOLD if id in ["gnome_ward","knight_oath"] else VAULT_VIOLET
 		_oval(center,Vector2(dims.x*.56,dims.y*.48),Color(tint,alpha*pulse),maxf(1.2,span*.014))
 		_diamond(center-Vector2(0,dims.y*.32),span*.035,Color(tint,alpha*pulse))
-	elif id=="enchanted_misfire":
+	elif id in ["enchanted_misfire","knight_open","mirror_shatter","train_brake","lantern_dim"]:
 		# Broken arc explicitly contrasts the intact enchantment.
 		draw_arc(center,minf(dims.x*.48,dims.y*.45),-.6,2.1,24,Color(VAULT_VIOLET,alpha*pulse*.58),maxf(1.1,span*.012),true)
 	elif id=="mimic_lure":
