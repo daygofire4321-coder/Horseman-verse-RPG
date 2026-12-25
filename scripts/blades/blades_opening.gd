@@ -13,6 +13,7 @@ const Audio := preload("res://scripts/core/combat_audio.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const Journal := preload("res://scripts/blades/field_journal.gd")
 const Binder := preload("res://scripts/blades/tremor_binder.gd")
+const RelicVault := preload("res://scripts/blades/relic_vault.gd")
 const Passives:=preload("res://scripts/blades/passive_abilities.gd")
 const STORY_PATH := "res://data/blades/opening.json"
 const ART := "res://assets/blades/"
@@ -75,6 +76,63 @@ var journal_page:=0
 var journal_key:=""
 var journal_artist:="calysta"
 var journal_lore:=false
+var vault_dialog_lines:Array=[]
+var vault_dialog_index:=0
+var vault_dialog_title:=""
+var vault_dialog_action:=""
+var vault_dialog_art:="vault_estate"
+var vault_dialog_return:="vault_hub"
+var vault_replay_queue:Array=[]
+var vault_replay_index:=0
+var vault_shop_page:=0
+var vault_item_id:=""
+var vault_gear_actor:=Techniques.DRAGON
+var vault_gear_slot:="ward"
+var vault_gear_page:=0
+const VAULT_TITLES := {"gnome_scouts":"Gnome scouts","mimic_first":"The suspicious chest","gnome_wardens":"Gnome wardens","mimic_second":"The antique cabinet","gnome_vanguard":"Gnome vanguard","gilded_poltergeist":"The Gilded Poltergeist"}
+const VAULT_AREAS := {"gnome_scouts":"vault_gnomes","mimic_first":"vault_outer","gnome_wardens":"vault_restricted","mimic_second":"vault_restricted","gnome_vanguard":"vault_central","gilded_poltergeist":"vault_central"}
+const VAULT_INVITE := [
+	{"speaker":"Messenger","portrait":"vault_messenger_neutral","text":"Good afternoon. Please forgive the interruption. My employer has heard of your work investigating unusual disturbances."},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"Oh! Is somebody in trouble?"},
+	{"speaker":"Messenger","portrait":"vault_messenger_neutral","text":"A rather delicate matter concerning his extensive collection of antiquities. He requests your assistance at his estate. Compensation will be arranged."},
+	{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"You had me at compensation."},
+	{"speaker":"Vyrden","portrait":"vyrden_serene","text":"Perhaps we should first hear the nature of his difficulties."}
+]
+const VAULT_WELCOME := [
+	{"speaker":"Merchant","portrait":"vault_merchant_neutral","text":"Welcome! My family has traded magical relics since the days of Camelot. Mostly low-grade trinkets, minor enchantments, historical curiosities. I take considerable pride in the collection."},
+	{"speaker":"Vyrden","portrait":"vyrden_serene","text":"Anything truly powerful would likely have been drawn toward Avalon by now."},
+	{"speaker":"Merchant","portrait":"vault_merchant_worried","text":"Precisely! Nothing in the vault should be dangerous. Then the little creatures appeared, and now something is actively rearranging the collection."},
+	{"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"Has anyone been hurt?"},
+	{"speaker":"Merchant","portrait":"vault_merchant_worried","text":"Not yet, thank goodness. But the imported display cases! The ivory-lacquered cabinets! Please be very careful with the furniture."},
+	{"speaker":"Clover","portrait":"clover_dragon_neutral","text":"Right. Protect the furniture from the furniture."}
+]
+const VAULT_CLUE_TITLES := {"ledger":"Read the shipment ledger","scratches":"Inspect the floor scratches","display":"Examine the displaced display"}
+const VAULT_CLUE_DIALOGUE := {
+	"ledger":[{"speaker":"Vyrden","portrait":"vyrden_serene","text":"The ledger lists ordinary enchanted ornaments, no single powerful artefact. Several crates arrived before the disturbance."},{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"Great. The furniture has paperwork."}],
+	"scratches":[{"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"These little scratches go from the collection shelves right through the doorway. Someone has been dragging things away."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"Small creatures may have made them. Proceed carefully."}],
+	"display":[{"speaker":"Vyrden","portrait":"vyrden_serene","text":"The display is not merely disordered. Individual relics have been moved toward the inner vault."},{"speaker":"Merchant","portrait":"vault_merchant_worried","text":"That arrangement took three afternoons! Oh, and do avoid anything that looks like it might bite."}]
+}
+const VAULT_MIMIC_CLUES := {
+	"mimic_first":[{"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"There's a thin line of moisture along the lid. The carpet beneath it looks freshly scuffed."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"The latch is warm, and the hinge is moving without being touched. A mimic. We should open it from a safe distance."}],
+	"mimic_second":[{"speaker":"Clover","portrait":"clover_dragon_neutral","text":"That cabinet has moved since we walked in."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"The keyhole contracts when approached. Another mimic. Let us not give it the element of surprise."}]
+}
+const VAULT_FIGHT_LINES := {
+	"gnome_scouts":[{"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"Little gnomes! They're moving the display pieces. Wait, those aren't friendly little gnomes!"},{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"They've got weapons. That's impressive for something knee-high."}],
+	"mimic_first":[{"speaker":"Narrator","text":"The suspicious chest suddenly shudders, its lid snapping open."}],
+	"gnome_wardens":[{"speaker":"Vyrden","portrait":"vyrden_serene","text":"These gnomes have barricaded the approach to the restricted collection. More organized than the first group."},{"speaker":"Clover","portrait":"clover_dragon_neutral","text":"Fantastic. Tiny security guards."}],
+	"mimic_second":[{"speaker":"Narrator","text":"The cabinet lurches away from the wall, exposing a row of teeth between its doors."}],
+	"gnome_vanguard":[{"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"They're guarding the central room now! We must be close to whatever's causing this."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"Be alert. The relics they have collected appear to be moving of their own accord."}],
+	"gilded_poltergeist":[{"speaker":"Narrator","text":"A golden helmet, blade and amulet rise around a flickering spirit. The seemingly unrelated relics begin orbiting its core."},{"speaker":"Vyrden","portrait":"vyrden_concerned","text":"A poltergeist. The components are supporting its form. Each can be targeted separately; disrupting them may weaken the spirit."},{"speaker":"Clover","portrait":"clover_dragon_neutral","text":"So it's expensive, angry junk."},{"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"Let's stop it before anyone gets hurt!"}]
+}
+const VAULT_END_LINES := [
+	{"speaker":"Narrator","text":"The last golden fragment strikes the floor. The central vault is silent again."},
+	{"speaker":"Merchant","portrait":"vault_merchant_worried","text":"My helmet. That helmet was four hundred years old!"},
+	{"speaker":"Calysta","portrait":"calysta_jacket_confident","text":"WELL GOOD NEWS! IT'S NOT HAUNTED ANYMORE!"},
+	{"speaker":"Merchant","portrait":"vault_merchant_angry","text":"IT'S IN PIECES!"},
+	{"speaker":"Clover","portrait":"clover_dragon_smirk","text":"Nothing gets a haunting out quite like brute force."},
+	{"speaker":"Vyrden","portrait":"vyrden_serene","text":"We prevented further losses and resolved the disturbance. Perhaps we should discuss the agreed compensation before cataloguing the damage."},
+	{"speaker":"Merchant","portrait":"vault_merchant_neutral","text":"Yes, yes. You have my gratitude. Please accept these relic marks and the Merchant’s Privilege. My private collection remains open to you at ten percent off. Preferably without any further exorcisms."}
+]
 var binder_dialog_lines:Array=[]
 var binder_dialog_index:=0
 var binder_dialog_title:=""
@@ -301,6 +359,13 @@ func _render() -> void:
 		"binder_shrine":_binder_shrine_view()
 		"binder_archive":_binder_archive_view()
 		"binder_binding":_binder_binding_view()
+		"vault_hub":_vault_hub_view()
+		"vault_dialogue":_vault_dialogue_view()
+		"vault_shop":_vault_shop_view()
+		"vault_item":_vault_item_view()
+		"vault_gear":_vault_gear_view()
+		"vault_equip":_vault_equip_view()
+		"vault_archive":_vault_archive_view()
 		"field_journal":_journal_view()
 		"journal_entry":_journal_entry_view()
 		"training": _training_view()
@@ -506,6 +571,7 @@ func _go(target: String) -> void:
 func leave_scene_for_menu() -> void:
 	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
 	binder_shrine_replay=false;binder_party_return="routines"
+	vault_replay_queue.clear();vault_replay_index=0
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
@@ -535,7 +601,7 @@ func _menu_view() -> void:
 	_button(box, "BladesChapterSelect", "Chapter Select", _enter_chapters)
 	if opening_passed(progress):
 		_button(box, "BladesRoutines", "Daily routines", _go.bind("routines"))
-		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) else "Weapon Partner Practice", _go.bind("pick"))
+		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) or bool(RelicVault.state(progress).get("accepted",false)) else "Weapon Partner Practice", _go.bind("pick"))
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -1592,8 +1658,11 @@ func _collect_adventure() -> void:
 		return
 	var data := progress.duplicate(true)
 	var reward := Adventures.complete(data, adventure_actor, str(adventure_event.get("id", "")),invasion_win,invasion_checked and Adventures.invasion_roll(progress))
-	if reward.is_empty() or not _commit(data):
-		return
+	if reward.is_empty():return
+	var marks_before:=RelicVault.balance(data)
+	if adventure_actor=="tremors":RelicVault.award_outing(data)
+	var marks_earned:=RelicVault.balance(data)-marks_before
+	if not _commit(data):return
 	var who := "The team" if adventure_actor=="tremors" and Techniques.actor_unlocked(progress,Techniques.CHAMP) else ("All three" if adventure_actor=="tremors" else adventure_actor.capitalize())
 	_clear_adventure()
 	mode = "routines"
@@ -1602,6 +1671,7 @@ func _collect_adventure() -> void:
 		preview_note += " $%d saved." % int(reward.cash)
 	if bool(reward.leveled):
 		preview_note += " Level %d!" % int(reward.level)
+	if marks_earned>0:preview_note+=" +%d relic marks." % marks_earned
 	var discoveries:Array=reward.get("journal_discovered",[])
 	if not discoveries.is_empty():preview_note+=" Journal: +%d new." % discoveries.size()
 	_render()
@@ -1738,8 +1808,10 @@ func _practice_picker() -> void:
 		_button(choices,"BladesPracticeTrio","Trio Bond Practice",_practice_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.actor_unlocked(progress,Techniques.CHAMP):
 		_button(choices,"BladesPracticeChamp","Champ • Bond Practice",_practice_champ).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if bool(RelicVault.state(progress).get("accepted",false)):
+		_button(choices,"BladesVaultArchive","Vault archive" if short else "Relic Vault • Archive",_go.bind("vault_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Binder.recruited(progress):
-		_button(choices,"BladesBinderArchive","Special Encounters • Tremor Binder",_go.bind("binder_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(choices,"BladesBinderArchive","Binder archive" if short else "Special Encounters • Tremor Binder",_go.bind("binder_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(choices,"BladesPracticeMorgan","Morgan • Boss Practice",_practice_morgan).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(choices,"BladesPracticeMordred","Mordred • Boss Practice",_practice_mordred).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2008,6 +2080,12 @@ func _tremor_routines(box:VBoxContainer)->void:
 	journal.autowrap_mode=TextServer.AUTOWRAP_OFF
 	journal.add_theme_font_size_override("font_size",13 if _compact() else 16)
 	journal.tooltip_text="Collect the trio’s sketches when you encounter creatures."
+	if RelicVault.available(progress) or bool(RelicVault.state(progress).get("accepted",false)):
+		var caption:="Relics" if RelicVault.shop_unlocked(progress) else ("Vault" if bool(RelicVault.state(progress).get("accepted",false)) else "Invite")
+		var vault:=_button(heading,"BladesVaultEntry",caption,_go.bind("vault_hub"))
+		vault.custom_minimum_size=Vector2(62 if _compact() else 100,32 if get_viewport_rect().size.y<395 else 38)
+		vault.autowrap_mode=TextServer.AUTOWRAP_OFF;vault.add_theme_font_size_override("font_size",13 if _compact() else 16)
+		vault.tooltip_text="Mystery invitation • Relic Merchant’s Vault" if not RelicVault.shop_unlocked(progress) else "Merchant’s permanent relic shop and equipment."
 	_text(box, str(Trio.LINEUP_LABELS[Trio.selected_lineup(progress)])+"  •  "+Adventures.progress_text(progress,"tremors"),14,COLORS.calysta)
 	if not preview_note.is_empty():_text(box,preview_note,14)
 	if Adventures.invasion_wins(progress)>0:_text(box,"Tarasque invasions repelled: %d" % Adventures.invasion_wins(progress),13,COLORS.quiet)
@@ -2281,9 +2359,10 @@ func _trio_battle_view()->void:
 	var compact:=_compact()
 	_ability_heading(box,b.label+"  •  Round "+str(b.round_number),16 if short else (20 if compact else 23),COLORS.calysta)
 	var stage:=TrioStage.new()
-	stage.custom_minimum_size=Vector2(0,((73 if not trio_submenu.is_empty() else 93) if b.morgan or b.mordred or b.first_bound else (87 if not trio_submenu.is_empty() else 108)) if short else (156 if compact else 212))
+	var vault_boss:bool=b.vault_profile=="gilded_poltergeist"
+	stage.custom_minimum_size=Vector2(0,((62 if not trio_submenu.is_empty() else 75) if vault_boss else ((73 if not trio_submenu.is_empty() else 93) if b.morgan or b.mordred or b.first_bound or not b.vault_profile.is_empty() else (87 if not trio_submenu.is_empty() else 108))) if short else ((144 if compact else 212) if vault_boss else (156 if compact else 212)))
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var scene:=str(b.spec.get("location","binder_shrine_chamber")) if b.spec.get("boss_profile","")=="first_bound" else (str(b.spec.get("location","ch22_rooftop")) if b.morgan or b.mordred else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins"))
+	var scene:=str(b.spec.get("location","vault_central")) if not b.vault_profile.is_empty() else (str(b.spec.get("location","binder_shrine_chamber")) if b.spec.get("boss_profile","")=="first_bound" else (str(b.spec.get("location","ch22_rooftop")) if b.morgan or b.mordred else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins")))
 	var lastcue:=trio_cue
 	stage.setup_trio(b,lastcue,trio_prior_power,_art_texture("story",scene))
 	trio_cue="";trio_prior_power.clear()
@@ -2293,9 +2372,26 @@ func _trio_battle_view()->void:
 	if b.mordred and not b.finished():hp_line+=" • "+("Armor ready" if b.helmet_intact else "Helmet shattered")
 	if b.spec.get("boss_profile","")=="first_bound" and not b.finished():
 		hp_line+=" • Seal ready" if b.first_bound_seal_ready else " • Phase %d" % b.first_bound_phase
+	if vault_boss and not b.finished():hp_line+=" • Phase %d" % b.vault_phase
 	_text(box,hp_line,12 if short else 15,COLORS.quiet).name="BladesTrioEnemyStatus"
 	if (b.morgan or b.mordred) and not b.finished():
 		_text(box,str(b.next_spell().hint),11 if short else 13,Color("#ff8e90") if b.mordred else Color("#e5b9f7")).name="BladesMordredTelegraph" if b.mordred else "BladesMorganTelegraph"
+	if vault_boss and not b.finished() and trio_submenu.is_empty():
+		var effects:String=b.vault_effects()
+		if not effects.is_empty():
+			var note:=_text(box,effects,11 if short else 14,COLORS.quiet);note.tooltip_text=effects
+			note.max_lines_visible=1 if short else 2;note.clip_text=true
+		var targets:=GridContainer.new();targets.columns=4 if get_viewport_rect().size.x>=520 else 2
+		targets.add_theme_constant_override("h_separation",4);targets.add_theme_constant_override("v_separation",3);box.add_child(targets)
+		for key in ["helm","blade","amulet","core"]:
+			var item:Dictionary=b.vault_components.get(key,{})
+			var caption:="Core %d/%d" % [b.enemy_hp,b.enemy_max] if key=="core" else "%s %d/%d" % [key.capitalize() if _compact() else str(item.get("name",key.capitalize())),int(item.get("hp",0)),int(item.get("max_hp",0))]
+			var button:=_button(targets,"BladesVaultTarget_"+key,("✓ " if b.vault_target==key else "")+caption,_vault_select_target.bind(key))
+			button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.disabled=key not in b.vault_targets() or key==b.vault_target
+			button.tooltip_text="Select "+key+" without spending a turn."
+			if short:button.custom_minimum_size.y=26;button.add_theme_font_size_override("font_size",11)
+	elif vault_boss and not b.finished():
+		_text(box,"Target: "+b.vault_target.capitalize()+" • Back to change",11 if short else 14,COLORS.quiet)
 	var members_text:=PackedStringArray()
 	for who in b.party:
 		var info:Dictionary=b.members[who]
@@ -2303,11 +2399,11 @@ func _trio_battle_view()->void:
 		members_text.append("%s %d/%d%s" % [Trio.LABELS[who],info.hp,info.max_hp,(" ("+effect+")") if not effect.is_empty() else ""])
 	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
 	if b.finished():
-		var success_text:="The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")
+		var success_text:="Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation."))
 		if not b.binding_confirmed.is_empty():success_text=str(Binder.species(b.binding_confirmed).get("name","Creature"))+" bound! Continue the investigation."
 		_text(box,success_text if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
 		if b.success():
-			_button(box,"BladesTrioContinue","Return to practice" if trio_practice else "Continue",_finish_trio)
+			_button(box,"BladesTrioContinue","Continue" if not b.vault_profile.is_empty() else ("Return to practice" if trio_practice else "Continue"),_finish_trio)
 		else:_button(box,"BladesTrioRetry","Retry",_begin_trio.bind(trio_spec,trio_practice))
 		_button(box,"BladesTrioLeave","Withdraw safely" if b.invasion else "Back",_leave_trio)
 	else:
@@ -2366,7 +2462,7 @@ func _trio_battle_view()->void:
 						if short:reason.max_lines_visible=1;reason.clip_text=true
 			else:_button(first,"BladesTrioStrike","Strike",_trio_act.bind("strike")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_button(first,"BladesTrioGuard","Guard",_trio_act.bind("guard")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			var protect:=_button(first,"BladesTrioCover","Area spell" if (b.morgan or b.mordred) and b.wide_round() else "Cover "+str(Trio.LABELS.get(b.planned_target,"Ally")),_trio_act.bind("cover:"+b.planned_target))
+			var protect:=_button(first,"BladesTrioCover","Area spell" if (b.morgan or b.mordred or not b.vault_profile.is_empty()) and b.wide_round() else "Cover "+str(Trio.LABELS.get(b.planned_target,"Ally")),_trio_act.bind("cover:"+b.planned_target))
 			protect.size_flags_horizontal=Control.SIZE_EXPAND_FILL;protect.disabled=not b.can_cover(b.planned_target)
 			protect.tooltip_text="Intercept the telegraphed attack on your ally. Successful cover adds 10% to their pair Bond."
 			var second:=HBoxContainer.new();box.add_child(second)
@@ -2378,7 +2474,8 @@ func _trio_battle_view()->void:
 			_button(second if short else box,"BladesTrioLeave","Withdraw" if b.invasion else "Back",_leave_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if short:
 		for button in box.find_children("*","Button",true,false):
-			button.custom_minimum_size.y=32;button.add_theme_font_size_override("font_size",12)
+			button.custom_minimum_size.y=26 if str(button.name).begins_with("BladesVaultTarget_") else (29 if vault_boss else 32)
+			button.add_theme_font_size_override("font_size",11 if str(button.name).begins_with("BladesVaultTarget_") else 12)
 	_spacer(true)
 	if lastcue.begins_with("bond:"):_trio_cinematic(lastcue.substr(5))
 
@@ -2399,7 +2496,7 @@ func _trio_act(action:String)->void:
 		trio_cinematic_until=maxi(trio_cinematic_until,Time.get_ticks_msec()+roundi(binder_time*1000.0))
 	if action.begins_with("bond:"):
 		trio_cinematic_until=Time.get_ticks_msec()+(1650 if bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)) else roundi(PracticeStage.MoveFX.bond_duration(action.substr(5))*1000.0))
-	if (trio_battle.morgan or trio_battle.mordred) and not trio_battle.last_enemy_spell.is_empty() and not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
+	if (trio_battle.morgan or trio_battle.mordred or not trio_battle.vault_profile.is_empty()) and not trio_battle.last_enemy_spell.is_empty() and not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):
 		var player_time:float=PracticeStage.MoveFX.bond_duration(action.substr(5)) if action.begins_with("bond:") else PracticeStage._cue_length("guard" if action.begins_with("cover:") else action)
 		trio_cinematic_until=maxi(trio_cinematic_until,Time.get_ticks_msec()+roundi((player_time+TrioStage.MORGAN_CAST_TIME)*1000.0))
 	_render()
@@ -2429,6 +2526,8 @@ func _trio_cinematic(id:String)->void:
 func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
 	var training:=trio_practice
+	if not trio_battle.vault_profile.is_empty():
+		_vault_finish_battle();return
 	var rare:=trio_battle.invasion
 	var shrine:bool=trio_spec.get("boss_profile","")=="first_bound"
 	var captured:String=trio_battle.binding_confirmed
@@ -2458,6 +2557,11 @@ func _finish_trio()->void:
 	else:_adventure_resolution([])
 
 func _leave_trio()->void:
+	if trio_battle!=null and not trio_battle.vault_profile.is_empty():
+		var replay:=trio_practice
+		trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+		vault_replay_queue.clear();vault_replay_index=0
+		_go("vault_archive" if replay else "vault_hub");return
 	var rare:=bool(trio_spec.get("invasion",false))
 	var shrine:bool=trio_spec.get("boss_profile","")=="first_bound"
 	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
@@ -2779,3 +2883,402 @@ func _binder_resolve_binding(confirm:bool)->void:
 		if not Binder.replace(data,trio_battle.binding_pending) or not _commit(data):return
 	trio_battle.resolve_binding(confirm)
 	_go("trio_battle")
+
+# Relic Merchant's Vault is optional side content. All live mutations go through
+# _commit; archive encounters use the same combat records in practice mode.
+func _vault_hub_view()->void:
+	var state:Dictionary=RelicVault.state(progress)
+	if not bool(state.accepted) and not RelicVault.available(progress):
+		_go("routines");return
+	var short:=get_viewport_rect().size.y<395
+	underlay.texture=_art_texture("story","vault_estate" if not bool(state.visited) else "vault_outer")
+	underlay.modulate=Color(.72,.72,.76)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,"THE RELIC MERCHANT’S VAULT",17 if short else 26,COLORS.calysta)
+	if not bool(state.accepted):
+		_text(box,"A mysterious invitation",16 if short else 20,COLORS.paper)
+		_text(box,"Suggested level 6–7 • Optional investigation. You may leave and return at any time.",13 if short else 16,COLORS.quiet)
+		_button(box,"BladesVaultInvite","Speak with the messenger",_vault_dialog.bind("A MYSTERIOUS INVITATION","vault_estate",VAULT_INVITE,"accept","vault_hub"))
+	elif not bool(state.visited):
+		_text(box,"Invitation accepted • Suggested level 6–7",14 if short else 18,COLORS.paper)
+		_button(box,"BladesVaultVisit","Visit the merchant’s estate",_vault_dialog.bind("THE MERCHANT’S ESTATE","vault_mansion",VAULT_WELCOME,"visit","vault_hub"))
+	elif bool(state.completed):
+		underlay.texture=_art_texture("story","vault_mansion")
+		_text(box,"Vault cleared • Merchant’s Privilege unlocked",14 if short else 18,COLORS.paper)
+		_text(box,"%d relic marks • Merchant’s Privilege (10%% off)" % RelicVault.balance(progress),15 if short else 19,COLORS.calysta).name="BladesVaultBalance"
+		_button(box,"BladesVaultShop","Browse relics and wards",_vault_open_shop)
+		_button(box,"BladesVaultGear","Equip party relics",_go.bind("vault_gear"))
+		_button(box,"BladesVaultArchive","Special encounter archive",_go.bind("vault_archive"))
+	elif state.clues.size()<RelicVault.CLUES.size():
+		_text(box,"Explore the outer collection • Clues %d / 3" % state.clues.size(),14 if short else 17,COLORS.quiet)
+		for key in RelicVault.CLUES:
+			var checked:bool=key in state.clues
+			var button:=_button(box,"BladesVaultClue_"+key,("✓ " if checked else "")+str(VAULT_CLUE_TITLES[key]),_vault_clue.bind(str(key)))
+			button.disabled=checked
+	else:
+		var id:String=RelicVault.next_encounter(progress)
+		_text(box,"Vault encounters cleared: %d / 6" % state.wins.size(),14 if short else 17,COLORS.quiet).name="BladesVaultProgress"
+		if id.is_empty():
+			_text(box,"The disturbance has ended. Report back to the merchant.",14 if short else 17,COLORS.paper)
+			_button(box,"BladesVaultReport","Report to the merchant",_vault_report)
+		else:
+			underlay.texture=_art_texture("story",str(VAULT_AREAS.get(id,"vault_outer")))
+			_text(box,str(VAULT_TITLES[id])+" • Suggested Lv 6–7",15 if short else 18,COLORS.paper)
+			if id in RelicVault.MIMICS and not state.mimics.has(id):
+				_text(box,"Something about this piece of furniture feels wrong.",13 if short else 16,COLORS.quiet)
+				var row:=HBoxContainer.new();box.add_child(row)
+				_button(row,"BladesVaultInspectMimic","Inspect it first",_vault_inspect.bind(id,true)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				_button(row,"BladesVaultOpenMimic","Open it now",_vault_inspect.bind(id,false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			else:
+				if id in RelicVault.MIMICS:
+					_text(box,"Careful inspection: prepared approach." if bool(state.mimics[id]) else "Opened without inspection: prepare for a surprise.",13 if short else 15,COLORS.quiet)
+				_button(box,"BladesVaultFight","Enter encounter",_vault_fight_dialog.bind(id))
+		_text(box,"Relic marks: %d • Relic marks are separate from Clover’s savings." % RelicVault.balance(progress),12 if short else 14,COLORS.quiet)
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	if bool(state.visited) and not bool(state.completed):
+		_button(footer,"BladesVaultParty","Party",_open_tremor_party.bind("vault_hub")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesVaultBack","Daily routines",_go.bind("routines")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _vault_warning(box:Node)->void:
+	save_warning=_text(box,"",12,Color("#ffc2a8"));save_warning.hide()
+
+func _vault_dialog(title:String,art:String,lines:Array,action:String,return_mode:String)->void:
+	vault_dialog_title=title;vault_dialog_art=art;vault_dialog_lines=lines.duplicate(true);vault_dialog_index=0
+	vault_dialog_action=action;vault_dialog_return=return_mode
+	_go("vault_dialogue")
+
+func _vault_dialogue_view()->void:
+	if vault_dialog_lines.is_empty():
+		_go(vault_dialog_return);return
+	var short:=get_viewport_rect().size.y<395
+	underlay.texture=_art_texture("story",vault_dialog_art);underlay.modulate=Color(.73,.73,.8)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,vault_dialog_title,17 if short else 26,COLORS.calysta)
+	var line:Dictionary=vault_dialog_lines[vault_dialog_index]
+	var row:=HBoxContainer.new();box.add_child(row)
+	var art:=_art_texture("portraits",str(line.get("portrait","")))
+	if art!=null:
+		var portrait:=TextureRect.new();portrait.texture=art
+		portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size=Vector2(68,86) if short else Vector2(105 if _compact() else 152,140 if _compact() else 180)
+		row.add_child(portrait)
+	var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(words)
+	_text(words,str(line.speaker),15 if short else 18,COLORS.calysta)
+	_text(words,str(line.text),14 if short else (16 if _compact() else 19),COLORS.paper).name="BladesVaultDialogue"
+	_text(words,"%d / %d" % [vault_dialog_index+1,vault_dialog_lines.size()],12,COLORS.quiet)
+	var label:="Continue"
+	if vault_dialog_index+1>=vault_dialog_lines.size():
+		if vault_dialog_action=="accept":label="Accept invitation"
+		elif vault_dialog_action=="visit":label="Enter the outer collection"
+		elif vault_dialog_action=="finish":label="Accept compensation • 100 marks"
+		elif vault_dialog_action.begins_with("clue:"):label="Record clue"
+		elif vault_dialog_action.begins_with("inspect:"):label="Prepare for the mimic"
+		elif vault_dialog_action.begins_with("open:"):label="Open without checking"
+		elif vault_dialog_action.begins_with("fight:"):label="Begin encounter"
+	_button(box,"BladesVaultDialogueNext",label,_vault_dialog_next)
+	_button(box,"BladesVaultDialogueBack","Not now" if vault_dialog_action=="accept" else "Back",_go.bind(vault_dialog_return))
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _vault_dialog_next()->void:
+	if mode!="vault_dialogue":return
+	if vault_dialog_index+1<vault_dialog_lines.size():
+		vault_dialog_index+=1;_render();return
+	var action:=vault_dialog_action
+	if action.begins_with("fight:"):
+		_vault_start_live(action.substr(6));return
+	if action in ["accept","visit","finish"] or action.begins_with("clue:") or action.begins_with("inspect:") or action.begins_with("open:"):
+		var data:=progress.duplicate(true)
+		var changed:=false
+		if action=="accept":changed=RelicVault.accept(data)
+		elif action=="visit":changed=RelicVault.visit(data)
+		elif action=="finish":changed=RelicVault.finish(data)
+		elif action.begins_with("clue:"):changed=RelicVault.examine(data,action.substr(5))
+		elif action.begins_with("inspect:"):changed=RelicVault.inspect_mimic(data,action.substr(8),true)
+		elif action.begins_with("open:"):changed=RelicVault.inspect_mimic(data,action.substr(5),false)
+		if not changed or not _commit(data):return
+		if action.begins_with("open:"):
+			_vault_start_live(action.substr(5));return
+	_go(vault_dialog_return)
+
+func _vault_clue(key:String)->void:
+	if mode!="vault_hub" or key not in RelicVault.CLUES or key in RelicVault.state(progress).clues:return
+	_vault_dialog("OUTER COLLECTION","vault_outer",VAULT_CLUE_DIALOGUE[key],"clue:"+key,"vault_hub")
+
+func _vault_inspect(id:String,checked:bool)->void:
+	if mode!="vault_hub" or id not in RelicVault.MIMICS or RelicVault.next_encounter(progress)!=id or RelicVault.state(progress).mimics.has(id):return
+	if checked:_vault_dialog(str(VAULT_TITLES[id]),str(VAULT_AREAS[id]),VAULT_MIMIC_CLUES[id],"inspect:"+id,"vault_hub")
+	else:_vault_dialog(str(VAULT_TITLES[id]),str(VAULT_AREAS[id]),[{"speaker":"Narrator","text":"You approach without inspecting the object. The surface twitches as you reach for its latch."}],"open:"+id,"vault_hub")
+
+func _vault_fight_dialog(id:String)->void:
+	if mode!="vault_hub" or RelicVault.encounter(progress,id).is_empty():return
+	_vault_dialog(str(VAULT_TITLES[id]).to_upper(),str(VAULT_AREAS[id]),VAULT_FIGHT_LINES[id],"fight:"+id,"vault_hub")
+
+func _vault_start_live(id:String)->void:
+	var record:Dictionary=RelicVault.encounter(progress,id)
+	if record.is_empty():return
+	vault_replay_queue.clear();vault_replay_index=0
+	_begin_trio(record,false)
+
+func _vault_report()->void:
+	var state:Dictionary=RelicVault.state(progress)
+	if bool(state.completed) or state.wins.size()!=RelicVault.ENCOUNTERS.size():return
+	_vault_dialog("THE MERCHANT’S COMPENSATION","vault_central",VAULT_END_LINES,"finish","vault_hub")
+
+func _vault_select_target(key:String)->void:
+	if mode!="trio_battle" or trio_battle==null or Time.get_ticks_msec()<trio_cinematic_until:return
+	if trio_battle.select_vault_target(key):
+		trio_cue="";trio_prior_power.clear();_render()
+
+func _vault_finish_battle()->void:
+	if trio_battle==null or not trio_battle.success():return
+	var id:String=trio_battle.vault_profile
+	if trio_practice:
+		trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+		vault_replay_index+=1
+		if vault_replay_index<vault_replay_queue.size():_vault_replay_next()
+		else:
+			vault_replay_queue.clear();vault_replay_index=0;_go("vault_archive")
+		return
+	var data:=progress.duplicate(true)
+	if not RelicVault.record_victory(data,id) or not _commit(data):return
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+	if id=="gilded_poltergeist":_vault_report();return
+	var lines:Array=[{"speaker":"Narrator","text":"The passage falls quiet. The group takes a moment to recover before moving deeper into the vault."}]
+	if id in RelicVault.MIMICS:
+		lines.append({"speaker":"Clover","portrait":"clover_dragon_smirk","text":"Next time someone offers me free furniture, I'm setting it on fire."})
+	elif id=="gnome_scouts":
+		lines.append({"speaker":"Calysta","portrait":"calysta_jacket_determined","text":"We cleared the way! I'll try not to touch anything expensive."})
+	_vault_dialog("VAULT CHECKPOINT",str(VAULT_AREAS.get(id,"vault_outer")),lines,"checkpoint","vault_hub")
+
+func _vault_archive_view()->void:
+	if not bool(RelicVault.state(progress).accepted):
+		_go("pick");return
+	_spacer(true)
+	var box:=_panel(820)
+	var short:=get_viewport_rect().size.y<395
+	var state:Dictionary=RelicVault.state(progress)
+	_text(box,"RELIC VAULT • SPECIAL ENCOUNTERS",16 if short else 25,COLORS.calysta)
+	_text(box,"Discovered encounters: %d / 6" % state.wins.size(),13 if short else 16,COLORS.quiet)
+	var list:=GridContainer.new();list.columns=2;box.add_child(list)
+	for id in state.wins:
+		var label:=_text(list,"✓ "+str(VAULT_TITLES.get(id,id)),12 if short else 15,COLORS.paper)
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		label.custom_minimum_size.x=110
+		label.max_lines_visible=2;label.clip_text=true;label.tooltip_text=label.text
+	if bool(state.completed):
+		_text(box,"Reward: 100 marks • Merchant’s Privilege (10% off)",12 if short else 15,COLORS.calysta)
+		var row:=HBoxContainer.new();box.add_child(row)
+		_button(row,"BladesVaultReplayBoss","Replay boss",_vault_replay.bind(false)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_button(row,"BladesVaultReplayGauntlet","Replay gauntlet",_vault_replay.bind(true)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_text(box,"Practice only. No marks, rewards, inventory or quest changes.",12 if short else 14,COLORS.quiet)
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	_button(footer,"BladesVaultArchiveEstate","Estate",_go.bind("vault_hub")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesVaultArchiveBack","Back to practice",_go.bind("pick")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_binder_small_buttons(box);_spacer(true)
+
+func _vault_replay(gauntlet:bool)->void:
+	if mode!="vault_archive" or not RelicVault.shop_unlocked(progress):return
+	vault_replay_queue=RelicVault.ENCOUNTERS.duplicate() if gauntlet else ["gilded_poltergeist"]
+	vault_replay_index=0;_vault_replay_next()
+
+func _vault_replay_next()->void:
+	if vault_replay_index<0 or vault_replay_index>=vault_replay_queue.size():return
+	var record:Dictionary=RelicVault.encounter(progress,str(vault_replay_queue[vault_replay_index]),true)
+	if record.is_empty():_go("vault_archive");return
+	record["label"]=str(record.label)+" • Replay"
+	_begin_trio(record,true)
+
+func _vault_open_shop()->void:
+	vault_shop_page=0;_go("vault_shop")
+
+func _vault_shop_backdrop()->void:
+	var art:=_art_texture("story","vault_shop")
+	underlay.texture=art if art!=null else _art_texture("story","vault_mansion")
+	underlay.modulate=Color(.75,.75,.8)
+
+func _vault_shop_view()->void:
+	if not RelicVault.shop_unlocked(progress):_go("vault_hub");return
+	_vault_shop_backdrop()
+	_spacer(true)
+	var box:=_panel(810)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"PRIVATE RELIC COLLECTION",17 if short else 26,COLORS.calysta)
+	_text(box,"%d marks • Merchant’s Privilege (10%% off)" % RelicVault.balance(progress),14 if short else 18,COLORS.calysta).name="BladesVaultBalance"
+	_text(box,"Relic marks are not Clover’s savings. Items are unique.",12 if short else 15,COLORS.quiet)
+	var items:Array=RelicVault.shop_items(progress)
+	var size:=4 if short else 6
+	var pages:=maxi(1,ceili(float(items.size())/float(size)))
+	vault_shop_page=clampi(vault_shop_page,0,pages-1)
+	var rows:=GridContainer.new();rows.columns=2;box.add_child(rows)
+	for index in range(vault_shop_page*size,mini(items.size(),(vault_shop_page+1)*size)):
+		var item:Dictionary=items[index]
+		var badge:="Owned" if bool(item.owned) else ("Locked" if not bool(item.available) else "%d marks" % int(item.price))
+		var button:=_button(rows,"BladesVaultItem_"+str(item.id),str(item.name)+" • "+badge,_vault_open_item.bind(str(item.id)))
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.tooltip_text=str(item.description)
+		button.icon=_vault_item_icon(str(item.id));button.expand_icon=true
+		button.add_theme_constant_override("icon_max_width",28 if short else (40 if _compact() else 54))
+		if bool(item.owned):button.add_theme_color_override("font_color",COLORS.calysta)
+	var nav:=HBoxContainer.new();box.add_child(nav)
+	var prev:=_button(nav,"BladesVaultShopPrev","‹",_vault_shop_turn.bind(-1));prev.disabled=vault_shop_page==0
+	prev.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_text(nav,"%d / %d" % [vault_shop_page+1,pages],13,COLORS.quiet,true).vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var next:=_button(nav,"BladesVaultShopNext","›",_vault_shop_turn.bind(1));next.disabled=vault_shop_page+1==pages
+	next.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var row:=HBoxContainer.new();box.add_child(row)
+	_button(row,"BladesVaultShopGear","Equipment",_go.bind("vault_gear")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(row,"BladesVaultShopBack","Back to estate",_go.bind("vault_hub")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_binder_small_buttons(box);_spacer(true)
+
+func _vault_shop_turn(delta:int)->void:
+	if mode=="vault_shop":vault_shop_page+=delta;_render()
+
+func _vault_item_icon(id:String)->Texture2D:
+	var path:="res://assets/blades/ui/vault_relic_atlas.webp"
+	if not ResourceLoader.exists(path,"Texture2D"):return null
+	var index:=-1
+	for i in RelicVault.ITEMS.size():
+		if str(RelicVault.ITEMS[i][0])==id:index=i;break
+	if index<0:return null
+	var icon:=AtlasTexture.new();icon.atlas=load(path) as Texture2D
+	if icon.atlas==null:return null
+	icon.region=Rect2(index%4*362,floori(float(index)/4.0)*362,362,362)
+	icon.filter_clip=true
+	return icon
+
+func _vault_open_item(id:String)->void:
+	if mode!="vault_shop" or RelicVault.item(id).is_empty():return
+	vault_item_id=id;_go("vault_item")
+
+func _vault_item_view()->void:
+	if not RelicVault.shop_unlocked(progress):_go("vault_hub");return
+	var item:=RelicVault.item(vault_item_id)
+	if item.is_empty():_go("vault_shop");return
+	var state:Dictionary=RelicVault.state(progress)
+	_vault_shop_backdrop()
+	_spacer(true)
+	var box:=_panel(790)
+	var short:=get_viewport_rect().size.y<395
+	var heading:=HBoxContainer.new();box.add_child(heading)
+	var tex:=_vault_item_icon(vault_item_id)
+	if tex!=null:
+		var icon:=TextureRect.new();icon.name="BladesVaultItemIcon";icon.texture=tex
+		icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size=Vector2(54,54) if short else Vector2(70,70);heading.add_child(icon)
+	var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(words)
+	_text(words,str(item.name),19 if short else 27,COLORS.calysta)
+	_text(words,"%s slot • Unique item" % str(item.slot).capitalize(),14,COLORS.quiet)
+	_text(words,str(item.description),14 if short else 18,COLORS.paper)
+	_text(box,"%d relic marks • Price %d (was %d) • 10%% discount" % [RelicVault.balance(progress),int(item.price),int(item.base_price)],13 if short else 16,COLORS.calysta).name="BladesVaultBalance"
+	var owned:bool=vault_item_id in state.owned
+	var locked:bool=Adventures.completed(progress,"tremors")<int(item.min_completed)
+	if owned:_text(box,"Owned • Equip in the equipment menu.",13,COLORS.quiet)
+	elif locked:_text(box,"Requires %d completed Tremor missions." % int(item.min_completed),13,COLORS.quiet)
+	elif RelicVault.balance(progress)<int(item.price):_text(box,"Not enough relic marks.",13,COLORS.quiet)
+	var purchase:=_button(box,"BladesVaultBuy","Owned" if owned else "Purchase",_vault_buy)
+	purchase.disabled=owned or locked or RelicVault.balance(progress)<int(item.price)
+	var row:=HBoxContainer.new();box.add_child(row)
+	_button(row,"BladesVaultItemGear","Equipment",_go.bind("vault_gear")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(row,"BladesVaultItemBack","Back to collection",_go.bind("vault_shop")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _vault_buy()->void:
+	if mode!="vault_item":return
+	var data:=progress.duplicate(true)
+	if RelicVault.buy(data,vault_item_id) and _commit(data):_render()
+
+func _vault_unlocked_fighters()->Array:
+	var actors:Array=[]
+	for who in [Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP,Binder.BINDER]:
+		if Techniques.actor_unlocked(progress,who) and who not in actors:actors.append(who)
+	return actors
+
+func _vault_gear_view()->void:
+	if not RelicVault.shop_unlocked(progress):_go("vault_hub");return
+	var actors:=_vault_unlocked_fighters()
+	if actors.is_empty():_go("vault_hub");return
+	if vault_gear_actor not in actors:vault_gear_actor=str(actors[0])
+	var state:Dictionary=RelicVault.state(progress)
+	var gear:Dictionary=state.equipped.get(vault_gear_actor,{})
+	_vault_shop_backdrop()
+	_spacer(true)
+	var box:=_panel(810)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"RELIC EQUIPMENT",18 if short else 27,COLORS.calysta)
+	_text(box,"%d relic marks • One ward + one relic. Used in optional Tremor/vault battles." % RelicVault.balance(progress),12 if short else 16,COLORS.quiet).name="BladesVaultBalance"
+	var picker:=OptionButton.new();picker.name="BladesVaultFighter";game._polish_button(picker);box.add_child(picker)
+	picker.custom_minimum_size.y=30 if short else 42
+	for who in actors:picker.add_item(Techniques.display_name(str(who)))
+	picker.select(actors.find(vault_gear_actor));picker.item_selected.connect(_vault_select_fighter.bind(actors))
+	for slot in RelicVault.SLOTS:
+		var id:=str(gear.get(slot,""))
+		var item:=RelicVault.item(id)
+		var row:=HBoxContainer.new();box.add_child(row)
+		var label:=_text(row,str(slot).capitalize()+": "+str(item.get("name","Empty")),14 if short else 17,COLORS.paper)
+		label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		label.tooltip_text=str(item.get("description","No effect equipped."))
+		var change:=_button(row,"BladesVaultSlot_"+slot,"Change",_vault_choose_slot.bind(str(slot)))
+		change.custom_minimum_size.x=74 if short else 88
+		if short:label.max_lines_visible=1;label.clip_text=true
+		if not item.is_empty():
+			var effect:=_text(box,str(item.description),12 if short else 14,COLORS.quiet);effect.tooltip_text=str(item.description)
+			if short:effect.max_lines_visible=2;effect.clip_text=true
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	_button(footer,"BladesVaultGearShop","Collection",_vault_open_shop).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesVaultGearBack","Back to estate",_go.bind("vault_hub")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_binder_small_buttons(box);_spacer(true)
+
+func _vault_select_fighter(index:int,actors:Array)->void:
+	if mode!="vault_gear" or index<0 or index>=actors.size():return
+	vault_gear_actor=str(actors[index]);_render()
+
+func _vault_choose_slot(slot:String)->void:
+	if mode!="vault_gear" or slot not in RelicVault.SLOTS:return
+	vault_gear_slot=slot;vault_gear_page=0;_go("vault_equip")
+
+func _vault_owner(id:String,state:Dictionary)->String:
+	for who in state.equipped:
+		if id in state.equipped[who].values():return str(who)
+	return ""
+
+func _vault_equip_view()->void:
+	if not RelicVault.shop_unlocked(progress) or vault_gear_actor not in _vault_unlocked_fighters():_go("vault_gear");return
+	var state:Dictionary=RelicVault.state(progress)
+	var current:=str(state.equipped.get(vault_gear_actor,{}).get(vault_gear_slot,""))
+	var items:Array=RelicVault.shop_items(progress).filter(func(item):return bool(item.owned) and str(item.slot)==vault_gear_slot)
+	_vault_shop_backdrop()
+	_spacer(true)
+	var box:=_panel(810)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,Techniques.display_name(vault_gear_actor)+" • "+vault_gear_slot.capitalize(),18 if short else 24,COLORS.calysta)
+	_text(box,"Select an owned item. A unique item can be transferred from its current wearer.",12 if short else 14,COLORS.quiet)
+	var none:=_button(box,"BladesVaultUnequip","Unequip • Empty slot",_vault_equip_item.bind(""))
+	none.disabled=current.is_empty()
+	var size:=3 if short else 5
+	var pages:=maxi(1,ceili(float(items.size())/float(size)))
+	vault_gear_page=clampi(vault_gear_page,0,pages-1)
+	if items.is_empty():_text(box,"No owned items for this slot yet.",13,COLORS.quiet)
+	for index in range(vault_gear_page*size,mini(items.size(),(vault_gear_page+1)*size)):
+		var item:Dictionary=items[index]
+		var owner:=_vault_owner(str(item.id),state)
+		var badge:=" • Equipped" if owner==vault_gear_actor else (" • Transfer from "+Techniques.display_name(owner) if not owner.is_empty() else "")
+		var button:=_button(box,"BladesVaultEquip_"+str(item.id),str(item.name)+badge,_vault_equip_item.bind(str(item.id)))
+		button.disabled=str(item.id)==current;button.tooltip_text=str(item.description)
+		var effect:=_text(box,str(item.description),11 if short else 13,COLORS.quiet);effect.tooltip_text=str(item.description)
+		if short:effect.max_lines_visible=1;effect.clip_text=true
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	var prev:=_button(footer,"BladesVaultEquipPrev","‹",_vault_equip_turn.bind(-1));prev.disabled=vault_gear_page==0;prev.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_text(footer,"%d / %d" % [vault_gear_page+1,pages],13,COLORS.quiet,true).vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	var next:=_button(footer,"BladesVaultEquipNext","›",_vault_equip_turn.bind(1));next.disabled=vault_gear_page+1==pages;next.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesVaultEquipBack","Back",_go.bind("vault_gear")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
+
+func _vault_equip_turn(delta:int)->void:
+	if mode=="vault_equip":vault_gear_page+=delta;_render()
+
+func _vault_equip_item(id:String)->void:
+	if mode!="vault_equip":return
+	var data:=progress.duplicate(true)
+	if RelicVault.equip(data,vault_gear_actor,vault_gear_slot,id) and _commit(data):_go("vault_gear")

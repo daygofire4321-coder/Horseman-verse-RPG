@@ -66,6 +66,12 @@ static func enemy_slots(record:Dictionary)->Array:
 	var name:=str(record.get("enemy",""))
 	if name in ["Training echo","Training dummy","Practice dummy"]:
 		return [ability_row("training","Practice Target","native",0,"Retaliates predictably to let you test your techniques.")]
+	match str(record.get("vault_profile","")):
+		"gnome_scouts":return [ability_row("swift_thief","Swift Thief","atk_first",2,"First direct attack deals +2."),ability_row("stolen_charm","Stolen Charm","native",0,"An unguarded marked hit suppresses equipment and weakens the next move for one round.")]
+		"gnome_wardens":return [ability_row("armored_ward","Armored Ward","native",0,"Warded rounds soften incoming moves; use the recovery window."),ability_row("plate_first","Gilded Plate","def_first",4,"First damaging hit reduced by 4.")]
+		"gnome_vanguard":return [ability_row("unstable_ward","Unstable Enchantment","native",0,"Alternates between protected rounds and exposed misfires.")]
+		"mimic_first","mimic_second":return [ability_row("false_treasure","False Treasure","native",0,"Uninspected surprise bite; false treasure counters the first attacker."),ability_row("adhesive","Adhesive Grip","native",0,"Unbraced victims cannot cover allies for the next round.")]
+		"gilded_poltergeist":return [ability_row("gilded_helm","Gilded Helm","native",0,"Intact Helm reduces core damage until destroyed."),ability_row("restless_blade","Restless Blade","native",0,"Intact Blade boosts attacks and counters core strikes."),ability_row("hoarded_amulet","Hoarded Amulet","native",0,"Intact Amulet heals core from one bounded reserve.")]
 	match key:
 		"first_bound":
 			return [ability_row("living_seal","Living Seal","native",0,"Cannot be slain; weaken and observe it, protect the Binder in phase three and use the final seal."),
@@ -172,15 +178,62 @@ static func enemy_slots(record:Dictionary)->Array:
 		"tremor_makara":return [ability_row("water_guard","Water Guardian","def_first",4,"First hit deals 4 less damage.")]
 		_:return [ability_row("watchful","Watchful","def_first",1,"First attack deals 1 less damage.")]
 
+# Relic equipment is separate from the three innate slots. A validated
+# encounter-local copy cannot grant extra turns or mutate the campaign.
+var gear_profiles:Dictionary={}
+var gear_suppressed:Dictionary={}
 var profiles:Dictionary={}
 var spent:Dictionary={}
 var events:Array[String]=[]
 var difficulty:="normal"
 
 func configure(players:Array,record:Dictionary,mode:="normal")->void:
-	profiles.clear();spent.clear();events.clear();difficulty=mode
+	profiles.clear();gear_profiles.clear();gear_suppressed.clear();spent.clear();events.clear();difficulty=mode
 	for who in players:profiles[str(who)]=player_slots(str(who))
 	profiles[ENEMY]=enemy_slots(record)
+
+func equip(who:String,items:Array)->void:
+	if who==ENEMY or not profiles.has(who):return
+	var rows:Array=[]
+	var seen:Dictionary={}
+	var limits:={"def_first":5,"def_guard":2,"def_low":2,"def_heavy":3,"heal_low_once":5,"atk_first":4,"atk_period":2,"atk_low":3,"atk_active":1,"heal_plus":2,"guard_heal":5}
+	for item in items:
+		if not item is Dictionary:continue
+		var slot:=str(item.get("slot",""))
+		var trigger:=str(item.get("effect",""))
+		var id:=str(item.get("id",""))
+		if not slot in ["ward","relic"] or seen.has(slot) or not limits.has(trigger) or id.is_empty():continue
+		var value:=clampi(int(item.get("value",0)),0,int(limits[trigger]))
+		if value<=0:continue
+		var threshold:=.25 if trigger=="heal_low_once" else .35
+		var period:=30 if trigger=="def_heavy" else 3
+		rows.append(ability_row("gear_"+id,str(item.get("name",id)),trigger,value,str(item.get("description","Optional equipment")),threshold,period))
+		seen[slot]=true
+	gear_profiles[who]=rows
+
+func suppress_gear(who:String,until_round:int)->void:
+	gear_suppressed[who]=until_round
+
+func _combat_rows(who:String,turn:int)->Array:
+	var base:Array=profiles.get(who,[]).duplicate()
+	if int(gear_suppressed.get(who,0))<turn:base.append_array(gear_profiles.get(who,[]))
+	return base
+
+func bonus_healing(who:String,amount:int,turn:int)->int:
+	if amount<=0:return amount
+	for row in _combat_rows(who,turn):
+		if row.trigger=="heal_plus":
+			amount+=int(row.value);_announce(who,row,"+%d healing" % int(row.value))
+	return amount
+
+func cover_healing(who:String,hp:int,max_hp:int,turn:int)->int:
+	if hp<=0 or hp>=max_hp:return hp
+	for row in _combat_rows(who,turn):
+		if row.trigger=="guard_heal" and not spent.has(who+":"+str(row.id)):
+			var extra:=mini(max_hp-hp,int(row.value))
+			hp+=extra;_announce(who,row,"+%d HP after cover" % extra)
+			spent[who+":"+str(row.id)]=true
+	return hp
 
 func begin_action()->void:
 	events.clear()
@@ -225,7 +278,7 @@ func _announce(who:String,a:Dictionary,change:String)->void:
 func attack(who:String,amount:int,ctx:Dictionary)->int:
 	if amount<=0:return amount
 	var result:=amount
-	for a in profiles.get(who,[]):
+	for a in _combat_rows(who,int(ctx.get("turn",1))):
 		if str(a.trigger).begins_with("atk_") and _qualifies(who,a,ctx,amount):
 			var extra:=_value(who,a)
 			result+=extra;_announce(who,a,"+%d damage" % extra)
@@ -234,7 +287,7 @@ func attack(who:String,amount:int,ctx:Dictionary)->int:
 func defend(who:String,amount:int,ctx:Dictionary)->int:
 	if amount<=0:return amount
 	var result:=amount
-	for a in profiles.get(who,[]):
+	for a in _combat_rows(who,int(ctx.get("turn",1))):
 		if str(a.trigger).begins_with("def_") and _qualifies(who,a,ctx,amount):
 			var reduction:=mini(result-1,_value(who,a))
 			if reduction>0:
@@ -247,7 +300,7 @@ func defend(who:String,amount:int,ctx:Dictionary)->int:
 func recover(who:String,hp:int,max_hp:int,turn:int)->int:
 	if hp<=0 or hp>=max_hp:return hp
 	var ctx:=context(hp,max_hp,turn)
-	for a in profiles.get(who,[]):
+	for a in _combat_rows(who,turn):
 		if a.trigger=="heal_low_once" and _qualifies(who,a,ctx,1):
 			var heal:=mini(max_hp-hp,maxi(1,roundi(float(max_hp)*float(_value(who,a))/100.0)))
 			hp+=heal;_announce(who,a,"+%d HP" % heal)

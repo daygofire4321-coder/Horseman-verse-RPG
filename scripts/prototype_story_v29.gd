@@ -27,6 +27,7 @@ const ArcFinale := preload("res://scripts/core/arc_finale_presentation.gd")
 const TitleHome := preload("res://scripts/core/title_home.gd")
 const BladesSave := preload("res://scripts/blades/blades_save.gd")
 const BladesBinder := preload("res://scripts/blades/tremor_binder.gd")
+const BladesRelicVault := preload("res://scripts/blades/relic_vault.gd")
 const UnlockScroll := preload("res://scripts/core/unlock_scroll.gd")
 const BondConversations := preload("res://scripts/core/bond_conversations.gd")
 const SaveSlots := preload("res://scripts/core/save_slots.gd")
@@ -3055,6 +3056,10 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 		fighters["blades/binder_shrine"]={"kind":"Optional quest unlocked","name":"The Ancestral Shrine"}
 	if bool(BladesBinder.state(data).get("seal",false)):
 		fighters["blades/binder_seal"]={"kind":"Unique reward unlocked","name":"Ancestral Binding Seal"}
+	if BladesRelicVault.available(data) or bool(BladesRelicVault.state(data).get("accepted",false)):
+		fighters["blades/relic_vault"]={"kind":"Optional quest unlocked","name":"The Relic Merchant’s Vault"}
+	if BladesRelicVault.shop_unlocked(data):
+		fighters["blades/relic_merchant"]={"kind":"Equipment shop unlocked","name":"Relic Merchant • 10% privilege"}
 	if str(data.get("checkpoint",""))=="chapter26_complete" or bool(data.get("flags",{}).get("chapter26_complete",false)):
 		fighters["blades/finale_clover"]={"kind":"Finale fighter unlocked","name":"Clover (Full Corruption)"}
 		fighters["blades/finale_calysta"]={"kind":"Finale fighter unlocked","name":"Calysta (Full Excalibur Bond)"}

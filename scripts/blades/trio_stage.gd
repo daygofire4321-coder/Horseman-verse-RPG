@@ -42,6 +42,20 @@ var first_bound_phase:=1
 var first_bound_seal_ready:=false
 var first_bound_unbound:Texture2D
 var first_bound_unbound_region:=Rect2()
+var vault_profile:=""
+var vault_phase:=1
+var vault_components:Dictionary={}
+var vault_component_art:Dictionary={}
+var vault_component_regions:Dictionary={}
+var vault_exposed:Texture2D
+var vault_exposed_region:=Rect2()
+var vault_exposed_action:Texture2D
+var vault_exposed_action_region:=Rect2()
+var vault_last_target:=""
+var vault_last_broken:=""
+var vault_is_boss:=false
+const VAULT_GOLD:=Color("#ffd989")
+const VAULT_VIOLET:=Color("#cab0ff")
 
 func _sprite(key:String)->Texture2D:
 	if key.is_empty() or not key.is_valid_identifier():return null
@@ -65,7 +79,28 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 		first_bound_seal_ready=bool(state.get("first_bound_seal_ready"))
 		first_bound_unbound=_sprite("first_bound_unbound")
 		first_bound_unbound_region=_used_region(first_bound_unbound)
-	enemy_spell=state.last_enemy_spell.duplicate() if (state.morgan or state.mordred or first_bound) and not cue.is_empty() else {}
+	var profile:Variant=state.get("vault_profile")
+	vault_profile=str(profile) if profile!=null else ""
+	if not vault_profile.is_empty():
+		vault_phase=maxi(1,int(state.get("vault_phase")))
+		var raw_components:Variant=state.get("vault_components")
+		vault_components=raw_components.duplicate(true) if raw_components is Dictionary else {}
+		vault_is_boss=not vault_components.is_empty() or str(state.enemy_texture)=="vault_poltergeist"
+		var last_target:Variant=state.get("last_vault_target")
+		vault_last_target=str(last_target) if last_target!=null else ""
+		var broke:Variant=state.get("last_vault_component_broke")
+		vault_last_broken=vault_last_target if broke is bool and broke else (str(broke) if broke is String else "")
+		if vault_is_boss:
+			vault_exposed=_sprite("vault_poltergeist_exposed")
+			vault_exposed_region=_used_region(vault_exposed)
+			vault_exposed_action=_sprite("vault_poltergeist_exposed_action")
+			vault_exposed_action_region=_used_region(vault_exposed_action)
+			for key in ["helm","blade","amulet"]:
+				var visual:=_sprite("vault_component_"+key)
+				if visual==null:visual=_sprite("component_"+key)
+				if visual!=null:
+					vault_component_art[key]=visual;vault_component_regions[key]=_used_region(visual)
+	enemy_spell=state.last_enemy_spell.duplicate() if (state.morgan or state.mordred or first_bound or not vault_profile.is_empty()) and not cue.is_empty() else {}
 	if BINDER_ID in state.party:
 		var raw_species:Variant=state.get("binder_species_key")
 		bound_species=str(raw_species) if raw_species!=null else ""
@@ -120,6 +155,8 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 	var action_key:=("morgan_cast_"+str(enemy_spell.fx)) if state.morgan and not enemy_spell.is_empty() else str(state.spec.get("enemy_action_sprite",""))
 	if state.mordred:action_key=enemy_key+"_attack"
 	if first_bound:action_key="first_bound_action"
+	if not vault_profile.is_empty():
+		action_key=enemy_key+"_action" if _sprite(enemy_key+"_action")!=null else enemy_key+"_attack"
 	if not action_key.is_empty() and action_key.is_valid_identifier():
 		var action_path:="res://assets/blades/practice/"+action_key+".png"
 		if ResourceLoader.exists(action_path):
@@ -130,10 +167,11 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_action_region=Rect2(bitmap.get_used_rect())
 			if foe_action_region.size.x<1:foe_action_region=Rect2(Vector2.ZERO,foe_action.get_size())
 
-	if state.morgan or state.mordred or first_bound:
+	if state.morgan or state.mordred or first_bound or not vault_profile.is_empty():
 		var windup_key:=str(state.spec.get("enemy_windup_sprite",""))
 		if state.mordred:windup_key=enemy_key+"_windup"
 		if first_bound:windup_key="first_bound_windup"
+		if not vault_profile.is_empty():windup_key=enemy_key+"_windup"
 		var windup_path:="res://assets/blades/practice/"+windup_key+".png"
 		if windup_key.is_valid_identifier() and ResourceLoader.exists(windup_path):
 			foe_windup=load(windup_path)
@@ -143,7 +181,7 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_windup_region=Rect2(bitmap.get_used_rect())
 			if foe_windup_region.size.x<1:foe_windup_region=Rect2(Vector2.ZERO,foe_windup.get_size())
 
-	if not state.morgan and not state.mordred and not first_bound:
+	if not state.morgan and not state.mordred and not first_bound and vault_profile.is_empty():
 		var prefix:="res://assets/blades/practice/"+str(state.enemy_texture)+"_polish_"
 		for key in ["windup","attack","recover"]:
 			var image_path:String=prefix+str(key)+".png"
@@ -193,7 +231,7 @@ func _ready()->void:
 	if not enemy_spell.is_empty():
 		var timeline:=create_tween()
 		_audio_at(timeline,_player_time()+.08,"windup","charge",.79,-6)
-		var cue:="magic_burst" if first_bound else ("heavy_hit" if state.mordred else ("storm" if enemy_spell.fx=="lightning" else ("magic_burst" if enemy_spell.fx=="needles" else "dust")))
+		var cue:="magic_burst" if first_bound or not vault_profile.is_empty() else ("heavy_hit" if state.mordred else ("storm" if enemy_spell.fx=="lightning" else ("magic_burst" if enemy_spell.fx=="needles" else "dust")))
 		_audio_at(timeline,_player_time()+.40,cue,"impact",.83,-4)
 		_audio_at(timeline,_player_time()+.59,"heavy_hit","impact",.90,-7)
 	set_process(not reduced)
@@ -282,6 +320,8 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 		var meter_color:=Color("#a4d8bc")
 		if state.morgan and state.remaining_status(who,"needles")>0:meter_color=Color("#ef97bc")
 		elif state.morgan and state.remaining_status(who,"mist")>0:meter_color=Color("#b99bed")
+		elif _vault_status(who,"vault_rooted"):meter_color=Color("#d6a86d")
+		elif _vault_status(who,"vault_charmed"):meter_color=VAULT_VIOLET
 		_meter(at-Vector2(0,dims.y*.99),span*.42,float(info.hp)/float(info.max_hp),meter_color)
 		if state.morgan and is_alive:
 			if state.remaining_status(who,"mist")>0:_diamond(at+Vector2(-span*.25,-dims.y*.99),span*.027,Color("#a18be7"))
@@ -292,6 +332,7 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 					var flow:=fposmod(elapsed*.48+float(i)*.2,1.0) if not reduced else float(i)*.2
 					var mote:=at+Vector2(sin(float(i)*2.4+flow*TAU)*span*.22,-span*(.08+.62*flow))
 					draw_circle(mote,maxf(1.4,span*.017),Color(.57,.95,.28,.75*(1.0-flow*.6)))
+		if is_alive and not vault_profile.is_empty():_vault_status_marker(who,at-Vector2(0,dims.y*.99),span)
 		if who==state.actor() and is_alive:
 			draw_arc(at-Vector2(0,span*.10),span*.28,0,TAU,28,Color("#f4d88a"),1.7,true)
 
@@ -299,13 +340,20 @@ func _draw()->void:
 	if state==null or size.x<30 or size.y<30:return
 	_back()
 	var span:=minf(size.x*.23,size.y*.76)
+	if vault_is_boss:span*=.88
 	var base:=size.y*.95
 	var homes:Dictionary={
 		state.party[0]:Vector2(size.x*.35,base),
 		state.party[1]:Vector2(size.x*.13,base),
 		state.party[2]:Vector2(size.x*.245,base-span*(.20 if state.party[2]==Techniques.CHAMP else .31))
 	}
-	var enemy_at:=Vector2(size.x*(.755 if state.invasion or first_bound else .78),base)
+	var enemy_at:=Vector2(size.x*(.755 if state.invasion or first_bound or vault_is_boss else .78),base)
+	var component_homes:=_vault_component_homes()
+	# Actual damage/FX follow the resolved target, not a later UI selection.
+	var actual_component:=not combat_cue.is_empty() and component_homes.has(vault_last_target)
+	var hit_at:Vector2=component_homes[vault_last_target] if actual_component else enemy_at-Vector2(0,span*.50)
+	var actor_target:Vector2=hit_at+Vector2(0,span*.50) if actual_component else enemy_at
+	var impact_span:=span*.65 if actual_component else span
 	var is_bond:=not bond_id.is_empty()
 	var length:=_player_time()
 	var p:=1.0 if reduced or combat_cue.is_empty() else clampf(elapsed/maxf(.1,length),0,1)
@@ -314,21 +362,33 @@ func _draw()->void:
 	var casting:=not enemy_spell.is_empty() and spell_p>0.0 and spell_p<1.0
 	var alpha:=1.0 if int(state.enemy_hp)>0 else (1.0-smoothstep(.75 if is_bond else .55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
-		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred or first_bound) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
+		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred or first_bound or not vault_profile.is_empty()) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
 		var texture:Texture2D=foe_action if striking else foe
 		var region:Rect2=foe_action_region if striking else foe_region
 		if first_bound and first_bound_phase>=3 and first_bound_unbound!=null:
 			texture=first_bound_unbound;region=first_bound_unbound_region
+		if vault_is_boss and vault_phase>=3 and vault_exposed!=null and (reduced or vault_last_broken.is_empty() or p>=.55):
+			texture=vault_exposed_action if striking and vault_exposed_action!=null else vault_exposed
+			region=vault_exposed_action_region if striking and vault_exposed_action!=null else vault_exposed_region
 		if casting and (spell_p<.25 or (state.mordred and enemy_spell.scope=="none")) and foe_windup!=null:texture=foe_windup;region=foe_windup_region
-		if not state.morgan and not state.mordred and not first_bound and not state.last_enemy_hits.is_empty():
+		if not state.morgan and not state.mordred and not first_bound and vault_profile.is_empty() and not state.last_enemy_hits.is_empty():
 			if p>=.42 and p<.58 and foe_windup!=null:texture=foe_windup;region=foe_windup_region
 			elif p>=.78 and p<.96 and foe_recover!=null:texture=foe_recover;region=foe_recover_region
 		if helmet_before!=null and not reduced and p<.59:texture=helmet_before;region=helmet_before_region
 		var fit:=minf(size.x*(.46 if state.invasion or first_bound else .38)/region.size.x,size.y*(.86 if first_bound else (.94 if state.invasion else .86))/region.size.y)
+		if not vault_profile.is_empty():
+			var width_fraction:=.43 if vault_is_boss else (.25 if "gnome" in str(state.enemy_texture) or "thief" in str(state.enemy_texture) else .32)
+			var height_fraction:=.64 if vault_is_boss else (.52 if "gnome" in str(state.enemy_texture) or "thief" in str(state.enemy_texture) else .61)
+			if vault_is_boss and vault_phase>=3:
+				# The last relic's fall makes room for the unbound core to
+				# expand into the space above it without obscuring the break.
+				var growth:=1.0 if reduced or vault_last_broken.is_empty() or combat_cue.is_empty() else smoothstep(.70,.98,p)
+				height_fraction=lerpf(.64,.86,growth)
+			fit=minf(size.x*width_fraction/region.size.x,size.y*height_fraction/region.size.y)
 		var dims:=region.size*fit
 		var bob:=0.0 if reduced else sin(elapsed*3.0)*span*.012
 		var foe_position:=enemy_at
-		if not state.morgan and not state.mordred and not first_bound and p<1 and not state.last_enemy_hits.is_empty():
+		if not state.morgan and not state.mordred and not first_bound and vault_profile.is_empty() and p<1 and not state.last_enemy_hits.is_empty():
 			bob+=span*.04*sin(p*PI)
 			var strike_lunge:=smoothstep(.58,.77,p)*(1.0-smoothstep(.80,.99,p))
 			foe_position.x-=minf(span*.34,size.x*.07)*strike_lunge
@@ -338,41 +398,60 @@ func _draw()->void:
 			var flex:=sin(smoothstep(.12,.81,spell_p)*PI)
 			foe_position.y-=span*.045*flex
 			if str(enemy_spell.scope)=="single":foe_position.x-=span*.19*flex
+		if not vault_profile.is_empty() and casting and not reduced:
+			var vault_lunge:=smoothstep(.18,.48,spell_p)*(1.0-smoothstep(.68,.97,spell_p))
+			var enemy_sprite:=str(state.enemy_texture)
+			if "gnome" in enemy_sprite or "thief" in enemy_sprite:
+				foe_position.x-=span*.26*vault_lunge
+				foe_position.y-=span*.16*sin(vault_lunge*PI*.80)
+			elif "mimic" in enemy_sprite:
+				foe_position.x-=span*.18*vault_lunge
+				bob+=sin(spell_p*30.0)*span*.035*vault_lunge
+			else:
+				foe_position.y-=span*.05*vault_lunge
+				bob+=span*.03*sin(spell_p*TAU)*vault_lunge
+		if vault_is_boss:_vault_tethers(component_homes,foe_position-Vector2(0,dims.y*.47),span,alpha,p)
 		_shadow(foe_position,dims.x*.66,alpha)
 		draw_texture_rect_region(texture,Rect2(foe_position-Vector2(dims.x*.5,dims.y+bob),dims),region,Color(1,1,1,alpha))
 		if state.invasion and state.round_number%3==2 and int(state.enemy_hp)>0:
 			draw_arc(foe_position-Vector2(0,dims.y*.38), minf(dims.x*.42,dims.y*.58),-2.8,.2,28,Color(.94,.68,.31,.74),2.1,true)
 		if first_bound:_first_bound_runes(foe_position,dims,span,alpha)
+		if vault_is_boss:_vault_boss_aura(foe_position,dims,span,alpha)
+		elif not vault_profile.is_empty() and p>=1.0 and not casting:_vault_enemy_stance(foe_position,dims,span,alpha)
 		if p>=1 or reduced:_meter(enemy_at-Vector2(0,dims.y+6),dims.x*.58,float(state.enemy_hp)/float(state.enemy_max),Color("#e88373"))
 		if state.mordred and helmet_before!=null and p>=.59 and p<1.0:_helmet_burst(enemy_at-Vector2(0,dims.y*.80),span,p,.59)
 		if state.mordred and state.helmet_intact:_diamond(enemy_at-Vector2(0,dims.y+13),span*.043,Color("#f2d6ab"))
+	if vault_is_boss:_vault_draw_components(component_homes,p,span)
 	# Backmost party member first; the two front sprites don't cover its feet.
 	for who in [state.party[2],state.party[1],state.party[0]]:
-		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,enemy_at,homes.get(combat_cue.substr(6),homes[who]))
+		_fighter_draw(who,homes[who],span,who in participants,is_bond,p,actor_target,homes.get(combat_cue.substr(6),homes[who]))
 	if not reduced and not combat_cue.is_empty():
-		_floating_hit(enemy_at-Vector2(0,span*.72),int(state.last_damage),span,p,Color("#ffdf9b"),.73 if is_bond else MoveFX.contact_at(move))
-		if state.last_damage>0 and not is_bond:_impact_echo(enemy_at-Vector2(0,span*.45),span,p,Color("#ffdf9b"))
+		_floating_hit(hit_at+Vector2(0,span*.19 if actual_component else -span*.22),int(state.last_damage),impact_span,p,Color("#ffdf9b"),.73 if is_bond else MoveFX.contact_at(move))
+		if state.last_damage>0 and not is_bond:_impact_echo(hit_at if actual_component else enemy_at-Vector2(0,span*.45),impact_span,p,Color("#ffdf9b"))
 		for who in state.last_enemy_hits:
 			if homes.has(who):
 				var target_point:Vector2=homes[who]-Vector2(0,span*.61)
 				if casting:_floating_hit(target_point,int(state.last_enemy_hits[who]),span,spell_p,Color("#ffa8a8"),.45)
-				elif not state.morgan and not state.mordred and not first_bound:_floating_hit(target_point,int(state.last_enemy_hits[who]),span,p,Color("#ffa8a8"),.67)
+				elif not state.morgan and not state.mordred and not first_bound and (vault_profile.is_empty() or enemy_spell.is_empty()):_floating_hit(target_point,int(state.last_enemy_hits[who]),span,p,Color("#ffa8a8"),.67)
+	if not vault_profile.is_empty() and enemy_spell.is_empty() and not state.last_enemy_hits.is_empty() and p>.56 and p<1.0:
+		_vault_reaction_fx(homes,span,p)
 	if p>=1.0:
 		if casting:
 			if first_bound:_first_bound_attack_fx(enemy_at,homes,span,spell_p)
+			elif not vault_profile.is_empty():_vault_attack_fx(enemy_at,homes,span,spell_p)
 			elif state.mordred:_mordred_attack_fx(enemy_at,homes,span,spell_p)
 			else:_morgan_spell_fx(enemy_at,homes,span,spell_p)
 		if reduced and str(state.last_actor)==BINDER_ID and homes.has(BINDER_ID) and not combat_cue.is_empty():
-			_binder_fx(homes[BINDER_ID],enemy_at,span,.68,true)
+			_binder_fx(homes[BINDER_ID],actor_target,span,.68,true)
 		return
 	var hit:=sin(smoothstep(.38,.96,p)*PI) if is_bond else sin(smoothstep(.18,.90,p)*PI)
-	var target:=enemy_at-Vector2(0,span*.50)
+	var target:=hit_at
 	if is_bond:MoveFX.bond(self,bond_id,homes,participants,target,span,p,reduced)
 	elif combat_cue.begins_with("cover:") and homes.has(combat_cue.substr(6)):
 		var protected:Vector2=homes[combat_cue.substr(6)]
 		MoveFX.shield(self,protected+Vector2(span*.18,-span*.42),span,p,MoveFX.color(str(state.last_actor)),"parry")
 	elif state.last_actor in homes and state.last_actor!=BINDER_ID:
-		MoveFX.effect(self,str(state.last_actor),move,homes[state.last_actor],target,span,p,int(state.last_damage),reduced,bool(last_powered.get(state.last_actor,false)) or move=="activate")
+		MoveFX.effect(self,str(state.last_actor),move,homes[state.last_actor],target,impact_span,p,int(state.last_damage),reduced,bool(last_powered.get(state.last_actor,false)) or move=="activate")
 	if is_bond and bond_id=="clover_champ":
 		var clover_origin:Vector2=homes[Techniques.DRAGON]-Vector2(0,span*.37)
 		var blaze:=smoothstep(.36,.49,p)*(1.0-smoothstep(.79,.99,p))
@@ -382,7 +461,7 @@ func _draw()->void:
 		if strike>.01:
 			draw_texture_rect(CHAMP_BOND_FX,Rect2(target-slash_size*.5,slash_size),false,Color(1,1,1,strike))
 			_rays(target,span*.72,14,-PI,TAU,p,FIRE_EDGE,strike)
-			_flames(enemy_at,span*1.05,p,strike*.83)
+			_flames(actor_target,span*1.05,p,strike*.83)
 		draw_rect(Rect2(Vector2.ZERO,size),Color(.44,.24,.62,.13*strike))
 	elif is_bond:
 		for who in participants:
@@ -399,7 +478,7 @@ func _draw()->void:
 		var last_actor:String=state.last_actor
 		var origin:Vector2=homes[last_actor]
 		if last_actor==BINDER_ID:
-			_binder_fx(origin,enemy_at,span,p,false)
+			_binder_fx(origin,actor_target,span,p,false)
 		elif last_actor==Techniques.CHAMP:
 			# Natural claws and canon invisibility; no weapon transformation.
 			var mark:=smoothstep(.38,.50,p)*(1.0-smoothstep(.65,.99,p))
@@ -419,7 +498,7 @@ func _draw()->void:
 			if not combat_cue.begins_with("cover:"):_guard(origin,span,p,hit,Techniques.is_calysta(last_actor))
 		elif move=="activate":_activation(origin,span,p,hit,Techniques.is_calysta(last_actor))
 		else:_strike(origin,target,span,p,hit,Techniques.is_calysta(last_actor))
-		if not state.morgan and not state.mordred and not first_bound and not state.last_enemy_hits.is_empty() and p>.60:
+		if not state.morgan and not state.mordred and not first_bound and vault_profile.is_empty() and not state.last_enemy_hits.is_empty() and p>.60:
 			for who in state.last_enemy_hits:
 				_rays(homes[who]-Vector2(0,span*.36),span*.28,8,-2.3,3.8,p,Color("#eea494"),hit)
 
@@ -533,7 +612,9 @@ func _binder_draw(at:Vector2,span:float,info:Dictionary,animated:bool,p:float,co
 	_shadow(at,span,1.0 if alive else .35)
 	draw_texture_rect(tex,Rect2(moving-Vector2(dims.x*.50,dims.y*.985),dims),false,tint)
 	if p>=1.0 or reduced:
-		_meter(at-Vector2(0,dims.y*.99),span*.42,float(info.hp)/float(info.max_hp),Color("#a4d8bc"))
+		var meter_tint:=Color("#d6a86d") if _vault_status(BINDER_ID,"vault_rooted") else (VAULT_VIOLET if _vault_status(BINDER_ID,"vault_charmed") else Color("#a4d8bc"))
+		_meter(at-Vector2(0,dims.y*.99),span*.42,float(info.hp)/float(info.max_hp),meter_tint)
+		if alive and not vault_profile.is_empty():_vault_status_marker(BINDER_ID,at-Vector2(0,dims.y*.99),span)
 		if state.actor()==BINDER_ID and alive:
 			draw_arc(at-Vector2(0,span*.10),span*.28,0,TAU,28,Color("#f4d88a"),1.7,true)
 
@@ -677,3 +758,187 @@ func _first_bound_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float
 			_crescent(at,span*.37,-2.8,.40,span*.07,tint,SEAL_PAPER,impact)
 		_seal_circle(at,span*.30,tint,impact*.76,p*TAU*.20)
 		_rays(at,span*.40,8,-PI,TAU,p,tint,impact*.75)
+
+# The relics are presentation-only: their three model targets get compact
+# visual positions independent of the boss body. Selection remains in the
+# actual accessible battle controls, not invisible CanvasItem hit regions.
+func _vault_component_homes()->Dictionary:
+	if not vault_is_boss:return {}
+	var positions:Dictionary={}
+	for i in 3:
+		var key:=str(["helm","blade","amulet"][i])
+		var orbit:=Vector2.ZERO if reduced else Vector2(cos(elapsed*2.1+float(i)*2.0)*size.x*.008,sin(elapsed*2.1+float(i)*2.0)*size.y*.012)
+		positions[key]=Vector2(size.x*(.57+.18*i),size.y*.17)+orbit
+	return positions
+
+func _vault_selected()->String:
+	var value:Variant=state.get("vault_target")
+	return str(value) if value!=null else ""
+
+func _vault_draw_components(positions:Dictionary,p:float,span:float)->void:
+	if positions.is_empty():return
+	var selected:=_vault_selected()
+	var icon_span:=minf(size.x*.105,size.y*.175)
+	for key in ["helm","blade","amulet"]:
+		var row:Dictionary=vault_components.get(key,{})
+		if row.is_empty():continue
+		var hp:=int(row.get("hp",0))
+		var breaking:bool=hp<=0 and vault_last_broken==key and not combat_cue.is_empty() and not reduced and p<.98
+		if hp<=0 and not breaking:continue
+		var at:Vector2=positions[key]
+		var vanish:=smoothstep(.53,.93,p) if breaking else 0.0
+		var opacity:=1.0-vanish
+		var radius:=icon_span*.56
+		# Dark outline and soft rim make small silhouettes legible over gold
+		# architecture or the boss glow. No extra party meters or hitboxes.
+		if opacity>.01:
+			draw_circle(at,radius,Color(.06,.045,.095,.78*opacity))
+			draw_arc(at,radius,0,TAU,32,Color(VAULT_GOLD,opacity*.58),maxf(1,span*.009),true)
+			var tex:Texture2D=vault_component_art.get(key)
+			var region:Rect2=vault_component_regions.get(key,Rect2())
+			if tex!=null and region.has_area():
+				var factor:=minf(icon_span*.92/region.size.x,icon_span*.92/region.size.y)
+				var dims:=region.size*factor
+				draw_texture_rect_region(tex,Rect2(at-dims*.5,dims),region,Color(1,1,1,opacity))
+			else:
+				# Export-safe fallback: preserve visual target identity even
+				# if a development build has not imported its art yet.
+				var tint:=VAULT_VIOLET if key=="amulet" else VAULT_GOLD
+				_diamond(at,icon_span*.31,Color(tint,opacity))
+			if key==selected and hp>0:
+				draw_arc(at,radius+3,0,TAU,32,Color("#fbe8ae"),maxf(1.8,span*.015),true)
+				var arrow:=Vector2(at.x,at.y+radius-maxf(2,span*.016))
+				draw_colored_polygon(PackedVector2Array([arrow+Vector2(0,-4),arrow+Vector2(-4,1),arrow+Vector2(4,1)]),Color("#fcdfa1"))
+			_meter(at-Vector2(0,radius+7),icon_span*1.06,float(hp)/maxf(1.0,float(row.get("max_hp",1))),Color("#cfa1f2") if key=="amulet" else Color("#e9bd81"))
+		if breaking:
+			var pulse:=smoothstep(.50,.64,p)*(1.0-smoothstep(.78,.98,p))
+			_rays(at,radius*1.08,9,-PI,TAU,p,VAULT_GOLD,pulse)
+			for i in 5:
+				var angle:=float(i)*TAU/5+.24
+				var chip_at:=at+Vector2.from_angle(angle)*radius*(.35+.90*vanish)
+				_diamond(chip_at,maxf(1.2,radius*.12*(1.0-vanish)),Color(VAULT_GOLD,pulse))
+
+func _vault_boss_aura(at:Vector2,dims:Vector2,span:float,alpha:float)->void:
+	var pulse:=.7 if reduced else .7+.18*sin(elapsed*2.8)
+	var tint:=VAULT_VIOLET if vault_phase>=3 else VAULT_GOLD.lerp(VAULT_VIOLET,.45 if vault_phase==2 else 0.0)
+	var core:=at-Vector2(0,dims.y*.44)
+	if vault_phase>=3:
+		_seal_circle(core,minf(dims.x*.34,dims.y*.34),tint,alpha*pulse*.54,0.0 if reduced else elapsed*.36)
+	else:
+		if vault_phase==2:
+			_oval(core,Vector2(dims.x*.37,dims.y*.23),Color(tint,alpha*pulse*.42),maxf(1,span*.014))
+		var count:=0
+		for row in vault_components.values():
+			if int(row.get("hp",0))>0:count+=1
+		for i in count:
+			var a:=float(i)*TAU/maxi(1,count)
+			var shift:=Vector2(cos(a),sin(a))*minf(dims.x,dims.y)*.32
+			_diamond(core+shift,maxf(2,span*.030),Color(VAULT_GOLD,alpha*pulse*.76))
+	if _vault_selected() not in ["helm","blade","amulet"]:
+		_oval(at,Vector2(dims.x*.44,span*.075),Color("#fbe8ae",alpha*.86),maxf(1.5,span*.014))
+
+# Distinct enemy mechanisms that map to the resolved spell and recipients.
+# Charge and recovery play on the enemy side; direct effects reach only the
+# allies that the model actually hit (including interception).
+func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->void:
+	var fx:=str(enemy_spell.get("fx",""))
+	var scope:=str(enemy_spell.get("scope",""))
+	var origin:=enemy_at-Vector2(0,span*.40)
+	var charge:=smoothstep(.03,.27,p)*(1.0-smoothstep(.33,.52,p))
+	var impact:=smoothstep(.34,.52,p)*(1.0-smoothstep(.72,.99,p))
+	var tint:=VAULT_VIOLET if fx in ["enchanted_wave","enchanted_misfire","mimic_lure","stolen_charm","poltergeist_amulet","poltergeist_storm","poltergeist_core"] else VAULT_GOLD
+	if fx.begins_with("poltergeist_"):
+		var key:=fx.trim_prefix("poltergeist_")
+		var positions:=_vault_component_homes()
+		if positions.has(key) and int(vault_components.get(key,{}).get("hp",0))>0:origin=positions[key]
+		_seal_circle(origin,span*.22,tint,charge,p*.5)
+	elif fx in ["stolen_charm","gnome_ward","enchanted_wave","enchanted_misfire","mimic_lure"]:
+		_oval(origin,Vector2(span*.24,span*.12),Color(tint,charge*.72),maxf(1,span*.012))
+		_rays(origin,span*.29,8,-PI,TAU,p,tint,charge)
+	else:
+		_crescent(origin+Vector2(-span*.11,0),span*.21,-2.4,.60,span*.04,tint,Color.WHITE,charge)
+	if scope=="none":
+		_seal_circle(origin,span*.31,tint,impact,p*.24)
+		_rays(origin,span*.37,10,-PI,TAU,p,tint,impact*.70)
+		if fx in ["gnome_recover","gnome_ward","poltergeist_charge"]:
+			_oval(enemy_at,Vector2(span*.30,span*.07),Color(tint,impact),maxf(1,span*.016))
+		return
+	for who in state.last_enemy_hits:
+		if not homes.has(who):continue
+		var target:Vector2=homes[who]-Vector2(0,span*.39)
+		if fx in ["gnome_rush","armored_strike","poltergeist_blade"]:
+			_crescent(target,span*.38,-2.6,.8,span*.085,tint,Color.WHITE,impact)
+			_rays(target,span*.32,8,-PI,TAU,p,tint,impact*.73)
+		elif fx=="mimic_bite":
+			# The two jaw arcs close in a short snap rather than a normal
+			# weapon lunge; teeth remain abstract and small.
+			var close:=smoothstep(.30,.57,p)
+			for sign in [-1.0,1.0]:
+				var jaw:=target+Vector2(0,sign*span*.18*(1.0-close))
+				var jaw_start:=.10 if sign<0 else PI+.10
+				_crescent(jaw,span*.31,jaw_start,jaw_start+PI-.20,span*.055,Color("#efa994"),Color("#f9e3bd"),impact)
+		elif fx=="mimic_grip":
+			for i in 4:
+				var point:=origin.lerp(target,float(i+1)/5.0)
+				_oval(point,Vector2(span*.085,span*.040),Color("#c4a97a",impact),maxf(1,span*.017))
+			_seal_circle(target,span*.22,Color("#c4a97a"),impact,p*.22)
+		elif fx in ["poltergeist_helm","poltergeist_core"]:
+			_crescent(target,span*.42,-PI,.48,span*.12,VAULT_GOLD,Color.WHITE,impact)
+			_oval(target,Vector2(span*.33,span*.14),Color(tint,impact*.74),maxf(1,span*.023))
+			_rays(target,span*.46,13,-PI,TAU,p,tint,impact)
+		else:
+			var progress:=smoothstep(.22,.55,p)
+			var travel:=origin.lerp(target,progress)
+			_seal_circle(travel,span*.19,tint,impact,p*.42)
+			_rays(travel,span*.24,7,-PI,TAU,p,tint,impact)
+			_oval(target,Vector2(span*.31,span*.14),Color(tint,impact*.72),maxf(1,span*.016))
+			_rays(target,span*.35,10,-PI,TAU,p,tint,impact)
+
+func _vault_status(who:String,key:String)->bool:
+	if vault_profile.is_empty():return false
+	var active:Variant=state.get(key)
+	return active is Dictionary and int(active.get(who,0))>=int(state.round_number)
+
+func _vault_status_marker(who:String,at:Vector2,span:float)->void:
+	if _vault_status(who,"vault_rooted"):_diamond(at-Vector2(span*.255,0),span*.026,Color("#d6a86d"))
+	if _vault_status(who,"vault_charmed"):_diamond(at+Vector2(span*.255,0),span*.026,VAULT_VIOLET)
+
+func _vault_reaction_fx(homes:Dictionary,span:float,p:float)->void:
+	# Blade and false-treasure reactions occur immediately on a player hit,
+	# not on a separate enemy turn. Keep their response on that timeline.
+	var alpha:=smoothstep(.56,.67,p)*(1.0-smoothstep(.82,.99,p))
+	for who in state.last_enemy_hits:
+		if not homes.has(who):continue
+		var at:Vector2=homes[who]-Vector2(0,span*.38)
+		_crescent(at,span*.30,-2.5,.60,span*.065,VAULT_GOLD,Color.WHITE,alpha)
+		_rays(at,span*.32,7,-PI,TAU,p,VAULT_GOLD,alpha*.68)
+
+func _vault_enemy_stance(at:Vector2,dims:Vector2,span:float,alpha:float)->void:
+	if not state.has_method("next_spell") or int(state.enemy_hp)<=0:return
+	var spell:Dictionary=state.next_spell()
+	var id:=str(spell.get("id",""))
+	var center:=at-Vector2(0,dims.y*.43)
+	var pulse:=.55 if reduced else .55+.14*sin(elapsed*2.4)
+	if id in ["gnome_ward","enchanted_wave"]:
+		var tint:=VAULT_GOLD if id=="gnome_ward" else VAULT_VIOLET
+		_oval(center,Vector2(dims.x*.56,dims.y*.48),Color(tint,alpha*pulse),maxf(1.2,span*.014))
+		_diamond(center-Vector2(0,dims.y*.32),span*.035,Color(tint,alpha*pulse))
+	elif id=="enchanted_misfire":
+		# Broken arc explicitly contrasts the intact enchantment.
+		draw_arc(center,minf(dims.x*.48,dims.y*.45),-.6,2.1,24,Color(VAULT_VIOLET,alpha*pulse*.58),maxf(1.1,span*.012),true)
+	elif id=="mimic_lure":
+		_diamond(center,span*.034,Color(VAULT_GOLD,alpha*pulse))
+
+func _vault_tethers(positions:Dictionary,center:Vector2,span:float,alpha:float,p:float)->void:
+	for key in positions:
+		var row:Dictionary=vault_components.get(key,{})
+		if row.is_empty():continue
+		var active:=int(row.get("hp",0))>0
+		var breaking:bool=not active and key==vault_last_broken and not reduced and not combat_cue.is_empty() and p<.98
+		if not active and not breaking:continue
+		var opacity:=alpha*.28*(1.0-smoothstep(.50,.90,p)) if breaking else alpha*.30
+		var from:Vector2=positions[key]+Vector2(0,size.y*.05)
+		var drift:=0.0 if reduced else sin(elapsed*2.1+float(positions.keys().find(key)))*span*.025
+		var points:=PackedVector2Array([from,from.lerp(center,.30)+Vector2(drift,-span*.025),from.lerp(center,.60)+Vector2(-drift,span*.025),center])
+		var tint:=Color("#81e1c2") if key=="amulet" else (VAULT_VIOLET if key=="blade" else VAULT_GOLD)
+		draw_polyline(points,Color(tint,opacity),maxf(1.6,span*.021),true)

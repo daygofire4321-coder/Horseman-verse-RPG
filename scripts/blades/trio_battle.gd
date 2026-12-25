@@ -7,6 +7,8 @@ const Morgan := preload("res://scripts/blades/morgan_boss.gd")
 const Mordred := preload("res://scripts/blades/mordred_boss.gd")
 const Passive := preload("res://scripts/blades/passive_abilities.gd")
 const Binder := preload("res://scripts/blades/tremor_binder.gd")
+const RelicVault := preload("res://scripts/blades/relic_vault.gd")
+const VaultRules := preload("res://scripts/blades/vault_combat.gd")
 const BINDER := "tremor_binder"
 const FIRST_BOUND := "first_bound"
 const FIRST_BOUND_HP := 190
@@ -104,6 +106,22 @@ var first_bound_round_phase:=1
 var first_bound_ward_spent:=false
 var first_bound_reinforced:=false
 var first_bound_hit_note:=""
+# Vault component HP, transient status and counter budgets are never saved.
+var vault_profile:=""
+var vault_phase:=1
+var vault_round_phase:=1
+var vault_components:Dictionary={}
+var vault_target:="core"
+var last_vault_target:=""
+var last_vault_component_broke:=""
+var vault_hit_note:=""
+var vault_heal_budget:=0
+var vault_healing_done:=0
+var vault_counter_spent:=false
+var vault_rooted:Dictionary={}
+var vault_charmed:Dictionary={}
+var vault_inspected:=false
+
 
 
 func configure(record: Dictionary, data: Dictionary, difficulty := "normal", practice := false) -> bool:
@@ -124,6 +142,13 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	binding_attempts=2 if BINDER in party else 0
 	binding_pending="";binding_confirmed=""
 	first_bound=str(record.get("boss_profile",""))==FIRST_BOUND
+	vault_profile=str(record.get("vault_profile",""))
+	if not vault_profile.is_empty() and vault_profile not in VaultRules.PROFILES:return false
+	vault_phase=1;vault_round_phase=1;vault_components.clear();vault_target="core"
+	last_vault_target="";last_vault_component_broke="";vault_hit_note=""
+	vault_heal_budget=0;vault_healing_done=0;vault_counter_spent=false
+	vault_rooted.clear();vault_charmed.clear()
+	vault_inspected=bool(record.get("inspected",false)) and not bool(record.get("surprise",false))
 	first_bound_phase=1;first_bound_round_phase=1;first_bound_seal_ready=false;first_bound_sealed=false
 	first_bound_ward_spent=false;first_bound_reinforced=false;first_bound_hit_note=""
 	if first_bound:
@@ -147,6 +172,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	mordred=str(record.get("boss_profile",""))==Mordred.ID
 	helmet_intact=mordred;helmet_just_broke=false
 	if (morgan or mordred or first_bound) and invasion:return false
+	if not vault_profile.is_empty() and (morgan or mordred or first_bound or invasion):return false
 	spell_status.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 	label = str(record.get("label","Explore Tremors"))
 	enemy = str(record.enemy)
@@ -161,10 +187,13 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 			learned=["binder_observe","binder_command"]+binder_moves.keys()+(["binder_seal"] if first_bound else ["binder_tag"])
 		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
 	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
-	if practice and not morgan and not mordred and not first_bound: enemy_max = maxi(enemy_max,950)
+	if practice and not morgan and not mordred and not first_bound and vault_profile.is_empty(): enemy_max = maxi(enemy_max,950)
 	enemy_hp = enemy_max
+	if vault_profile==VaultRules.BOSS:
+		vault_components=VaultRules.components(enemy_max)
+		vault_heal_budget=ceili(float(enemy_max)*.12)
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
-	if practice and not morgan and not mordred and not first_bound: enemy_attack = maxi(12,mini(enemy_attack,24))
+	if practice and not morgan and not mordred and not first_bound and vault_profile.is_empty(): enemy_attack = maxi(12,mini(enemy_attack,24))
 	ready=party.duplicate()
 	bonds.clear()
 	for id in PAIRS:
@@ -176,6 +205,9 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	round_number=1;planned_target=str(party[0]);message="Choose your actions. The enemy's next target is shown."
 	result="";last_actor="";last_action="";last_members.clear();last_enemy_hits.clear();last_damage=0
 	abilities.configure(party,spec,difficulty)
+	# Trio Battle is only used for optional encounters and practice; the
+	# canonical story models never load equipment or their spent flags.
+	for who in party:abilities.equip(who,RelicVault.equipped(data,who))
 	configured=true
 	return true
 
@@ -207,9 +239,10 @@ func can_bond(id: String) -> bool:
 	return true
 func next_spell()->Dictionary:
 	if first_bound:return _first_bound_spell()
+	if not vault_profile.is_empty():return VaultRules.next(vault_profile,round_number,vault_round_phase,vault_inspected)
 	return Morgan.spell(round_number) if morgan else (Mordred.spell(round_number) if mordred else {})
 func wide_round()->bool:
-	return Morgan.all_targets(round_number) if morgan else (next_spell().scope=="all" if mordred or first_bound else round_number%3==0)
+	return Morgan.all_targets(round_number) if morgan else (next_spell().scope=="all" if mordred or first_bound or not vault_profile.is_empty() else round_number%3==0)
 func remaining_status(who:String,id:String)->int:
 	return maxi(0,int(spell_status.get(who,{}).get(id,0))-round_number+1) if morgan and alive(who) else 0
 func active_statuses(who:String)->String:
@@ -217,6 +250,8 @@ func active_statuses(who:String)->String:
 	for id in [Morgan.MIST,Morgan.NEEDLES,Morgan.POISON]:
 		var n:=remaining_status(who,id)
 		if n>0:labels.append("%s %d" % [Morgan.status_name(id),n])
+	if alive(who) and int(vault_rooted.get(who,0))>=round_number:labels.append("Rooted")
+	if alive(who) and int(vault_charmed.get(who,0))>=round_number:labels.append("Charm stolen")
 	return " / ".join(labels)
 func party_status_text()->String:
 	var labels:=PackedStringArray()
@@ -225,7 +260,7 @@ func party_status_text()->String:
 		if not effects.is_empty():labels.append("%s: %s" % [LABELS[who],effects])
 	return "  •  ".join(labels)
 func telegraph() -> String:
-	if morgan or mordred or first_bound:
+	if morgan or mordred or first_bound or not vault_profile.is_empty():
 		var next:=next_spell()
 		var hint:="%s • %s" % [next.name,"All allies" if next.scope=="all" else ("Charging" if next.scope=="none" else str(LABELS.get(planned_target,"Ally")))]
 		if first_bound:
@@ -233,6 +268,7 @@ func telegraph() -> String:
 			elif next.id=="rune_break":hint+=" • Guard the mark to expose sigils"
 			elif next.id=="last_resolve":hint+=" • Protect Binder or lose observation"
 			if first_bound_reinforced:hint+=" • Reinforced sigil: next hit softened"
+		if not vault_profile.is_empty() and not str(next.get("hint","")).is_empty():hint+=" • "+str(next.hint)
 		return hint
 	var target:="Wide strike • all allies" if round_number%3==0 else "Target: "+str(LABELS.get(planned_target,"Ally"))
 	if invasion:
@@ -240,7 +276,7 @@ func telegraph() -> String:
 		if round_number%3==0:return "Exposed belly • "+target
 	return target
 func can_cover(who: String) -> bool:
-	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and not wide_round() and not ((mordred or first_bound) and next_spell().scope=="none") and not cover.has(who)
+	return not finished() and not actor().is_empty() and who!=actor() and alive(who) and who==planned_target and not wide_round() and int(vault_rooted.get(actor(),0))<round_number and not ((mordred or first_bound or not vault_profile.is_empty()) and next_spell().scope=="none") and not cover.has(who)
 func _gain_bond(who: String, amount: int) -> void:
 	for key in bonds:
 		if key!="trio" and who in PAIRS[key].members:
@@ -266,13 +302,16 @@ func _spend(who: String, id: String, activated := false) -> void:
 		if cd>0:state.cooldowns[id]=cd
 	ready.erase(who)
 func _outgoing(amount:int,attackers:Array)->int:
-	if not morgan or attackers.is_empty():return amount
+	if attackers.is_empty() or (not morgan and vault_profile.is_empty()):return amount
 	var factor:=0.0
 	for who in attackers:
-		factor+=Morgan.MIST_MULTIPLIER if remaining_status(who,Morgan.MIST)>0 else 1.0
+		var modifier:=Morgan.MIST_MULTIPLIER if remaining_status(who,Morgan.MIST)>0 else 1.0
+		if int(vault_charmed.get(who,0))>=round_number:modifier*=.85
+		factor+=modifier
 	return maxi(1,roundi(float(amount)*factor/float(attackers.size()))) if amount>0 else 0
 func _clear_enemy_feedback()->void:
 	helmet_just_broke=false;first_bound_hit_note=""
+	last_vault_target="";last_vault_component_broke="";vault_hit_note=""
 	last_enemy_hits.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 func _damage(amount: int) -> int:
 	if mordred and amount>0:
@@ -286,6 +325,7 @@ func _damage(amount: int) -> int:
 	if invasion and amount>0:
 		if round_number%3==2:amount=maxi(1,roundi(float(amount)*.70))
 		elif round_number%3==0:amount=roundi(float(amount)*1.35)
+	if not vault_profile.is_empty():return _vault_damage(amount)
 	if first_bound and amount>0:
 		if first_bound_reinforced:
 			amount=maxi(1,roundi(float(amount)*.65))
@@ -327,12 +367,13 @@ func _bond(id: String) -> String:
 	elif id=="clover_vyrden":slow=true
 	var amount:=_damage(_outgoing(int(info.damage)+bonus*3,info.members))
 	if id=="clover_champ" and enemy_hp>0 and amount>0:exposed=true
-	message="%s! %d damage." % [info.name,amount]+first_bound_hit_note
+	message="%s! %d damage." % [info.name,amount]+first_bound_hit_note+vault_hit_note
 	if helmet_just_broke:message+=" Fafnir’s Armor absorbed the blow! Helmet shattered."
 	if id=="calysta_vyrden":message+=" Allies recover a little HP."
 	elif id=="clover_vyrden":message+=" Next enemy attack weakened."
 	elif id=="trio":message+=" The trio is warded for the next volley."
 	elif id=="clover_champ" and exposed:message+=" Exposed: next damaging hit +15%."
+	_vault_post_hit()
 	_end_round()
 	var feedback:=abilities.feedback()
 	if not feedback.is_empty():message+="  •  "+feedback
@@ -373,11 +414,14 @@ func act(action: String) -> String:
 			damage=int(technique.damage)+level_bonus
 			_charge(who,int(technique.charge))
 			if float(technique.counter)<1.0:guarding[who]=minf(float(guarding.get(who,1.0)),float(technique.counter))
+		if damage>0 and binder_commanded and binder_species_key.is_empty() and not vault_profile.is_empty():
+			damage+=4;binder_commanded=false
 		damage=abilities.attack(who,damage,Passive.context(int(state.hp),int(state.max_hp),round_number,power))
 		var inflicted:=_damage(_outgoing(damage,[who]))
 		if inflicted>0:_gain_bond(who,21)
-		message="%s deals %d damage." % [LABELS[who] if action=="strike" else str(technique.name),inflicted]+first_bound_hit_note
+		message="%s deals %d damage." % [LABELS[who] if action=="strike" else str(technique.name),inflicted]+first_bound_hit_note+vault_hit_note
 		if helmet_just_broke:message+=" Fafnir’s Armor absorbed the blow! Helmet shattered."
+	_vault_post_hit()
 	_spend(who,action,activated)
 	_end_round()
 	var feedback:=abilities.feedback()
@@ -399,12 +443,13 @@ func _enemy_hit(who: String, base: int, status_id:String="",allow_cover:bool=tru
 	if int(state.active)>0 and actual==T.JACKET:multiplier=minf(multiplier,.50)
 	if ward:multiplier*=.65
 	if slow:multiplier*=.76
-	if binder_slowed and (first_bound or morgan or mordred or round_number%3==0):multiplier*=.85
+	if binder_slowed and (first_bound or morgan or mordred or not vault_profile.is_empty() or round_number%3==0):multiplier*=.85
 	if remaining_status(actual,Morgan.NEEDLES)>0:multiplier*=Morgan.NEEDLE_MULTIPLIER
 	var damage:=maxi(1,ceili(float(base)*multiplier))
 	damage=abilities.defend(actual,damage,Passive.context(int(state.hp),int(state.max_hp),round_number,int(state.active)>0,guarding.has(actual),actual!=who))
 	var hit:=mini(int(state.hp),damage)
 	state.hp=abilities.recover(actual,int(state.hp)-hit,int(state.max_hp),round_number)
+	if actual!=who:state.hp=abilities.cover_healing(actual,int(state.hp),int(state.max_hp),round_number)
 	last_enemy_hits[actual]=int(last_enemy_hits.get(actual,0))+hit
 	if guarding.has(actual):_charge(actual,35)
 	message+=" %s −%d HP." % [LABELS[actual],hit]
@@ -464,6 +509,7 @@ func _cast_mordred()->void:
 func _end_round() -> void:
 	if finished() or not binding_pending.is_empty() or not ready.is_empty():return
 	if first_bound:_cast_first_bound()
+	elif not vault_profile.is_empty():_cast_vault()
 	elif morgan:
 		_cast_morgan()
 		_tick_poison()
@@ -485,6 +531,13 @@ func _end_round() -> void:
 	if first_bound:
 		first_bound_round_phase=first_bound_phase
 		first_bound_ward_spent=false
+	if not vault_profile.is_empty():
+		vault_round_phase=vault_phase
+		vault_counter_spent=false
+		for who in vault_rooted.keys():
+			if int(vault_rooted[who])<round_number:vault_rooted.erase(who)
+		for who in vault_charmed.keys():
+			if int(vault_charmed[who])<round_number:vault_charmed.erase(who)
 	_expire_morgan_status()
 	for who in party:
 		if alive(who):ready.append(who)
@@ -498,7 +551,12 @@ func _end_round() -> void:
 
 # --- Binder combat: the creature shares its trainer's slot and actions. ---
 func move_definition(id:String)->Dictionary:
-	if BINDER_ACTIONS.has(id):return BINDER_ACTIONS[id]
+	if BINDER_ACTIONS.has(id):
+		var result:Dictionary=BINDER_ACTIONS[id].duplicate(true)
+		if not vault_profile.is_empty():
+			if id=="binder_observe":result.description="Study the Vault foe once per battle and expose its next damaging hit (+15%)."
+			elif id=="binder_command" and binder_species_key.is_empty():result.description="Ward the party this round; guide the next ordinary allied damaging move (+4 damage). No personal attack or Bond bonus."
+		return result
 	if binder_moves.has(id):return binder_moves[id]
 	return T.definition(id)
 
@@ -506,7 +564,7 @@ func binding_reason()->String:
 	if not configured or finished() or BINDER not in party or not alive(BINDER):return "Binder unavailable"
 	if not binding_pending.is_empty():return "Confirm or cancel the pending binding"
 	if binder_practice:return "Binding is only available on real Tremor outings"
-	if first_bound or morgan or mordred or invasion:return "This encounter cannot be captured with a tag"
+	if first_bound or morgan or mordred or invasion or not vault_profile.is_empty():return "This encounter cannot be captured with a tag"
 	if binding_attempts<=0:return "No binding tags remaining"
 	var key:=str(spec.get("enemy_sprite",""))
 	if not Binder.eligible(binder_data,key):return "This creature cannot be bound yet"
@@ -515,7 +573,7 @@ func binding_reason()->String:
 	return ""
 
 func binding_chance()->int:
-	if not configured or finished() or BINDER not in party or not alive(BINDER) or binder_practice or first_bound or morgan or mordred or invasion or binding_attempts<=0:return 0
+	if not configured or finished() or BINDER not in party or not alive(BINDER) or binder_practice or first_bound or morgan or mordred or invasion or not vault_profile.is_empty() or binding_attempts<=0:return 0
 	var key:=str(spec.get("enemy_sprite",""))
 	if key==binder_species_key or not Binder.eligible(binder_data,key):return 0
 	return clampi(int(Binder.chance(binder_data,key,enemy_hp,enemy_max,binder_observed or exposed,binder_difficulty)),0,100)
@@ -556,10 +614,13 @@ func _binder_act(action:String)->String:
 		binder_observed=true
 		_update_first_bound()
 		message="Field Observation: the Binder studies %s." % enemy
+		if not vault_profile.is_empty():
+			exposed=true
+			message+=" A weakness is revealed: next damaging hit +15%."
 	elif action=="binder_command":
 		binder_commanded=true
 		ward=true
-		message="Steady Command steadies the party. The next creature attack is empowered."
+		message="Steady Command steadies the party. The next allied damaging move is empowered." if not vault_profile.is_empty() and binder_species_key.is_empty() else "Steady Command steadies the party. The next creature attack is empowered."
 	elif action=="binder_tag":
 		var chance:=binding_chance()
 		var attempt:=3-binding_attempts
@@ -584,8 +645,9 @@ func _binder_act(action:String)->String:
 		if damage>0:
 			damage+=maxi(0,int(state.level)-1)
 			if binder_commanded:damage+=4;binder_commanded=false
+			damage=abilities.attack(BINDER,damage,Passive.context(int(state.hp),int(state.max_hp),round_number))
 			var inflicted:=_damage(_outgoing(damage,[BINDER]))
-			message+=" %d damage." % inflicted+first_bound_hit_note
+			message+=" %d damage." % inflicted+first_bound_hit_note+vault_hit_note
 		match kind:
 			"guard":
 				guarding[BINDER]=.28
@@ -609,9 +671,10 @@ func _binder_act(action:String)->String:
 						if hp_ratio<ratio:ratio=hp_ratio;weakest=who
 				if not weakest.is_empty():
 					var patient:Dictionary=members[weakest]
-					var restored:=mini(int(patient.max_hp)-int(patient.hp),4+power*2)
+					var restored:=mini(int(patient.max_hp)-int(patient.hp),abilities.bonus_healing(BINDER,4+power*2,round_number))
 					patient.hp=int(patient.hp)+restored
 					message+=" %s recovers %d HP." % [LABELS[weakest],restored]
+	_vault_post_hit()
 	_spend(BINDER,action)
 	_end_round()
 	var feedback:=abilities.feedback()
@@ -664,3 +727,133 @@ func _cast_first_bound()->void:
 			binder_observed=false
 			_update_first_bound()
 			message+=" The Binder loses focus; observe again before sealing."
+
+# --- Relic Merchant's Vault: targetable equipment and distinctive enemy rules. ---
+func vault_targets()->Array[String]:
+	var targets:Array[String]=[]
+	if vault_profile.is_empty() or finished():return targets
+	targets.append("core")
+	if vault_profile==VaultRules.BOSS:
+		for id in VaultRules.COMPONENTS:
+			if _vault_alive(id):targets.append(id)
+	return targets
+
+func select_vault_target(id:String)->bool:
+	if actor().is_empty() or not vault_targets().has(id):return false
+	vault_target=id
+	return true
+
+func _vault_alive(id:String)->bool:
+	return int(vault_components.get(id,{}).get("hp",0))>0
+
+func vault_effects()->String:
+	if vault_profile==VaultRules.BOSS:
+		var notes:Array[String]=[]
+		notes.append("Helm: core protected" if _vault_alive("helm") else "Helm broken")
+		notes.append("Blade: attacks/counter" if _vault_alive("blade") else "Blade broken")
+		notes.append("Amulet: %d healing left" % maxi(0,vault_heal_budget-vault_healing_done) if _vault_alive("amulet") else "Amulet broken")
+		if vault_phase==3:notes.append("Core exposed")
+		return " • ".join(notes)
+	if vault_profile in VaultRules.MIMICS:return ("Inspected • ambush weakened" if vault_inspected else "Uninspected • surprise bite") if round_number==1 else "Grip roots; false treasure counters"
+	if vault_profile=="gnome_wardens":return "Ward reduces damage; strike on open rounds"
+	if vault_profile=="gnome_vanguard":return "Odd-round ward • even-round misfire"
+	if vault_profile=="gnome_scouts":return "Guard against stolen charm"
+	return ""
+
+func _vault_update_phase()->void:
+	if vault_profile!=VaultRules.BOSS:
+		vault_phase=2 if float(enemy_hp)/float(enemy_max)<=.5 else 1
+		return
+	var intact:=0
+	for id in VaultRules.COMPONENTS:
+		if _vault_alive(id):intact+=1
+	vault_phase=maxi(vault_phase,3 if intact==0 else (2 if intact<=1 or float(enemy_hp)/float(enemy_max)<=.60 else 1))
+
+func _vault_damage(amount:int)->int:
+	if amount<=0:return 0
+	var target:=vault_target if vault_targets().has(vault_target) else "core"
+	last_vault_target=target
+	if vault_profile==VaultRules.BOSS and target!="core":
+		var component:Dictionary=vault_components[target]
+		var hit:=mini(int(component.hp),maxi(0,amount))
+		component.hp=int(component.hp)-hit
+		last_damage+=hit
+		vault_hit_note=" %s takes the blow." % str(component.name)
+		if int(component.hp)==0:
+			last_vault_component_broke=target
+			vault_target="core"
+			vault_hit_note=" %s shatters; its effect is permanently disabled." % str(component.name)
+		_vault_update_phase()
+		return hit
+	if vault_profile=="gnome_wardens" and next_spell().id=="gnome_ward":
+		amount=maxi(1,roundi(float(amount)*.65))
+		vault_hit_note=" The armored ward softens the hit."
+	elif vault_profile=="gnome_vanguard":
+		amount=maxi(1,roundi(float(amount)*(.72 if round_number%2==1 else 1.20)))
+		vault_hit_note=" The enchantment deflects the blow." if round_number%2==1 else " The misfire leaves a clear opening."
+	elif vault_profile in VaultRules.MIMICS and vault_inspected and round_number==1:
+		amount=maxi(1,roundi(float(amount)*1.12))
+		vault_hit_note=" The revealed mimic is vulnerable."
+	if vault_profile==VaultRules.BOSS:
+		if _vault_alive("helm"):
+			amount=maxi(1,roundi(float(amount)*.70))
+			vault_hit_note=" The Helm protects the core."
+		elif vault_phase==3:
+			amount=maxi(1,roundi(float(amount)*1.20))
+			vault_hit_note=" The exposed core takes extra damage."
+	amount=abilities.defend(Passive.ENEMY,amount,Passive.context(enemy_hp,enemy_max,round_number))
+	# A core reduced to one HP is not a victory until every relic is broken.
+	# Overkill never spills into a different component or refills its HP.
+	var floor_hp:=1 if vault_profile==VaultRules.BOSS and vault_phase<3 else 0
+	var hit:=mini(maxi(0,enemy_hp-floor_hp),maxi(0,amount))
+	enemy_hp-=hit
+	last_damage+=hit
+	_vault_update_phase()
+	if enemy_hp==0:result="victory"
+	elif enemy_hp==1 and floor_hp==1:vault_hit_note+=" Disable the remaining relics to finish the core."
+	return hit
+
+func _vault_post_hit()->void:
+	if vault_profile.is_empty() or finished() or last_damage<=0 or vault_counter_spent or not alive(last_actor):return
+	var blade_counter:=vault_profile==VaultRules.BOSS and last_vault_target=="core" and _vault_alive("blade")
+	var mimic_counter:bool=vault_profile in VaultRules.MIMICS and next_spell().id=="mimic_lure"
+	if not blade_counter and not mimic_counter:return
+	vault_counter_spent=true
+	message+=" Restless Blade counters the attacker." if blade_counter else " The false treasure snaps shut on the attacker."
+	# A reaction is attributed to the actual attacking actor, not a
+	# telegraphed target, and cannot consume an unrelated ally's cover.
+	_enemy_hit(last_actor,maxi(1,roundi(float(enemy_attack)*(.26 if blade_counter else .38))),"",false)
+
+func _vault_heal_core()->void:
+	if vault_profile!=VaultRules.BOSS or not _vault_alive("amulet") or vault_healing_done>=vault_heal_budget or enemy_hp>=enemy_max:return
+	var restored:=mini(enemy_max-enemy_hp,mini(vault_heal_budget-vault_healing_done,maxi(1,roundi(float(enemy_max)*.03))))
+	enemy_hp+=restored;vault_healing_done+=restored
+	message+=" The Amulet restores %d core HP (%d reserve remains)." % [restored,vault_heal_budget-vault_healing_done]
+	# Phases never regress when the bounded heal crosses a threshold.
+
+func _cast_vault()->void:
+	var attack:=next_spell()
+	last_enemy_spell=attack.duplicate()
+	message+=" %s uses %s!" % [enemy,attack.name]
+	if attack.scope!="none":
+		var multiplier:=float(attack.power)
+		if vault_profile==VaultRules.BOSS and _vault_alive("blade"):multiplier*=1.20
+		var base:=_enemy_power(maxi(1,roundi(float(enemy_attack)*multiplier)))
+		if attack.scope=="all":
+			for who in party:_enemy_hit(who,base)
+		else:
+			var receiver:=str(cover.get(planned_target,planned_target))
+			if not alive(receiver):receiver=planned_target
+			var braced:=float(guarding.get(receiver,1.0))<=.50
+			last_enemy_spell["primary"]=receiver
+			_enemy_hit(planned_target,base)
+			if alive(receiver) and not braced:
+				if attack.id=="stolen_charm":
+					vault_charmed[receiver]=round_number+1
+					abilities.suppress_gear(receiver,round_number+1)
+					message+=" %s loses their charm for one round; equipment is not lost." % LABELS[receiver]
+				elif attack.id=="mimic_grip":
+					vault_rooted[receiver]=round_number+1
+					message+=" %s is rooted and cannot cover next round." % LABELS[receiver]
+			elif braced and attack.id in ["stolen_charm","mimic_grip"]:message+=" The brace prevents the status."
+	_vault_heal_core()

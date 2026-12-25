@@ -258,6 +258,17 @@ jobs:
             ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/${suite}.log"
           done
 
+      - name: Verify Relic Merchant vault quest, combat and equipment shop
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          set -o pipefail
+          for suite in relic_vault_state relic_vault_combat relic_vault_e2e; do
+            export XDG_DATA_HOME="$(mktemp -d)"
+            timeout 300s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script "res://tests/${suite}_test.gd" 2>&1 | tee "$RUNNER_TEMP/${suite}.log"
+            ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/${suite}.log"
+          done
+
       - name: Verify Blades training, techniques, cooldowns and compact controls
         env:
           PALEVERSE_ISOLATED_TEST: "1"
