@@ -2222,8 +2222,8 @@ func _inspect_hunt() -> void:
 	_clear_buttons()
 	speaker.text = hunt_enemy_name.to_upper()
 	message.text = "HP %d/%d. %s" % [duel.enemy_hp, duel.enemy_max_hp, EnemyIntel.note(duel.enemy)]
-	_button("Abilities", _love_combat_abilities)
 	_button("Back", _draw_hunt)
+	_button("Abilities", _love_combat_abilities)
 
 
 func _draw_battle_preview() -> void:
@@ -3217,8 +3217,8 @@ func _inspect_bear() -> void:
 	_clear_buttons()
 	speaker.text = "GRIZZLY BEAR"
 	message.text = "HP %d/%d. Guard to reduce hits. Survive the scripted encounter." % [duel.enemy_hp, duel.enemy_max_hp]
-	_button("Abilities", _love_combat_abilities)
 	_button("Back", _draw_battle)
+	_button("Abilities", _love_combat_abilities)
 
 func _inspect_alley() -> void:
 	if not alley_mode or alley_ready or wave_engine == null:
@@ -3228,8 +3228,8 @@ func _inspect_alley() -> void:
 	message.text = wave_engine.enemy_summary() + "\nAlric assists automatically. Focus the remaining thugs; Joren is protected until his crew is down."
 	if wave_engine.wave == 1:
 		message.text = wave_engine.enemy_summary() + "\nAlric assists automatically. Focus the remaining thugs."
-	_button("Abilities", _love_combat_abilities)
 	_button("Back", _draw_alley)
+	_button("Abilities", _love_combat_abilities)
 
 # Optional conversations never alter the story or the battle Bond gauge.
 var _bond_moment_notice := ""

@@ -25,6 +25,8 @@ func _layout(game: Node, allies: Array, enemies: Array) -> void:
 	var seed := Store.new_save()
 	seed.campaigns["love_beyond"] = {"opening_parts_completed": 17, "party": {"active": allies}}
 	game.save_data = seed
+	# This direct mature-save fixture simulates loading an existing campaign.
+	game._seed_power_recoveries()
 	game.selected_campaign = "love_beyond"
 	game._party_load()
 	var sheets := {}
