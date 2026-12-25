@@ -90,6 +90,8 @@ func _run() -> void:
 	game.save_data = Save.new_save()
 	game.selected_campaign = "love_beyond"
 	game.save_data["campaigns"]["love_beyond"] = {"opening_parts_completed":3}
+	# Synthetic progressed saves must seed recovery eligibility like real loads.
+	game._seed_power_recoveries()
 	game._enter_interlude("after_part_four")
 	await _frames()
 	_check(Moments.choices(game.save_data,"forest",4).is_empty(),"Meal moment initially locked")
@@ -103,6 +105,7 @@ func _run() -> void:
 	_check(game.save_data.campaigns.love_beyond.get("bond_moment_first_meal",false),"Actual meal unlocks moment permanently")
 	_check(not Moments.choices(game.save_data,"forest",4).is_empty(),"Successful meal exposes scene")
 	game.save_data=_fixture(16)
+	game._seed_power_recoveries()
 	game.selected_campaign="love_beyond"
 	game._enter_homestead("asmodeus")
 	await _frames()
