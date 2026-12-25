@@ -25,6 +25,9 @@ static func catalog()->Array:
 		_catalog.append({"key":TARASQUE,"name":"Tarasque","severity":"critical","event":"Unexpected invasion","lore":"Tales from the Rhône speak of a fearsome river dragon subdued by Martha. Its formidable shell protects it until the softer underside is exposed. An unexpected visitor to the tremors."})
 		_catalog.append({"key":HYDRA,"name":"Hydra","severity":"critical","event":"Lerna • Chapter 14","lore":"The Hydra of Lerna is a famed many-headed serpent of Greek myth. The creature we met bore six enormous heads and regenerated its defenses. Clover and Calysta had to coordinate their attacks to stop it."})
 		_catalog.append({"key":CHAMP,"name":"Champ (Wampus-cat)","severity":"low","event":"Preparations • Chapter 18","lore":"A wampus-cat is a fairly tame and unremarkable creature of unknown magical origin, as far as I am aware. Champ is an unusual six-legged feline with the ability to disappear from sight. She has become a beloved companion."})
+		_catalog.append({"key":"folklore_nurikabe","name":"Nurikabe","severity":"low","event":"The Neighborhood That Goes Nowhere","lore":"Japanese tales describe an invisible supernatural wall that prevents travelers from continuing. Our tremor formed a whole neighborhood of invisible barriers."})
+		_catalog.append({"key":"folklore_baobhan_sith","name":"Baobhan Sith","severity":"high","event":"The Last Dance","lore":"Scottish legends describe supernatural women who lure travelers into dancing and feed on them. The fairy we met bound dancers to a repeating rhythm. Breaking the rhythm released them."})
+		_catalog.append({"key":"folklore_afanc","name":"Afanc","severity":"critical","event":"Dam Trouble","lore":"Welsh lake-monster tales describe the afanc in various forms, sometimes a mighty beaver. Ours dammed the river and flooded the neighborhood. Redirecting water could guide it safely away."})
 	return _catalog
 
 static func info(key:String)->Dictionary:
@@ -136,3 +139,14 @@ static func record(data:Dictionary,ordered:Array,event:Dictionary,invasion_won:b
 		if _add(ledger,TARASQUE,day,"repelled" if invasion_won else "observed"):discovered.append(TARASQUE)
 	data["field_journal"]=ledger
 	return discovered
+
+## Investigations are one-time sightings; completing them on a later day
+## updates the outcome without counting the same creature twice.
+static func resolve_case(data:Dictionary,ordered:Array,key:String)->bool:
+	var ledger:=entries(data,ordered)
+	if not ledger.has(key):return false
+	var entry:Dictionary=ledger[key]
+	entry.outcome="completed"
+	entry.last_day=clampi(int(data.get("day",1)),1,1000000)
+	data["field_journal"]=ledger
+	return true

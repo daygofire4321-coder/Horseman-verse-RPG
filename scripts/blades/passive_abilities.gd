@@ -67,6 +67,8 @@ static func enemy_slots(record:Dictionary)->Array:
 	if name in ["Training echo","Training dummy","Practice dummy"]:
 		return [ability_row("training","Practice Target","native",0,"Retaliates predictably to let you test your techniques.")]
 	match str(record.get("vault_profile","")):
+		"folklore_baobhan_sith":return [ability_row("compelling_waltz","Compelling Waltz","native",0,"Unbraced marked hits enchant the next round, reducing outgoing damage. Broken Rhythm exposes the fairy."),ability_row("crimson_step","Crimson Step","native",0,"Unguarded drain heals from a limited 8% reserve. Guard to deny it.")]
+		"folklore_afanc":return [ability_row("river_dam","River Dam","native",0,"The dam cushions damage during its construction. The collapse exposes the Afanc."),ability_row("flood_strength","Flood Strength","atk_low",2,"Deal +2 direct damage at 35% HP or below.")]
 		"investigation_midnight_express":return [ability_row("last_departure","Last Departure","native",0,"Alternates between marked charges, whistle and braking. Braking leaves an opening."),ability_row("ticket_guard","Spectral Ticket","def_first",3,"First damaging hit reduced by 3.")]
 		"investigation_forgotten_knight":return [ability_row("oathguard","Oathguard","native",0,"Oathguard softens hits and counters once; strike when its stance breaks."),ability_row("ancient_plate","Ancient Plate","def_first",4,"First damaging hit reduced by 4.")]
 		"investigation_mirror_thief":return [ability_row("mirror_rhythm","Stolen Reflections","native",0,"Mimics the trio's abilities; the ward shatters below half health."),ability_row("reflection_opening","Borrowed Strike","atk_first",2,"First damaging attack deals +2.")]
@@ -210,8 +212,9 @@ func equip(who:String,items:Array)->void:
 		var trigger:=str(item.get("effect",""))
 		var id:=str(item.get("id",""))
 		if not slot in ["ward","relic"] or seen.has(slot) or not limits.has(trigger) or id.is_empty():continue
-		if trigger=="resist_deception" and (slot!="ward" or id!="doppelgangers_mirror"):continue
-		var value:=clampi(int(item.get("value",0)),0,int(limits[trigger]))
+		if trigger=="resist_deception" and (slot!="ward" or id not in ["doppelgangers_mirror","silver_dance_brooch"]):continue
+		var cap:=6 if id=="afanc_riverstone" and trigger=="guard_heal" else int(limits[trigger])
+		var value:=clampi(int(item.get("value",0)),0,cap)
 		if value<=0:continue
 		var threshold:=.25 if trigger=="heal_low_once" else (.75 if trigger in ["atk_healthy","def_healthy"] else .35)
 		var period:=30 if trigger=="def_heavy" else clampi(int(item.get("period",3)),3,4)
@@ -236,7 +239,7 @@ func resist_deception(who:String,turn:int=1)->bool:
 		var key:=who+":"+str(row.id)
 		if spent.has(key):continue
 		spent[key]=true
-		_announce(who,row,"True Reflection prevented deception")
+		_announce(who,row,"Enchantment resisted" if row.id=="gear_silver_dance_brooch" else "True Reflection prevented deception")
 		return true
 	return false
 

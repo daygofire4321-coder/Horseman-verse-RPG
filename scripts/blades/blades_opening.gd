@@ -15,6 +15,7 @@ const Journal := preload("res://scripts/blades/field_journal.gd")
 const Binder := preload("res://scripts/blades/tremor_binder.gd")
 const RelicVault := preload("res://scripts/blades/relic_vault.gd")
 const Investigations := preload("res://scripts/blades/special_investigations.gd")
+const Folklore := preload("res://scripts/blades/folklore_cases.gd")
 const CloverMystery := preload("res://scripts/blades/clover_mystery.gd")
 const Passives:=preload("res://scripts/blades/passive_abilities.gd")
 const STORY_PATH := "res://data/blades/opening.json"
@@ -96,6 +97,13 @@ var investigation_id:=""
 var investigation_lines:Array=[]
 var investigation_line:=0
 var investigation_action:=""
+var folklore_id:=""
+var folklore_replay:=false
+var folklore_copy:Dictionary={}
+var folklore_return:="folklore_board"
+var folklore_lines:Array=[]
+var folklore_line:=0
+var folklore_dialog_action:=""
 var mystery_replay:=false
 var mystery_replay_data:Dictionary={}
 var mystery_return:="investigations"
@@ -381,6 +389,10 @@ func _render() -> void:
 		"vault_equip":_vault_equip_view()
 		"vault_archive":_vault_archive_view()
 		"investigations":_investigation_board()
+		"folklore_board":_folklore_board(false)
+		"folklore_archive":_folklore_board(true)
+		"folklore_case":_folklore_case()
+		"folklore_dialogue":_folklore_dialogue()
 		"investigation_case":_investigation_case()
 		"investigation_dialogue":_investigation_dialogue()
 		"clover_mystery":_mystery_view()
@@ -594,6 +606,7 @@ func leave_scene_for_menu() -> void:
 	vault_replay_queue.clear();vault_replay_index=0
 	investigation_id="";investigation_lines.clear();investigation_action="";vault_gear_return="vault_hub"
 	mystery_replay=false;mystery_replay_data.clear();mystery_return="investigations"
+	folklore_replay=false;folklore_copy.clear();folklore_id="";folklore_lines.clear();folklore_return="folklore_board"
 	story_battle = null
 	story_battle_spec.clear()
 	street_battle = false
@@ -1834,8 +1847,8 @@ func _practice_picker() -> void:
 		_button(choices,"BladesVaultArchive","Vault archive" if short else "Relic Vault • Archive",_go.bind("vault_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Binder.recruited(progress):
 		_button(choices,"BladesBinderArchive","Binder archive" if short else "Special Encounters • Tremor Binder",_go.bind("binder_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	if bool(CloverMystery.state(progress).completed):
-		_button(choices,"BladesSpecialQuests","Special quests",_go.bind("clover_mystery_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if bool(CloverMystery.state(progress).completed) or not Folklore.reward_ids(progress).is_empty():
+		_button(choices,"BladesSpecialQuests","Special quests",_go.bind("clover_mystery_archive" if bool(CloverMystery.state(progress).completed) else "folklore_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(choices,"BladesPracticeMorgan","Morgan • Boss Practice",_practice_morgan).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		_button(choices,"BladesPracticeMordred","Mordred • Boss Practice",_practice_mordred).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2431,7 +2444,7 @@ func _trio_battle_view()->void:
 		_text(box,"Sparring ends. Nobody is seriously hurt." if b.success() else "Vyrden calls a halt to the misunderstanding. Nobody is seriously hurt.",13 if short else 16,COLORS.paper)
 		_button(box,"BladesMysteryEndDuel","End the misunderstanding",_mystery_duel_resolve.bind("win" if b.success() else "loss"))
 	elif b.finished():
-		var success_text:="Investigation encounter cleared. Continue." if bool(b.spec.get("clover_mystery",false)) or not str(b.spec.get("investigation_id","")).is_empty() else ("Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")))
+		var success_text:="Investigation encounter cleared. Continue." if bool(b.spec.get("clover_mystery",false)) or not str(b.spec.get("investigation_id","")).is_empty() or not str(b.spec.get("folklore_id","")).is_empty() else ("Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")))
 		if not b.binding_confirmed.is_empty():success_text=str(Binder.species(b.binding_confirmed).get("name","Creature"))+" bound! Continue the investigation."
 		_text(box,success_text if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
 		if b.success():
@@ -2558,6 +2571,8 @@ func _trio_cinematic(id:String)->void:
 func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
 	var training:=trio_practice
+	if not str(trio_spec.get("folklore_id","")).is_empty():
+		_folklore_finish_battle();return
 	if bool(trio_spec.get("clover_mystery",false)):
 		_mystery_battle_finish();return
 	if not str(trio_spec.get("investigation_id","")).is_empty():
@@ -2593,6 +2608,8 @@ func _finish_trio()->void:
 	else:_adventure_resolution([])
 
 func _leave_trio()->void:
+	if not str(trio_spec.get("folklore_id","")).is_empty():
+		_folklore_clear_battle();_go("folklore_case");return
 	if bool(trio_spec.get("clover_mystery",false)):
 		if bool(trio_spec.get("mystery_duel",false)):
 			_mystery_duel_resolve("withdraw");return
@@ -3279,7 +3296,7 @@ func _vault_gear_view()->void:
 	var footer:=HBoxContainer.new();box.add_child(footer)
 	if RelicVault.shop_unlocked(progress):
 		_button(footer,"BladesVaultGearShop","Collection",_vault_open_shop).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	_button(footer,"BladesVaultGearBack","Back to cases" if vault_gear_return=="investigations" else "Back to estate",_go.bind(vault_gear_return)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesVaultGearBack","Back to cases" if vault_gear_return in ["investigations","folklore_board"] else "Back to estate",_go.bind(vault_gear_return)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_binder_small_buttons(box);_spacer(true)
 
 func _vault_select_fighter(index:int,actors:Array)->void:
@@ -3374,7 +3391,8 @@ func _investigation_board()->void:
 	var footer:=HBoxContainer.new();box.add_child(footer)
 	if RelicVault.gear_available(progress):
 		_button(footer,"BladesInvestigationGear","Equipment",_investigation_gear).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	_button(footer,"BladesInvestigationBack","Daily routines",_go.bind("routines")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesFolkloreBoard","More cases ›",_go.bind("folklore_board")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesInvestigationBack","Routines" if _compact() else "Daily routines",_go.bind("routines")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_vault_warning(box);_binder_small_buttons(box);_spacer(true)
 
 func _investigation_open(id:String)->void:
@@ -3536,6 +3554,8 @@ func _mystery_archive_view()->void:
 	_text(box,"Hidden confrontation: "+("Discovered • "+str(st.duel_result).capitalize() if not str(st.duel_result).is_empty() else "Not discovered"),12 if short else 15,COLORS.quiet)
 	_text(box,"Unique reward: "+CloverMystery.REWARD_NAME,14 if short else 18,COLORS.calysta)
 	_button(box,"BladesMysteryArchiveReplay","Replay full investigation • No rewards",_mystery_archive_replay)
+	if not Folklore.reward_ids(progress).is_empty():
+		_button(box,"BladesFolkloreArchive","Folklore investigations",_go.bind("folklore_archive"))
 	_button(box,"BladesMysteryArchiveBack","Back to Extras",_go.bind("pick"))
 	_binder_small_buttons(box);_spacer(true)
 
@@ -3722,3 +3742,167 @@ func _mystery_battle_finish()->void:
 	var data:=_mystery_data().duplicate(true)
 	if CloverMystery.record_victory(data) and _mystery_commit(data):
 		_mystery_clear_battle();_go("clover_mystery")
+
+# Puzzle-led folklore reports: separate panel of three cases avoids adding
+# scrolling or squeezing the original six investigations off mobile displays.
+func _folklore_board(archive:bool)->void:
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):_go("pick" if archive else "routines");return
+	underlay.texture=_art_texture("story","ch17_quiet_ruins")
+	underlay.modulate=Color(.68,.68,.78)
+	var short:=get_viewport_rect().size.y<395
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,"FOLKLORE INVESTIGATIONS",18 if short else 27,COLORS.calysta)
+	_text(box,"Case replays • No saved rewards" if archive else "Three unusual reports • No day cost",12 if short else 16,COLORS.quiet)
+	for id in Folklore.IDS:
+		var r:=Folklore.record(id)
+		var st:=Folklore.state(progress,id)
+		var solved:bool=bool(st.get("completed",false))
+		if archive and not solved:continue
+		var open:=Folklore.available(progress,id)
+		var label:=str(r.title)+(" • Solved" if solved else (" • In progress" if not st.is_empty() else (" • Lv "+str(r.level) if open else " • "+str(r.required_tremors)+" Tremors")))
+		var btn:=_button(box,"BladesFolklore_"+id,label,_folklore_open.bind(id,archive))
+		btn.disabled=not open
+	if archive and Folklore.reward_ids(progress).is_empty():_text(box,"No completed cases yet.",15)
+	var footer:=HBoxContainer.new();box.add_child(footer)
+	if not archive and RelicVault.gear_available(progress):
+		_button(footer,"BladesFolkloreGear","Equipment",_folklore_gear).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(footer,"BladesFolkloreBack","Back",_go.bind(("clover_mystery_archive" if bool(CloverMystery.state(progress).completed) else "pick") if archive else "investigations")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_vault_warning(box)
+	_spacer(true)
+
+func _folklore_gear()->void:
+	vault_gear_return="folklore_board"
+	_go("vault_gear")
+
+func _folklore_data()->Dictionary:
+	return folklore_copy if folklore_replay else progress
+
+func _folklore_commit(data:Dictionary)->bool:
+	if folklore_replay:
+		if not Folklore.valid_state(data):return false
+		folklore_copy=data
+		return true
+	return _commit(data)
+
+func _folklore_open(id:String,archive:bool)->void:
+	if not Folklore.available(progress,id):return
+	if archive and not bool(Folklore.state(progress,id).get("completed",false)):return
+	folklore_id=id
+	folklore_return="folklore_archive" if archive else "folklore_board"
+	folklore_replay=false;folklore_copy.clear();folklore_lines.clear()
+	if archive:_folklore_start_replay()
+	else:_go("folklore_case")
+
+func _folklore_start_replay()->void:
+	if not bool(Folklore.state(progress,folklore_id).get("completed",false)):return
+	folklore_replay=true
+	folklore_copy=progress.duplicate(true)
+	folklore_copy[Folklore.KEY].erase(folklore_id)
+	_go("folklore_case")
+
+func _folklore_exit()->void:
+	folklore_replay=false;folklore_copy.clear();folklore_lines.clear()
+	_go(folklore_return)
+
+func _folklore_case()->void:
+	var r:=Folklore.record(folklore_id)
+	if r.is_empty() or not Folklore.available(progress,folklore_id):_folklore_exit();return
+	var st:=Folklore.state(_folklore_data(),folklore_id)
+	var short:=get_viewport_rect().size.y<395
+	underlay.texture=_art_texture("story",str(r.location));underlay.modulate=Color(.72,.72,.80)
+	_spacer(true)
+	var box:=_panel(850)
+	box.add_theme_constant_override("separation",3 if short else 6)
+	_text(box,str(r.title).to_upper(),16 if short else 25,COLORS.calysta)
+	if st.is_empty():
+		_text(box,"Suggested Lv "+str(r.level)+" • Optional report",13 if short else 17,COLORS.quiet)
+		_button(box,"BladesFolkloreAccept","Investigate the report",_folklore_dialog.bind(r.intro,"accept"))
+	elif st.completed:
+		_text(box,"Case complete • "+("Peaceful resolution" if st.puzzle.route=="peace" else "Boss defeated"),14 if short else 18,COLORS.paper)
+		var row:=HBoxContainer.new();box.add_child(row)
+		var tex:=_vault_item_icon(str(r.reward_id))
+		if tex!=null:
+			var icon:=TextureRect.new();icon.texture=tex;icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.custom_minimum_size=Vector2(36,36) if short else Vector2(68,68);row.add_child(icon)
+		var words:=VBoxContainer.new();row.add_child(words);words.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		_text(words,("Replay complete • " if folklore_replay else "Unique reward acquired • ")+str(r.reward_name),14 if short else 18,COLORS.calysta)
+		_text(words,str(RelicVault.item(str(r.reward_id)).get("description","")),12 if short else 15,COLORS.paper)
+		if not folklore_replay:_button(box,"BladesFolkloreReplay","Replay entire quest • No rewards",_folklore_start_replay)
+	elif st.puzzle.route=="peace" or st.won:
+		_text(box,"The disturbance is resolved.",15 if short else 18)
+		var lines:Array=r.ending.duplicate(true)
+		if st.won:lines.push_front({"speaker":"Narrator","text":"The trio prevails; the danger has passed and the civilians are safe."})
+		_button(box,"BladesFolkloreClaim","Finish investigation",_folklore_dialog.bind(lines,"finish"))
+	elif st.puzzle.route=="fight":
+		_text(box,"Optional encounter • Suggested Lv "+str(r.level),14 if short else 18,COLORS.paper)
+		_text(box,"Retreat or retry safely. No day or resources spent.",12 if short else 15,COLORS.quiet)
+		_button(box,"BladesFolkloreFight","Confront "+str(r.creature),_folklore_start_battle)
+	else:
+		Folklore.module(folklore_id).build(box,st.puzzle,_folklore_action.bind(generation),_compact(),short)
+	_button(box,"BladesFolkloreCaseBack","Return to cases" if not folklore_replay else "End replay",_folklore_exit)
+	if short:
+		var back:=box.find_child("BladesFolkloreCaseBack",true,false) as Button
+		if back!=null:back.custom_minimum_size.y=28;back.add_theme_font_size_override("font_size",12)
+	_vault_warning(box);_spacer(true)
+
+func _folklore_action(action:String,render_generation:int)->void:
+	if mode!="folklore_case" or render_generation!=generation:return
+	var data:=_folklore_data().duplicate(true)
+	if Folklore.act(data,folklore_id,action) and _folklore_commit(data):_render()
+
+func _folklore_dialog(lines:Array,action:String)->void:
+	if mode!="folklore_case" or lines.is_empty():return
+	folklore_lines=lines.duplicate(true);folklore_line=0;folklore_dialog_action=action
+	_go("folklore_dialogue")
+
+func _folklore_dialogue()->void:
+	var r:=Folklore.record(folklore_id)
+	if r.is_empty() or folklore_lines.is_empty():_go("folklore_case");return
+	var short:=get_viewport_rect().size.y<395
+	underlay.texture=_art_texture("story",str(r.location));underlay.modulate=Color(.73,.73,.8)
+	_spacer(true)
+	var box:=_panel(850)
+	_text(box,str(r.title).to_upper(),16 if short else 25,COLORS.calysta)
+	var line:Dictionary=folklore_lines[folklore_line]
+	var row:=HBoxContainer.new();box.add_child(row)
+	var tex:=_art_texture("portraits",str(line.get("portrait","")))
+	if tex!=null:
+		var portrait:=TextureRect.new();portrait.texture=tex;portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size=Vector2(68,86) if short else Vector2(105 if _compact() else 152,140 if _compact() else 180);row.add_child(portrait)
+	var words:=VBoxContainer.new();words.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(words)
+	_text(words,str(line.speaker),15 if short else 18,COLORS.calysta)
+	_text(words,str(line.text),14 if short else (16 if _compact() else 19),COLORS.paper)
+	_text(words,"%d/%d" % [folklore_line+1,folklore_lines.size()],12,COLORS.quiet)
+	var last:=folklore_line+1==folklore_lines.size()
+	_button(box,"BladesFolkloreNext",("Accept case" if folklore_dialog_action=="accept" else ("Finish replay" if folklore_replay else "Claim unique reward")) if last else "Continue",_folklore_next)
+	_button(box,"BladesFolkloreDialogueBack","Back",_go.bind("folklore_case"))
+	_vault_warning(box);_spacer(true)
+
+func _folklore_next()->void:
+	if mode!="folklore_dialogue":return
+	if folklore_line+1<folklore_lines.size():folklore_line+=1;_render();return
+	var data:=_folklore_data().duplicate(true)
+	var changed:=false
+	if folklore_dialog_action=="accept":
+		changed=Folklore.accept(data,folklore_id)
+		if changed and not folklore_replay:Journal.observe(data,Adventures.order(data,"tremors"),"folklore_"+folklore_id)
+	elif folklore_dialog_action=="finish":
+		changed=Folklore.finish(data,folklore_id)
+		if changed and not folklore_replay:Journal.resolve_case(data,Adventures.order(data,"tremors"),"folklore_"+folklore_id)
+	if changed and _folklore_commit(data):_go("folklore_case")
+
+func _folklore_start_battle()->void:
+	if mode!="folklore_case":return
+	var rec:=Folklore.encounter(_folklore_data(),folklore_id)
+	if not rec.is_empty():_begin_trio(rec,folklore_replay)
+
+func _folklore_clear_battle()->void:
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+
+func _folklore_finish_battle()->void:
+	if trio_battle==null or not trio_battle.success():return
+	var id:=str(trio_spec.get("folklore_id",""))
+	var data:=_folklore_data().duplicate(true)
+	if Folklore.victory(data,id) and _folklore_commit(data):
+		_folklore_clear_battle();_go("folklore_case")

@@ -163,5 +163,20 @@
     "calysta": "SIX PAWS! She's the cutest thing ever! I used the whole orange pencil.",
     "clover": "She's not a pet. Don't let her hear me say that. Also, six paws means six times the trouble.",
     "vyrden": "A remarkably affectionate specimen. Her trust is a privilege, and her appetite a matter of some concern."
+  },
+  "folklore_nurikabe": {
+    "calysta": "I mapped the whole thing! Drawing an invisible creature is surprisingly hard.",
+    "clover": "My nose hurts.",
+    "vyrden": "The apparent absence of a body is itself a diagnostic feature."
+  },
+  "folklore_baobhan_sith": {
+    "calysta": "Dancing should be fun, not mandatory!",
+    "clover": "I refuse to learn another dance.",
+    "vyrden": "A rhythm can be a binding spell. Disrupt the pattern rather than the dancers."
+  },
+  "folklore_afanc": {
+    "calysta": "GIANT BEAVER! I want to brush its fur!",
+    "clover": "I drew it from across the river. VERY far across.",
+    "vyrden": "These creatures vary from tale to tale. This specimen possessed an impressive hydraulic intuition."
   }
 }

@@ -207,6 +207,8 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	if vault_profile==VaultRules.BOSS:
 		vault_components=VaultRules.components(enemy_max)
 		vault_heal_budget=ceili(float(enemy_max)*.12)
+	elif vault_profile=="folklore_baobhan_sith":
+		vault_heal_budget=ceili(float(enemy_max)*.08)
 	enemy_attack = maxi(1,roundi((float(raw_attack)*1.18+8.0)*scale.y))
 	# Endgame investigations need a real defensive plan on Nightmare;
 	# lower difficulties and ordinary Vault encounters keep existing scaling.
@@ -271,7 +273,7 @@ func active_statuses(who:String)->String:
 		if n>0:labels.append("%s %d" % [Morgan.status_name(id),n])
 	if alive(who) and int(vault_rooted.get(who,0))>=round_number:labels.append("Rooted")
 	if alive(who) and int(vault_charmed.get(who,0))>=round_number:labels.append("Charm stolen")
-	if alive(who) and int(vault_deceived.get(who,0))>=round_number:labels.append("Deceived")
+	if alive(who) and int(vault_deceived.get(who,0))>=round_number:labels.append("Enchanted" if vault_profile=="folklore_baobhan_sith" else "Deceived")
 	return " / ".join(labels)
 func party_status_text()->String:
 	var labels:=PackedStringArray()
@@ -778,7 +780,7 @@ func vault_effects()->String:
 		if vault_phase==3:notes.append("Core exposed")
 		return " • ".join(notes)
 	if vault_profile in VaultRules.MIMICS:return ("Inspected • ambush weakened" if vault_inspected else "Uninspected • surprise bite") if round_number==1 else "Grip roots; false treasure counters"
-	if vault_profile in VaultRules.INVESTIGATIONS+VaultRules.MYSTERY:return str(next_spell().get("hint",""))
+	if vault_profile in VaultRules.INVESTIGATIONS+VaultRules.MYSTERY+VaultRules.FOLKLORE:return str(next_spell().get("hint",""))
 	if vault_profile=="gnome_wardens":return "Ward reduces damage; strike on open rounds"
 	if vault_profile=="gnome_vanguard":return "Odd-round ward • even-round misfire"
 	if vault_profile=="gnome_scouts":return "Guard against stolen charm"
@@ -809,9 +811,12 @@ func _vault_damage(amount:int)->int:
 			vault_hit_note=" %s shatters; its effect is permanently disabled." % str(component.name)
 		_vault_update_phase()
 		return hit
-	if vault_profile in VaultRules.INVESTIGATIONS+VaultRules.MYSTERY:
+	if vault_profile in VaultRules.INVESTIGATIONS+VaultRules.MYSTERY+VaultRules.FOLKLORE:
 		var spell_id:=str(next_spell().id)
-		if spell_id in ["knight_oath","mirror_reflect"]:
+		if spell_id=="afanc_dam":
+			amount=maxi(1,roundi(float(amount)*.72))
+			vault_hit_note=" The dam cushions the impact."
+		elif spell_id in ["knight_oath","mirror_reflect"]:
 			amount=maxi(1,roundi(float(amount)*(.82 if vault_inspected else .68)))
 			vault_hit_note=" Guarded stance softens the hit."
 		elif spell_id=="doppel_guard" and not vault_counter_spent:
@@ -821,7 +826,7 @@ func _vault_damage(amount:int)->int:
 		elif spell_id=="duel_wing":
 			amount=maxi(1,roundi(float(amount)*.78))
 			vault_hit_note=" Clover’s wing guard softens the hit."
-		elif spell_id in ["train_brake","knight_open","mirror_shatter","lantern_dim","doppel_open"]:
+		elif spell_id in ["train_brake","knight_open","mirror_shatter","lantern_dim","doppel_open","fae_open","afanc_lash"]:
 			amount=maxi(1,roundi(float(amount)*1.18))
 			vault_hit_note=" Exposed defenses amplify the hit."
 	elif vault_profile=="gnome_wardens" and next_spell().id=="gnome_ward":
@@ -888,12 +893,17 @@ func _cast_vault()->void:
 			last_enemy_spell["primary"]=receiver
 			_enemy_hit(planned_target,base)
 			if alive(receiver) and not braced:
-				if attack.id=="doppel_feint":
+				if attack.id in ["doppel_feint","fae_charm"]:
 					if abilities.resist_deception(receiver,round_number):
-						message+=" %s sees through the false attack." % LABELS[receiver]
+						message+=" %s %s." % [LABELS[receiver],"resists the enchantment" if attack.id=="fae_charm" else "sees through the false attack"]
 					else:
 						vault_deceived[receiver]=round_number+1
-						message+=" %s is deceived; next-round damage reduced by 15%%." % LABELS[receiver]
+						message+=" %s is %s; next-round damage reduced by 15%%." % [LABELS[receiver],"enchanted" if attack.id=="fae_charm" else "deceived"]
+				elif attack.id=="fae_drain":
+					var gain:=mini(enemy_max-enemy_hp,mini(maxi(0,vault_heal_budget-vault_healing_done),roundi(float(last_enemy_hits.get(receiver,0))*.45)))
+					if gain>0:
+						enemy_hp+=gain;vault_healing_done+=gain
+						message+=" The fairy drains %d HP." % gain
 				elif attack.id=="stolen_charm":
 					vault_charmed[receiver]=round_number+1
 					abilities.suppress_gear(receiver,round_number+1)
@@ -901,5 +911,5 @@ func _cast_vault()->void:
 				elif attack.id in ["mimic_grip","lantern_snare"]:
 					vault_rooted[receiver]=round_number+1
 					message+=" %s is rooted and cannot cover next round." % LABELS[receiver]
-			elif braced and attack.id in ["stolen_charm","mimic_grip","lantern_snare","doppel_feint"]:message+=" The brace prevents the status."
+			elif braced and attack.id in ["stolen_charm","mimic_grip","lantern_snare","doppel_feint","fae_charm","fae_drain"]:message+=" The brace prevents the status."
 	_vault_heal_core()

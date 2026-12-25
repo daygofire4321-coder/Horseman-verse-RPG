@@ -377,8 +377,8 @@ func _draw()->void:
 		if helmet_before!=null and not reduced and p<.59:texture=helmet_before;region=helmet_before_region
 		var fit:=minf(size.x*(.46 if state.invasion or first_bound else .38)/region.size.x,size.y*(.86 if first_bound else (.94 if state.invasion else .86))/region.size.y)
 		if not vault_profile.is_empty():
-			var width_fraction:=.43 if vault_is_boss else (.25 if "gnome" in str(state.enemy_texture) or "thief" in str(state.enemy_texture) else .32)
-			var height_fraction:=.64 if vault_is_boss else (.52 if "gnome" in str(state.enemy_texture) or "thief" in str(state.enemy_texture) else .61)
+			var width_fraction:=.43 if vault_is_boss or str(state.enemy_texture)=="folklore_afanc" else (.25 if "gnome" in str(state.enemy_texture) or "thief" in str(state.enemy_texture) else .32)
+			var height_fraction:=.68 if str(state.enemy_texture)=="folklore_afanc" else (.64 if vault_is_boss else (.52 if "gnome" in str(state.enemy_texture) or "thief" in str(state.enemy_texture) else .61))
 			if vault_is_boss and vault_phase>=3:
 				# The last relic's fall makes room for the unbound core to
 				# expand into the space above it without obscuring the break.
@@ -849,7 +849,7 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 	var impact:=smoothstep(.34,.52,p)*(1.0-smoothstep(.72,.99,p))
 	var tint:=VAULT_VIOLET if fx in ["enchanted_wave","enchanted_misfire","mimic_lure","stolen_charm","poltergeist_amulet","poltergeist_storm","poltergeist_core"] else VAULT_GOLD
 	if fx.begins_with("inv_"):
-		var colors:Dictionary={"inv_rail":Color("#9ce5f2"),"inv_knight":VAULT_GOLD,"inv_mirror":Color("#d8b4ff"),"inv_lantern":Color("#a6ee80"),"inv_bell":Color("#65b8ef"),"inv_doppel":Color("#ee6caa"),"inv_duel":Color("#ac7be1")}
+		var colors:Dictionary={"inv_rail":Color("#9ce5f2"),"inv_knight":VAULT_GOLD,"inv_mirror":Color("#d8b4ff"),"inv_lantern":Color("#a6ee80"),"inv_bell":Color("#65b8ef"),"inv_doppel":Color("#ee6caa"),"inv_duel":Color("#ac7be1"),"inv_dance":Color("#f18ac7"),"inv_afanc":Color("#53d2ec")}
 		tint=colors.get(fx,VAULT_GOLD)
 		_seal_circle(origin,span*.26,tint,charge,p*.36)
 		_rays(origin,span*.27,10,-PI,TAU,p,tint,charge*.75)
@@ -884,7 +884,14 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 		elif fx=="inv_lantern":
 			_seal_circle(target,span*.28,tint,impact,p*.6)
 			for i in 5:_diamond(target+Vector2(cos(i*TAU/5+p),sin(i*TAU/5+p))*span*.22,span*.04,Color(tint,impact))
-		elif fx=="inv_bell":
+		elif fx=="inv_dance":
+			_seal_circle(target,span*.28,tint,impact,p*1.4)
+			for i in 5:
+				var a:=i*TAU/5.0+p*2.5
+				var at:=target+Vector2(cos(a),sin(a))*span*.24
+				_diamond(at,span*.055,Color(tint,impact))
+			_rays(target,span*.38,8,-PI,TAU,p,tint,impact)
+		elif fx in ["inv_bell","inv_afanc"]:
 			for i in 3:
 				_oval(target,Vector2(span*(.19+i*.11),span*(.08+i*.044)),Color(tint,impact*(1.0-i*.18)),maxf(1,span*.014))
 			_rays(target,span*.36,8,-PI,TAU,p,tint,impact)

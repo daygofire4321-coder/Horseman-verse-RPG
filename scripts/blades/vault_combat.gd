@@ -3,7 +3,8 @@ extends RefCounted
 ## not create extra party slots, extra turns or new saved combat currencies.
 const INVESTIGATIONS:=["investigation_midnight_express","investigation_forgotten_knight","investigation_mirror_thief","investigation_lantern_keeper","investigation_drowned_bell"]
 const MYSTERY:=["investigation_doppelganger","investigation_clover_duel"]
-const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]+INVESTIGATIONS+MYSTERY
+const FOLKLORE:=["folklore_baobhan_sith","folklore_afanc"]
+const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]+INVESTIGATIONS+MYSTERY+FOLKLORE
 const MIMICS:=["mimic_first","mimic_second"]
 const BOSS:="gilded_poltergeist"
 const COMPONENTS:=["helm","blade","amulet"]
@@ -22,6 +23,14 @@ static func components(maximum:int)->Dictionary:
 static func next(profile:String,round_number:int,phase:int,inspected:bool)->Dictionary:
 	var beat:=posmod(round_number-1,3)
 	match profile:
+		"folklore_baobhan_sith":
+			if beat==0:return spell("fae_charm","Compelling Waltz","single",.90 if phase==1 else 1.12,"inv_dance","Brace or become enchanted: next-round damage reduced")
+			if beat==1:return spell("fae_drain","Crimson Step","single",1.24 if phase==1 else 1.42,"inv_dance","Guard the marked ally to prevent health drain")
+			return spell("fae_open","Broken Rhythm","none",0.0,"inv_dance","The rhythm breaks; attack the exposed fairy")
+		"folklore_afanc":
+			if beat==0:return spell("afanc_dam","Dam Builder","none",0.0,"inv_afanc","The dam cushions attacks; water gathers behind it")
+			if beat==1:return spell("afanc_wave","Flood Surge","all",.72 if phase==1 else .90,"inv_afanc","Brace together against the released water")
+			return spell("afanc_lash","Tail Sweep","single",1.38 if phase==1 else 1.54,"inv_afanc","Protect the marked ally; the dam has collapsed")
 		"investigation_doppelganger":
 			if phase==2:
 				if beat==0:return spell("doppel_lunge","Unmasked Fury","single",1.40,"inv_doppel","The impostor abandons its pretense; guard")

@@ -39,7 +39,7 @@ func open_game(shape:Vector2i):
 	opener=game.find_child("BladesOpening",true,false)
 func run():
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST")!="1":quit(1);return
-	check(J.catalog().size()==33,"Thirty regular species, rare Tarasque, Hydra and Champ")
+	check(J.catalog().size()==36,"Thirty regular species, rare Tarasque, Hydra, Champ and three investigation species")
 	var art_hashes:Dictionary={}
 	var missing_art:=0
 	for e in J.catalog():
@@ -56,7 +56,7 @@ func run():
 					art_hashes[digest]=true
 				else:missing_art+=1
 			else:missing_art+=1
-	check(missing_art==0,"All 99 artist-specific illustrations imported; missing "+str(missing_art))
+	check(missing_art==0,"All 108 artist-specific illustrations imported; missing "+str(missing_art))
 	var data:=fixture()
 	var story_only:=J.entries(data,A.order(data,"tremors"))
 	check(story_only.size()==2 and story_only.has(J.HYDRA) and story_only.has(J.CHAMP),"Existing Chapter 18 save unlocks Hydra and adopted Champ")
@@ -118,6 +118,9 @@ func run():
 		check(not A.complete(all,"tremors",next.id).is_empty(),"Complete "+next.id)
 	check(all.field_journal.size()==32 and int(all.field_journal[first.creature_sprite].visits)==2,"Full deck and repeat count")
 	all.field_journal[J.TARASQUE]={"visits":1,"first_day":1,"last_day":31,"outcome":"repelled"}
+	for key in ["folklore_nurikabe","folklore_baobhan_sith","folklore_afanc"]:
+		check(J.observe(all,A.order(all,"tremors"),key),"Observe actual optional case specimen "+key)
+		check(J.resolve_case(all,A.order(all,"tremors"),key),"Resolve case specimen "+key)
 	check(Save.write(all),"Complete journal fixture")
 	var love:=Love.new_save();love.campaigns["love_beyond"]={"opening_parts_completed":9,"economy":{"gold":97}}
 	check(Love.write_save(love),"Love save fixture")
