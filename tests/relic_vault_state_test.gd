@@ -42,7 +42,7 @@ func run():
 	check(V.next_encounter(d)=="" and not V.shop_unlocked(d),"Return required after final boss")
 	check(V.finish(d) and V.balance(d)==100 and V.shop_unlocked(d),"One-time privilege and 100 relic marks")
 	before=d.duplicate(true);check(not V.finish(d) and before==d,"Cannot duplicate clear reward")
-	var rows:=V.shop_items(d);check(rows.size()==12,"Twelve unique equipment pieces")
+	var rows:=V.shop_items(d);check(rows.size()==20,"Twenty unique equipment pieces")
 	for row in rows:
 		check(row.price==ceili(float(row.base_price)*.9) and row.price<row.base_price,"10% merchant privilege")
 		check(row.slot in V.SLOTS and not str(row.effect).is_empty(),"Meaningful slot and effect")
@@ -90,6 +90,21 @@ func run():
 	var duplicate:=d.duplicate(true);duplicate[V.KEY].equipped[T.JACKET]={"ward":"copper_ward"}
 	check(not V.valid_state(duplicate) and not S.write(duplicate),"Unique item cannot be worn twice even in malformed save")
 	check(V.balance(S.read())==V.balance(d),"Failed writes preserve last good save")
+	# Exercise every newly stocked item through the same validated transaction
+	# path used by shop and transfer. Work on a high-progress copy.
+	var expansion:=d.duplicate(true)
+	expansion.adventures.tremors=20
+	expansion.adventures.tremor_cursor=20
+	expansion[V.KEY].marks=1000
+	for row in V.shop_items(expansion).slice(V.ORIGINAL_ITEM_COUNT):
+		var id:String=row.id
+		var funds:=V.balance(expansion)
+		check(row.available and V.buy(expansion,id) and V.balance(expansion)==funds-int(row.price),"Expansion purchase "+id)
+		check(not V.buy(expansion,id) and V.equip(expansion,T.DRAGON,row.slot,id),"Equip unique expansion item "+id)
+		check(V.equip(expansion,T.JACKET,row.slot,id) and V.valid_state(expansion),"Transfer expansion item "+id)
+		check(V.equipped(expansion,T.JACKET).any(func(gear):return gear.id==id),"Transferred gear visible "+id)
+	check(S.write(expansion) and V.state(S.read()).owned==V.state(expansion).owned,"Expanded inventory persisted")
+
 	check(FileAccess.get_file_as_string(Love.SAVE_PATH)==love_before,"Love Beyond save untouched")
-	print("RELIC VAULT STATE: invitation, all checkpoints, mimic decisions, reward, economy, 12 items, transfer, archive; failures ",failures)
+	print("RELIC VAULT STATE: invitation, all checkpoints, mimic decisions, reward, economy, 20 items, transfer, archive; failures ",failures)
 	quit(0 if failures==0 else 1)

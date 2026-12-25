@@ -3137,11 +3137,14 @@ func _vault_shop_turn(delta:int)->void:
 
 func _vault_item_icon(id:String)->Texture2D:
 	var path:="res://assets/blades/ui/vault_relic_atlas.webp"
-	if not ResourceLoader.exists(path,"Texture2D"):return null
 	var index:=-1
 	for i in RelicVault.ITEMS.size():
 		if str(RelicVault.ITEMS[i][0])==id:index=i;break
 	if index<0:return null
+	if index>=RelicVault.ORIGINAL_ITEM_COUNT:
+		index-=RelicVault.ORIGINAL_ITEM_COUNT
+		path="res://assets/blades/ui/vault_relic_atlas_expansion.webp"
+	if not ResourceLoader.exists(path,"Texture2D"):return null
 	var icon:=AtlasTexture.new();icon.atlas=load(path) as Texture2D
 	if icon.atlas==null:return null
 	icon.region=Rect2(index%4*362,floori(float(index)/4.0)*362,362,362)

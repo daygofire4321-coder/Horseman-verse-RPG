@@ -161,15 +161,16 @@ func run():
 	await open_game(Vector2i(818,370));await enter_vault();await click("BladesVaultShop")
 	check(opener.underlay.texture!=null and opener.underlay.texture.resource_path.ends_with("vault_shop.webp"),"Real generated private collection shop backdrop")
 	var icons:Dictionary={}
-	for page in 3:
+	for page in 5:
 		for item in V.shop_items(Save.read()):
 			var control:=button("BladesVaultItem_"+str(item.id))
 			if control==null:continue
+			check(Rect2(Vector2.ZERO,Vector2(view.size)).grow(2).encloses(control.get_global_rect()),"Shop item fits mobile "+str(item.id))
 			var icon:=control.icon as AtlasTexture
-			check(icon!=null and icon.atlas!=null and icon.atlas.resource_path.ends_with("vault_relic_atlas.webp"),"Real item icon "+str(item.id))
-			if icon!=null:icons[item.id]=icon.region
+			check(icon!=null and icon.atlas!=null and icon.atlas.resource_path in ["res://assets/blades/ui/vault_relic_atlas.webp","res://assets/blades/ui/vault_relic_atlas_expansion.webp"],"Real item icon "+str(item.id))
+			if icon!=null:icons[item.id]=[icon.atlas.resource_path, icon.region]
 		if available("BladesVaultShopNext"):await click("BladesVaultShopNext")
-	check(icons.size()==12,"All 12 shop icons visible across pages")
+	check(icons.size()==20,"All 20 shop icons visible across pages")
 	for first in icons:
 		for second in icons:
 			if first!=second:check(icons[first]!=icons[second],"Unique atlas region per item")
@@ -194,6 +195,18 @@ func run():
 	check(V.equipped(Save.read(),T.DRAGON).size()==2,"Both equipment slots coexist")
 	await choose_hero(T.JACKET);await click("BladesVaultSlot_ward");await click("BladesVaultEquip_copper_ward")
 	check(V.equipped(Save.read(),T.DRAGON).size()==1 and V.equipped(Save.read(),T.JACKET)[0].id=="copper_ward","UI transfer one-copy ownership")
+	# Purchase and assign a newly stocked item from the desktop shop.
+	await open_game();await enter_vault();await click("BladesVaultShop")
+	for i in 4:
+		if available("BladesVaultItem_lion_clasp"):break
+		await click("BladesVaultShopNext")
+	await click("BladesVaultItem_lion_clasp")
+	check(available("BladesVaultBuy"),"New entry accessible after four missions")
+	await click("BladesVaultBuy")
+	check("lion_clasp" in V.state(Save.read()).owned and not available("BladesVaultBuy"),"Expansion purchase uses unique-item transaction")
+	await click("BladesVaultItemGear")
+	await choose_hero(T.DRAGON);await click("BladesVaultSlot_ward");await click("BladesVaultEquip_lion_clasp")
+	check(V.equipped(Save.read(),T.DRAGON).any(func(gear):return gear.id=="lion_clasp"),"New ward equipped through real UI")
 	await open_game();await enter_vault();await click("BladesVaultArchive")
 	var saved:=FileAccess.get_file_as_string(Save.PATH)
 	await click("BladesVaultReplayBoss")

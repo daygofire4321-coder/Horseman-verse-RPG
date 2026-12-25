@@ -196,7 +196,7 @@ func equip(who:String,items:Array)->void:
 	if who==ENEMY or not profiles.has(who):return
 	var rows:Array=[]
 	var seen:Dictionary={}
-	var limits:={"def_first":5,"def_guard":2,"def_low":2,"def_heavy":3,"heal_low_once":5,"atk_first":4,"atk_period":2,"atk_low":3,"atk_active":1,"heal_plus":2,"guard_heal":5}
+	var limits:={"def_first":5,"def_guard":2,"def_low":2,"def_heavy":3,"heal_low_once":5,"atk_first":4,"atk_period":3,"atk_low":3,"atk_active":1,"heal_plus":2,"guard_heal":5,"def_cover":2,"def_active":1,"def_healthy":2,"def_period":3,"atk_healthy":2,"atk_normal":1}
 	for item in items:
 		if not item is Dictionary:continue
 		var slot:=str(item.get("slot",""))
@@ -205,8 +205,8 @@ func equip(who:String,items:Array)->void:
 		if not slot in ["ward","relic"] or seen.has(slot) or not limits.has(trigger) or id.is_empty():continue
 		var value:=clampi(int(item.get("value",0)),0,int(limits[trigger]))
 		if value<=0:continue
-		var threshold:=.25 if trigger=="heal_low_once" else .35
-		var period:=30 if trigger=="def_heavy" else 3
+		var threshold:=.25 if trigger=="heal_low_once" else (.75 if trigger in ["atk_healthy","def_healthy"] else .35)
+		var period:=30 if trigger=="def_heavy" else clampi(int(item.get("period",3)),3,4)
 		rows.append(ability_row("gear_"+id,str(item.get("name",id)),trigger,value,str(item.get("description","Optional equipment")),threshold,period))
 		seen[slot]=true
 	gear_profiles[who]=rows
@@ -263,7 +263,10 @@ func _qualifies(who:String,a:Dictionary,ctx:Dictionary,amount:int)->bool:
 			return low if trigger=="heal_low_once" else amount>0
 		"atk_low","def_low":return low
 		"atk_always":return true
-		"atk_active":return bool(ctx.get("active",false))
+		"atk_active","def_active":return bool(ctx.get("active",false))
+		"atk_normal":return not bool(ctx.get("active",false))
+		"atk_healthy","def_healthy":return float(ctx.get("hp",1))/maxf(1.0,float(ctx.get("max_hp",1)))>=float(a.threshold)
+		"def_period":return int(ctx.get("turn",1))%maxi(1,int(a.period))==0
 		"atk_period":return int(ctx.get("turn",1))%maxi(1,int(a.period))==0
 		"def_guard":return bool(ctx.get("guarding",false))
 		"def_cover":return bool(ctx.get("covering",false))

@@ -26,6 +26,7 @@ const RECORDS:={
 # One of each item per campaign; flat, encounter-local modifiers keep gear an
 # optional choice rather than an arms race. None replaces Gram or Excalibur.
 # Price, effect, value, threshold, period, minimum finished Tremor missions.
+const ORIGINAL_ITEM_COUNT:=12
 const ITEMS:=[
 	["copper_ward","Copper Ward","ward",25,"def_first",3,.35,3,0,"Reduce the first damaging hit of each battle by 3."],
 	["stitched_sigil","Stitched Sigil","ward",30,"def_guard",1,.35,3,0,"Take 1 less direct damage while guarding."],
@@ -38,7 +39,15 @@ const ITEMS:=[
 	["dusk_shard","Dusk Shard","relic",40,"atk_low",2,.35,3,0,"Deal +2 damage while at 35% HP or below."],
 	["golden_prism","Golden Prism","relic",45,"atk_active",1,.35,3,8,"Deal +1 damage while Blade Mode is active."],
 	["hearth_bead","Hearth Bead","relic",55,"guard_heal",4,.35,3,12,"Once per battle, recover 4 HP after successfully covering an ally."],
-	["blackstone_signet","Blackstone Signet","relic",65,"atk_first",4,.35,3,16,"Deal +4 damage on the first damaging move."]
+	["blackstone_signet","Blackstone Signet","relic",65,"atk_first",4,.35,3,16,"Deal +4 damage on the first damaging move."],
+	["lion_clasp","Lion Clasp","ward",35,"def_cover",2,.35,3,4,"Take 2 less direct damage when intercepting for an ally."],
+	["pearl_cord","Pearl Cord","ward",40,"def_active",1,.35,3,8,"Take 1 less direct damage during an empowered mode."],
+	["oak_leaf_ward","Oak Leaf Ward","ward",45,"def_healthy",2,.75,3,10,"Take 2 less direct damage while at 75% HP or above."],
+	["moonstone_guard","Moonstone Guard","ward",50,"def_period",3,.35,4,14,"Reduce direct damage by 3 every fourth round."],
+	["sun_medallion","Sun Medallion","relic",40,"atk_healthy",2,.75,3,6,"Deal +2 direct damage while at 75% HP or above."],
+	["azure_whetstone","Azure Whetstone","relic",35,"atk_normal",1,.35,3,4,"Deal +1 direct damage while not empowered."],
+	["silver_hourglass","Silver Hourglass","relic",50,"atk_period",3,.35,4,14,"Deal +3 direct damage every fourth round."],
+	["crescent_fang","Crescent Fang","relic",45,"heal_plus",2,.35,3,10,"Binder companion healing restores 2 additional HP."]
 ]
 
 static func _default()->Dictionary:

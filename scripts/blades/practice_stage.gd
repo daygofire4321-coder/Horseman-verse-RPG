@@ -229,6 +229,8 @@ static func cue_kind(action: String) -> String:
 
 
 static func _cue_length(action: String) -> float:
+	if MoveFX.DRILLS.has(action):
+		return 1.48 if MoveFX.is_ranged(action) else (1.22 if cue_kind(action)=="guard" else 1.14)
 	match action:
 		"vyrden_butterfly_volley","vyrden_white_swarm","staffless_whitefire":return 1.24
 		"vyrden_white_tempest","staffless_tempest","staffless_reflection":return 1.46
@@ -281,6 +283,23 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		return result
 	var p := clampf(time / length, 0.0, 1.0)
 	result.progress = p
+	if MoveFX.DRILLS.has(action):
+		var drill:String=MoveFX.DRILLS[action][1]
+		var at:=MoveFX.contact_at(action)
+		var prep:=MoveFX.pulse(p,.02,.20,.26,.43)
+		var thrust:=MoveFX.pulse(p,.24,at,at+.12,.99)
+		result.contact=MoveFX.pulse(p,at-.08,at,at+.15,.98)
+		if MoveFX.is_ranged(action):
+			result.step=-.045*prep+.07*thrust
+			result.lift=.06*thrust if drill in ["flock","lance"] else .015*thrust
+		elif drill in ["ward","vanish"]:
+			result.step=-.12*prep+.42*thrust
+			result.lift=.11*thrust if drill=="vanish" else .04*thrust
+		else:
+			result.step=-.16*prep+.90*thrust
+			result.lift=(.34 if drill=="dive" else (.15 if drill=="spin" else .07))*thrust
+		result.lean=-.12*prep+.15*thrust
+		return result
 	if action=="magics_true_nature":
 		# Exhausted, raised-hand casting stance, then a small release recoil.
 		var charge:=smoothstep(.03,.32,p)*(1.0-smoothstep(.45,.59,p))
@@ -362,6 +381,11 @@ static func frame_at(action: String, progress: float, still: bool) -> int:
 	var kind := cue_kind(action)
 	if progress >= 1.0 or (still and kind == "strike"):
 		return -1
+	if MoveFX.DRILLS.has(action):
+		var at:=MoveFX.contact_at(action)
+		if progress>at-.14 and progress<at+.17:return 1
+		if progress>.08 and progress<at-.14:return 2 if cue_kind(action)=="guard" else 0
+		return 0 if progress<.88 else -1
 	if action in ["dragon_breath", "half_dragon_breath", "corruption_breath"]:
 		return 1 if progress > 0.32 and progress < 0.85 else (0 if progress > 0.035 and progress < 0.94 else -1)
 	if action in ["street_counter", "calis_guidance", "half_dragon_wing_guard", "jacket_cali_rally","corruption_wing","excalibur_parry"]:

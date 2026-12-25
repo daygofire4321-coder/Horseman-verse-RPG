@@ -164,6 +164,20 @@ func smart_trio(b:Trio)->void:
 		if b.invasion and b.round_number%3==2:
 			if b.can_cover(b.planned_target):b.act("cover:"+b.planned_target);continue
 			if who==b.planned_target:b.act("guard");continue
+		if b.invasion:
+			# In the exposed-belly and targeted rounds, a stronger attack is
+			# not always a better one. Price the actual counter risk when
+			# evaluating newly learned offensive/defensive alternatives.
+			var risk:=b.round_number%3==0 or who==b.planned_target
+			var protection:=float(b.enemy_attack)*.35 if risk else 0.0
+			var chosen:="strike"
+			var score:float=T.basic_damage(who,int(info.active)>0)-protection
+			for move in info.moves:
+				var d:=T.definition(move)
+				var value:float=d.damage-protection*float(d.counter)
+				if b.unavailable(move).is_empty() and value>score:chosen=move;score=value
+			b.act(chosen)
+			continue
 		var best:="";var damage:=0
 		for move in info.moves:
 			var d:=T.definition(move)

@@ -62,31 +62,43 @@ const JACKET_STARTERS := [
 const PATHS := {
 	CHAMP: [
 		{"id":"champ_ambush","name":"Six-Paw Ambush","after":18,"sessions":2,"damage":34,"counter":.85,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"Spring from invisibility with a flurry of claws. 34 damage; reduced retaliation."},
-		{"id":"champ_guardian","name":"Protective Pounce","after":18,"sessions":3,"damage":16,"counter":.25,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Intercept with a swift feint and return strike. 16 damage; take 25% retaliation."}
+		{"id":"champ_guardian","name":"Protective Pounce","after":18,"sessions":3,"damage":16,"counter":.25,"charge":0,"cooldown":2,"form":"any","cue":"guard","description":"Intercept with a swift feint and return strike. 16 damage; take 25% retaliation."},
+		{"id":"champ_rake","name":"Six-Claw Rake","after":18,"sessions":2,"damage":30,"counter":0.7,"charge":0,"cooldown":2,"form":"any","cue":"strike","description":"Dash past the foe and rake with six paws. 30 damage; take 70% retaliation."},
+		{"id":"champ_shadow_step","name":"Shadow Step","after":18,"sessions":3,"damage":12,"counter":0.1,"charge":0,"cooldown":3,"form":"any","cue":"guard","description":"Vanish into an afterimage and return a swipe. 12 damage; take 10% retaliation."}
 	],
 	VYRDEN: [
 		{"id":"vyrden_fae_ward","name":"Fae Ward","after":18,"sessions":2,"damage":8,"counter":.25,"charge":30,"cooldown":2,"form":"any","cue":"guard","description":"Butterflies ward the impact and counter. 8 damage, guarded counter at 25%."},
-		{"id":"vyrden_white_tempest","name":"White Tempest","after":18,"sessions":3,"damage":42,"counter":.6,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"An empowered torrent of white butterflies. 42 damage; reduce retaliation."}
+		{"id":"vyrden_white_tempest","name":"White Tempest","after":18,"sessions":3,"damage":42,"counter":.6,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"An empowered torrent of white butterflies. 42 damage; reduce retaliation."},
+		{"id":"vyrden_dusk_flock","name":"Dusk Flock","after":18,"sessions":2,"damage":23,"counter":0.75,"charge":25,"cooldown":2,"form":"normal","cue":"strike","description":"Dark butterflies gather and spiral into the foe. 23 damage; take 75% retaliation, +25 gauge. Normal only."},
+		{"id":"vyrden_white_lance","name":"White Lance","after":18,"sessions":3,"damage":46,"counter":0.95,"charge":0,"cooldown":4,"form":"blade","cue":"strike","description":"White butterflies align into a piercing beam. 46 damage; take 95% retaliation. White Butterflies only."}
 	],
 	JACKET: [
 		{"id":"jacket_cali_rally", "name":"Cali’s Rally", "after":14, "sessions":2, "damage":9, "counter":.25, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Trust Cali’s warning; brace and counter. 9 damage, counter reduced to 25%, +30 gauge."},
-		{"id":"jacket_phoenix_aegis", "name":"Phoenix Aegis", "after":14, "sessions":3, "damage":16, "counter":.15, "charge":0, "cooldown":3, "form":"blade", "cue":"guard", "description":"Golden phoenix wings shelter Calysta and push back her opponent. 16 damage, counter reduced to 15%."}
+		{"id":"jacket_phoenix_aegis", "name":"Phoenix Aegis", "after":14, "sessions":3, "damage":16, "counter":.15, "charge":0, "cooldown":3, "form":"blade", "cue":"guard", "description":"Golden phoenix wings shelter Calysta and push back her opponent. 16 damage, counter reduced to 15%."},
+		{"id":"cali_feather_step","name":"Feather Step","after":18,"sessions":2,"damage":13,"counter":0.2,"charge":28,"cooldown":3,"form":"normal","cue":"guard","description":"Slip away under Cali’s warning, then counter. 13 damage; take 20% retaliation, +28 gauge. Unarmed only."},
+		{"id":"excalibur_sunward","name":"Excalibur Sunward","after":18,"sessions":3,"damage":22,"counter":0.3,"charge":0,"cooldown":2,"form":"blade","cue":"guard","description":"A bright shield and quick sword counter. 22 damage; take 30% retaliation. Blade only."}
 	],
 	DRAGON: [
 		{"id":"half_dragon_wing_guard", "name":"Wing Guard", "after":14, "sessions":2, "damage":8, "counter":0.3, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Brace behind the draconic wing and counter. 8 damage; counter reduced to 30%, +30 gauge."},
-		{"id":"half_dragon_claw_dash", "name":"Claw Dash", "after":14, "sessions":3, "damage":24, "counter":0.65, "charge":20, "cooldown":3, "form":"normal", "cue":"strike", "description":"A wing-assisted claw rush. 24 damage; counter reduced to 65%, +20 gauge. Unarmed only."}
+		{"id":"half_dragon_claw_dash", "name":"Claw Dash", "after":14, "sessions":3, "damage":24, "counter":0.65, "charge":20, "cooldown":3, "form":"normal", "cue":"strike", "description":"A wing-assisted claw rush. 24 damage; counter reduced to 65%, +20 gauge. Unarmed only."},
+		{"id":"dragon_ember_spiral","name":"Ember Spiral","after":18,"sessions":2,"damage":26,"counter":0.8,"charge":24,"cooldown":3,"form":"normal","cue":"strike","description":"A focused corkscrew of black fire at range. 26 damage, +24 gauge; take 80% retaliation. Unarmed only."},
+		{"id":"gram_talon","name":"Gram: Talon Rend","after":18,"sessions":3,"damage":44,"counter":0.95,"charge":0,"cooldown":4,"form":"blade","cue":"strike","description":"A diving strike through black flame. 44 damage; take 95% retaliation. Blade only."}
 	],
 	"clover": [
 		{"id":"street_counter", "name":"Street Counter", "after":3, "sessions":2, "damage":6, "counter":0.25, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Brace and retaliate. 6 damage; reduce the counter to 25%. +30 gauge out of Blade mode."},
 		{"id":"dragon_breath", "name":"Dragon Breath", "after":5, "sessions":2, "damage":18, "counter":1.0, "charge":20, "cooldown":2, "form":"normal", "cue":"strike", "description":"Exhale a jet of black fire. 18 damage, +20 gauge. Unarmed only."},
 		{"id":"black_flame_wave", "name":"Black Flame Wave", "after":8, "sessions":3, "damage":35, "counter":1.0, "charge":0, "cooldown":3, "form":"blade", "cue":"strike", "description":"Gram sweeps a wave of black fire through the target. 35 damage. Blade mode only."},
-		{"id":"claw_rush", "name":"Claw Rush", "after":12, "sessions":3, "damage":21, "counter":0.75, "charge":15, "cooldown":3, "form":"normal", "cue":"strike", "description":"Rush with the manifested right claw. 21 damage, counter reduced to 75%, +15 gauge. Unarmed only."}
+		{"id":"claw_rush", "name":"Claw Rush", "after":12, "sessions":3, "damage":21, "counter":0.75, "charge":15, "cooldown":3, "form":"normal", "cue":"strike", "description":"Rush with the manifested right claw. 21 damage, counter reduced to 75%, +15 gauge. Unarmed only."},
+		{"id":"street_feint","name":"Street Feint","after":12,"sessions":2,"damage":15,"counter":0.45,"charge":24,"cooldown":2,"form":"normal","cue":"strike","description":"Quick sidestep and body blow. 15 damage; take 45% retaliation, +24 gauge. Unarmed only."},
+		{"id":"gram_embers","name":"Gram: Ember Crescent","after":12,"sessions":3,"damage":39,"counter":0.9,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"Black fire follows Gram in a crescent. 39 damage; 90% retaliation. Blade only."}
 	],
 	"calysta": [
 		{"id":"turning_kick", "name":"Turning Kick", "after":3, "sessions":2, "damage":18, "counter":1.0, "charge":20, "cooldown":2, "form":"normal", "cue":"strike", "description":"A quick turning kick to push an attacker away. 18 damage, +20 gauge. Unarmed only."},
 		{"id":"calis_guidance", "name":"Cali’s Guidance", "after":4, "sessions":2, "damage":6, "counter":0.25, "charge":30, "cooldown":2, "form":"any", "cue":"guard", "description":"Follow Cali’s warning, defend and counter. 6 damage; counter reduced to 25%. +30 gauge out of Blade mode."},
 		{"id":"radiant_break", "name":"Radiant Break", "after":6, "sessions":3, "damage":24, "counter":1.0, "charge":0, "cooldown":2, "form":"blade", "cue":"strike", "description":"A golden overhead cut to break an opponent’s attack. 24 damage. Blade mode only."},
-		{"id":"phoenix_shelter", "name":"Phoenix Shelter", "after":9, "sessions":3, "damage":12, "counter":0.15, "charge":0, "cooldown":3, "form":"blade", "cue":"guard", "description":"Cali’s non-burning golden wings shield the wielder as she counters. 12 damage; counter reduced to 15%. Blade mode only."}
+		{"id":"phoenix_shelter", "name":"Phoenix Shelter", "after":9, "sessions":3, "damage":12, "counter":0.15, "charge":0, "cooldown":3, "form":"blade", "cue":"guard", "description":"Cali’s non-burning golden wings shield the wielder as she counters. 12 damage; counter reduced to 15%. Blade mode only."},
+		{"id":"resolute_step","name":"Resolute Step","after":12,"sessions":2,"damage":14,"counter":0.35,"charge":25,"cooldown":2,"form":"normal","cue":"strike","description":"A spinning evasive kick. 14 damage; take 35% retaliation, +25 gauge. Unarmed only."},
+		{"id":"excalibur_cross","name":"Excalibur Cross","after":12,"sessions":3,"damage":30,"counter":0.85,"charge":0,"cooldown":3,"form":"blade","cue":"strike","description":"Two shining crossing cuts. 30 damage; take 85% retaliation. Blade only."}
 	]
 }
 

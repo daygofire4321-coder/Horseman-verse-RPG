@@ -5,6 +5,7 @@ const Save := preload("res://scripts/blades/blades_save.gd")
 const Practice := preload("res://scripts/blades/weapon_practice.gd")
 const Story := preload("res://scripts/blades/story_battle.gd")
 const Stage := preload("res://scripts/blades/practice_stage.gd")
+const Trio := preload("res://scripts/blades/trio_battle.gd")
 var failures := 0
 var game: Node
 
@@ -93,12 +94,12 @@ func _run() -> void:
 	# Complete authored training milestones with the same one-session rule.
 	var all := Save.initial()
 	all.checkpoint = "chapter12_complete"
-	for day in 10:
+	for day in 15:
 		all.day = day + 1
 		for who in ["calysta", "clover"]:
 			check(not Tech.train(all, who).is_empty(), "every training session reachable")
 	for who in ["calysta", "clover"]:
-		check(Tech.known(all, who).size() == 4 and not Tech.can_train(all, who), "mastered all four")
+		check(Tech.known(all, who).size() == 6 and not Tech.can_train(all, who), "mastered all six")
 		for id in Tech.known(all, who):
 			var move := Tech.definition(id)
 			var practice := Practice.new(who, Tech.known(all, who))
@@ -126,6 +127,74 @@ func _run() -> void:
 		var scripted := Story.new()
 		check(scripted.configure({"fighter":who,"enemy":"fixed","enemy_hp":125,"enemy_attack":10,"outcome":"scripted_loss","known_moves":Tech.known(all, who)}), "scripted encounter valid")
 		check(scripted.known_moves.is_empty(), "canon forced defeat cannot be overridden")
+	# Old prefixes remain valid, while a full later roster has independent
+	# training ledgers and all new move effects share the real stage renderer.
+	var late:=Save.initial()
+	late.checkpoint="chapter18_complete"
+	for day in 10:
+		late.day=day+1
+		for who in [Tech.DRAGON,Tech.JACKET,Tech.VYRDEN,Tech.CHAMP]:
+			check(not Tech.train(late,who).is_empty(),"late training available")
+	for who in [Tech.DRAGON,Tech.JACKET,Tech.VYRDEN,Tech.CHAMP]:
+		check(Tech.known(late,who).size()==6 and not Tech.can_train(late,who),"six late techniques")
+		for id in Tech.known(late,who):
+			var spec:=Tech.definition(id)
+			if not Stage.MoveFX.DRILLS.has(id):continue
+			if who==Tech.CHAMP:
+				var trial:=Trio.new()
+				check(trial.configure({"enemy":"Trial echo","enemy_sprite":"ch17_mordred","enemy_hp":300,"enemy_attack":10,"lineup":"champ_calysta"},late,"normal",true),"Champ practice")
+				for i in range(3):
+					if trial.actor()==who:break
+					trial.act("guard")
+				check(trial.actor()==who and trial.unavailable(id).is_empty(),"Champ new move available")
+				var hp:=trial.enemy_hp
+				check(not trial.act(id).is_empty() and trial.enemy_hp<hp,"Champ attack damages "+id)
+				check(trial.members[who].cooldowns.has(id),"Champ cooldown "+id)
+			else:
+				var practice:=Practice.new(who,Tech.known(late,who))
+				if spec.form=="blade":practice.active_turns=2
+				check(practice.can_use(id),"new late technique available "+id)
+				var hp:=practice.target_hp
+				check(not practice.act(id).is_empty() and practice.target_hp<hp,"new attack damages "+id)
+				check(not practice.can_use(id),"new attack cooldown "+id)
+			check(Stage.beat(who,id,Stage._cue_length(id)*Stage.MoveFX.contact_at(id),false).contact>.5,"authored timing "+id)
+			check(Stage.MoveFX.drill_texture(id)!=null,"generated atlas loaded "+id)
+	check(Tech.valid_training(late),"late training validates")
+	check(Save.write(late) and Tech.known(Save.read(),Tech.VYRDEN).size()==6,"late state persists")
+	var late_before:=FileAccess.get_file_as_string(Save.PATH)
+	# Real optional roster model gets every learned move, while chapter
+	# caps prevent late drills appearing before their introduction.
+	for lineup in ["trio","champ_calysta"]:
+		var b:=Trio.new()
+		check(b.configure({"enemy":"Trial echo","enemy_sprite":"ch17_mordred","enemy_hp":300,"enemy_attack":10,"lineup":lineup},late,"normal",true),"late trio configures "+lineup)
+		for who in b.party:
+			check(b.members[who].moves.size()==6,"trio keeps expanded kit "+who)
+	for dims in [Vector2i(650,320),Vector2i(360,640),Vector2i(1280,720)]:
+		view=SubViewport.new()
+		view.size=dims
+		root.add_child(view)
+		game=Game.instantiate()
+		view.add_child(game)
+		game.call("_open_campaign","blades")
+		await settle()
+		await click("BladesRoutines")
+		await click("BladesTraining")
+		for who in [Tech.DRAGON,Tech.JACKET,Tech.VYRDEN,Tech.CHAMP]:
+			await click("BladesTrain"+who.capitalize())
+			bounds(game,dims)
+		await click("BladesTrainingBack")
+		await click("BladesRoutineBack")
+		await click("BladesPractice")
+		await click("BladesPracticeHalfDragon")
+		await click("BladesMoves")
+		bounds(game,dims)
+		await click("BladesTechnique_dragon_ember_spiral")
+		var stage:=game.find_child("BladesPracticeStage",true,false) as Control
+		check(stage!=null and stage.get("move")=="dragon_ember_spiral","live new practice animation")
+		view.free()
+		await settle()
+	check(FileAccess.get_file_as_string(Save.PATH)==late_before,"late practice read-only")
+
 	check(Tech.known(all, "clover", 7) == ["street_counter", "dragon_breath"], "prior chapter replay cap")
 	# Actual street battle consumes turns but only its collected bounty
 	# can write money. Carry the trained state into a pre-theft checkpoint.
@@ -162,7 +231,7 @@ func _run() -> void:
 	await settle()
 	check(Save.write(all), "all learned state persisted")
 	var baseline := FileAccess.get_file_as_string(Save.PATH)
-	# Actual campaign practice entry, all 8 moves, mobile and desktop with
+	# Actual campaign practice entry, all 12 human moves, mobile and desktop with
 	# no scrolling or out-of-bounds buttons, including reduced motion.
 	for dims in [Vector2i(650,320), Vector2i(818,320), Vector2i(360,640), Vector2i(1280,720)]:
 		ProjectSettings.set_setting("paleverse/accessibility/reduced_motion", dims.x == 818)

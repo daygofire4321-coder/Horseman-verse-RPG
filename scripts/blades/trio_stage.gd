@@ -306,7 +306,7 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 	if who==Techniques.CHAMP and animated and is_alive and not reduced and p<1.0:
 		if bond_id=="clover_champ":
 			tint.a=1.0-.88*smoothstep(.06,.24,p)*(1.0-smoothstep(.47,.65,p))
-		elif move in ["champ_pounce","champ_ambush","champ_fade","champ_guardian"]:
+		elif move in ["champ_pounce","champ_ambush","champ_fade","champ_guardian","champ_shadow_step","champ_rake"]:
 			tint.a=1.0-.77*smoothstep(.04,.25,p)*(1.0-smoothstep(.42,.66,p))
 			if p<.28:frame=3;tex=atlases[who]
 	_shadow(at,span,1.0 if is_alive else .35)

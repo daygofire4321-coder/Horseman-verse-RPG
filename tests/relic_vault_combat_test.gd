@@ -237,10 +237,42 @@ func gear()->void:
 	check(int(equipped.members[T.DRAGON].hp)>int(base.members[T.DRAGON].hp),"Actual cover uses ward and heals wearer")
 	check(equipped.abilities.spent.has(T.DRAGON+":gear_hearth_bead"),"Cover heal one-time trigger recorded")
 	check(JSON.stringify(data)==snapshot,"Practice cannot modify equipped state or save")
+func expanded_gear()->void:
+	var p:=preload("res://scripts/blades/passive_abilities.gd")
+	var who:=T.DRAGON
+	# Disable intrinsic differences so each optional equipment effect can be
+	# verified exactly at its eligibility boundary.
+	var a:=p.new()
+	a.configure([who],{},"nightmare")
+	a.profiles[who]=[]
+	var war:Dictionary={
+		"lion_clasp":[p.context(80,100,1,false,false,true),p.context(80,100,1),2],
+		"pearl_cord":[p.context(80,100,1,true),p.context(80,100,1),1],
+		"oak_leaf_ward":[p.context(75,100,1),p.context(74,100,1),2],
+		"moonstone_guard":[p.context(50,100,4),p.context(50,100,3),3]
+	}
+	for id in war:
+		a.equip(who,[V.item(id)])
+		check(a.defend(who,20,war[id][0])==20-int(war[id][2]) and a.defend(who,20,war[id][1])==20,"Ward condition "+id)
+		check(a.defend(who,1,war[id][0])==1 and a.defend(who,0,war[id][0])==0,"Ward damage floor "+id)
+	var attacks:Dictionary={
+		"sun_medallion":[p.context(75,100,1),p.context(74,100,1),2],
+		"azure_whetstone":[p.context(80,100,1),p.context(80,100,1,true),1],
+		"silver_hourglass":[p.context(80,100,4),p.context(80,100,3),3]
+	}
+	for id in attacks:
+		a.equip(who,[V.item(id)])
+		check(a.attack(who,20,attacks[id][0])==20+int(attacks[id][2]) and a.attack(who,20,attacks[id][1])==20,"Relic condition "+id)
+		var bond:Dictionary=attacks[id][0].duplicate(true);bond.bond=true
+		check(a.attack(who,20,bond)==20 and a.attack(who,0,attacks[id][0])==0,"No Bond or zero hit modifier "+id)
+	a.equip(who,[V.item("crescent_fang")])
+	check(a.bonus_healing(who,10,1)==12 and a.bonus_healing(who,0,1)==0,"Crescent Fang bounded real heal bonus")
+	a.suppress_gear(who,1)
+	check(a.bonus_healing(who,10,1)==10 and a.bonus_healing(who,10,2)==12,"New gear suppressed by charm thief, resumes thereafter")
 func _initialize()->void:call_deferred("run")
 func run()->void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST")!="1":quit(2);return
-	components();mimic_and_gnomes();gear();support_checks()
+	components();mimic_and_gnomes();gear();expanded_gear();support_checks()
 	var count:=0
 	for mode in B.MODES:
 		for lineup in B.LINEUPS:

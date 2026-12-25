@@ -21,7 +21,69 @@ const STYLE := {
 	"magics_true_nature":"true_nature","staffless_whitefire":"whitefire","staffless_tempest":"tempest","staffless_reflection":"reflect","staffless_barrier":"fae_ward",
 	"clarent_crimson_cataclysm":"cataclysm","mordred_crush":"crush","mordred_cleave":"cleave","mordred_ram":"ram"
 }
+# New training FX atlas: each skill has its own painted effect and motion.
+const DRILLS := {
+	"street_feint":[0,"sidestep",.48,1.00],
+	"gram_embers":[1,"projectile",.58,1.55],
+	"resolute_step":[2,"spin",.51,1.08],
+	"excalibur_cross":[3,"cross",.51,1.25],
+	"dragon_ember_spiral":[4,"spiral",.57,1.40],
+	"gram_talon":[5,"dive",.52,1.42],
+	"cali_feather_step":[6,"ward",.54,1.18],
+	"excalibur_sunward":[7,"ward",.58,1.26],
+	"vyrden_dusk_flock":[8,"flock",.57,1.26],
+	"vyrden_white_lance":[9,"lance",.61,1.58],
+	"champ_rake":[10,"rake",.49,1.14],
+	"champ_shadow_step":[11,"vanish",.54,1.24]
+}
+static var _drill_atlas:Texture2D
+static func drill_texture(id:String)->Texture2D:
+	if not DRILLS.has(id):return null
+	if _drill_atlas==null:
+		_drill_atlas=load("res://assets/blades/practice/training_drill_fx.webp")
+	return _drill_atlas
+
+static func drill_effect(c:CanvasItem,action:String,source:Vector2,target:Vector2,s:float,p:float,damage:int,still:bool,tint:Color)->void:
+	var config:Array=DRILLS[action]
+	var tex:=drill_texture(action)
+	if tex==null:return
+	var index:int=config[0]
+	var kind:String=config[1]
+	var contact:float=config[2]
+	var span:float=config[3]*s
+	var cell:=tex.get_size()/Vector2(4,3)
+	var region:=Rect2(Vector2(index%4,floori(float(index)/4.0))*cell,cell)
+	var flight:=smoothstep(.21,contact,p)
+	var alpha:=pulse(p,.10,.28,contact+.09,.96)
+	var point:=target
+	var scale:=lerpf(.60,1.04,smoothstep(.12,contact+.12,p))
+	if kind in ["projectile","spiral","flock","lance"]:
+		point=source.lerp(target,flight)
+		if kind=="spiral":point.y+=sin(flight*TAU)*s*.16
+		elif kind=="flock":point.y-=sin(flight*PI)*s*.37
+	elif kind in ["ward","vanish"]:
+		point=source.lerp(target,smoothstep(contact-.13,contact+.05,p))
+		scale=.94+.18*sin(p*PI)
+	else:
+		alpha=pulse(p,contact-.18,contact-.035,contact+.10,.95)
+		if kind=="dive":point.y-=s*.38*(1.0-flight)
+		elif kind=="sidestep":point.y+=s*.12*(1.0-flight)
+		elif kind=="cross":scale*=.8+.2*sin(p*PI*2)
+		elif kind=="rake":point.x-=s*.27*(1.0-flight)
+	if still:
+		point=target if damage>0 else source
+		alpha=.72
+		scale=.95
+	elif damage<=0 and p>contact:alpha*=.25
+	var dims:=Vector2.ONE*span*scale
+	c.draw_texture_rect_region(tex,Rect2(point-dims*.5,dims),region,Color(1,1,1,alpha))
+	if not still and damage>0 and kind in ["cross","rake","dive","spin"]:
+		var second:=pulse(p,contact+.035,contact+.10,contact+.20,.96)
+		var extra:=dims*.67
+		c.draw_texture_rect_region(tex,Rect2(point+Vector2(s*.16,-s*.12)-extra*.5,extra),region,Color(1,1,1,second*.50))
+
 static func style(who:String,action:String)->String:
+	if DRILLS.has(action):return "drill"
 	if STYLE.has(action):return STYLE[action]
 	if action=="guard":return "fae_ward" if T.is_vyrden(who) else ("evade" if who==T.CHAMP else "parry")
 	if action=="activate":return "awaken"
@@ -41,9 +103,11 @@ static func pulse(p:float,a:float,b:float,c:float,d:float)->float:
 
 # Ranged techniques retain their stance (even in team battles).
 static func is_ranged(action:String)->bool:
+	if DRILLS.has(action):return DRILLS[action][1] in ["projectile","spiral","flock","lance"]
 	return str(STYLE.get(action,"")) in ["breath","dark_wave","inferno","horizon","phoenix","volley","swarm","tempest","whitefire","true_nature","cataclysm"]
 
 static func contact_at(action:String)->float:
+	if DRILLS.has(action):return float(DRILLS[action][2])
 	match str(STYLE.get(action,"")):
 		"horizon","cataclysm","true_nature":return .59
 		"breath","swarm","whitefire","volley","tempest","phoenix":return .54
@@ -155,7 +219,11 @@ static func white_magic(c:CanvasItem,source:Vector2,target:Vector2,s:float,p:flo
 		art(c,"burst",target,s*(.85 if kind in ["swarm","tempest","whitefire"] else .58),pulse(p,.52,.61,.72,.95)*.69)
 
 static func effect(c:CanvasItem,who:String,action:String,origin:Vector2,target:Vector2,s:float,p:float,damage:int,still:bool,powered:=false)->void:
-	if still or p>=1 or p<0 or s<10:return
+	if p>=1 or p<0 or s<10:return
+	if DRILLS.has(action):
+		drill_effect(c,action,origin-Vector2(0,s*.48),target,s,p,damage,still,color(who))
+		return
+	if still:return
 	var kind:=style(who,action)
 	if kind.is_empty():return
 	var tint:=color(who)
