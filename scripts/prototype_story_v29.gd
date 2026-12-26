@@ -3044,6 +3044,10 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 		fighters["blades/secret_first_clash"]={"kind":"Subchapter unlocked","name":BladesSecrets.TITLE}
 	if BladesSecrets.state(data).cleared:
 		fighters["blades/secret_first_clash_reward"]={"kind":"Unique reward unlocked","name":"Scorched Feather"}
+	if BladesSecrets.state(data,BladesSecrets.SECOND).discovered:
+		fighters["blades/secret_vyrden_duel"]={"kind":"Subchapter unlocked","name":BladesSecrets.SECOND_TITLE}
+	if BladesSecrets.state(data,BladesSecrets.SECOND).cleared:
+		fighters["blades/secret_vyrden_duel_reward"]={"kind":"Unique reward unlocked","name":"Butterfly Token"}
 	if BladesOpening.jacket_unlocked(data):
 		fighters["practice/calysta_jacket"] = {"kind":"Practice fighter unlocked","name":"Calysta (Jacket) & Excalibur"}
 	if BladesOpening.dragon_unlocked(data):

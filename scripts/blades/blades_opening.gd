@@ -99,6 +99,8 @@ var investigation_lines:Array=[]
 var investigation_line:=0
 var investigation_action:=""
 var secret_active:=false
+var secret_id:=Secrets.FIRST
+var secret_won:=false
 var secret_return:="secret_archive"
 var secret_lines:Array=[]
 var secret_index:=0
@@ -646,7 +648,7 @@ func _menu_view() -> void:
 	_button(box, "BladesChapterSelect", "Chapter Select", _enter_chapters)
 	if opening_passed(progress):
 		_button(box, "BladesRoutines", "Daily routines", _go.bind("routines"))
-		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) or bool(RelicVault.state(progress).get("accepted",false)) or CloverMystery.available(progress) or Secrets.state(progress).discovered else "Weapon Partner Practice", _go.bind("pick"))
+		_button(box, "BladesPractice", "Practice & Extras" if Binder.recruited(progress) or bool(RelicVault.state(progress).get("accepted",false)) or CloverMystery.available(progress) or Secrets.any_discovered(progress) else "Weapon Partner Practice", _go.bind("pick"))
 	save_warning = _text(box, "", 14, Color("#ffc2a8"))
 	save_warning.hide()
 	_spacer(true)
@@ -1171,23 +1173,7 @@ func _hydra_battle_view() -> void:
 
 
 func _hydra_cinematic_overlay() -> void:
-	# The joint finishing strike briefly fills the whole screen, even on
-	# phones. No input or save mutations happen during the illustration.
-	var cutin:=TextureRect.new()
-	cutin.name="BladesHydraBondCutin"
-	cutin.texture=_art_texture("story","ch14_clash")
-	cutin.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	cutin.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	cutin.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	cutin.z_index=20
-	add_child(cutin);cutin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cutin.modulate.a=0.0
-	var anim:=cutin.create_tween()
-	anim.tween_interval(.14)
-	anim.tween_property(cutin,"modulate:a",1.0,.20)
-	anim.tween_interval(.76)
-	anim.tween_property(cutin,"modulate:a",0.0,.27)
-	anim.tween_callback(cutin.queue_free)
+	preload("res://scripts/blades/bond_cinematic.gd").show_on(self, "hydra", HydraStage.BOND_TIME, bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)))
 
 func _story_battle_act(action: String) -> void:
 	if mode != "story_battle" or story_battle == null:
@@ -1445,11 +1431,12 @@ func _story_view() -> void:
 			var auxiliary := child as Button
 			auxiliary.custom_minimum_size.y = 34
 			auxiliary.add_theme_font_size_override("font_size", 13)
-	if inspection.is_empty() and page.id==Secrets.ANCHOR:
+	if inspection.is_empty() and page.id in [Secrets.ANCHOR,Secrets.SECOND_ANCHOR]:
 		var branch_row:=HBoxContainer.new();branch_row.add_theme_constant_override("separation",4);box.add_child(branch_row)
 		primary=_button(branch_row,"BladesAdvance",caption,_advance_story)
 		primary.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		var secret:=_button(branch_row,"BladesSecretFirstClash","Follow a black glimmer",_secret_open.bind(false))
+		var second:bool=page.id==Secrets.SECOND_ANCHOR
+		var secret:=_button(branch_row,"BladesSecretVyrdenDuel" if second else "BladesSecretFirstClash","Draw your blades" if second else "Follow a black glimmer",_secret_open.bind(false,Secrets.SECOND if second else Secrets.FIRST))
 		secret.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		if ultra_wide:primary.custom_minimum_size.y=34;secret.custom_minimum_size.y=34;secret.add_theme_font_size_override("font_size",13);primary.add_theme_font_size_override("font_size",13)
 	else:primary = _button(box, "BladesAdvance", caption, _advance_story)
@@ -1879,7 +1866,7 @@ func _practice_picker() -> void:
 		_button(choices,"BladesBinderArchive","Binder archive" if short else "Special Encounters • Tremor Binder",_go.bind("binder_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if bool(CloverMystery.state(progress).completed) or not Folklore.reward_ids(progress).is_empty():
 		_button(choices,"BladesSpecialQuests","Special quests",_go.bind("clover_mystery_archive" if bool(CloverMystery.state(progress).completed) else "folklore_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	if Secrets.state(progress).discovered:
+	if Secrets.any_discovered(progress):
 		_button(choices,"BladesSecretArchive","Secret subchapters",_go.bind("secret_archive")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if Techniques.finale_preview_unlocked(progress):
 		_button(choices,"BladesPracticeMorgan","Morgan • Boss Practice",_practice_morgan).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2045,6 +2032,7 @@ func _vn_safe(skip_pages := false) -> bool:
 	if not is_instance_valid(primary) or (primary.disabled and not skip_pages) or not is_instance_valid(game) or game._vn_modal_open():
 		return false
 	var current: Dictionary=story_pages[page_index]
+	if current.id in [Secrets.ANCHOR,Secrets.SECOND_ANCHOR]:return false
 	var next: Dictionary=story_pages[page_index+1]
 	return not current.get("battle") is Dictionary and not next.get("battle") is Dictionary and current.get("action","Continue")=="Continue" and current.get("inspect",[]).is_empty() and next.get("action","Continue")=="Continue" and next.get("inspect",[]).is_empty() and current["section"]==next["section"]
 func _vn_toggle() -> void:
@@ -2416,7 +2404,7 @@ func _practice_trio()->void:
 	_begin_trio({"label":"Trio Bond Practice","enemy":"Training echo","enemy_sprite":"ch06_shadow_swordsman","enemy_hp":280,"enemy_attack":9,"lineup":"trio"},true)
 
 func _begin_trio(record:Dictionary,training:bool)->void:
-	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN):return
+	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN) and not (secret_active and secret_id==Secrets.SECOND and bool(record.get("secret_vyrden_duel",false))):return
 	var candidate:=Trio.new()
 	if not candidate.configure(record,progress,_battle_difficulty(),training):return
 	trio_battle=candidate;trio_spec=candidate.spec.duplicate(true);trio_practice=training
@@ -2472,7 +2460,11 @@ func _trio_battle_view()->void:
 		var effect:=b.active_statuses(who)
 		members_text.append("%s %d/%d%s" % [Trio.LABELS[who],info.hp,info.max_hp,(" ("+effect+")") if not effect.is_empty() else ""])
 	if not short:_text(box,"  •  ".join(members_text),13 if compact else 15,COLORS.quiet)
-	if b.finished() and bool(trio_spec.get("mystery_duel",false)):
+	if b.finished() and secret_active and secret_id==Secrets.SECOND:
+		_text(box,"The ward breaks. Vyrden lowers his staff." if b.success() else "Vyrden calls a halt. Nobody is seriously hurt.",13 if short else 16,COLORS.paper)
+		_button(box,"BladesSecretVyrdenResolve","Hear him out",_secret_vyrden_resolve.bind(b.success()))
+		if not b.success():_button(box,"BladesTrioRetry","Retry",_begin_trio.bind(trio_spec,trio_practice))
+	elif b.finished() and bool(trio_spec.get("mystery_duel",false)):
 		_text(box,"Sparring ends. Nobody is seriously hurt." if b.success() else "Vyrden calls a halt to the misunderstanding. Nobody is seriously hurt.",13 if short else 16,COLORS.paper)
 		_button(box,"BladesMysteryEndDuel","End the misunderstanding",_mystery_duel_resolve.bind("win" if b.success() else "loss"))
 	elif b.finished():
@@ -2547,7 +2539,7 @@ func _trio_battle_view()->void:
 				var activate:=_button(second,"BladesTrioActivate","White Butterflies" if actor==Techniques.VYRDEN else "Blade Mode",_trio_act.bind("activate"))
 				activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
 			_button(second,"BladesTrioMoves","Techniques",_trio_switch.bind("moves")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			_button(second,"BladesTrioBonds","Bond Ultimates",_trio_switch.bind("bonds")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			if not b.bonds.is_empty():_button(second,"BladesTrioBonds","Bond Ultimates",_trio_switch.bind("bonds")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			_button(second if short else box,"BladesTrioLeave","Withdraw" if b.invasion else "Back",_leave_trio).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	if short:
 		for button in box.find_children("*","Button",true,false):
@@ -2579,26 +2571,7 @@ func _trio_act(action:String)->void:
 	_render()
 
 func _trio_cinematic(id:String)->void:
-	var cutin:=TextureRect.new()
-	cutin.name="BladesTrioBondCutin"
-	cutin.texture=_art_texture("story",str(Trio.PAIRS[id].art))
-	if cutin.texture==null:return
-	cutin.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;cutin.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	cutin.mouse_filter=Control.MOUSE_FILTER_IGNORE;cutin.z_index=22
-	add_child(cutin);cutin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var reduced:=bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false))
-	var anim:=cutin.create_tween()
-	if reduced:
-		anim.tween_interval(1.65)
-	elif id=="clover_champ":
-		cutin.modulate.a=0
-		anim.tween_interval(.08);anim.tween_property(cutin,"modulate:a",1.0,.18)
-		anim.tween_interval(.66);anim.tween_property(cutin,"modulate:a",0.0,.28)
-	else:
-		cutin.modulate.a=0
-		anim.tween_interval(.12);anim.tween_property(cutin,"modulate:a",1.0,.20)
-		anim.tween_interval(.76);anim.tween_property(cutin,"modulate:a",0.0,.27)
-	anim.tween_callback(cutin.queue_free)
+	preload("res://scripts/blades/bond_cinematic.gd").show_on(self, id, PracticeStage.MoveFX.bond_duration(id), bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)))
 
 func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
@@ -2640,6 +2613,7 @@ func _finish_trio()->void:
 	else:_adventure_resolution([])
 
 func _leave_trio()->void:
+	if secret_active and secret_id==Secrets.SECOND:_secret_exit();return
 	if not str(trio_spec.get("folklore_id","")).is_empty():
 		_folklore_clear_battle();_go("folklore_case");return
 	if bool(trio_spec.get("clover_mystery",false)):
@@ -3943,30 +3917,32 @@ func _folklore_finish_battle()->void:
 # anchored to Chapter 9's airborne approach, not the Chapter 13 reunion.
 # The only writes are one-time discovery and first victory; the actual
 # chapter page and original save checkpoint remain exactly where they were.
-func _secret_open(archive:bool)->void:
+func _secret_open(archive:bool,id:=Secrets.FIRST)->void:
 	if archive:
-		if mode!="secret_archive" or not Secrets.state(progress).discovered:return
+		if mode!="secret_archive" or not Secrets.state(progress,id).discovered:return
 	else:
-		if mode!="story" or page_index<0 or page_index>=story_pages.size() or story_pages[page_index].id!=Secrets.ANCHOR or not inspection.is_empty() or not Secrets.available(progress):return
-		if not Secrets.state(progress).discovered:
+		if mode!="story" or page_index<0 or page_index>=story_pages.size() or story_pages[page_index].id!=Secrets.anchor(id) or not inspection.is_empty() or not Secrets.available(progress,id):return
+		if not Secrets.state(progress,id).discovered:
 			var data:=progress.duplicate(true)
-			if not Secrets.discover(data) or not _commit(data):return
+			if not Secrets.discover(data,id) or not _commit(data):return
 	secret_return="secret_archive" if archive else "story"
+	secret_id=id;secret_won=false
 	secret_active=true;secret_ending=false;secret_first_clear=false;secret_index=0
-	secret_lines=Secrets.INTRO.duplicate(true)
+	secret_lines=Secrets.intro(id)
 	_go("secret_scene")
 
 func _secret_archive_view()->void:
-	if not Secrets.state(progress).discovered:_go("pick");return
+	if not Secrets.any_discovered(progress):_go("pick");return
 	underlay.texture=_art_texture("story","ch09_roofnight");underlay.modulate=Color(.72,.72,.8)
 	_spacer(true)
 	var box:=_panel(830)
 	var short:=get_viewport_rect().size.y<395
 	_text(box,"SECRET SUBCHAPTERS",18 if short else 26,COLORS.calysta)
-	_text(box,"Chapter 9 • Alternate outcome",13 if short else 16,COLORS.quiet)
-	var cleared:=bool(Secrets.state(progress).cleared)
-	_button(box,"BladesSecretReplay",Secrets.TITLE+(" • Cleared" if cleared else " • Discovered"),_secret_open.bind(true))
-	_text(box,"Scorched Feather acquired. Replay for fun." if cleared else "Win the duel to earn a unique reward.",13 if short else 16)
+	for id in Secrets.IDS:
+		if not Secrets.state(progress,id).discovered:continue
+		var cleared:=bool(Secrets.state(progress,id).cleared)
+		_button(box,"BladesSecretReplay" if id==Secrets.FIRST else "BladesSecretReplay_"+id,"Ch. %d • %s%s" % [Secrets.chapter(id),Secrets.title(id)," • Cleared" if cleared else " • Discovered"],_secret_open.bind(true,id))
+	_text(box,"Win an alternate duel to earn a unique reward.",13 if short else 16)
 	_button(box,"BladesSecretArchiveBack","Back to Extras",_go.bind("pick"))
 	_spacer(true)
 
@@ -3974,14 +3950,14 @@ func _secret_scene_view()->void:
 	if not secret_active or secret_lines.is_empty():_secret_exit();return
 	var short:=get_viewport_rect().size.y<395
 	var wide:=short and get_viewport_rect().size.x>=600
-	underlay.texture=_art_texture("story","ch08_alley");underlay.modulate=Color(.72,.72,.8)
+	underlay.texture=_art_texture("story","ch10_cliff" if secret_id==Secrets.SECOND else "ch08_alley");underlay.modulate=Color(.72,.72,.8)
 	var line:Dictionary=secret_lines[secret_index]
 	var art:=_art_texture("story",str(line.get("art","")))
 	var portrait:=_art_texture("portraits",str(line.get("portrait","")))
 	_spacer(true)
 	var box:=_panel(960)
-	_text(box,Secrets.TITLE.to_upper(),16 if short else 25,COLORS.calysta)
-	_text(box,"Alternate Chapter 9 • "+("Resolution" if secret_ending else "First encounter"),12 if short else 15,COLORS.quiet)
+	_text(box,Secrets.title(secret_id).to_upper(),16 if short else 25,COLORS.calysta)
+	_text(box,"Alternate Chapter %d • " % Secrets.chapter(secret_id)+("Resolution" if secret_ending else "First encounter"),12 if short else 15,COLORS.quiet)
 	var layout:BoxContainer=HBoxContainer.new() if wide else VBoxContainer.new()
 	box.add_child(layout)
 	if art!=null or portrait!=null:
@@ -3996,9 +3972,9 @@ func _secret_scene_view()->void:
 	_text(words,str(line.text),14 if short else (16 if _compact() else 20),COLORS.paper)
 	_text(words,"%d / %d" % [secret_index+1,secret_lines.size()],12,COLORS.quiet)
 	if secret_ending and secret_index==secret_lines.size()-1:
-		_text(words,"UNIQUE ITEM • Scorched Feather" if secret_first_clear else "Replay complete • No duplicate reward",13 if short else 17,COLORS.calysta)
+		_text(words,("UNIQUE ITEM • Butterfly Token" if secret_id==Secrets.SECOND else "UNIQUE ITEM • Scorched Feather") if secret_first_clear else ("No reward earned • Continue the story" if secret_id==Secrets.SECOND and not secret_won else "Replay complete • No duplicate reward"),13 if short else 17,COLORS.calysta)
 		if not short and secret_first_clear:
-			_text(words,"Equip later in optional encounters • first damaging hit reduced by 4.",13,COLORS.quiet)
+			_text(words,"Equip later • reduce damage by 2 every third round." if secret_id==Secrets.SECOND else "Equip later in optional encounters • first damaging hit reduced by 4.",13,COLORS.quiet)
 	var last:=secret_index+1==secret_lines.size()
 	var nav:=HBoxContainer.new();box.add_child(nav)
 	_button(nav,"BladesSecretNext",("Return to story" if secret_return=="story" else "Return to archive") if last and secret_ending else ("Begin duel" if last else "Continue"),_secret_next).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -4011,9 +3987,22 @@ func _secret_next()->void:
 	if mode!="secret_scene" or not secret_active:return
 	if secret_index+1<secret_lines.size():secret_index+=1;_render();return
 	if secret_ending:_secret_exit();return
-	_begin_encounter(Secrets.encounter())
+	if secret_id==Secrets.SECOND:_begin_trio(Secrets.encounter(secret_id),true)
+	else:_begin_encounter(Secrets.encounter())
+
+func _secret_vyrden_resolve(won:bool)->void:
+	if not secret_active or secret_id!=Secrets.SECOND or trio_battle==null or not trio_battle.finished() or won!=trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
+	var data:=progress.duplicate(true)
+	secret_won=won
+	secret_first_clear=won and not Secrets.state(data,secret_id).cleared
+	if secret_first_clear and (not Secrets.clear(data,secret_id) or not _commit(data)):return
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+	secret_ending=true;secret_index=0;secret_lines=(Secrets.VYRDEN_WIN if won else Secrets.VYRDEN_LOSS).duplicate(true)
+	_go("secret_scene")
 
 func _secret_exit()->void:
+	if secret_id==Secrets.SECOND:
+		trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
 	story_battle=null;story_battle_spec.clear();street_battle=false;secret_active=false;secret_ending=false;secret_first_clear=false
 	secret_lines.clear();secret_index=0
 	_go(secret_return)

@@ -4,7 +4,7 @@ extends RefCounted
 const INVESTIGATIONS:=["investigation_midnight_express","investigation_forgotten_knight","investigation_mirror_thief","investigation_lantern_keeper","investigation_drowned_bell"]
 const MYSTERY:=["investigation_doppelganger","investigation_clover_duel"]
 const FOLKLORE:=["folklore_baobhan_sith","folklore_afanc"]
-const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]+INVESTIGATIONS+MYSTERY+FOLKLORE
+const PROFILES:=["gnome_scouts","mimic_first","gnome_wardens","mimic_second","gnome_vanguard","gilded_poltergeist"]+INVESTIGATIONS+MYSTERY+FOLKLORE+["secret_vyrden_duel"]
 const MIMICS:=["mimic_first","mimic_second"]
 const BOSS:="gilded_poltergeist"
 const COMPONENTS:=["helm","blade","amulet"]
@@ -23,6 +23,10 @@ static func components(maximum:int)->Dictionary:
 static func next(profile:String,round_number:int,phase:int,inspected:bool)->Dictionary:
 	var beat:=posmod(round_number-1,3)
 	match profile:
+		"secret_vyrden_duel":
+			if beat==0:return spell("vyrden_ward","Butterfly Ward","none",0.0,"inv_vyrden","Ward slows incoming damage; prepare together")
+			if beat==1:return spell("vyrden_blink","Blink Strike","single",1.38,"inv_vyrden","Protect the marked ally from the teleporting mage")
+			return spell("vyrden_swarm","Black Butterfly Swarm","all",.80,"inv_vyrden","Brace together against the nonlethal swarm")
 		"folklore_baobhan_sith":
 			if beat==0:return spell("fae_charm","Compelling Waltz","single",.90 if phase==1 else 1.12,"inv_dance","Brace or become enchanted: next-round damage reduced")
 			if beat==1:return spell("fae_drain","Crimson Step","single",1.24 if phase==1 else 1.42,"inv_dance","Guard the marked ally to prevent health drain")

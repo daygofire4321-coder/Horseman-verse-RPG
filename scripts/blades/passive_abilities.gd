@@ -69,6 +69,7 @@ static func enemy_slots(record:Dictionary)->Array:
 	if name in ["Training echo","Training dummy","Practice dummy"]:
 		return [ability_row("training","Practice Target","native",0,"Retaliates predictably to let you test your techniques.")]
 	match str(record.get("vault_profile","")):
+		"secret_vyrden_duel":return [ability_row("black_butterfly_ward","Black Butterfly Ward","native",0,"The ward reduces incoming damage by 35% on its announced round."),ability_row("blink_reflex","Blink Reflex","def_first",3,"First damaging hit reduced by 3.")]
 		"folklore_baobhan_sith":return [ability_row("compelling_waltz","Compelling Waltz","native",0,"Unbraced marked hits enchant the next round, reducing outgoing damage. Broken Rhythm exposes the fairy."),ability_row("crimson_step","Crimson Step","native",0,"Unguarded drain heals from a limited 8% reserve. Guard to deny it.")]
 		"folklore_afanc":return [ability_row("river_dam","River Dam","native",0,"The dam cushions damage during its construction. The collapse exposes the Afanc."),ability_row("flood_strength","Flood Strength","atk_low",2,"Deal +2 direct damage at 35% HP or below.")]
 		"investigation_midnight_express":return [ability_row("last_departure","Last Departure","native",0,"Alternates between marked charges, whistle and braking. Braking leaves an opening."),ability_row("ticket_guard","Spectral Ticket","def_first",3,"First damaging hit reduced by 3.")]

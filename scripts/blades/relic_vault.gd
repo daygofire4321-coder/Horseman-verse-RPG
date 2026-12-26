@@ -66,7 +66,8 @@ const SPECIAL_ITEMS:=[
 	["wayfarers_compass","Wayfarer's Compass","ward",0,"def_period",3,.35,3,0,"Reduce direct damage by 3 every third round."],
 	["silver_dance_brooch","Silver Dance Brooch","ward",0,"resist_deception",1,.35,3,0,"Once per battle, resist a deception or enchanting dance status. Direct damage still applies."],
 	["afanc_riverstone","Floodkeeper's Riverstone","relic",0,"guard_heal",6,.35,3,0,"Once per battle, recover 6 HP after successfully covering an ally."],
-	["scorched_feather","Scorched Feather","ward",0,"def_first",4,.35,3,0,"Reduce the first damaging hit of each optional battle by 4."]
+	["scorched_feather","Scorched Feather","ward",0,"def_first",4,.35,3,0,"Reduce the first damaging hit of each optional battle by 4."],
+	["butterfly_token","Butterfly Token","ward",0,"def_period",2,.35,3,0,"Reduce direct damage by 2 every third round."]
 ]
 
 static func _earned_rewards(data:Dictionary)->Array:

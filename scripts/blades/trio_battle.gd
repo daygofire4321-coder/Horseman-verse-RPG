@@ -40,8 +40,8 @@ const PAIRS := {
 	"trio":{"members":TEAM,"name":"Threefold Dawn","damage":181,"art":"bond_blades_trio"},
 	"clover_champ":{"members":[T.DRAGON,T.CHAMP],"name":"Six Paws, One Shadow","damage":118,"art":"bond_clover_champ"}
 }
-const LABELS := {T.DRAGON:"Clover",T.JACKET:"Calysta",T.VYRDEN:"Vyrden",T.CHAMP:"Champ",BINDER:"Tremor Binder"}
-const PARTNERS := {T.DRAGON:"Gram",T.JACKET:"Excalibur",T.VYRDEN:"White Butterflies",T.CHAMP:"Companion",BINDER:"Bound Creature"}
+const LABELS := {"clover":"Clover","calysta":"Calysta",T.DRAGON:"Clover",T.JACKET:"Calysta",T.VYRDEN:"Vyrden",T.CHAMP:"Champ",BINDER:"Tremor Binder"}
+const PARTNERS := {"clover":"Gram","calysta":"Excalibur",T.DRAGON:"Gram",T.JACKET:"Excalibur",T.VYRDEN:"White Butterflies",T.CHAMP:"Companion",BINDER:"Bound Creature"}
 var party:Array=TEAM.duplicate()
 var lineup:="trio"
 var members: Dictionary = {}
@@ -133,7 +133,11 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	if raw_hp < 1 or raw_attack < 1 or raw_hp > 2000 or raw_attack > 200: return false
 	var requested_profile:=str(record.get("vault_profile",""))
 	# This narrative-only duel is never a selectable or saved party lineup.
-	if requested_profile=="investigation_clover_duel":
+	if requested_profile=="secret_vyrden_duel":
+		if T.completed_chapter(data)<9:return false
+		lineup="trio"
+		party=["clover","calysta"]
+	elif requested_profile=="investigation_clover_duel":
 		if not T.actor_unlocked(data,T.JACKET) or not T.actor_unlocked(data,T.VYRDEN):return false
 		lineup="trio"
 		party=[T.JACKET,T.VYRDEN]
@@ -195,10 +199,15 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 		var level := A.level(data,"tremors") if who==BINDER else A.level(data,who)
 		var max_hp := (112 if who==T.DRAGON else (106 if who==T.JACKET else (102 if who==T.CHAMP else (110 if who==BINDER else 94)))) + (level-1)*4
 		var learned := T.known(data,who,18)
+		if vault_profile=="secret_vyrden_duel":
+			level=3
+			max_hp=108 if who=="clover" else 102
+			learned=["street_counter","dragon_breath","black_flame_wave"] if who=="clover" else ["turning_kick","calis_guidance","radiant_break"]
 		if who==BINDER:
 			learned=["binder_observe","binder_command"]+binder_moves.keys()+(["binder_seal"] if first_bound else ["binder_tag"])
-		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":0,"cooldowns":{},"moves":learned}
+		members[who]={"level":level,"max_hp":max_hp,"hp":max_hp,"gauge":0,"active":2 if vault_profile=="secret_vyrden_duel" else 0,"cooldowns":{},"moves":learned}
 	enemy_max = maxi(1,roundi((float(raw_hp)*2.45+80.0+float(A.level(data,T.DRAGON)-4)*16.0)*scale.x))
+	if vault_profile=="secret_vyrden_duel":enemy_max=roundi(float(raw_hp)*scale.x)
 	if vault_profile=="investigation_clover_duel":
 		# Two allies; HP represents a controlled sparring threshold, not lethal damage.
 		enemy_max=maxi(1,roundi(enemy_max*.73))
@@ -228,7 +237,8 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	abilities.configure(party,spec,difficulty)
 	# Trio Battle is only used for optional encounters and practice; the
 	# canonical story models never load equipment or their spent flags.
-	for who in party:abilities.equip(who,RelicVault.equipped(data,who))
+	if vault_profile!="secret_vyrden_duel":
+		for who in party:abilities.equip(who,RelicVault.equipped(data,who))
 	configured=true
 	return true
 
@@ -415,7 +425,7 @@ func act(action: String) -> String:
 	last_actor=who;last_action=action;last_members=[who];last_damage=0;_clear_enemy_feedback()
 	var activated:=action=="activate"
 	var power:=int(state.active)>0
-	if power and who==T.JACKET:guarding[who]=.5
+	if power and T.is_calysta(who):guarding[who]=.5
 	var level_bonus:=int(state.level)-1
 	if activated:
 		state.gauge=0;state.active=2
@@ -463,7 +473,7 @@ func _enemy_hit(who: String, base: int, status_id:String="",allow_cover:bool=tru
 	var state:Dictionary=members[actual]
 	var multiplier:=float(guarding.get(actual,1.0))
 	if invasion and round_number%3==2:multiplier*=.76
-	if int(state.active)>0 and actual==T.JACKET:multiplier=minf(multiplier,.50)
+	if int(state.active)>0 and T.is_calysta(actual):multiplier=minf(multiplier,.50)
 	if ward:multiplier*=.65
 	if slow:multiplier*=.76
 	if binder_slowed and (first_bound or morgan or mordred or not vault_profile.is_empty() or round_number%3==0):multiplier*=.85
@@ -797,6 +807,8 @@ func _vault_update_phase()->void:
 
 func _vault_damage(amount:int)->int:
 	if amount<=0:return 0
+	if vault_profile=="secret_vyrden_duel" and next_spell().id=="vyrden_ward":
+		amount=maxi(1,roundi(float(amount)*.65))
 	var target:=vault_target if vault_targets().has(vault_target) else "core"
 	last_vault_target=target
 	if vault_profile==VaultRules.BOSS and target!="core":

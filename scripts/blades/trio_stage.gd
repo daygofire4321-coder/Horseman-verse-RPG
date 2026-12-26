@@ -181,6 +181,9 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				foe_windup_region=Rect2(bitmap.get_used_rect())
 			if foe_windup_region.size.x<1:foe_windup_region=Rect2(Vector2.ZERO,foe_windup.get_size())
 
+	if vault_profile=="secret_vyrden_duel":
+		foe_recover=_sprite("secret_vyrden_recover")
+		foe_recover_region=_used_region(foe_recover)
 	if not state.morgan and not state.mordred and not first_bound and vault_profile.is_empty():
 		var prefix:="res://assets/blades/practice/"+str(state.enemy_texture)+"_polish_"
 		for key in ["windup","attack","recover"]:
@@ -360,7 +363,7 @@ func _draw()->void:
 	var spell_p:=clampf((elapsed-length)/MORGAN_CAST_TIME,0.0,1.0) if not enemy_spell.is_empty() else 1.0
 	if reduced and not enemy_spell.is_empty():spell_p=.62
 	var casting:=not enemy_spell.is_empty() and spell_p>0.0 and spell_p<1.0
-	var alpha:=1.0 if int(state.enemy_hp)>0 or vault_profile=="investigation_clover_duel" else (1.0-smoothstep(.75 if is_bond else .55,.98,p))
+	var alpha:=1.0 if int(state.enemy_hp)>0 or vault_profile in ["investigation_clover_duel","secret_vyrden_duel"] else (1.0-smoothstep(.75 if is_bond else .55,.98,p))
 	if alpha>.005 and foe!=null and foe_region.size.x>0:
 		var striking:bool=foe_action!=null and ((casting and spell_p>=.25) if (state.morgan or state.mordred or first_bound or not vault_profile.is_empty()) else (not state.last_enemy_hits.is_empty() and p>=.58 and p<.96))
 		var texture:Texture2D=foe_action if striking else foe
@@ -370,6 +373,7 @@ func _draw()->void:
 		if vault_is_boss and vault_phase>=3 and vault_exposed!=null and (reduced or vault_last_broken.is_empty() or p>=.55):
 			texture=vault_exposed_action if striking and vault_exposed_action!=null else vault_exposed
 			region=vault_exposed_action_region if striking and vault_exposed_action!=null else vault_exposed_region
+		if casting and vault_profile=="secret_vyrden_duel" and spell_p>.79 and foe_recover!=null:texture=foe_recover;region=foe_recover_region
 		if casting and (spell_p<.25 or (state.mordred and enemy_spell.scope=="none")) and foe_windup!=null:texture=foe_windup;region=foe_windup_region
 		if not state.morgan and not state.mordred and not first_bound and vault_profile.is_empty() and not state.last_enemy_hits.is_empty():
 			if p>=.42 and p<.58 and foe_windup!=null:texture=foe_windup;region=foe_windup_region
@@ -849,7 +853,7 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 	var impact:=smoothstep(.34,.52,p)*(1.0-smoothstep(.72,.99,p))
 	var tint:=VAULT_VIOLET if fx in ["enchanted_wave","enchanted_misfire","mimic_lure","stolen_charm","poltergeist_amulet","poltergeist_storm","poltergeist_core"] else VAULT_GOLD
 	if fx.begins_with("inv_"):
-		var colors:Dictionary={"inv_rail":Color("#9ce5f2"),"inv_knight":VAULT_GOLD,"inv_mirror":Color("#d8b4ff"),"inv_lantern":Color("#a6ee80"),"inv_bell":Color("#65b8ef"),"inv_doppel":Color("#ee6caa"),"inv_duel":Color("#ac7be1"),"inv_dance":Color("#f18ac7"),"inv_afanc":Color("#53d2ec")}
+		var colors:Dictionary={"inv_rail":Color("#9ce5f2"),"inv_knight":VAULT_GOLD,"inv_mirror":Color("#d8b4ff"),"inv_lantern":Color("#a6ee80"),"inv_bell":Color("#65b8ef"),"inv_doppel":Color("#ee6caa"),"inv_duel":Color("#ac7be1"),"inv_dance":Color("#f18ac7"),"inv_afanc":Color("#53d2ec"),"inv_vyrden":Color("#75b7fa")}
 		tint=colors.get(fx,VAULT_GOLD)
 		_seal_circle(origin,span*.26,tint,charge,p*.36)
 		_rays(origin,span*.27,10,-PI,TAU,p,tint,charge*.75)
@@ -863,6 +867,7 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 		_rays(origin,span*.29,8,-PI,TAU,p,tint,charge)
 	else:
 		_crescent(origin+Vector2(-span*.11,0),span*.21,-2.4,.60,span*.04,tint,Color.WHITE,charge)
+	if fx=="inv_vyrden":_butterflies(origin,span*.38,p*2.0,maxf(charge,impact),false)
 	if scope=="none":
 		_seal_circle(origin,span*.31,tint,impact,p*.24)
 		_rays(origin,span*.37,10,-PI,TAU,p,tint,impact*.70)
@@ -872,7 +877,11 @@ func _vault_attack_fx(enemy_at:Vector2,homes:Dictionary,span:float,p:float)->voi
 	for who in state.last_enemy_hits:
 		if not homes.has(who):continue
 		var target:Vector2=homes[who]-Vector2(0,span*.39)
-		if fx=="inv_rail":
+		if fx=="inv_vyrden":
+			var point:=origin.lerp(target,smoothstep(.2,.60,p))
+			_butterflies(point,span*.35,p*3.0,impact,false)
+			_rays(target,span*.31,9,-PI,TAU,p,tint,impact)
+		elif fx=="inv_rail":
 			var point:=origin.lerp(target,smoothstep(.32,.55,p))
 			for i in 3:
 				var shift:=Vector2(0,(i-1)*span*.10)
