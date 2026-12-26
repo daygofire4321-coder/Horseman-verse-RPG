@@ -10,6 +10,11 @@ const ORIGINALS := {
 	"trio":"bond_blades_trio",
 	"clover_champ":"bond_clover_champ",
 	"hydra":"ch14_clash",
+	"arthur_mordred":"",
+	"morgan_mordred":"",
+	"morgan_berserker":"",
+	"arthur_merlin":"",
+	"merlin_vyrden":"",
 }
 const PANEL_COUNT := 4
 var frames: Array[Texture2D] = []
@@ -44,16 +49,27 @@ func configure(id: String, duration: float, still: bool) -> void:
 	presentation_time = minf(1.65, duration) if still else duration * .56
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 24
-	var original := ART + str(ORIGINALS.get(id, "")) + ".webp"
+	var legacy_name := str(ORIGINALS.get(id, ""))
+	var original := ART + legacy_name + ".webp"
 	if not still:
 		for path in frame_paths(id):
 			if ResourceLoader.exists(path):
 				var texture := ResourceLoader.load(path) as Texture2D
 				if texture != null: frames.append(texture)
 	# Reduced motion intentionally shows just one static picture.
-	if (still or frames.is_empty()) and ResourceLoader.exists(original):
-		var texture := ResourceLoader.load(original) as Texture2D
-		if texture != null: frames.append(texture)
+	if still or frames.is_empty():
+		if not legacy_name.is_empty() and ResourceLoader.exists(original):
+			var texture := ResourceLoader.load(original) as Texture2D
+			if texture != null: frames.append(texture)
+		else:
+			# New bonds have no separate legacy illustration. Use their first
+			# available panel as the stationary reduced-motion presentation.
+			for path in frame_paths(id):
+				if not ResourceLoader.exists(path): continue
+				var texture := ResourceLoader.load(path) as Texture2D
+				if texture != null:
+					frames.append(texture)
+					break
 
 func _ready() -> void:
 	if frames.is_empty():

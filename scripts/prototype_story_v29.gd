@@ -3033,6 +3033,7 @@ func _love_unlock_snapshot(data: Dictionary, legacy := false) -> Dictionary:
 
 const BladesSecrets:=preload("res://scripts/blades/secret_subchapters.gd")
 const BladesCamelot:=preload("res://scripts/blades/techniques.gd")
+const BladesTrio:=preload("res://scripts/blades/trio_battle.gd")
 
 func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if not BladesOpening.opening_passed(data):
@@ -3079,6 +3080,8 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if BladesCamelot.camelot_unlocked(data):
 		for who in BladesCamelot.CAMELOT_FORMS:
 			fighters["blades/"+who]={"kind":"Camelot fighter unlocked","name":BladesCamelot.display_name(who)}
+		for id in BladesTrio.CAMELOT_BONDS:
+			fighters["blades/bond_"+id]={"kind":"Bond Ultimate unlocked","name":str(BladesTrio.PAIRS[id].name)}
 	for id in fighters:
 		fighters[id]["theme"]="blades"
 	return fighters

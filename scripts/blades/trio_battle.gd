@@ -33,15 +33,25 @@ static func allowed_lineup(data:Dictionary,id:String)->bool:
 	if id.begins_with("binder_"):return Binder.recruited(data)
 	return T.actor_unlocked(data,T.CHAMP)
 
+const CAMELOT_BONDS := ["arthur_mordred","morgan_mordred","morgan_berserker","arthur_merlin","merlin_vyrden"]
+static func camelot_bond_record(id:String)->Dictionary:
+	if id not in CAMELOT_BONDS:return {}
+	return {"camelot_bond":id,"label":str(PAIRS[id].name)+" • Bond trial","enemy":"Tarasque (Practice Echo)","enemy_sprite":"tremor_tarasque","enemy_action_sprite":"tremor_tarasque_charge","enemy_hp":620,"enemy_attack":28,"location":"ch17_quiet_ruins"}
+
 const PAIRS := {
+	"arthur_mordred":{"members":[T.ARTHUR,T.KNIGHT_MORDRED],"name":"A King's Legacy","damage":152,"art":"bond_arthur_mordred"},
+	"morgan_mordred":{"members":[T.MORGAN,T.KNIGHT_MORDRED],"name":"Blood of the Court","damage":158,"art":"bond_morgan_mordred"},
+	"morgan_berserker":{"members":[T.MORGAN,T.MORDRED],"name":"Mother's Ruin","damage":164,"art":"bond_morgan_berserker"},
+	"arthur_merlin":{"members":[T.ARTHUR,T.MERLIN],"name":"The Once and Future King","damage":150,"art":"bond_arthur_merlin"},
+	"merlin_vyrden":{"members":[T.MERLIN,T.VYRDEN],"name":"A Thousand White Wings","damage":152,"art":"bond_merlin_vyrden"},
 	"clover_calysta":{"members":[T.DRAGON,T.JACKET],"name":"Courage & Ferocity","damage":112,"art":"bond_clover_calysta"},
 	"clover_vyrden":{"members":[T.DRAGON,"vyrden"],"name":"Midnight Convergence","damage":98,"art":"bond_clover_vyrden"},
 	"calysta_vyrden":{"members":[T.JACKET,"vyrden"],"name":"Wings of Radiance","damage":83,"art":"bond_calysta_vyrden"},
 	"trio":{"members":TEAM,"name":"Threefold Dawn","damage":181,"art":"bond_blades_trio"},
 	"clover_champ":{"members":[T.DRAGON,T.CHAMP],"name":"Six Paws, One Shadow","damage":118,"art":"bond_clover_champ"}
 }
-const LABELS := {"clover":"Clover","calysta":"Calysta",T.DRAGON:"Clover",T.JACKET:"Calysta",T.VYRDEN:"Vyrden",T.CHAMP:"Champ",BINDER:"Tremor Binder"}
-const PARTNERS := {"clover":"Gram","calysta":"Excalibur",T.DRAGON:"Gram",T.JACKET:"Excalibur",T.VYRDEN:"White Butterflies",T.CHAMP:"Companion",BINDER:"Bound Creature"}
+const LABELS := {"clover":"Clover","calysta":"Calysta",T.DRAGON:"Clover",T.JACKET:"Calysta",T.VYRDEN:"Vyrden",T.CHAMP:"Champ",BINDER:"Tremor Binder",T.ARTHUR:"Arthur",T.MERLIN:"Merlin",T.MORGAN:"Morgan",T.KNIGHT_MORDRED:"Mordred",T.MORDRED:"Mordred (Berserker)"}
+const PARTNERS := {"clover":"Gram","calysta":"Excalibur",T.DRAGON:"Gram",T.JACKET:"Excalibur",T.VYRDEN:"White Butterflies",T.CHAMP:"Companion",BINDER:"Bound Creature",T.ARTHUR:"Clarent",T.MERLIN:"Fae Magic",T.MORGAN:"Dark Magic",T.KNIGHT_MORDRED:"Swordsmanship",T.MORDRED:"Clarent"}
 var party:Array=TEAM.duplicate()
 var lineup:="trio"
 var members: Dictionary = {}
@@ -69,6 +79,9 @@ var last_members: Array = []
 var last_enemy_hits: Dictionary = {}
 var last_damage := 0
 var configured := false
+var camelot_bond := ""
+var ally_helmet_intact := false
+var ally_helmet_just_broke := false
 var invasion := false
 var morgan := false
 var mordred := false
@@ -133,7 +146,14 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	if raw_hp < 1 or raw_attack < 1 or raw_hp > 2000 or raw_attack > 200: return false
 	var requested_profile:=str(record.get("vault_profile",""))
 	# This narrative-only duel is never a selectable or saved party lineup.
-	if requested_profile=="secret_vyrden_duel":
+	camelot_bond=str(record.get("camelot_bond",""))
+	if not camelot_bond.is_empty():
+		if not practice or not T.camelot_unlocked(data) or camelot_bond not in CAMELOT_BONDS or not requested_profile.is_empty():return false
+		var canonical:=record.duplicate(true);canonical.erase("lineup")
+		if canonical!=camelot_bond_record(camelot_bond):return false
+		lineup="trio"
+		party=PAIRS[camelot_bond].members.duplicate()
+	elif requested_profile=="secret_vyrden_duel":
 		if T.completed_chapter(data)<9:return false
 		lineup="trio"
 		party=["clover","calysta"]
@@ -199,6 +219,15 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 		var level := A.level(data,"tremors") if who==BINDER else A.level(data,who)
 		var max_hp := (112 if who==T.DRAGON else (106 if who==T.JACKET else (102 if who==T.CHAMP else (110 if who==BINDER else 94)))) + (level-1)*4
 		var learned := T.known(data,who,18)
+		if not camelot_bond.is_empty():
+			level=A.MAX_LEVEL
+			if T.is_finale(who):
+				max_hp=T.finale_base_hp(who)+(level-1)*4
+				learned=T.starters(who)
+			else:
+				max_hp=94+(level-1)*4
+				learned=T.starters(who)
+				for entry in T.PATHS.get(who,[]):learned.append(entry.id)
 		if vault_profile=="secret_vyrden_duel":
 			level=3
 			max_hp=108 if who=="clover" else 102
@@ -212,6 +241,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 		# Two allies; HP represents a controlled sparring threshold, not lethal damage.
 		enemy_max=maxi(1,roundi(enemy_max*.73))
 	if practice and not morgan and not mordred and not first_bound and vault_profile.is_empty(): enemy_max = maxi(enemy_max,950)
+	if not camelot_bond.is_empty():enemy_max=roundi(float(raw_hp)*scale.x)
 	enemy_hp = enemy_max
 	if vault_profile==VaultRules.BOSS:
 		vault_components=VaultRules.components(enemy_max)
@@ -224,6 +254,8 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	if difficulty=="nightmare" and vault_profile in ["investigation_mirror_thief","investigation_lantern_keeper","investigation_drowned_bell"]:
 		enemy_attack=roundi(enemy_attack*(1.18 if vault_profile=="investigation_drowned_bell" else 1.14))
 	if practice and not morgan and not mordred and not first_bound and vault_profile.is_empty(): enemy_attack = maxi(12,mini(enemy_attack,24))
+	if not camelot_bond.is_empty():enemy_attack=roundi(float(raw_attack)*scale.y)
+	ally_helmet_intact=T.MORDRED in party;ally_helmet_just_broke=false
 	ready=party.duplicate()
 	bonds.clear()
 	for id in PAIRS:
@@ -237,7 +269,7 @@ func configure(record: Dictionary, data: Dictionary, difficulty := "normal", pra
 	abilities.configure(party,spec,difficulty)
 	# Trio Battle is only used for optional encounters and practice; the
 	# canonical story models never load equipment or their spent flags.
-	if vault_profile!="secret_vyrden_duel":
+	if vault_profile!="secret_vyrden_duel" and camelot_bond.is_empty():
 		for who in party:abilities.equip(who,RelicVault.equipped(data,who))
 	configured=true
 	return true
@@ -247,7 +279,7 @@ func success() -> bool: return result=="victory"
 func actor() -> String: return str(ready[0]) if not ready.is_empty() and binding_pending.is_empty() else ""
 func alive(who: String) -> bool: return members.has(who) and int(members[who].hp)>0
 func can_activate() -> bool:
-	return not finished() and not actor().is_empty() and actor() not in [T.CHAMP,BINDER] and int(members[actor()].gauge)==100 and int(members[actor()].active)==0
+	return not finished() and not actor().is_empty() and not T.is_finale(actor()) and actor() not in [T.CHAMP,BINDER] and int(members[actor()].gauge)==100 and int(members[actor()].active)==0
 func unavailable(id: String) -> String:
 	if finished() or actor().is_empty(): return "Unavailable"
 	var state: Dictionary = members[actor()]
@@ -302,6 +334,7 @@ func telegraph() -> String:
 			if first_bound_reinforced:hint+=" • Reinforced sigil: next hit softened"
 		if not vault_profile.is_empty() and not str(next.get("hint","")).is_empty():hint+=" • "+str(next.hint)
 		return hint
+	if not camelot_bond.is_empty() and round_number%4==0 and not wide_round():return "Heavy stampede • "+str(LABELS.get(planned_target,"Ally"))
 	var target:="Wide strike • all allies" if round_number%3==0 else "Target: "+str(LABELS.get(planned_target,"Ally"))
 	if invasion:
 		if round_number%3==2:return "Shell braced • "+target
@@ -321,7 +354,7 @@ func _guard_bond(guarder: String, protected: String) -> void:
 			break
 	if bonds.has("trio") and not trio_used:bonds.trio=mini(100,int(bonds.trio)+10)
 func _charge(who: String, amount: int) -> void:
-	if who in [T.CHAMP,BINDER]:return
+	if who in [T.CHAMP,BINDER] or T.is_finale(who):return
 	var state: Dictionary=members[who]
 	if int(state.active)==0:state.gauge=mini(100,int(state.gauge)+amount)
 func _spend(who: String, id: String, activated := false) -> void:
@@ -343,7 +376,7 @@ func _outgoing(amount:int,attackers:Array)->int:
 		factor+=modifier
 	return maxi(1,roundi(float(amount)*factor/float(attackers.size()))) if amount>0 else 0
 func _clear_enemy_feedback()->void:
-	helmet_just_broke=false;first_bound_hit_note=""
+	helmet_just_broke=false;ally_helmet_just_broke=false;first_bound_hit_note=""
 	last_vault_target="";last_vault_component_broke="";vault_hit_note=""
 	last_enemy_hits.clear();last_enemy_spell.clear();last_status_hits.clear();last_poison_hits.clear()
 func _damage(amount: int) -> int:
@@ -480,6 +513,11 @@ func _enemy_hit(who: String, base: int, status_id:String="",allow_cover:bool=tru
 	if remaining_status(actual,Morgan.NEEDLES)>0:multiplier*=Morgan.NEEDLE_MULTIPLIER
 	var damage:=maxi(1,ceili(float(base)*multiplier))
 	damage=abilities.defend(actual,damage,Passive.context(int(state.hp),int(state.max_hp),round_number,int(state.active)>0,guarding.has(actual),actual!=who))
+	if actual==T.MORDRED:
+		if ally_helmet_intact and Mordred.heavy(damage):
+			ally_helmet_intact=false;ally_helmet_just_broke=true;damage=0
+			message+=" Fafnir’s Armor absorbed the heavy hit!"
+		else:damage=maxi(1,ceili(float(damage)*Mordred.PLAYER_DEFENSE))
 	var hit:=mini(int(state.hp),damage)
 	state.hp=abilities.recover(actual,int(state.hp)-hit,int(state.max_hp),round_number)
 	if actual!=who:state.hp=abilities.cover_healing(actual,int(state.hp),int(state.max_hp),round_number)
@@ -551,7 +589,7 @@ func _end_round() -> void:
 		var amount:=_enemy_power(maxi(1,roundi(enemy_attack*.68)))
 		for who in party:_enemy_hit(who,amount)
 	else:
-		_enemy_hit(planned_target,_enemy_power(enemy_attack))
+		_enemy_hit(planned_target,_enemy_power(roundi(enemy_attack*1.75) if not camelot_bond.is_empty() and round_number%4==0 else enemy_attack))
 		# A lighter follow-up makes long fights meaningful without one-shotting.
 		var target_index:=party.find(planned_target)
 		for i in range(1,party.size()):

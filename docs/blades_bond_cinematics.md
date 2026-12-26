@@ -14,3 +14,17 @@ The six presentation paths now have four separately illustrated beats per cinema
 The original art remains for reduced motion and missing-resource fallback. Normal mode shows four cuts during the first 56% of the existing action timeline and returns to the stage before the existing impact marker. The Skip illustrations button removes only the illustration overlay; battle stage, audio, action timing, damage, turns, rewards, gauges and save behavior remain unchanged. Art uses Godot's imported texture loader for packaged builds.
 
 The four panels are each approximately 828×463, with separator seams removed, encoded as WebP; total added image data approximately 2.7 MB. No Love Beyond resources changed.
+
+## Camelot roster expansion
+
+Five Camelot bonds use the same four-frame sequence player, with distinct artwork for each pairing:
+
+| Ultimate | Sequence |
+| --- | --- |
+| A King's Legacy | Arthur and early Mordred ready; opposite charges; gold and red strikes; crossed waves |
+| Blood of the Court | Morgan and ordinary Mordred prepare; magic infuses the sword; knight's strike; joined wave |
+| Mother's Ruin | Morgan and helmeted Berserker prepare; dark-mist advance; heavy Clarent slash; red-violet vortex |
+| The Once and Future King | Merlin's butterfly channel; Arthur's charge; assisted golden slash; gold and white-blue wave |
+| A Thousand White Wings | Merlin and Vyrden ready distinct staffs; two spell circles; paired magic channels; white butterfly torrent |
+
+These new pairings have no previous one-off illustration, so reduced motion displays the first available frame, keeping the same static overlay timing and skip controls. Existing six sequences retain their legacy reduced-motion images.

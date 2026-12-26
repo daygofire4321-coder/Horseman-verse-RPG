@@ -422,6 +422,7 @@ func _render() -> void:
 		"finale_credits": _finale_credits()
 		"epilogue": _epilogue_view()
 		"camelot_pick": _camelot_picker()
+		"camelot_bonds": _camelot_bond_picker()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
 		"trio_battle": _trio_battle_view()
@@ -744,9 +745,35 @@ func _camelot_picker()->void:
 		var choice:=_button(forms,"BladesCamelot_"+who,Techniques.display_name(who),_begin_practice.bind(who))
 		choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		if short:choice.custom_minimum_size.y=34
+	_button(box,"BladesCamelotBonds","Camelot Bond Ultimates",_go.bind("camelot_bonds"))
 	_button(box,"BladesCamelotBack","Back to finale forms",_go.bind("finale_pick"))
 	_button(box,"BladesCamelotMenu","Return to Blades",_go.bind("menu"))
 	_spacer(true)
+
+func _camelot_bond_picker()->void:
+	if not Techniques.camelot_unlocked(progress):_go("camelot_pick");return
+	_spacer(true)
+	var box:=_panel(960)
+	var short:=get_viewport_rect().size.y<395
+	_text(box,"CAMELOT BOND ULTIMATES",18 if short else (21 if _compact() else 28),COLORS.calysta)
+	_text(box,"Non-canon pair practice • Earn Bond through attacks and protecting your partner.",12 if short else 15,COLORS.quiet)
+	var pairs:=GridContainer.new()
+	pairs.columns=2 if get_viewport_rect().size.x>=600 else 1
+	box.add_child(pairs)
+	for id in Trio.CAMELOT_BONDS:
+		var bond:Dictionary=Trio.PAIRS[id]
+		var names:=PackedStringArray()
+		for who in bond.members:names.append(Techniques.display_name(who))
+		var b:=_button(pairs,"BladesCamelotBond_"+id,str(bond.name)+"\n"+" + ".join(names),_practice_camelot_bond.bind(id))
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y=42 if short else 54
+		if short:b.add_theme_font_size_override("font_size",12)
+	_button(box,"BladesCamelotBondsBack","Back to Camelot legends",_go.bind("camelot_pick"))
+	_spacer(true)
+
+func _practice_camelot_bond(id:String)->void:
+	if mode!="camelot_bonds" or not Techniques.camelot_unlocked(progress) or id not in Trio.CAMELOT_BONDS:return
+	_begin_trio(Trio.camelot_bond_record(id),true)
 
 func _enter_chapters() -> void:
 	chapter_list_page = 0
@@ -1966,7 +1993,7 @@ func _finale_picker()->void:
 	_spacer(true)
 	var box:=_panel()
 	_ability_heading(box,"FINALE FORMS",21 if _compact() else 28,COLORS.calysta)
-	_text(box,"Non-canon practice • Lv8 • Native power, no transformation or Bond Ultimates.",15,COLORS.quiet)
+	_text(box,"Solo practice • Lv8 • Native power, no transformation.",15,COLORS.quiet)
 	var forms:=GridContainer.new()
 	forms.columns=2 if get_viewport_rect().size.x>=600 else 1
 	box.add_child(forms)
@@ -2486,6 +2513,7 @@ func _practice_trio()->void:
 	_begin_trio({"label":"Trio Bond Practice","enemy":"Training echo","enemy_sprite":"ch06_shadow_swordsman","enemy_hp":280,"enemy_attack":9,"lineup":"trio"},true)
 
 func _begin_trio(record:Dictionary,training:bool)->void:
+	if not str(record.get("camelot_bond","")).is_empty() and (not training or not Techniques.camelot_unlocked(progress)):return
 	if not Techniques.actor_unlocked(progress,Techniques.VYRDEN) and not (secret_active and secret_id==Secrets.SECOND and bool(record.get("secret_vyrden_duel",false))):return
 	var candidate:=Trio.new()
 	if not candidate.configure(record,progress,_battle_difficulty(),training):return
@@ -2506,7 +2534,7 @@ func _trio_battle_view()->void:
 	var vault_boss:bool=b.vault_profile=="gilded_poltergeist"
 	stage.custom_minimum_size=Vector2(0,((62 if not trio_submenu.is_empty() else 75) if vault_boss else ((73 if not trio_submenu.is_empty() else 93) if b.morgan or b.mordred or b.first_bound or not b.vault_profile.is_empty() else (87 if not trio_submenu.is_empty() else 108))) if short else ((144 if compact else 212) if vault_boss else (156 if compact else 212)))
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var scene:=str(b.spec.get("location","vault_central")) if not b.vault_profile.is_empty() else (str(b.spec.get("location","binder_shrine_chamber")) if b.spec.get("boss_profile","")=="first_bound" else (str(b.spec.get("location","ch22_rooftop")) if b.morgan or b.mordred else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins")))
+	var scene:=str(b.spec.get("location","ch17_quiet_ruins")) if not str(b.spec.get("camelot_bond","")).is_empty() else (str(b.spec.get("location","vault_central")) if not b.vault_profile.is_empty() else (str(b.spec.get("location","binder_shrine_chamber")) if b.spec.get("boss_profile","")=="first_bound" else (str(b.spec.get("location","ch22_rooftop")) if b.morgan or b.mordred else (str(adventure_event.get("location","ch17_ruined_city")) if not trio_practice else "ch17_quiet_ruins"))))
 	var lastcue:=trio_cue
 	stage.setup_trio(b,lastcue,trio_prior_power,_art_texture("story",scene))
 	trio_cue="";trio_prior_power.clear()
@@ -2550,7 +2578,7 @@ func _trio_battle_view()->void:
 		_text(box,"Sparring ends. Nobody is seriously hurt." if b.success() else "Vyrden calls a halt to the misunderstanding. Nobody is seriously hurt.",13 if short else 16,COLORS.paper)
 		_button(box,"BladesMysteryEndDuel","End the misunderstanding",_mystery_duel_resolve.bind("win" if b.success() else "loss"))
 	elif b.finished():
-		var success_text:="Investigation encounter cleared. Continue." if bool(b.spec.get("clover_mystery",false)) or not str(b.spec.get("investigation_id","")).is_empty() or not str(b.spec.get("folklore_id","")).is_empty() else ("Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation.")))
+		var success_text:="Bond practice cleared." if not str(trio_spec.get("camelot_bond","")).is_empty() else ("Investigation encounter cleared. Continue." if bool(b.spec.get("clover_mystery",false)) or not str(b.spec.get("investigation_id","")).is_empty() or not str(b.spec.get("folklore_id","")).is_empty() else ("Vault encounter cleared. Continue." if not b.vault_profile.is_empty() else ("The First Bound is peaceful. Continue." if b.spec.get("boss_profile","")=="first_bound" else ("The Tarasque retreats. Finish the outing." if b.invasion else "Victory. Continue the investigation."))))
 		if not b.binding_confirmed.is_empty():success_text=str(Binder.species(b.binding_confirmed).get("name","Creature"))+" bound! Continue the investigation."
 		_text(box,success_text if b.success() else "The party fell. Retry without spending the day.",13 if short else 16,COLORS.paper)
 		if b.success():
@@ -2560,7 +2588,8 @@ func _trio_battle_view()->void:
 	else:
 		var actor:=b.actor()
 		var status:Dictionary=b.members[actor]
-		var active_text:="  •  "+("No creature bound" if Binder.companion(progress).is_empty() else str(Binder.species(Binder.companion(progress)).get("name","Bound creature"))) if actor==Binder.BINDER else ("  •  Companion" if actor==Techniques.CHAMP else ("  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge))
+		var active_text:="  •  "+("No creature bound" if Binder.companion(progress).is_empty() else str(Binder.species(Binder.companion(progress)).get("name","Bound creature"))) if actor==Binder.BINDER else ("  •  Companion" if actor==Techniques.CHAMP else ("  •  Native power" if Techniques.is_finale(actor) else ("  •  %s (%d turns)" % [Trio.PARTNERS[actor],status.active] if int(status.active)>0 else "  •  Gauge %d%%" % status.gauge)))
+		if not str(b.spec.get("camelot_bond","")).is_empty():active_text+="  •  Bond %d%%" % int(b.bonds.get(b.spec.camelot_bond,0))
 		var conditions:=b.active_statuses(actor)
 		_text(box,Trio.LABELS[actor]+"'s turn"+active_text+("  •  "+conditions if not conditions.is_empty() else ""),14 if short else 17,COLORS.calysta).name="BladesTrioActorStatus"
 		if not short and not b.message.is_empty():
@@ -2617,7 +2646,7 @@ func _trio_battle_view()->void:
 			protect.size_flags_horizontal=Control.SIZE_EXPAND_FILL;protect.disabled=not b.can_cover(b.planned_target)
 			protect.tooltip_text="Intercept the telegraphed attack on your ally. Successful cover adds 10% to their pair Bond."
 			var second:=HBoxContainer.new();box.add_child(second)
-			if actor not in [Techniques.CHAMP,Binder.BINDER]:
+			if actor not in [Techniques.CHAMP,Binder.BINDER] and not Techniques.is_finale(actor):
 				var activate:=_button(second,"BladesTrioActivate","White Butterflies" if actor==Techniques.VYRDEN else "Blade Mode",_trio_act.bind("activate"))
 				activate.size_flags_horizontal=Control.SIZE_EXPAND_FILL;activate.disabled=not b.can_activate()
 			_button(second,"BladesTrioMoves","Techniques",_trio_switch.bind("moves")).size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -2658,6 +2687,8 @@ func _trio_cinematic(id:String)->void:
 func _finish_trio()->void:
 	if trio_battle==null or not trio_battle.success() or Time.get_ticks_msec()<trio_cinematic_until:return
 	var training:=trio_practice
+	if not str(trio_spec.get("camelot_bond","")).is_empty():
+		_leave_camelot_bond();return
 	if not str(trio_spec.get("folklore_id","")).is_empty():
 		_folklore_finish_battle();return
 	if bool(trio_spec.get("clover_mystery",false)):
@@ -2694,7 +2725,12 @@ func _finish_trio()->void:
 		_go("adventure")
 	else:_adventure_resolution([])
 
+func _leave_camelot_bond()->void:
+	trio_battle=null;trio_spec.clear();trio_submenu="";trio_cinematic_until=0
+	_go("camelot_bonds")
+
 func _leave_trio()->void:
+	if not str(trio_spec.get("camelot_bond","")).is_empty():_leave_camelot_bond();return
 	if secret_active and secret_id==Secrets.SECOND:_secret_exit();return
 	if not str(trio_spec.get("folklore_id","")).is_empty():
 		_folklore_clear_battle();_go("folklore_case");return

@@ -40,6 +40,8 @@ func run() -> void:
 			var still = Cine.show_on(actor,id,duration,true)
 			await process_frame
 			check(still.frames.size()==1 and still.reduced,"Reduced motion uses one stationary image")
+			if str(Cine.ORIGINALS[id]).is_empty():
+				check(still.frames[0].resource_path==Cine.frame_paths(id)[0],"New bond still uses frame one")
 			still.set_process(false)
 			still._process(still.presentation_time+.1)
 			await process_frame
@@ -56,16 +58,17 @@ func run() -> void:
 		var old_motion = ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)
 		for reduced_mode in [false,true]:
 			ProjectSettings.set_setting("paleverse/accessibility/reduced_motion",reduced_mode)
-			opener._trio_cinematic("trio")
-			await process_frame
-			var overlay = opener.find_child("BladesTrioBondCutin",true,false)
-			check(overlay != null and overlay.frames.size()==(1 if reduced_mode else 4),"Real Trio cinematic entry, reduced=%s" % reduced_mode)
-			if overlay != null:
-				var skip := overlay.find_child("BladesSkipBondArt",true,false) as Button
-				check(skip != null and not skip.disabled,"Real Skip button")
-				if skip != null: skip.pressed.emit()
+			for id in ["trio","arthur_mordred","morgan_mordred","morgan_berserker","arthur_merlin","merlin_vyrden"]:
+				opener._trio_cinematic(id)
 				await process_frame
-				check(not is_instance_valid(overlay),"Actual Skip dismisses images")
+				var overlay = opener.find_child("BladesTrioBondCutin",true,false)
+				check(overlay != null and overlay.frames.size()==(1 if reduced_mode else 4),"Real Trio cinematic entry, reduced=%s for %s" % [reduced_mode,id])
+				if overlay != null:
+					var skip := overlay.find_child("BladesSkipBondArt",true,false) as Button
+					check(skip != null and not skip.disabled,"Real Skip button")
+					if skip != null: skip.pressed.emit()
+					await process_frame
+					check(not is_instance_valid(overlay),"Actual Skip dismisses images")
 		ProjectSettings.set_setting("paleverse/accessibility/reduced_motion",old_motion)
 		opener._hydra_cinematic_overlay()
 		await process_frame
@@ -77,5 +80,5 @@ func run() -> void:
 			check(not is_instance_valid(hydra),"Hydra Skip dismisses overlay")
 	view.queue_free()
 	await process_frame
-	print("Blades Bond cinematic test: 6 sequences × 3 viewport sizes, ",failures," failures")
+	print("Blades Bond cinematic test: 11 sequences × 3 viewport sizes, ",failures," failures")
 	quit(1 if failures else 0)

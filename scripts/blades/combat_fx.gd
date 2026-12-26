@@ -286,7 +286,7 @@ static func recoil(p:float,hit:bool,s:float)->Vector2:
 	return Vector2(s*.09*a,-s*.033*a)
 
 static func bond_duration(id:String)->float:
-	return 4.3 if id=="trio" else (3.75 if id=="clover_champ" else 3.65)
+	return 4.3 if id=="trio" else (3.75 if id=="clover_champ" else (4.1 if id in ["arthur_mordred","morgan_mordred","morgan_berserker","arthur_merlin","merlin_vyrden"] else 3.65))
 
 static func bond_progress(p:float,who:String,id:String)->float:
 	var start:=.40
@@ -309,7 +309,7 @@ static func bond(c:CanvasItem,id:String,homes:Dictionary,members:Array,target:Ve
 		var q:Vector2=origin.lerp(target+Vector2(0,s*.45),flight)
 		var source:=q-Vector2(0,s*.45)
 		var travel_t:=smoothstep(.38,.71,p)
-		if who==T.VYRDEN:
+		if who in [T.VYRDEN,T.MERLIN]:
 			art(c,"swarm",(origin-Vector2(0,s*.43)).lerp(target,travel_t),s*1.08,convergence*.70)
 			art(c,"burst",target,s*1.18,finish*.65)
 		var from:=origin-Vector2(0,s*.43)
@@ -330,6 +330,23 @@ static func bond(c:CanvasItem,id:String,homes:Dictionary,members:Array,target:Ve
 		var a:=float(i)*TAU/maxf(1,count)+p*TAU
 		c.draw_arc(target,r,a,a+PI*.90,28,Color(tint,finish*.82),maxf(1,s*.04),true)
 		sparks(c,target,s*(1.6 if id=="trio" else 1.12),smoothstep(.68,.99,p),finish,tint,16)
+	if id=="arthur_mordred":
+		for i in 2:
+			var direction:=Vector2(.82,.57 if i==0 else -.57)
+			shard(c,target-direction*s*.25,direction,s*.88,GOLD if i==0 else RED,finish*.92)
+	elif id=="morgan_mordred" or id=="morgan_berserker":
+		var dark:=Color("#9a56ce")
+		var size:=1.45 if id=="morgan_berserker" else 1.08
+		ring(c,target,Vector2(s*size,s*size*.64),Color(dark,finish*.9),maxf(2,s*.045),p*TAU)
+		for i in 8:
+			var v:=Vector2.from_angle(float(i)*TAU/8+p)
+			shard(c,target+v*s*.40,-v,s*.64*size,RED if i%2==0 else dark,finish*.85)
+	elif id=="arthur_merlin":
+		ring(c,target,Vector2(s*1.2,s*.72),Color(GOLD,finish*.9),maxf(2,s*.04),p*TAU)
+		art(c,"whitefire",target,s*1.48,finish*.72)
+	elif id=="merlin_vyrden":
+		art(c,"swarm",target,s*1.92,finish*.90)
+		art(c,"burst",target,s*1.68,finish*.84)
 	if id=="clover_champ":
 		for i in 6:
 			var pt:=target+Vector2((i%3-1)*s*.15,(i/3.0-.6)*s*.12)

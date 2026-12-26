@@ -123,7 +123,9 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 	setup(acting,Color("#b8bbef"),animation,false,state.enemy_hp>0,bool(previous_power.get(acting,false)))
 	name="BladesTrioBattleStage"
 	for who in state.party:
-		var prefix:="res://assets/blades/practice/"+str(who)
+		var actor_key:=str(who)
+		if who==Techniques.MORDRED:actor_key="mordred_berserker_player" if state.ally_helmet_intact else "mordred_berserker_unmasked_player"
+		var prefix:="res://assets/blades/practice/"+actor_key
 		if who==BINDER_ID:
 			normal[who]=_sprite(BINDER_ID)
 			powered[who]=normal[who]
@@ -133,9 +135,9 @@ func setup_trio(battle: RefCounted,cue:String,previous_power:Dictionary,backgrou
 				if pose!=null:binder_poses[key]=pose
 			continue
 		normal[who]=load(prefix+".png")
-		powered[who]=normal[who] if who==Techniques.CHAMP else load(prefix+"_blade.png")
+		powered[who]=normal[who] if who==Techniques.CHAMP or Techniques.is_finale(who) else load(prefix+"_blade.png")
 		atlases[who]=load(prefix+"_action_atlas.png")
-		empowered_atlases[who]=atlases[who] if who==Techniques.CHAMP else load(prefix+"_blade_action_atlas.png")
+		empowered_atlases[who]=atlases[who] if who==Techniques.CHAMP or Techniques.is_finale(who) else load(prefix+"_blade_action_atlas.png")
 	var enemy_key:=str(state.enemy_texture)
 	if state.mordred and not state.helmet_intact:enemy_key="mordred_berserker_unmasked"
 	var path:="res://assets/blades/practice/"+enemy_key+".png"
@@ -265,7 +267,7 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 	if animated and is_alive and not reduced and p<1.0:
 		var phase:=beat(who,move,elapsed,false)
 		var sheet:Texture2D=empowered_atlases[who] if empowered_now else atlases[who]
-		var cell_size:=DRAGON_FRAME if who in [Techniques.DRAGON,Techniques.JACKET,Techniques.CHAMP] else FRAME_SIZE
+		var cell_size:=DRAGON_FRAME if who in [Techniques.DRAGON,Techniques.JACKET,Techniques.CHAMP] or Techniques.is_finale(who) else FRAME_SIZE
 		frame=expanded_melee_frame(who,move,p,false,empowered_now,int(sheet.get_width()/cell_size.x) if sheet!=null else 0)
 		if who==Techniques.CHAMP and p>.30 and p<.76:frame=1 if cue_kind(move)=="strike" else 2
 		if who==Techniques.VYRDEN and p>.23 and p<.69:frame=3 if cue_kind(move) in ["strike","activate"] else 2
@@ -282,7 +284,7 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 				frame=1 if p>.35 and p<.76 else 0
 		elif is_bond:
 			var sweep:=MoveFX.bond_progress(p,who,bond_id)
-			moving=at.lerp(enemy_at,sweep*(.12 if who==Techniques.VYRDEN else .68))+Vector2(0,-span*.16*sweep)
+			moving=at.lerp(enemy_at,sweep*(.12 if who in [Techniques.VYRDEN,Techniques.MERLIN,Techniques.MORGAN] else .68))+Vector2(0,-span*.16*sweep)
 			frame=3 if who==Techniques.VYRDEN and p<.65 else (5 if empowered_now and who in [Techniques.DRAGON,Techniques.JACKET] and p>.44 and p<.66 else (1 if p>.48 and p<.82 else 0))
 		elif who!=Techniques.VYRDEN and cue_kind(move)=="strike":
 			moving=at.lerp(enemy_at,float(phase.step)*.62)+Vector2(0,-float(phase.lift)*span)
@@ -301,7 +303,7 @@ func _fighter_draw(who:String,at:Vector2,span:float,animated:bool,is_bond:bool,p
 		moving-=MoveFX.recoil(retaliation,int(state.last_enemy_hits[who])>0,span)
 	var tex:Texture2D=(powered[who] if empowered_now else normal[who]) if frame<0 else (empowered_atlases[who] if empowered_now else atlases[who])
 	if tex==null:return
-	var cell:=DRAGON_FRAME if who in [Techniques.DRAGON,Techniques.JACKET,Techniques.CHAMP] else FRAME_SIZE
+	var cell:=DRAGON_FRAME if who in [Techniques.DRAGON,Techniques.JACKET,Techniques.CHAMP] or Techniques.is_finale(who) else FRAME_SIZE
 	if frame>=0 and frame>=int(tex.get_width()/cell.x):frame=-1;tex=powered[who] if empowered_now else normal[who]
 	var factor:=1.28 if who==Techniques.CHAMP else (1.34 if who==Techniques.DRAGON and empowered_now else (1.22 if who==Techniques.JACKET and empowered_now else 1.0))
 	var dims:=Vector2.ONE*span*factor
