@@ -167,7 +167,7 @@ func _play_action_audio() -> void:
 	var duration := _cue_length(move)
 	var kind := cue_kind(move)
 	var impact := duration * .51
-	var gold := Techniques.is_calysta(fighter) or fighter == "arthur"
+	var gold := Techniques.is_calysta(fighter) or fighter in ["arthur",Techniques.ARTHUR]
 	if move=="magics_true_nature":
 		_audio_at(timeline,.04,"magic_light","charge",.83,-5.0)
 		_audio_at(timeline,duration*.24,"windup","charge",.80,-6.0)
@@ -272,7 +272,7 @@ func _process(delta: float) -> void:
 
 ## The impact hold is visible without slowing or taking control from the player.
 static func beat(who: String, action: String, time: float, still: bool) -> Dictionary:
-	var gold := Techniques.is_calysta(who) or who == "arthur"
+	var gold := Techniques.is_calysta(who) or who in ["arthur",Techniques.ARTHUR]
 	var result := {"step": 0.0, "lift": 0.0, "lean": 0.0, "contact": 0.0, "progress": 1.0}
 	var length := _cue_length(action)
 	if action.is_empty() or time >= length:
@@ -309,7 +309,7 @@ static func beat(who: String, action: String, time: float, still: bool) -> Dicti
 		result.lean=-.11*charge+.12*cast
 		result.contact=smoothstep(.56,.64,p)*(1.0-smoothstep(.80,.99,p))
 		return result
-	if Techniques.is_vyrden(who):
+	if Techniques.is_vyrden(who) or who in [Techniques.MERLIN,Techniques.MORGAN] or (Techniques.is_camelot(who) and MoveFX.is_ranged(action)):
 		# The fae casts from range, rather than sliding into sword range.
 		var pulse := smoothstep(.12,.46,p) * (1.0-smoothstep(.68,.99,p))
 		result.step = -.055*pulse if cue_kind(action)=="guard" else .055*pulse
@@ -416,7 +416,7 @@ func _draw() -> void:
 	var home := Vector2(size.x * 0.27, base)
 	var dummy := Vector2(size.x * 0.74, base)
 	var side := minf(size.y * 0.76, size.x * 0.42)
-	var gold := Techniques.is_calysta(fighter) or fighter == "arthur"
+	var gold := Techniques.is_calysta(fighter) or fighter in ["arthur",Techniques.ARTHUR]
 	var phase := beat(fighter, move, elapsed, reduced)
 	var kind := cue_kind(move)
 	var progress: float = phase.progress
@@ -477,15 +477,16 @@ func _draw() -> void:
 		_dummy(dummy + Vector2(shove - side * 0.11 * counter, 0), side, dummy_alpha, shove / side)
 	if active and progress >= 1.0:
 		if Techniques.is_vyrden(fighter):_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
-		elif fighter!=Techniques.MORDRED:_partner_idle(player, side, energy, gold)
-	if kind == "strike" and not MoveFX.is_ranged(move) and not Techniques.is_vyrden(fighter) and progress < 1.0 and not reduced and progress > 0.26:
+		elif fighter==Techniques.MERLIN:_butterflies(player-Vector2(0,side*.45),side*.55,elapsed,1.0,true)
+		elif fighter!=Techniques.MORDRED and not Techniques.is_camelot(fighter):_partner_idle(player, side, energy, gold)
+	if kind == "strike" and not MoveFX.is_ranged(move) and not Techniques.is_vyrden(fighter) and fighter not in [Techniques.MERLIN,Techniques.MORGAN] and progress < 1.0 and not reduced and progress > 0.26:
 		var velocity := smoothstep(0.27, 0.43, progress) * (1.0 - smoothstep(0.52, 0.67, progress))
 		for i in [3, 2, 1]:
 			var distance: float = i * minf(side * 0.085, path * 0.12)
 			_pose(player - Vector2(distance, 0), side, height, float(phase.lean) * 0.65,
 					Color(energy if empowered else STEEL, maxf(0.0, velocity * (0.31 - 0.064 * i))),
 					frame_at(move, progress - i * 0.048, false), progress - i * 0.048)
-	if move == "activate" and not gold and not Techniques.is_vyrden(fighter) and progress < 1.0:
+	if move == "activate" and not gold and not Techniques.is_vyrden(fighter) and fighter not in [Techniques.MERLIN,Techniques.MORGAN] and progress < 1.0:
 		var kindling := smoothstep(0.0, 0.29, progress) * (1.0 - smoothstep(0.72, 1.0, progress))
 		_flames(player, side * 1.19, progress, kindling)
 	if move in ["phoenix_shelter","jacket_phoenix_aegis","excalibur_shelter","excalibur_phoenix"] and progress < 1.0:

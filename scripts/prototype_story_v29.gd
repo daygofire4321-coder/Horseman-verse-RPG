@@ -3032,6 +3032,7 @@ func _love_unlock_snapshot(data: Dictionary, legacy := false) -> Dictionary:
 
 
 const BladesSecrets:=preload("res://scripts/blades/secret_subchapters.gd")
+const BladesCamelot:=preload("res://scripts/blades/techniques.gd")
 
 func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 	if not BladesOpening.opening_passed(data):
@@ -3075,6 +3076,9 @@ func _blades_unlock_snapshot(data: Dictionary) -> Dictionary:
 		fighters["blades/finale_calysta"]={"kind":"Finale fighter unlocked","name":"Calysta (Full Excalibur Bond)"}
 		fighters["blades/finale_vyrden"]={"kind":"Finale fighter unlocked","name":"Vyrden (Staffless)"}
 		fighters["blades/finale_mordred"]={"kind":"Finale fighter unlocked","name":"Mordred (Berserker)"}
+	if BladesCamelot.camelot_unlocked(data):
+		for who in BladesCamelot.CAMELOT_FORMS:
+			fighters["blades/"+who]={"kind":"Camelot fighter unlocked","name":BladesCamelot.display_name(who)}
 	for id in fighters:
 		fighters[id]["theme"]="blades"
 	return fighters

@@ -13,9 +13,38 @@ const CORRUPTED := "clover_corrupted"
 const EXCALIBUR := "calysta_excalibur"
 const STAFFLESS := "vyrden_staffless"
 const MORDRED := "mordred_berserker"
+const ARTHUR := "camelot_arthur"
+const MERLIN := "camelot_merlin"
+const MORGAN := "camelot_morgan"
+const KNIGHT_MORDRED := "camelot_mordred"
+const CAMELOT_FORMS := [ARTHUR,MERLIN,MORGAN,KNIGHT_MORDRED]
 const FINALE_FORMS := [CORRUPTED,EXCALIBUR,STAFFLESS]
 const NATIVE_FORMS := [CORRUPTED,EXCALIBUR,STAFFLESS,MORDRED]
 const FINALE_STARTERS := {
+	ARTHUR: [
+		{"id":"arthur_clarent_wave","name":"Clarent: Golden Wave","damage":49,"counter":0.78,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"A golden wave from the sword of peace; 20% damage to immediate neighbors. 49 base damage.","adjacent_splash":0.2},
+		{"id":"arthur_king_cut","name":"King’s Precision","damage":52,"counter":0.8,"charge":0,"cooldown":2,"form":"any","cue":"strike","range":"melee","description":"A decisive controlled strike. 52 base damage."},
+		{"id":"arthur_peace_ward","name":"Sword of Peace","damage":23,"counter":0.12,"charge":0,"cooldown":2,"form":"any","cue":"guard","range":"melee","description":"Deflect and counter without a killing blow. 23 base damage."},
+		{"id":"arthur_round_sweep","name":"Round Table Sweep","damage":29,"counter":0.85,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"melee","description":"A broad sweep across the enemy formation. 29 base damage.","all_enemies":true}
+	],
+	MERLIN: [
+		{"id":"merlin_crystal_bolt","name":"Crystal Bolt","damage":60,"counter":0.9,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"A focused staff-cast bolt of magic. 60 base damage."},
+		{"id":"merlin_white_envoys","name":"White Envoys","damage":33,"counter":0.75,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"White butterflies converge across the formation. 33 base damage.","all_enemies":true},
+		{"id":"merlin_seal","name":"Quieting Seal","damage":38,"counter":0.4,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"A sealing spell inspired by the magic that restrained Mordred. 38 base damage."},
+		{"id":"merlin_barrier","name":"Fae Barrier","damage":20,"counter":0.14,"charge":0,"cooldown":2,"form":"any","cue":"guard","range":"ranged","description":"Guarded magic counter. 20 base damage."}
+	],
+	MORGAN: [
+		{"id":"morgan_dark_mist","name":"Dark Mist","damage":31,"counter":0.75,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"A heavy wave of dark mist across the enemy line. 31 base damage.","all_enemies":true},
+		{"id":"morgan_venom","name":"Venomous Miasma","damage":42,"counter":0.7,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"A concentrated poisonous mist with immediate-neighbor splash. 42 base damage.","adjacent_splash":0.2},
+		{"id":"morgan_needle","name":"Needle Prison","damage":58,"counter":0.85,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"Conjure a cluster of piercing magical spikes. 58 base damage."},
+		{"id":"morgan_royal_ward","name":"Royal Ward","damage":21,"counter":0.16,"charge":0,"cooldown":2,"form":"any","cue":"guard","range":"ranged","description":"Magical defensive stance and counter. 21 base damage."}
+	],
+	KNIGHT_MORDRED: [
+		{"id":"knight_red_wave","name":"Crimson Slash","damage":51,"counter":0.9,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"ranged","description":"A crimson wave; 20% splash to adjacent foes. 51 base damage.","adjacent_splash":0.2},
+		{"id":"knight_cleave","name":"Knight’s Cleave","damage":30,"counter":0.85,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"melee","description":"Sweep his blade across the line. 30 base damage.","all_enemies":true},
+		{"id":"knight_crush","name":"Raging Strike","damage":57,"counter":1.0,"charge":0,"cooldown":3,"form":"any","cue":"strike","range":"melee","description":"A relentless overhead blow. 57 base damage."},
+		{"id":"knight_control","name":"Hard-Won Restraint","damage":24,"counter":0.22,"charge":0,"cooldown":2,"form":"any","cue":"guard","range":"melee","description":"Remember Arthur’s discipline; brace and counter. 24 base damage."}
+	],
 	MORDRED: [
 		{"id":"clarent_crimson_cataclysm","name":"Clarent: Crimson Cataclysm","damage":72,"counter":1.0,"charge":0,"cooldown":4,"form":"any","cue":"strike","range":"ranged","adjacent_splash":0.20,"description":"Crimson energy wave. 72 base damage to the selected enemy; 20% to immediate living neighbors."},
 		{"id":"mordred_crush","name":"Clarent Crush","damage":67,"counter":1.0,"charge":0,"cooldown":3,"form":"any","cue":"strike","description":"A brutal overhead strike. 67 base damage."},
@@ -107,6 +136,10 @@ const PATHS := {
 ## well as its defensive ward, while Gram remains the offense specialist.
 static func basic_damage(who:String,active:bool)->int:
 	match who:
+		ARTHUR:return 36
+		MERLIN:return 35
+		MORGAN:return 34
+		KNIGHT_MORDRED:return 38
 		MORDRED:return 44
 		CORRUPTED:return 48
 		EXCALIBUR:return 40
@@ -120,16 +153,22 @@ static func basic_damage(who:String,active:bool)->int:
 		_:return 14
 
 static func is_finale(who:String)->bool:
-	return who in NATIVE_FORMS
+	return who in NATIVE_FORMS or is_camelot(who)
+
+static func is_camelot(who:String)->bool:
+	return who in CAMELOT_FORMS
+
+static func camelot_unlocked(data:Dictionary)->bool:
+	return completed_chapter(data)>=26 and bool(data.get("flags",{}).get("blades_epilogue_seen",false))
 
 static func is_vyrden(who:String)->bool:
 	return who in [VYRDEN,STAFFLESS]
 
 static func finale_partner(who:String)->String:
-	return str({CORRUPTED:"Gram",EXCALIBUR:"Excalibur",STAFFLESS:"White Butterflies",MORDRED:"Clarent"}.get(who,""))
+	return str({CORRUPTED:"Gram",EXCALIBUR:"Excalibur",STAFFLESS:"White Butterflies",MORDRED:"Clarent",ARTHUR:"Clarent",MERLIN:"Fae Magic",MORGAN:"Dark Magic",KNIGHT_MORDRED:"Swordsmanship"}.get(who,""))
 
 static func finale_base_hp(who:String)->int:
-	return int({CORRUPTED:150,EXCALIBUR:142,STAFFLESS:122,MORDRED:182}.get(who,100))
+	return int({CORRUPTED:150,EXCALIBUR:142,STAFFLESS:122,MORDRED:182,ARTHUR:145,MERLIN:118,MORGAN:112,KNIGHT_MORDRED:138}.get(who,100))
 
 static func finale_preview_unlocked(data:Dictionary)->bool:
 	return completed_chapter(data)>=22
@@ -138,6 +177,10 @@ static func display_name(who: String) -> String:
 	if who==CHAMP:return "Champ"
 	if who==BINDER:return "Tremor Binder"
 	if who==MORDRED:return "Mordred (Berserker)"
+	if who==ARTHUR:return "Arthur Pendragon"
+	if who==MERLIN:return "Merlin"
+	if who==MORGAN:return "Morgan"
+	if who==KNIGHT_MORDRED:return "Mordred (Camelot)"
 	if who==CORRUPTED:return "Clover (Full Corruption)"
 	if who==EXCALIBUR:return "Calysta (Full Excalibur Bond)"
 	if who==STAFFLESS:return "Vyrden (Staffless)"
@@ -147,6 +190,7 @@ static func is_calysta(who: String) -> bool:
 	return who in ["calysta",JACKET,EXCALIBUR]
 
 static func actor_unlocked(data: Dictionary, who: String) -> bool:
+	if is_camelot(who):return camelot_unlocked(data)
 	if is_finale(who):return completed_chapter(data)>=26
 	if who==BINDER:
 		var binder: Variant = data.get("tremor_binder", {})
@@ -175,7 +219,7 @@ static func starters(who: String) -> Array:
 	return ids
 
 static func definition(id: String) -> Dictionary:
-	for who in NATIVE_FORMS:
+	for who in NATIVE_FORMS+CAMELOT_FORMS:
 		for entry in FINALE_STARTERS[who]:
 			if entry.id==id:return entry
 	for entry in DRAGON_STARTERS+JACKET_STARTERS+VYRDEN_STARTERS+CHAMP_STARTERS:

@@ -10,6 +10,10 @@ const RED := Color("#ff626b")
 const AMBER := Color("#f8c080")
 # Explicit silhouettes for every named move, including the training paths.
 const STYLE := {
+	"arthur_clarent_wave":"dark_wave","arthur_king_cut":"gold_cut","arthur_peace_ward":"parry","arthur_round_sweep":"cleave",
+	"merlin_crystal_bolt":"volley","merlin_white_envoys":"swarm","merlin_seal":"tempest","merlin_barrier":"fae_ward",
+	"morgan_dark_mist":"tempest","morgan_venom":"swarm","morgan_needle":"volley","morgan_royal_ward":"fae_ward",
+	"knight_red_wave":"dark_wave","knight_cleave":"cleave","knight_crush":"crush","knight_control":"parry",
 	"street_counter":"parry","dragon_breath":"breath","black_flame_wave":"dark_wave","claw_rush":"claws",
 	"turning_kick":"kick","calis_guidance":"parry","radiant_break":"gold_cut","phoenix_shelter":"wings",
 	"half_dragon_breath":"breath","half_dragon_inferno":"dark_wave","half_dragon_wing_guard":"scale_ward","half_dragon_claw_dash":"claws",
@@ -87,13 +91,15 @@ static func style(who:String,action:String)->String:
 	if STYLE.has(action):return STYLE[action]
 	if action=="guard":return "fae_ward" if T.is_vyrden(who) else ("evade" if who==T.CHAMP else "parry")
 	if action=="activate":return "awaken"
-	if action=="strike":return "volley" if T.is_vyrden(who) else ("pounce" if who==T.CHAMP else "cut")
+	if action=="strike":return "volley" if T.is_vyrden(who) or who in [T.MERLIN,T.MORGAN] else ("pounce" if who==T.CHAMP else "cut")
 	return ""
 
 static func color(who:String)->Color:
-	if T.is_calysta(who):return GOLD
+	if T.is_calysta(who) or who==T.ARTHUR:return GOLD
 	if T.is_vyrden(who):return WHITE
-	if who==T.MORDRED:return RED
+	if who in [T.MORDRED,T.KNIGHT_MORDRED]:return RED
+	if who==T.MERLIN:return Color("#addfff")
+	if who==T.MORGAN:return Color("#b56af4")
 	if who==T.CHAMP:return AMBER
 	if who in [T.DRAGON,T.CORRUPTED,"clover"]:return BLACK
 	return STEEL
@@ -227,10 +233,11 @@ static func effect(c:CanvasItem,who:String,action:String,origin:Vector2,target:V
 	var kind:=style(who,action)
 	if kind.is_empty():return
 	var tint:=color(who)
+	if action=="morgan_venom":tint=Color("#66c982")
 	var source:=origin-Vector2(0,s*.48)
 	# The bright generated butterflies are reserved for Vyrden's white
 	# manifestation, not his ordinary black butterflies.
-	if T.is_vyrden(who) and (powered or who==T.STAFFLESS or action in ["vyrden_white_swarm","vyrden_white_tempest"]):
+	if who==T.MERLIN or (T.is_vyrden(who) and (powered or who==T.STAFFLESS or action in ["vyrden_white_swarm","vyrden_white_tempest"])):
 		white_magic(c,source,target,s,p,kind,damage)
 	elif T.is_vyrden(who):tint=Color("#766493")
 	if kind=="awaken":

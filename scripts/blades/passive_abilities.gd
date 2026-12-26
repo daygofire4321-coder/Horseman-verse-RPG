@@ -54,6 +54,14 @@ static func player_slots(who:String)->Array:
 			return [ability_row("fafnir_armor","Fafnir’s Armor","native",0,"First heavy hit of at least 45 damage is nullified; helmet breaks."),
 				ability_row("berserker_hide","Berserker’s Endurance","native",0,"Existing armor reduces incoming damage by 28%."),
 				ability_row("relentless","Relentless Fury","atk_low",5,"Deal +5 move damage below 35% HP.")]
+		T.ARTHUR:
+			return [ability_row("royal_guard","Royal Guard","def_guard",3,"Reduce guarded damage by 3."),ability_row("royal_resolve","Royal Resolve","atk_low",4,"Deal +4 move damage below 35% HP."),ability_row("peaceful_king","Disciplined Opening","def_first",4,"Reduce the first damaging counter by 4.")]
+		T.MERLIN:
+			return [ability_row("master_seal","Master of Seals","atk_period",5,"Every third turn deals +5 damage."),ability_row("fae_mastery","Fae Mastery","def_guard",3,"Reduce guarded hits by 3."),ability_row("magical_insight","Magical Insight","atk_first",4,"First damaging move deals +4.")]
+		T.MORGAN:
+			return [ability_row("dark_focus","Dark Focus","atk_period",5,"Every third turn deals +5 damage."),ability_row("witch_ward","Witch's Ward","def_first",5,"Reduce first damaging counter by 5."),ability_row("witch_last","Condensed Malice","atk_low",4,"Deal +4 damage below 35% HP.")]
+		T.KNIGHT_MORDRED:
+			return [ability_row("knight_resolve","Mordred's Resolve","atk_low",5,"Deal +5 damage below 35% HP."),ability_row("knight_pressure","Relentless Pressure","atk_period",3,"Every third turn deals +3 damage."),ability_row("lessons","Arthur’s Lessons","def_guard",2,"Reduce guarded damage by 2.")]
 		"arthur":
 			return [ability_row("king_resolve","King’s Resolve","atk_low",2,"Deal +2 move damage below 35% HP."),
 				ability_row("clarent_rhythm","Clarent’s Rhythm","native",0,"Golden waves alternate with precise sword strikes in the memory duel.")]

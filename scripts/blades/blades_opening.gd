@@ -16,6 +16,7 @@ const Binder := preload("res://scripts/blades/tremor_binder.gd")
 const RelicVault := preload("res://scripts/blades/relic_vault.gd")
 const Investigations := preload("res://scripts/blades/special_investigations.gd")
 const Secrets := preload("res://scripts/blades/secret_subchapters.gd")
+const Epilogue := preload("res://scripts/blades/blades_epilogue.gd")
 const Folklore := preload("res://scripts/blades/folklore_cases.gd")
 const CloverMystery := preload("res://scripts/blades/clover_mystery.gd")
 const Passives:=preload("res://scripts/blades/passive_abilities.gd")
@@ -76,6 +77,8 @@ var previous_story_portrait := ""
 var preview_note := ""
 var practice: Practice
 var chapter_list_page := 0
+var epilogue_index := 0
+var epilogue_return := "menu"
 var journal_page:=0
 var journal_key:=""
 var journal_artist:="calysta"
@@ -417,6 +420,8 @@ func _render() -> void:
 		"pick": _practice_picker()
 		"finale_pick": _finale_picker()
 		"finale_credits": _finale_credits()
+		"epilogue": _epilogue_view()
+		"camelot_pick": _camelot_picker()
 		"practice": _practice_view()
 		"story_battle": _story_battle_view()
 		"trio_battle": _trio_battle_view()
@@ -455,8 +460,10 @@ func _ability_roster()->Dictionary:
 	var output:Dictionary={}
 	if mode=="finale_pick":
 		for who in Techniques.NATIVE_FORMS:output[who]=Passives.player_slots(who)
+	elif mode=="camelot_pick" and Techniques.camelot_unlocked(progress):
+		for who in Techniques.CAMELOT_FORMS:output[who]=Passives.player_slots(who)
 	else:
-		for who in ["clover","calysta",Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP,Binder.BINDER]+Techniques.NATIVE_FORMS:
+		for who in ["clover","calysta",Techniques.DRAGON,Techniques.JACKET,Techniques.VYRDEN,Techniques.CHAMP,Binder.BINDER]+Techniques.NATIVE_FORMS+Techniques.CAMELOT_FORMS:
 			if Techniques.actor_unlocked(progress,who):output[who]=Passives.player_slots(who)
 		if mode=="tremor_party":
 			output.clear()
@@ -636,6 +643,7 @@ func _menu_view() -> void:
 	if complete:
 		_text(box, "Story complete • Endless Horizons", 15, COLORS.paper)
 		_button(box,"BladesCredits","View ending credits",_go.bind("finale_credits"))
+		if Epilogue.available(progress) and not Save.is_blocked():_button(box,"BladesEpilogue","Replay epilogue" if Epilogue.seen(progress) else "Watch epilogue",_open_epilogue.bind("menu"))
 	if Save.is_blocked():
 		_text(box, "The Blades save cannot be used. The original file won’t be replaced.", 15, Color("#ffc2a8"))
 	elif not complete:
@@ -664,7 +672,80 @@ func _finale_credits()->void:
 	_text(box,"Story and characters by Brandon Day",15,COLORS.quiet)
 	_text(box,"The Pale Horseman RPG",15,COLORS.quiet)
 	_text(box,"Thank you for playing.",16,COLORS.paper)
+	if Epilogue.available(progress) and not Save.is_blocked():_button(box,"BladesCreditsEpilogue","Replay epilogue" if Epilogue.seen(progress) else "Continue to epilogue",_open_epilogue.bind("finale_credits"))
 	_button(box,"BladesFinaleCreditsBack","Return to Blades",_go.bind("menu"))
+	_spacer(true)
+
+func _open_epilogue(return_to:String)->void:
+	if not Epilogue.available(progress) or Save.is_blocked():return
+	epilogue_return=return_to
+	epilogue_index=0
+	_go("epilogue")
+
+func _epilogue_view()->void:
+	if not Epilogue.available(progress):_go("menu");return
+	var size:=get_viewport_rect().size
+	var short:=size.y<475
+	var wide:=short and size.x>=600
+	var line:Dictionary=Epilogue.LINES[epilogue_index]
+	underlay.texture=_art_texture("story","ch26_horizon")
+	underlay.modulate=Color(.42,.44,.53)
+	_spacer(true)
+	var box:=_panel(1050)
+	_text(box,"EPILOGUE · "+Epilogue.TITLE.to_upper(),17 if short else (21 if _compact() else 28),COLORS.calysta)
+	var layout:BoxContainer=HBoxContainer.new() if wide else VBoxContainer.new()
+	box.add_child(layout)
+	var art:=TextureRect.new()
+	art.name="BladesEpilogueIllustration"
+	art.texture=_art_texture("story",str(line.art))
+	art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.custom_minimum_size=Vector2(300,170) if wide else Vector2(0,190 if _compact() else 320)
+	art.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	layout.add_child(art)
+	var words:=VBoxContainer.new()
+	words.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	layout.add_child(words)
+	_text(words,str(line.speaker),16 if short else 19,COLORS.calysta)
+	_text(words,str(line.text),15 if short else (17 if _compact() else 20),COLORS.paper)
+	_text(words,"%d / %d" % [epilogue_index+1,Epilogue.LINES.size()],12,COLORS.quiet)
+	var footer:=HBoxContainer.new()
+	box.add_child(footer)
+	var last:=epilogue_index+1==Epilogue.LINES.size()
+	var next:=_button(footer,"BladesEpilogueNext","Finish epilogue" if last else "Continue",_epilogue_next)
+	next.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var leave:=_button(footer,"BladesEpilogueLeave","Return",_go.bind(epilogue_return))
+	leave.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if short:
+		for b in footer.get_children():b.custom_minimum_size.y=34
+	save_warning=_text(box,"",13,Color("#ffc2a8"));save_warning.hide()
+	_spacer(true)
+
+func _epilogue_next()->void:
+	if mode!="epilogue" or not Epilogue.available(progress):return
+	if epilogue_index+1<Epilogue.LINES.size():epilogue_index+=1;_render();return
+	if not Epilogue.seen(progress):
+		var data:=progress.duplicate(true)
+		if not Epilogue.finish(data) or not _commit(data):return
+		_go("camelot_pick")
+	else:_go(epilogue_return)
+
+func _camelot_picker()->void:
+	if not Techniques.camelot_unlocked(progress):_go("finale_pick");return
+	_spacer(true)
+	var box:=_panel(820)
+	var short:=get_viewport_rect().size.y<390
+	_ability_heading(box,"CAMELOT LEGENDS",19 if short else 28,COLORS.calysta)
+	_text(box,"Postgame bonus fighters • Non-canon practice",13 if short else 16,COLORS.quiet)
+	var forms:=GridContainer.new()
+	forms.columns=2 if get_viewport_rect().size.x>=600 else 1
+	box.add_child(forms)
+	for who in Techniques.CAMELOT_FORMS:
+		var choice:=_button(forms,"BladesCamelot_"+who,Techniques.display_name(who),_begin_practice.bind(who))
+		choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		if short:choice.custom_minimum_size.y=34
+	_button(box,"BladesCamelotBack","Back to finale forms",_go.bind("finale_pick"))
+	_button(box,"BladesCamelotMenu","Return to Blades",_go.bind("menu"))
 	_spacer(true)
 
 func _enter_chapters() -> void:
@@ -1891,13 +1972,14 @@ func _finale_picker()->void:
 	box.add_child(forms)
 	for who in Techniques.NATIVE_FORMS:
 		_button(forms,"BladesFinale_"+who,Techniques.display_name(who),_begin_practice.bind(who)).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	if Techniques.camelot_unlocked(progress):_button(box,"BladesCamelotLegends","Camelot legends",_go.bind("camelot_pick"))
 	_button(box,"BladesFinaleBack","Back to practice",_go.bind("pick"))
 	if get_viewport_rect().size.y<390:
 		for b in box.find_children("*","Button",true,false):b.custom_minimum_size.y=34
 	_spacer(true)
 
 func _begin_practice(fighter: String) -> void:
-	if not opening_passed(progress) or not (Techniques.actor_unlocked(progress, fighter) or (Techniques.is_finale(fighter) and Techniques.finale_preview_unlocked(progress))):
+	if not opening_passed(progress) or not (Techniques.actor_unlocked(progress, fighter) or (Techniques.is_finale(fighter) and not Techniques.is_camelot(fighter) and Techniques.finale_preview_unlocked(progress))):
 		return
 	practice = Practice.new(fighter, Techniques.known(progress, fighter), Adventures.level(progress, fighter))
 	_go("practice")
@@ -1957,7 +2039,7 @@ func _practice_view() -> void:
 		_text(box, "Practice complete." if practice.target_hp == 0 else "Practice ended. You can try again.", 15)
 		_button(box, "BladesPracticeRetry", "Restart practice", _begin_practice.bind(practice.fighter))
 	else:
-		var practice_log:=_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Magic’s True Nature: choose one target for concentrated damage." if practice.fighter==Techniques.STAFFLESS else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if practice.fighter==Techniques.EXCALIBUR else ("Crimson Cataclysm: 20% adjacent splash. Heavy counter every third turn." if practice.fighter==Techniques.MORDRED else "Strike +25  •  Successful guard +35")))), 13 if short else 15)
+		var practice_log:=_text(box, preview_note if preview_note != "" else ("Fafnir’s Tempest: hits all living dummies equally." if practice.fighter==Techniques.CORRUPTED else ("Magic’s True Nature: choose one target for concentrated damage." if practice.fighter==Techniques.STAFFLESS else ("Golden Horizon: pick a target; 20% splash to adjacent dummies." if practice.fighter==Techniques.EXCALIBUR else ("Crimson Cataclysm: 20% adjacent splash. Heavy counter every third turn." if practice.fighter==Techniques.MORDRED else ("Native techniques • no transformation" if Techniques.is_camelot(practice.fighter) else "Strike +25  •  Successful guard +35"))))), 13 if short else 15)
 		practice_log.tooltip_text=practice_log.text
 		if short:practice_log.max_lines_visible=2;practice_log.clip_text=true
 		if technique_menu and not practice.known_moves.is_empty():
@@ -1981,7 +2063,7 @@ func _practice_view() -> void:
 		box.add_child(buttons)
 		footer = buttons
 		_button(footer, "BladesMovesBack", "Basic actions", _toggle_techniques).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(footer, "BladesPracticeBack", "Back to practice selection", _go.bind("finale_pick" if finale else "pick")).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(footer, "BladesPracticeBack", "Back to practice selection", _go.bind("camelot_pick" if Techniques.is_camelot(practice.fighter) else ("finale_pick" if finale else "pick"))).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_spacer(true)
 
 func _add_practice_stage(area: Control, accent: Color, minimum: Vector2) -> void:
