@@ -75,10 +75,10 @@ func _process(delta: float) -> void:
 	# Key is the authored page, not the render generation. Resizing,
 	# inspecting or scrolling text cannot play the same story sound twice.
 	var key := str(context.get("story_key", ""))
-	if key != _last_story_cue:
+	if key != _last_story_cue and not get_tree().paused:
 		_last_story_cue = key
-		if not key.is_empty() and not get_tree().paused:
-			Prefs.play_named(self, str(context.get("cue", "")), "", 1.0, -3.0)
+		if not key.is_empty():
+			Prefs.play_named(self, str(context.get("cue", "")), "", 1.0, -7.0)
 
 static func stream_for(folder: String, key: String) -> AudioStream:
 	var allowed := MUSIC if folder == "music" else AMBIENCE

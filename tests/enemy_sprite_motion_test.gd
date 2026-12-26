@@ -179,6 +179,14 @@ func _run() -> void:
 		_expect(_visible_attack(enemy) and _visible_attack(actor) and enemy.has_meta(&"story_stagger_tween"),
 			"The preview should show a cast, stagger, and boar counter.")
 		await _test_story_travel(enemy, 12.0)
+		# Accessibility should stop hit displacement in the legacy story
+		# stages as well as the enemy windup/idle animation.
+		var preference := "paleverse/accessibility/reduced_motion"
+		var previous: Variant = ProjectSettings.get_setting(preference, false)
+		ProjectSettings.set_setting(preference, true)
+		preload("res://scripts/core/enemy_sprite_motion.gd").stagger(enemy, 0.0, true)
+		_expect(not enemy.has_meta(&"story_stagger_tween") and is_zero_approx(float((enemy.material as ShaderMaterial).get_shader_parameter("stagger"))), "Reduced-motion status has no hit displacement.")
+		ProjectSettings.set_setting(preference, previous)
 		game.call("_preview_turn", "attack")
 		game.call("_exit_preview")
 		_expect(not _visible_attack(enemy) and enemy.material == null, "Leaving the old stage must cancel the cue.")

@@ -65,6 +65,15 @@ func page_fit():
 	var sprite:=opener.find_child("BladesTremorCreature",true,false)
 	check(sprite!=null and sprite.texture!=null,"Unique live creature sprite visible")
 	check(rect.encloses(sprite.get_global_rect()),"Creature sprite fits")
+	var beat:Dictionary=opener.adventure_lines[opener.adventure_line]
+	var expected:=str(beat.get("portrait",""))
+	if expected.is_empty():
+		expected={"Clover":"clover_dragon_neutral","Calysta":"calysta_jacket_confident","Vyrden":"vyrden_serene"}.get(str(beat.speaker),"")
+	var portrait:=opener.find_child("BladesAdventurePortrait",true,false) as TextureRect
+	if expected.is_empty():
+		check(portrait==null,"Unpictured speaker has no mismatched portrait")
+	else:
+		check(portrait!=null and portrait.texture!=null and portrait.texture.resource_path.get_file().get_basename()==expected,"Authored Tremor portrait: "+expected)
 func finish_intro():
 	for i in 18:
 		page_fit()

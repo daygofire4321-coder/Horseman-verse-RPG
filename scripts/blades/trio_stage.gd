@@ -222,6 +222,23 @@ func _ready()->void:
 			_audio_at(timeline,_player_time()*.43,"fire","fire",.84,-5)
 			_audio_at(timeline,_player_time()*.66,"claw","claw",.95,-4)
 			_audio_at(timeline,_player_time()*.76,"heavy_hit","impact",.90,-5)
+		# Distinct Camelot cuts: sword pair, dark magic and royal guard,
+		# or white-butterfly spellcasters. Common impact is still timed to
+		# the actual battle animation, not to the illustration overlay.
+		match bond_id:
+			"arthur_mordred":
+				_audio_at(timeline,_player_time()*.25,"sword_draw","blade",1.05,-6)
+				_audio_at(timeline,_player_time()*.60,"sword_clash","bounce",.92,-6)
+			"morgan_mordred","morgan_berserker":
+				_audio_at(timeline,_player_time()*.24,"gravity","gravity",.83,-6)
+				_audio_at(timeline,_player_time()*.59,"fire","fire",.78 if bond_id=="morgan_berserker" else .94,-5)
+			"arthur_merlin":
+				_audio_at(timeline,_player_time()*.25,"magic_light","ward",1.15,-6)
+				_audio_at(timeline,_player_time()*.61,"blade_whoosh","blade",1.03,-6)
+			"merlin_vyrden":
+				_audio_at(timeline,_player_time()*.28,"magic_light","ward",1.17,-5)
+				_audio_at(timeline,_player_time()*.57,"magic_launch","arrow",1.2,-6)
+
 	elif not combat_cue.is_empty():
 		if state.last_actor==BINDER_ID:
 			var timeline:=create_tween()

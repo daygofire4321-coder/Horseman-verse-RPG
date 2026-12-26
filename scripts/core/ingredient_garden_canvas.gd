@@ -1,4 +1,5 @@
 extends Control
+const Audio:=preload("res://scripts/core/combat_audio.gd")
 signal plot_selected(slot:String)
 signal garden_action(slot:String,day:int,kind:String,item:String)
 const MiniArt:=preload("res://scripts/core/minigame_art.gd")
@@ -146,6 +147,9 @@ func _draw()->void:
 				draw_circle(q,3+pulse*5,Color(Color("#94d8fe") if last_action=="water" else Gold,pulse))
 func feedback(kind:String)->void:
 	last_action=kind;pulse=1.0;queue_redraw()
+	# feedback() is called only after the actual garden action saves.
+	var cue := str({"water":"water_splash","plant":"soil","fertilize":"soil","harvest":"garden_harvest"}.get(kind,""))
+	if not cue.is_empty(): Audio.play_named(self,cue,"",1.0,-7.0)
 func _process(delta:float)->void:
 	if pulse>0:pulse=maxf(0,pulse-delta*2);queue_redraw()
 func _activate(p:Vector2)->void:

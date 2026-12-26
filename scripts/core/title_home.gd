@@ -1,4 +1,5 @@
 extends Control
+const Audio := preload("res://scripts/core/combat_audio.gd")
 ## Front door only. It delegates all save/campaign settings to the live game.
 const ART := "res://assets/paleverse/campaign_title.webp"
 const CHANNEL_URL := "https://www.youtube.com/@Thepalehorsemanreads"
@@ -224,6 +225,7 @@ func _button(id: String, display: String, callback: Callable, parent: Control = 
 	b.add_theme_color_override("font_color", GOLD if accent else PAPER)
 	b.add_theme_color_override("font_disabled_color", Color("#c8cad1"))
 	b.add_theme_font_size_override("font_size", roundi((14.0 if compact else 16.0) * metric))
+	b.pressed.connect(Audio.play_ui.bind(self))
 	b.pressed.connect(callback)
 	(stack if parent == null else parent).add_child(b)
 	buttons.append(b)

@@ -1,4 +1,5 @@
 extends PanelContainer
+const Audio := preload("res://scripts/core/combat_audio.gd")
 ## One fixed-size shop frame with distinct PC, portrait, and short-landscape layouts.
 ## Page/selection state is UI-only. Prices, items, wallet and commits stay in the game.
 
@@ -409,6 +410,7 @@ func _button(parent: Node, caption: String, action: Callable, id: String) -> But
 	button.add_theme_stylebox_override("hover", _box(Color("#343747"), GOLD, 5, 6))
 	button.add_theme_stylebox_override("disabled", _box(Color("#1c1e2a"), Color("#514237"), 5, 6))
 	if action.is_valid():
+		button.pressed.connect(Audio.play_ui.bind(self))
 		button.pressed.connect(action)
 	parent.add_child(button)
 	return button

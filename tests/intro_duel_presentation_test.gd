@@ -293,6 +293,51 @@ func _loss_clash() -> void:
 	await process_frame
 
 
+func _reduced_motion_turn() -> void:
+	# Open Episode Zero the same way as a player, then verify that the
+	# accessibility setting affects regular turns, not only the final cut-in.
+	var view := SubViewport.new()
+	view.size = Vector2i(420, 780)
+	root.add_child(view)
+	var game := Game.instantiate()
+	view.add_child(game)
+	game.set("save_data", Save.new_save())
+	game.set("party_disable_disk_writes", true)
+	game.set("story_mode", true)
+	(game.get("frontend") as Control).hide()
+	var preference := "paleverse/accessibility/reduced_motion"
+	var previous: Variant = ProjectSettings.get_setting(preference, false)
+	ProjectSettings.set_setting(preference, true)
+	game.call("_start_battle", "Asmodeus", "Haniel")
+	await _layout()
+	var stage := game.find_child("FirstDuelStage", true, false) as Control
+	var left := stage.find_child("IntroDuelSprite_asmodeus", true, false) as TextureRect
+	var right := stage.find_child("IntroDuelSprite_haniel", true, false) as TextureRect
+	var duel: RefCounted = game.get("duel")
+	var hp_before := int(duel.enemy_hp)
+	var row := game.get("action_row") as HBoxContainer
+	_click(view, row.get_child(0))
+	_expect(int(duel.enemy_hp) < hp_before, "Reduced-motion attack still deals actual damage.")
+	var still := true
+	var feedback := false
+	var deadline := Time.get_ticks_msec() + 2400
+	while game.get("busy_animating") and Time.get_ticks_msec() < deadline:
+		if not is_instance_valid(left) or not is_instance_valid(right):
+			still = false
+			break
+		for sprite in [left, right]:
+			still = still and sprite.position.is_equal_approx(Vector2.ZERO) and is_zero_approx(sprite.rotation) and sprite.scale.is_equal_approx(Vector2.ONE) and not sprite.has_meta(&"intro_motion")
+		feedback = feedback or stage.find_child("IntroDuelDelta", true, false) != null
+		await process_frame
+	_expect(still, "Reduced-motion intro fighters stay still during regular moves and counters.")
+	_expect(feedback, "Fixed-position damage numbers remain visible.")
+	await _until_idle(game)
+	_expect(not game.get("busy_animating"), "Reduced-motion fighter can take the next turn.")
+	ProjectSettings.set_setting(preference, previous)
+	view.free()
+	await process_frame
+
+
 func _run() -> void:
 	for id in ["asmodeus", "haniel"]:
 		for pose in ["idle", "cast"]:
@@ -304,6 +349,7 @@ func _run() -> void:
 	await _exercise(Vector2i(1280, 720), "Haniel")
 	await _exercise(Vector2i(858, 380), "Asmodeus")
 	await _exercise(Vector2i(420, 380), "Haniel")
+	await _reduced_motion_turn()
 	await _loss_clash()
 	# Let the mixer retire the last effect after the stage has been freed.
 	await create_timer(0.48).timeout

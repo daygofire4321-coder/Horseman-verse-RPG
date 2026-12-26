@@ -44,6 +44,16 @@ func bounds() -> void:
 	var line := opener.find_child("BladesAdventureText", true, false) as Label
 	if line != null:
 		check(viewport.encloses(line.get_global_rect()) and line.get_visible_line_count() > 0, "readable adventure text")
+		var beat: Dictionary = opener.adventure_lines[opener.adventure_line]
+		var who: String = opener.adventure_actor
+		var expected := str(beat.get("portrait", ""))
+		if expected.is_empty() and str(beat.speaker).to_lower() == who:
+			expected = who + "_neutral"
+		var portrait := opener.find_child("BladesAdventurePortrait",true,false) as TextureRect
+		if expected.is_empty():
+			check(portrait == null,"Narrator/NPC/weapon partner never borrows the protagonist portrait")
+		else:
+			check(portrait!=null and portrait.texture!=null and portrait.texture.resource_path.get_file().get_basename()==expected,"Correct speaker portrait: "+expected)
 	screens += 1
 
 func checkpoint() -> String:

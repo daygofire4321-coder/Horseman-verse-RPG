@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Audio := preload("res://scripts/core/combat_audio.gd")
 ## One quiet non-interactive announcement at a time. No save state lives here.
 const ART_PATH := "res://assets/ui/unlock_scroll.webp"
 const BLADES_ART_PATH := "res://assets/ui/blades_unlock_scroll.webp"
@@ -102,6 +103,7 @@ func _show_next() -> void:
 	unlocked_name.text = str(current["name"])
 	_fit()
 	card.show()
+	Audio.play_ui(self,"ui_unlock")
 	var reduced := bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
 	card.modulate.a = 1.0 if reduced else 0.0
 	if not reduced:

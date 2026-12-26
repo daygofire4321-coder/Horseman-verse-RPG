@@ -224,7 +224,10 @@ func _fit_story_button(button: Button) -> void:
 
 
 func _button(label_text: String, callback: Callable) -> void:
-	super._button("Exit replay" if _replay_part != 0 and label_text == "Save and exit" else label_text, callback)
+	var with_audio := func() -> void:
+		CombatAudio.play_ui(self,"ui_page" if label_text.to_lower() in ["continue","next"] else "ui_select")
+		callback.call()
+	super._button("Exit replay" if _replay_part != 0 and label_text == "Save and exit" else label_text, with_audio)
 	_fit_story_button(action_row.get_child(action_row.get_child_count() - 1) as Button)
 
 
@@ -4666,11 +4669,11 @@ func _vanguard_meet(page: int) -> void:
 	]
 	if page < lines.size():
 		_vanguard_scene("meet_"+str(page),"The foreign knight",lines[page],
-			[_bounty_route("Continue","VanguardMeetNext",_vanguard_meet.bind(page+1))],"forest_caravan_stop","tavia.webp")
+			[_bounty_route("Continue","VanguardMeetNext",_vanguard_meet.bind(page+1))],"forest_caravan_stop","tavia_portrait.webp")
 	else:
 		_vanguard_scene("choice","Choose your response","Tavia: Show me your evidence and we can resolve this. Or if you insist, prove your accusations in a controlled duel.",
 			[_bounty_route("Present the evidence","VanguardDiplomacy",_vanguard_choose.bind(false)),
-			_bounty_route("Challenge Tavia","VanguardDuel",_vanguard_choose.bind(true))],"forest_caravan_stop","tavia.webp")
+			_bounty_route("Challenge Tavia","VanguardDuel",_vanguard_choose.bind(true))],"forest_caravan_stop","tavia_portrait.webp")
 
 func _vanguard_choose(duel: bool) -> void:
 	var rec := Vanguard.read(save_data)
@@ -4684,14 +4687,14 @@ func _vanguard_ready(duel: bool) -> void:
 	var description := "Tavia: No killing. You'll have your answer when we lower our blades. Watch my stance.\nRecommended Lv %d." % Vanguard.recommended(selected_profile) if duel else "The tracks lead to the impostors' camp. Tavia joins the party as a temporary guest in the third battle slot. Take down the outlaws to break their formation.\nRecommended Lv %d." % Vanguard.recommended(selected_profile)
 	_vanguard_scene("ready_"+str(duel),"Secret duel" if duel else "The False Vanguard",description,
 		[_bounty_route("Begin controlled duel" if duel else "Attack the impostors","VanguardStart",_vanguard_start.bind(duel),not _adventure_read().get("outing",{}).is_empty())],
-		"forest_caravan_stop" if duel else "camp_lookout","tavia.webp")
+		"forest_caravan_stop" if duel else "camp_lookout","tavia_portrait.webp")
 
 func _vanguard_reconcile() -> void:
 	var rec := Vanguard.read(save_data)
 	if rec.get("stage")!="reconcile": return
 	var body := "Tavia lowers her sword. 'Well fought. I was wrong to doubt you.' She examines the evidence." if rec.get("duel_outcome")=="won" else "Tavia sheathes her blade and helps the fallen party to their feet. 'Enough. No one has to die for a misunderstanding.' She examines the evidence."
 	_vanguard_scene("reconcile","Reconciliation",body+"\n\nTavia: These are stolen uniforms. Let's find the people responsible.",
-		[_bounty_route("Cooperate","VanguardCooperate",_vanguard_cooperate)],"forest_caravan_stop","tavia.webp")
+		[_bounty_route("Cooperate","VanguardCooperate",_vanguard_cooperate)],"forest_caravan_stop","tavia_portrait.webp")
 
 func _vanguard_cooperate() -> void:
 	var rec := Vanguard.read(save_data)
@@ -4792,7 +4795,7 @@ func _vanguard_reward(page: int) -> void:
 	if rec.get("stage") not in ["reward","completed"]: return
 	if page==0:
 		_vanguard_scene("thanks","The captain has the evidence","Tavia: For your assistance. A commendation of the Royal Vanguard.\n\nAsmodeus: What's it worth?\nTavia: It's an honor.\nAsmodeus: So... nothing?\n\nHaniel elbows him.\nTavia: You're welcome. Keep each other safe.",
-			[_bounty_route("Accept commendation","VanguardRewardNext",_vanguard_reward.bind(1))],"cliffside_guard_station","tavia.webp")
+			[_bounty_route("Accept commendation","VanguardRewardNext",_vanguard_reward.bind(1))],"cliffside_guard_station","tavia_portrait.webp")
 	elif page==1:
 		_vanguard_scene("gift","Special Bounty Reward","SPECIAL BOUNTY COMPLETE\nUNIQUE ITEM ACQUIRED — VANGUARD'S INSIGNIA\n\nEquip it in an item slot. First successful Guard Ally block each battle heals 5% of the protected ally's maximum HP.\n45 G · 60 EXP per participant.",
 			[_bounty_route("Finish","VanguardFinish",_vanguard_finish)],"cliffside_guard_station","insignia.png")
@@ -5864,7 +5867,9 @@ func _garden_action(slot:String,day:int,action:String,item:String)->void:
 func _garden_water_all()->void:
 	if not _garden_context():return
 	var c:=IngredientGarden.water(save_data,"",HomeLife.day(save_data),true)
-	if not c.is_empty() and _home_commit(c):_garden_notice="Watered every growing plot."
+	if not c.is_empty() and _home_commit(c):
+		_garden_notice="Watered every growing plot."
+		CombatAudio.play_named(get_node_or_null("BattleMusic"),"water_splash","",1.0,-7.0)
 	else:_garden_notice="Nothing needs water today."
 	_garden_overview()
 
@@ -6004,7 +6009,9 @@ func _fishing_cast(bait:bool)->void:
 	if not _fishing_context() or _market_view_key!="fishing_water":return
 	_fish_last=""
 	var c:=Fishing.start(save_data,_fish_spot,bait)
-	if _home_commit(c):_fish_notice="Cast made. Wait for the bite."
+	if _home_commit(c):
+		_fish_notice="Cast made. Wait for the bite."
+		CombatAudio.play_named(get_node_or_null("BattleMusic"),"water_splash","",.78,-7.0)
 	else:_fish_notice="Cannot cast. Check your basket, daily catches and bait."
 	_fishing_water(_fish_spot)
 func _fishing_cancel(token:int)->void:
@@ -6017,6 +6024,7 @@ func _fishing_resolved(token:int,success:bool)->void:
 	if j.is_empty() or int(j.token)!=token:return
 	var fish:Dictionary=Fishing.FISH[j.fish]
 	if _home_commit(Fishing.finish(save_data,token,success)):
+		CombatAudio.play_named(get_node_or_null("BattleMusic"),"water_splash","",1.25 if success else .72,-5.0)
 		_fish_last=str(j.fish) if success else ""
 		_fish_notice="Caught "+str(fish.name)+"! "+("Asmodeus: Naturally." if fish.rarity!="Rare" else "Asmodeus: Finally! A worthy opponent.")
 		if not success:_fish_notice=["Asmodeus: I was being merciful.","Asmodeus: That fish has a personal grudge.","Asmodeus: ...Don't tell Haniel."][token%3]
@@ -6194,8 +6202,14 @@ func _audio_context() -> Dictionary:
 		var key := str(event.get("arc_key", ""))
 		var ambient := "cave" if "cave" in background else ("wind" if "forest" in background or "cliff" in background else "")
 		# Keep authored dialogue unobscured rather than forcing vocals over it.
-		return {"music": "", "ambience": ambient, "story_key": "love:%d:%s" % [event_index,key]}
+		var arc_sfx := str({"ice":"ice", "white_fire":"fire", "crimson":"fire",
+			"gravity":"gravity", "chains":"metal_hit", "feathers":"dragon_wing"}.get(str(event.get("arc_effect","")),""))
+		# The climax already has a dedicated audio/presentation layer.
+		if key.begins_with("17/"):arc_sfx=""
+		return {"music": "", "ambience": ambient, "story_key": "love:%d:%s" % [event_index,key],"cue":arc_sfx}
 	if selected_campaign == "love_beyond" and interlude_mode:
+		if is_instance_valid(_fish_canvas) and _fish_canvas.is_visible_in_tree() and _market_view_key=="fishing_water":
+			return {"ambience":"wind"}
 		return {"ambience": "fire_crackle" if _home_hub_active else ""}
 	return {}
 

@@ -1,6 +1,7 @@
 extends Control
 signal resolved(token:int,success:bool)
 const MiniArt:=preload("res://scripts/core/minigame_art.gd")
+const Audio:=preload("res://scripts/core/combat_audio.gd")
 const Fishing:=preload("res://scripts/core/fishing.gd")
 const Session:=preload("res://scripts/core/fishing_session.gd")
 var job:Dictionary={}
@@ -11,6 +12,8 @@ var held:=false
 var touch_id:=-1
 var time:=0.0
 var emitted:=false
+var _last_phase:=""
+var _reel_cue_clock:=0.0
 var sprite:Texture2D
 var location_texture:Texture2D
 const W:=640.0
@@ -29,6 +32,16 @@ func _process(delta:float)->void:
 	if not bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion",false)):time+=delta
 	if session!=null and not emitted and is_visible_in_tree():
 		session.tick(delta,held)
+		# The bite is an audible cue as well as a visual bobber dip.
+		if session.phase != _last_phase:
+			if session.phase=="bite": Audio.play_named(self,"water_splash","",1.15,-5.0)
+			elif session.phase=="reel": Audio.play_named(self,"water_splash","",.92,-8.0)
+			_last_phase=session.phase
+		if session.phase=="reel" and held:
+			_reel_cue_clock+=delta
+			if _reel_cue_clock>=.28:
+				_reel_cue_clock=0.0
+				Audio.play_named(self,"fishing_reel","",.95,-13.0)
 		if session.phase in ["caught","lost"]:
 			emitted=true;call_deferred("emit_signal","resolved",int(job.token),session.phase=="caught")
 	queue_redraw()

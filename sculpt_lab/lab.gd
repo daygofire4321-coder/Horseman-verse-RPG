@@ -1,4 +1,6 @@
 extends Control
+const WorkAudio:=preload("res://scripts/core/combat_audio.gd")
+var _contact_sound_ms:=-1000
 signal save_requested(payload:Dictionary)
 signal exit_requested(snapshot:Dictionary)
 signal checkpoint_requested(snapshot:Dictionary)
@@ -871,6 +873,7 @@ func _final_trim()->void:
 		center+=positions[i];count+=1;_damage_cell(i)
 	if count==0:return
 	tap_count+=1;carve_bites+=1;_spawn_chips(center/count)
+	_tool_contact_audio(false)
 	holding=false;input_kind=0;stroke_remainder=0.0;ongoing_contact.clear()
 	_finish_carving();_update_labels()
 	if in_game:checkpoint_requested.emit(snapshot())
@@ -1011,6 +1014,7 @@ func _stroke(p:Vector2)->void:
 		if stage==0:_update_labels()
 		return
 	tap_count+=1;_spawn_chips(contact)
+	_tool_contact_audio(carve_hint.begins_with("Gouged") if stage==0 else false)
 	if stage==0 and removed>=waste_count:
 		_finish_carving()
 	elif stage in [1,2]:
@@ -1024,6 +1028,19 @@ func _stroke(p:Vector2)->void:
 				for chip in chip_nodes:chip.visible=false
 				chip_life.fill(0.0)
 	_update_labels()
+
+func _tool_contact_audio(damaged:bool)->void:
+	# Throttle by wall clock, not touch sampling frequency. Failed hits
+	# stay quiet; a genuine gouge is audibly different from safe carving.
+	var now:=Time.get_ticks_msec()
+	if now-_contact_sound_ms<120:return
+	_contact_sound_ms=now
+	var cue:="chisel" if stage==0 and held_tool!=2 else ("rasp" if stage<2 else "cloth")
+	if damaged:
+		WorkAudio.play_named(self,"deep_hit","stone",.84,-9.0)
+	else:
+		var pitch:=1.08 if cue=="chisel" and chisel_size>=3 else .93
+		WorkAudio.play_named(self,cue,"",pitch,-9.0)
 
 func _update_labels()->void:
 	headline.text="%d / 3   %s" % [mini(stage+1,3),TOOLS[stage]]

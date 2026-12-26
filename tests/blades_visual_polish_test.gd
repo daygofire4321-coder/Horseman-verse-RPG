@@ -61,8 +61,21 @@ func run():
 	opener=game.find_child("BladesOpening",true,false)
 	var picked:Dictionary={}
 	var generated:=0
+	var checked_art:Dictionary={}
 	for index in opener.story_pages.size():
 		var page:Dictionary=opener.story_pages[index]
+		# Validate every explicitly authored art reference, not just the
+		# handful selected for the original visual regression. A miss
+		# silently falls back to a blank stage or missing dialogue bust.
+		for field in ["art","art_fallback","portrait"]:
+			var key:=str(page.get(field,""))
+			var directory:="portraits" if field=="portrait" else "story"
+			var token:=directory+"/"+key
+			if not key.is_empty() and not checked_art.has(token):
+				check(opener._art_texture(directory,key)!=null,"Missing referenced art "+token+" in "+str(page.id))
+				checked_art[token]=true
+		if page.get("art_has_lead",false):
+			check(not str(page.get("art_fallback","")).is_empty(),"Foreground scene has dedicated location plate "+str(page.id))
 		if str(page.get("art","")).begins_with("polish_ch"):
 			generated+=1;picked[page.section]=index
 			check(opener._art_texture("story",str(page.art))!=null,"Generated illustration "+str(page.art))
@@ -104,5 +117,5 @@ func run():
 		await click("BladesPracticeBack")
 	check(FileAccess.get_file_as_string(Save.PATH)==before,"Visual previews never alter save")
 	view.free();await settle()
-	print("BLADES POLISH: ",generated," new illustration beats across ",picked.size()," chapters; 16 new poses, 3 device layouts, reduced motion. Failures: ",failures)
+	print("BLADES POLISH: ",checked_art.size()," unique story/portrait assets, ",generated," new illustration beats across ",picked.size()," chapters; 16 new poses, 3 device layouts, reduced motion. Failures: ",failures)
 	quit(int(failures>0))

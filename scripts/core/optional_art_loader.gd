@@ -9,14 +9,16 @@ static func resolve(relative_path: String) -> String:
 		return ""
 	var cleaned := relative_path.trim_prefix("res://")
 	var base := "res://" + cleaned
-	if FileAccess.file_exists(base):
+	# Exported packs retain the imported texture remap, not necessarily
+	# the original PNG/WebP. Treat either representation as installed.
+	if ResourceLoader.exists(base, "Texture2D") or FileAccess.file_exists(base):
 		return base
 	# Windows may extract into a directory named after the ZIP.
 	for folder in DirAccess.get_directories_at("res://"):
 		if folder.begins_with("."):
 			continue
 		var extra := "res://" + folder + "/" + cleaned
-		if FileAccess.file_exists(extra):
+		if ResourceLoader.exists(extra, "Texture2D") or FileAccess.file_exists(extra):
 			return extra
 	return ""
 
@@ -25,7 +27,7 @@ static func texture(relative_path: String) -> Texture2D:
 	var path := resolve(relative_path)
 	if path == "":
 		return null
-	if ResourceLoader.exists(path):
+	if ResourceLoader.exists(path, "Texture2D"):
 		var imported: Texture2D = load(path) as Texture2D
 		if imported != null:
 			return imported

@@ -7,6 +7,18 @@ const PREFS := "user://paleverse_audio.cfg"
 const ROOT := "res://assets/love_beyond/combat_audio/"
 const DEFAULT_PERCENT := 65
 const PACK := "res://assets/audio_pack/sfx/"
+const Foley := preload("res://scripts/core/foley_audio.gd")
+# Named private cues used by the story, menus and results have quiet public
+# defaults. Unknown keys stay silent; never substitute a generic hit blindly.
+const NAMED_FALLBACK := {
+	"ui_select":"ui_tick", "ui_page":"ui_tick", "ui_confirm":"ui_tick",
+	"ui_unlock":"heal", "victory":"heal", "defeat":"gravity", "item":"ui_tick",
+	"quake":"grit", "explosion":"fire", "rubble":"grit", "deep_hit":"hammer",
+	"gunfire":"impact", "run_street":"grit", "door_open":"chisel", "door_close":"hammer",
+	"sword_draw":"blade", "sword_clash":"bounce", "metal_hit":"hammer",
+	"magic_burst":"ward", "magic_launch":"arrow", "magic_light":"ward",
+	"fire_short":"fire", "dragon_wing":"smoke", "thunder":"gravity", "storm":"duel_storm"
+}
 const PACK_STYLE := {
 	"ice":"ice", "arrow":"magic_launch", "fire":"fire", "hammer":"heavy_hit",
 	"stone":"impact", "blade":"sword_slash", "gravity":"gravity", "smoke":"dust",
@@ -71,6 +83,19 @@ static func cue_file(style: String, bounce: bool = false) -> String:
 	return "bounce" if bounce and style == "ricochet" else str(FILES.get(style, "impact"))
 
 
+static func play_ui(origin: Node, key := "ui_select") -> void:
+	# UI buttons often rebuild their parent immediately. The game-wide audio
+	# director survives navigation, unlike a child of the disappearing card.
+	var node := origin
+	while is_instance_valid(node):
+		var director := node.get_node_or_null("BattleMusic")
+		if director != null:
+			play_named(director,key,"",1.0,-13.0)
+			return
+		node = node.get_parent()
+	play_named(origin,key,"",1.0,-13.0)
+
+
 static func play(parent: Node, style: String, bounce: bool = false, pitch: float = 1.0) -> void:
 	var id := cue_file(style, bounce)
 	play_named(parent, str(PACK_STYLE.get(id, "")), id, pitch)
@@ -84,15 +109,25 @@ static func play_named(parent: Node, key: String, fallback: String = "", pitch: 
 	if AudioServer.is_bus_mute(index):
 		return
 	var path := PACK + key + ".ogg"
-	if key.is_empty() or not key.is_valid_identifier() or not ResourceLoader.exists(path, "AudioStream"):
-		if fallback.is_empty() or not fallback.is_valid_identifier():
+	var sample: AudioStream
+	var resolved := fallback
+	if not key.is_empty() and key.is_valid_identifier() and ResourceLoader.exists(path, "AudioStream"):
+		if not _samples.has(path):
+			_samples[path] = load(path) as AudioStream
+		sample = _samples[path]
+	else:
+		if resolved.is_empty():
+			resolved = str(NAMED_FALLBACK.get(key, key if Foley.LENGTHS.has(key) else ""))
+		if resolved.is_empty() or not resolved.is_valid_identifier():
 			return
-		path = ROOT + fallback + ".wav"
-		if not ResourceLoader.exists(path, "AudioStream"):
-			return
-	if not _samples.has(path):
-		_samples[path] = load(path) as AudioStream
-	var sample: AudioStream = _samples[path]
+		sample = Foley.stream_for(resolved)
+		if sample == null:
+			path = ROOT + resolved + ".wav"
+			if not ResourceLoader.exists(path, "AudioStream"):
+				return
+			if not _samples.has(path):
+				_samples[path] = load(path) as AudioStream
+			sample = _samples[path]
 	if sample == null:
 		return
 	# Bound parallel voices from repeated taps. A stale screen owns its own

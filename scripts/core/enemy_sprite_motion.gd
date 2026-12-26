@@ -173,6 +173,16 @@ static func reply(sprite: TextureRect, delay: float = 0.0, healing: bool = false
 static func stagger(sprite: TextureRect, delay: float, heavy: bool = false) -> void:
 	if not is_instance_valid(sprite) or not sprite.is_visible_in_tree() or not sprite.has_meta(&"story_stage_motion"):
 		return
+	# Avoid sudden vertex displacement in reduced-motion story battles.
+	if bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
+		var active := sprite.get_meta(&"story_stagger_tween", null) as Tween if sprite.has_meta(&"story_stagger_tween") else null
+		if active != null:
+			active.kill()
+			sprite.remove_meta(&"story_stagger_tween")
+		var still_material := sprite.material as ShaderMaterial
+		if still_material != null:
+			still_material.set_shader_parameter("stagger", 0.0)
+		return
 	var material := sprite.material as ShaderMaterial
 	if material == null:
 		return

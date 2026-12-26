@@ -79,6 +79,14 @@ func run_route(size:Vector2i,route:String,profile:Dictionary)->void:
 	await tap(view,g,"VanguardCorrect")
 	# Reopen at the persisted meeting, not at acceptance.
 	g.call("_vanguard_open")
+	for i in range(4): await process_frame
+	var portrait:=g.get("frontend_body").find_child("TownIllustration",true,false) as TextureRect
+	check(portrait!=null and portrait.is_visible_in_tree() and portrait.texture!=null and portrait.texture.resource_path.ends_with("/tavia_portrait.webp"),"Tavia uses her text-free portrait at %s"%view.size)
+	if portrait!=null and portrait.texture!=null:
+		var im:=portrait.texture.get_image()
+		if im.is_compressed(): im.decompress()
+		check(im.get_pixel(0,0).a<0.05,"Portrait is a true transparent cutout, not a lore card")
+		check(Rect2(Vector2.ZERO,Vector2(view.size)).grow(2).encloses(portrait.get_global_rect()),"Portrait fits this screen")
 	for i in range(3): await tap(view,g,"VanguardMeetNext")
 	await tap(view,g,"VanguardDiplomacy" if route=="diplomatic" else "VanguardDuel")
 	if route!="diplomatic":

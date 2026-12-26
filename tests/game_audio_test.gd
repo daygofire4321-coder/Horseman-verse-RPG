@@ -7,7 +7,13 @@ const Audio := preload("res://scripts/core/game_audio.gd")
 const Cues := preload("res://scripts/core/combat_audio.gd")
 const BladesSave := preload("res://scripts/blades/blades_save.gd")
 const Stage := preload("res://scripts/blades/practice_stage.gd")
+const Foley := preload("res://scripts/core/foley_audio.gd")
 var failures := 0
+
+class CueHost extends Node:
+	var current_key := "before"
+	func _audio_context() -> Dictionary:
+		return {"story_key":current_key, "cue":"quake"}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -36,6 +42,50 @@ func _run() -> void:
 	var music := Audio.music_bus()
 	var pack := ResourceLoader.exists(Audio.PACK + "music/tournament.ogg", "AudioStream")
 	_check(music != sfx and music != 0 and sfx != 0, "Music and effects are independent")
+	# Every original procedural foley cue is a deterministic cached mono
+	# 16-bit effect; the public game no longer loses the UI story cues.
+	for cue in Foley.LENGTHS:
+		var sound := Foley.stream_for(cue)
+		_check(sound != null and sound.get_length() > .06 and sound.get_length() < .4 and sound == Foley.stream_for(cue), "Foley is cached: "+str(cue))
+		if sound != null:
+			var peak := 0
+			for i in range(0, sound.data.size(), 2):
+				peak = maxi(peak, absi(sound.data.decode_s16(i)))
+			_check(peak > 300 and peak < 16384 and absi(sound.data.decode_s16(0)) < 4 and absi(sound.data.decode_s16(sound.data.size()-2)) < 80, "Foley is audible, quiet and click-free: "+str(cue))
+	Cues.play_named(director,"ui_select")
+	_check(director.find_child("CombatSfx_ui_select",false,false)!=null,"Menu cue plays even without optional pack")
+	Cues.play_named(director,"quake")
+	_check(director.find_child("CombatSfx_quake",false,false)!=null,"Story quake has a fallback")
+	Cues.play_named(director,"water_splash")
+	_check(director.find_child("CombatSfx_water_splash",false,false)!=null,"Fishing and watering foley plays")
+	Cues.apply_percent(0)
+	Cues.play_named(director,"soil")
+	_check(director.find_child("CombatSfx_soil",false,false)==null,"Foley honors mute")
+	Cues.apply_percent(Cues.DEFAULT_PERCENT)
+	for i in 15:
+		Cues.play_named(director,"rasp","",1.0,-9.0)
+	var count := 0
+	for child in director.get_children():
+		if child is AudioStreamPlayer and str(child.name).begins_with("CombatSfx_"):count+=1
+	_check(count <= 7, "Repeated foley stays in bounded voice pool")
+	# Change an authored page during a modal pause and verify the cue
+	# isn't consumed before the game resumes.
+	var cue_host:=CueHost.new()
+	root.add_child(cue_host)
+	var probe:=Audio.new()
+	probe.setup(cue_host)
+	cue_host.add_child(probe)
+	await _settle(.20)
+	_check(probe._last_story_cue=="before","Story cue identity starts on authored page")
+	paused=true
+	cue_host.current_key="after"
+	await _settle(.22)
+	_check(probe._last_story_cue=="before","Paused director cannot consume the next page cue")
+	paused=false
+	await _settle(.22)
+	_check(probe._last_story_cue=="after","Resuming consumes pending story cue once")
+	cue_host.queue_free()
+	await _settle()
 	game.find_child("TitleSettings",true,false).pressed.emit()
 	await _settle()
 	var slider := game.find_child("MusicVolumeSlider",true,false) as HSlider
@@ -80,6 +130,20 @@ func _run() -> void:
 	_check(stage != null and stage.move=="strike", "Real practice attack was accepted")
 	# The actual impact cue is timed to the visual and owned by this stage.
 	_check(stage.find_child("CombatSfx_impact",true,false) != null if pack else true, "Imported punch plays at visual contact")
+	# Evaluate authored endgame contexts directly without changing the
+	# normal-player save or moving its actual checkpoint.
+	var previous_mode:String=blades.mode
+	var previous_page:int=blades.page_index
+	blades.mode="story"
+	blades.page_index=blades._page_index_for_audio("ch26_awakens")
+	var aftermath:Dictionary=blades.audio_context()
+	_check(aftermath.get("music")=="somber" and aftermath.get("ambience")=="wind","Chapter 26 aftermath uses subdued soundtrack")
+	blades.page_index=blades._page_index_for_audio("ch25_shatter")
+	_check(blades.audio_context().get("cue","")=="","Clover's explicitly soundless final beat stays quiet")
+	blades.mode="epilogue"
+	_check(blades.audio_context().get("music")=="somber","Epilogue cue resolves without changing checkpoint")
+	blades.mode=previous_mode
+	blades.page_index=previous_page
 	blades.call("leave_scene_for_menu")
 	await _settle(.70)
 	_check(director.music_key == "" and not director.music_players[0].playing and not director.music_players[1].playing, "Leaving battle fades and stops music")

@@ -1689,9 +1689,15 @@ func _adventure_view() -> void:
 	var row := HBoxContainer.new()
 	box.add_child(row)
 	var portrait_key:=str(data.get("portrait",""))
-	if adventure_actor=="tremors" and portrait_key.is_empty():
-		portrait_key = {"Clover":"clover_dragon_neutral","Calysta":"calysta_jacket_confident","Vyrden":"vyrden_serene"}.get(str(data.speaker),"")
-	var art := _art_texture("portraits", portrait_key if not portrait_key.is_empty() else adventure_actor + "_neutral")
+	if portrait_key.is_empty():
+		if tremor:
+			portrait_key = {"Clover":"clover_dragon_neutral","Calysta":"calysta_jacket_confident","Vyrden":"vyrden_serene"}.get(str(data.speaker),"")
+		elif str(data.speaker).to_lower() == adventure_actor:
+			portrait_key = adventure_actor + "_neutral"
+	# A narrated line, stranger or unseen weapon partner must not wear
+	# the protagonist's face. Leave the location visible when there is
+	# no authored portrait (especially before Cali and Fafnir's reveal).
+	var art := _art_texture("portraits", portrait_key)
 	var art_parent:Container=row
 	if tremor:
 		var creature:=_art_texture("practice",str(display_event.get("creature_sprite","")))
@@ -1709,6 +1715,7 @@ func _adventure_view() -> void:
 			art_parent.add_child(beast)
 	if art != null:
 		var portrait := TextureRect.new()
+		portrait.name = "BladesAdventurePortrait"
 		portrait.texture = art
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -2178,6 +2185,7 @@ func _vn_skip_read() -> void:
 
 # Audio is presentation only: no saves, no campaign mutations, no rerender replay.
 func audio_context() -> Dictionary:
+	if mode=="epilogue":return {"music":"somber","ambience":"wind"}
 	if mode=="tremor_invasion":return {"music":"tournament","story_key":"blades:tarasque_ambush_"+str(Adventures.cursor(progress)),"cue":"quake"}
 	if mode=="trio_battle" and trio_battle!=null:
 		return {"music":"arena" if trio_practice else "tournament"} if not trio_battle.finished() else {"music":""}
@@ -2209,7 +2217,11 @@ func audio_context() -> Dictionary:
 		music = "somber" if section != "chapter_15" or page_index >= _page_index_for_audio("ch15_deal") else ""
 	elif section == "chapter_12" and page_index >= _page_index_for_audio("ch12_savings_stolen"):
 		music = "somber"
-	var ambience := "cave" if "cave" in location else ("wind" if "cliff" in location or "coast" in location else "")
+	elif section == "chapter_26":
+		music = "somber"
+	elif section == "chapter_25" and page_index >= _page_index_for_audio("ch25_tears") and page_index < _page_index_for_audio("ch25_titanic_wings"):
+		music = "somber"
+	var ambience := "cave" if "cave" in location else ("wind" if "cliff" in location or "coast" in location or "ruined city" in location else "")
 	var cues := {
 		"reach_for_him": "run_street", "safe_in_the_bin": "impact", "gram_revealed": "sword_draw",
 		"fire_breaks_free": "fire", "ch06_butterflies": "magic_burst", "ch08_knife": "metal_hit",
@@ -2217,7 +2229,12 @@ func audio_context() -> Dictionary:
 		"ch09_onwards": "dragon_wing", "ch09_shots": "gunfire", "ch10_door_knock": "door_close",
 		"ch10_teleported": "magic_launch", "ch11_first_tremors": "quake", "ch12_savings_stolen": "deep_hit",
 		"ch12_end": "explosion", "ch13_phoenix": "dragon_wing", "ch13_hydra_rises": "quake",
-		"ch14_gram_transforms": "sword_draw", "ch17_spell":"magic_burst", "ch17_blast":"explosion", "ch17_clarent":"sword_draw", "ch17_final_blow":"sword_clash", "ch17_sleep":"magic_light", "ch18_tremor":"dragon_wing", "ch18_teleport":"magic_launch", "ch18_alert":"quake"
+		"ch14_gram_transforms": "sword_draw", "ch17_spell":"magic_burst", "ch17_blast":"explosion", "ch17_clarent":"sword_draw", "ch17_final_blow":"sword_clash", "ch17_sleep":"magic_light", "ch18_tremor":"dragon_wing", "ch18_teleport":"magic_launch", "ch18_alert":"quake",
+		"ch22_tremor":"quake", "ch22_magic_rises":"magic_launch", "ch22_fireball":"explosion",
+		"ch22_fall":"rubble", "ch23_golden_swing":"magic_launch", "ch23_more_fire":"fire_short",
+		"ch23_lightning_barrier":"thunder", "ch23_collapse":"rubble", "ch23_window_shatter":"explosion",
+		"ch24_begin":"thunder", "ch24_white_butterflies":"magic_light", "ch24_white_fireball":"magic_burst",
+		"ch24_collapse":"rubble", "ch25_white_butterflies":"magic_launch", "ch25_titanic_wings":"dragon_wing"
 	}
 	return {"music": music, "ambience": ambience, "story_key": "blades:" + id, "cue": str(cues.get(id, ""))}
 

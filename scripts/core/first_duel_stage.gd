@@ -196,6 +196,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if size.x < 2.0 or size.y < 2.0:
 		return
+	var reduced := bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
 	# Hint at separate pockets of storm-light so hair and wings don't
 	# disappear against the darkest clouds, without flashing the screen.
 	for id in [player_id, opponent_id]:
@@ -207,7 +208,7 @@ func _draw() -> void:
 		for band in range(3):
 			var radius := frame.size.y * (0.30 + float(band) * 0.09)
 			draw_circle(anchor, radius, Color(tone, 0.042 - float(band) * 0.008))
-		var band_y := frame.size.y * 0.31 + sin(phase * 2.0) * 2.0
+		var band_y := frame.size.y * 0.31 + (0.0 if reduced else sin(phase * 2.0) * 2.0)
 		draw_arc(anchor + Vector2(0, band_y), frame.size.x * 0.38, 0.14, 2.92, 18, Color(tone, 0.24), 1.0)
 		if id == opponent_id and enemy_charging:
 			var glow := Color("#ffe09e") if id == "haniel" else Color("#bf95ff")
@@ -216,14 +217,15 @@ func _draw() -> void:
 			for j in range(3):
 				var span := 1.02 + 0.26 * float(j)
 				draw_arc(center, radius + float(j) * 4.0, -span, span, 25, Color(glow, 0.9 - float(j) * 0.2), 2.0, true)
-	if _ice_run < 1.0:
+	if _ice_run < 1.0 and not reduced:
 		_draw_ice_path()
 	# Restrained rain and a broken horizon rail, not a flashing full-screen overlay.
-	for i in range(31):
-		var x := fposmod(float(i * 97) - phase * (38.0 + i % 5), size.x)
-		var y := fposmod(float(i * 47) + phase * (67.0 + i % 9), size.y)
-		var point := Vector2(x, y).round()
-		draw_line(point, point + Vector2(-5.0, 11.0 + float(i % 6)), Color(0.73, 0.84, 0.99, 0.14))
+	if not reduced:
+		for i in range(31):
+			var x := fposmod(float(i * 97) - phase * (38.0 + i % 5), size.x)
+			var y := fposmod(float(i * 47) + phase * (67.0 + i % 9), size.y)
+			var point := Vector2(x, y).round()
+			draw_line(point, point + Vector2(-5.0, 11.0 + float(i % 6)), Color(0.73, 0.84, 0.99, 0.14))
 	draw_dashed_line(Vector2(12, size.y - 4.0), Vector2(size.x - 12.0, size.y - 4.0), Color(0.53, 0.72, 0.93, 0.24), 1.0, 8.0)
 
 
@@ -297,8 +299,15 @@ func _pose(id: String, style: String) -> void:
 		return
 	if sprite.has_meta(&"intro_motion"):
 		(sprite.get_meta(&"intro_motion") as Tween).kill()
+		sprite.remove_meta(&"intro_motion")
 	var side: Dictionary = frames[id]
 	var idle: Texture2D = side["idle"]
+	if bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false)):
+		# Keep the authored idle art and fixed position; the impact tint and
+		# damage number still make the accepted turn clear.
+		SpriteFacing.pose(sprite, idle)
+		_stance(id, Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var cast: Texture2D = side["cast"]
 	var windup := _motion_frame(id, "ready")
 	if windup == null:
@@ -372,7 +381,12 @@ func _receive(id: String, delta: int) -> void:
 	sprite.modulate = Color("#e19aad") if delta < 0 else Color("#b4f9e1")
 	var reaction := sprite.create_tween()
 	sprite.set_meta(&"intro_recoil", reaction)
-	if delta < 0:
+	var reduced := bool(ProjectSettings.get_setting("paleverse/accessibility/reduced_motion", false))
+	if reduced:
+		side["recoil"] = Vector2.ZERO
+		side["flinch"] = 0.0
+		reaction.tween_property(sprite, "modulate", Color.WHITE, 0.22)
+	elif delta < 0:
 		var away := -SpriteFacing.direction(sprite)
 		var skid := clampf(sprite.size.x * 0.16, 9.0, 34.0)
 		var initial: Vector2 = side["recoil"]
@@ -406,7 +420,8 @@ func _receive(id: String, delta: int) -> void:
 	number.z_index = 3
 	layer.add_child(number)
 	var rise := number.create_tween().set_parallel()
-	rise.tween_property(number, "position:y", number.position.y - minf(32.0, frame.size.y * 0.21), 0.46)
+	if not reduced:
+		rise.tween_property(number, "position:y", number.position.y - minf(32.0, frame.size.y * 0.21), 0.46)
 	rise.tween_property(number, "modulate:a", 0.0, 0.46).set_ease(Tween.EASE_IN)
 	rise.chain().tween_callback(number.queue_free)
 

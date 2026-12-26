@@ -245,10 +245,15 @@ func _sound(cue: String, fallback: String, pitch: float) -> void:
 		Audio.play(self, fallback, false, pitch)
 		return
 	Audio.ensure_effects_bus()
+	if AudioServer.is_bus_mute(AudioServer.get_bus_index(Audio.BUS)):
+		return
 	var player := AudioStreamPlayer.new()
 	player.stream = voices[cue]
 	player.bus = Audio.BUS
-	player.volume_db = -2.5 if cue == "impact" else -4.5
+	# The original Guardian and Twin recordings are roughly 8–12 dB
+	# quieter than the other four sets. A modest trim brings their
+	# impact forward without touching recorded assets or the user's slider.
+	player.volume_db = (-2.5 if cue == "impact" else -4.5) + (6.0 if key in ["guardian","twin"] else 0.0)
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()

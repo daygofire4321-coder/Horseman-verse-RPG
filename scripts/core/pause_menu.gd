@@ -83,6 +83,7 @@ func _ready() -> void:
 	trigger.text = "Ⅱ"
 	trigger.tooltip_text = "Pause or open options (Esc)"
 	trigger.accessibility_name = "Pause or open options"
+	trigger.pressed.connect(CombatAudio.play_ui.bind(self))
 	trigger.pressed.connect(_open)
 	add_child(trigger)
 	shade = ColorRect.new()
@@ -238,6 +239,7 @@ func _button(id: String, title: String, callback: Callable, parent: Control = nu
 	button.name = id
 	button.text = title
 	_style_button(button)
+	button.pressed.connect(CombatAudio.play_ui.bind(self))
 	button.pressed.connect(callback)
 	(contents if parent == null else parent).add_child(button)
 	focus_cycle.append(button)
