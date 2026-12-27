@@ -1,6 +1,7 @@
 extends Control
 ## Full-screen shared roster/preset editor. It is usable before either campaign
 ## starts and cannot grant unlocks or modify campaign progress.
+const BattleScreen:=preload("res://scripts/core/cross_battle_screen.gd")
 const R:=preload("res://scripts/core/shared_roster.gd")
 const P:=preload("res://scripts/core/cross_team_presets.gd")
 const Love:=preload("res://scripts/core/save_store.gd")
@@ -25,6 +26,7 @@ var card_height:=80.0
 var cols:=4
 var per_page:=8
 var layout_pending:=false
+var practice:Control
 
 func _ready()->void:
 	name="CrossTeamSelect"
@@ -114,13 +116,14 @@ func _save()->void:
 	_queue()
 
 func _input(event:InputEvent)->void:
+	if is_instance_valid(practice):return
 	if visible and event.is_action_pressed("ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		closed.emit()
 
 func _build()->void:
 	layout_pending=false
-	if not is_inside_tree() or size.x<1 or size.y<1:return
+	if not is_inside_tree() or size.x<1 or size.y<1 or is_instance_valid(practice):return
 	for child in get_children():
 		remove_child(child);child.queue_free()
 	var window:=get_viewport() as Window
@@ -194,5 +197,16 @@ func _build()->void:
 	row.add_child(edit)
 	var save:=_button(row,"CrossSavePreset","Save",_save,29 if short else 36);save.disabled=members.is_empty() or P.blocked()
 	var back:=_button(row,"TitleBack","Back",func():closed.emit(),29 if short else 36)
-	# Do not provide a fake combat button; integration belongs to the battle
-	# adapter, not this selection screen.
+	var training:=_button(row,"CrossPractice","Practice",_practice,29 if short else 36)
+	training.disabled=not R.validate_team(entries,members)
+
+func _practice()->void:
+	if is_instance_valid(practice) or not R.validate_team(entries,members):return
+	for child in get_children():child.hide()
+	var screen:=BattleScreen.new()
+	screen.love=Love.load_save();screen.blades=Blades.read();screen.members=members.duplicate()
+	screen.love_valid=Love.save_block_reason().is_empty();screen.blades_valid=not Blades.is_blocked()
+	practice=screen
+	screen.closed.connect(func():
+		remove_child(screen);screen.queue_free();practice=null;_queue())
+	add_child(screen)

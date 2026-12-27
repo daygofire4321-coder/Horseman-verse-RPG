@@ -206,7 +206,54 @@ func _run() -> void:
 			await _tap(view,game,"CrossNext")
 			await _tap(view,game,"CrossPrev")
 
-	_check(FileAccess.get_file_as_string(Store.SAVE_PATH)==original_love and FileAccess.get_file_as_string(Blades.PATH)==original_blades, "Selector never modifies campaigns")
+	# Exercise actual mixed party entry and target selection, including mobile.
+	ProjectSettings.set_setting("paleverse/accessibility/reduced_motion",true)
+	await _tap(view,game,"CrossPractice")
+	await _tap(view,game,"CrossStartBattle")
+	var screen:=game.find_child("CrossBattleScreen",true,false)
+	_check(screen!=null and screen.battle.team.size()==3, "Real mixed battle entry")
+	for dimensions in [Vector2i(1280,720),Vector2i(818,370),Vector2i(360,640),Vector2i(320,420),Vector2i(650,320)]:
+		view.size=dimensions
+		await _wait_layout()
+		var bounds:=Rect2(Vector2.ZERO,Vector2(view.size)).grow(1)
+		for n in screen.find_children("*","Button",true,false):
+			_check(bounds.encloses(n.get_global_rect()), "Mixed battle control %s fits %s: %s" % [n.name,dimensions,n.get_global_rect()])
+		_check(screen.find_children("*","ScrollContainer",true,false).is_empty(),"No scrolling in battle")
+	view.size=Vector2i(818,370)
+	await _wait_layout()
+	var prev_health:=int(screen.battle.foes[0].hp)
+	var actor:Dictionary=screen.battle.actor()
+	var chosen:=""
+	for m in screen.battle.moves():
+		if m.kind=="damage" and screen.battle.reason(m).is_empty() and not _button(screen,"CrossAction_"+str(m.id)).disabled:
+			chosen=str(m.id);break
+	_check(not chosen.is_empty(),"Damage action visible")
+	if not chosen.is_empty():
+		await _tap(view,game,"CrossAction_"+chosen)
+		await _tap(view,game,"CrossTarget_0")
+		_check(int(screen.battle.foes[0].hp)<prev_health,"Real target click deals damage")
+	# Run the actual animated route with reduced-motion off; the next fighter
+	# uses its own existing combat art/FX, without changing the resolved turn.
+	ProjectSettings.set_setting("paleverse/accessibility/reduced_motion",false)
+	screen._queue()
+	await _wait_layout()
+	actor=screen.battle.actor()
+	chosen=""
+	for m in screen.battle.moves():
+		var action:=_button(screen,"CrossAction_"+str(m.id))
+		if m.kind=="damage" and action!=null and not action.disabled:
+			chosen=str(m.id);break
+	if not chosen.is_empty():
+		var foe_index:int=screen.battle.enemy_slots()[0]
+		await _tap(view,game,"CrossAction_"+chosen)
+		await _tap(view,game,"CrossTarget_"+str(foe_index))
+		await create_timer(.7).timeout
+		await _wait_layout()
+		_check(not screen.locked,"Animated action unlocks controls")
+	ProjectSettings.set_setting("paleverse/accessibility/reduced_motion",true)
+	await _tap(view,game,"CrossBattleBack")
+	_check(game.find_child("CrossTeamSelect",true,false)!=null,"Back restores team picker")
+	_check(FileAccess.get_file_as_string(Store.SAVE_PATH)==original_love and FileAccess.get_file_as_string(Blades.PATH)==original_blades, "Selector and practice never modify campaigns")
 	game.free()
 	view.free()
 	if failed == 0:

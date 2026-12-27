@@ -54,7 +54,7 @@ static func catalog(love:Dictionary,blades:Dictionary,love_valid:=true,blades_va
 		if id in ["clover",T.DRAGON,T.CORRUPTED]:family="clover"
 		if id in [T.VYRDEN,T.STAFFLESS]:family="vyrden"
 		if id in [T.MORDRED,T.KNIGHT_MORDRED]:family="mordred"
-		entries.append({"id":"blades/"+id,"native_id":id,"family":family,"campaign":"Blades","name":T.display_name(id),"level":A.level(blades,id),"role":"Companion" if id==T.CHAMP else ("Controller" if id==T.BINDER else ("Native power" if T.is_finale(id) else "Weapon partner")),"portrait":"res://assets/blades/portraits/%s.webp" % str(BLADES_PORTRAITS[id]),"unlocked":blades_valid and opening and T.actor_unlocked(blades,id)})
+		entries.append({"id":"blades/"+id,"native_id":id,"family":family,"campaign":"Blades","name":T.display_name(id),"level":A.level(blades,"tremors" if id==T.BINDER else id),"role":"Companion" if id==T.CHAMP else ("Controller" if id==T.BINDER else ("Native power" if T.is_finale(id) else "Weapon partner")),"portrait":"res://assets/blades/portraits/%s.webp" % str(BLADES_PORTRAITS[id]),"unlocked":blades_valid and opening and T.actor_unlocked(blades,id)})
 	return entries
 
 static func unlocked_rows(entries:Array)->Array[Dictionary]:
