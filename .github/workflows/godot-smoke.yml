@@ -427,6 +427,15 @@ jobs:
           timeout 270s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/cross_battle_test.gd 2>&1 | tee "$RUNNER_TEMP/cross-battle.log"
           ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/cross-battle.log"
 
+      - name: Verify two-sided cross roster difficulty stress (isolated save)
+        env:
+          PALEVERSE_ISOLATED_TEST: "1"
+        run: |
+          export XDG_DATA_HOME="$(mktemp -d)"
+          set -o pipefail
+          timeout 220s /tmp/Godot_v4.7.2-stable_linux.x86_64 --headless --path . --script res://tests/cross_difficulty_both_ways_test.gd 2>&1 | tee "$RUNNER_TEMP/cross-difficulty.log"
+          ! grep -q 'SCRIPT ERROR' "$RUNNER_TEMP/cross-difficulty.log"
+
       - name: Verify read-only chapter replay in both campaigns
         env:
           PALEVERSE_ISOLATED_TEST: "1"

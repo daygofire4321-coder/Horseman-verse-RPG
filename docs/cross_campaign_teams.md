@@ -97,3 +97,39 @@ including zero-damage Pocket Sand; all succeeded. All 27 sprite paths exist.
 The test also verifies native Bond partner turns, mode activation, cooldowns,
 save isolation, and finite encounters. Results are for the new cross rules,
 not a claim that every possible lineup or physical phone is tested.
+
+### Two-sided difficulty stress (late-game loadouts)
+The win rate alone is not a balance criterion. A separate level-9 fixture
+compares a basic-attack-only policy with a tactical policy incorporating
+cooldowns, mode charging, target priority, telegraphed armor/sweep phases,
+cover, healing and native Bonds. Ten lineups include three extremely powerful
+endgame mixed teams, Camelot, archangels, the canon Blades trio, the Love
+Beyond survival group, ordinary humans, Champ, and the Binder. Each fights
+three encounters on four settings with both policies (240 simulations).
+The geared fixture uses actual compatible Love Beyond equipment, unique
+Blades relic assignments, and all native training moves. Neither fixture
+writes a save.
+
+| Difficulty | Basic wins / 30 | Tactical wins / 30 | Tactical median HP in wins |
+| --- | ---: | ---: | ---: |
+| Story | 30 | 30 | 91% |
+| Normal | 24 | 30 | 77% |
+| Hard | 21 | 29 | 69% |
+| Nightmare | 14 | 27 | 58% |
+
+Nightmare Tarasque: basic spam won 1/10; tactical play won 8/10. Neither
+canonical group won with spam, but tactical wins finished with 6.1% combined
+HP for Team Blades and 16.1% for the survival group. Full-power offensive
+team lost when spamming and won tactically with 33% HP; the strongest
+tank/healer lineup finished the boss after nine rounds with 67.3% HP.
+No Nightmare Tarasque win met the triviality threshold (at least 75% HP
+remaining and no more than five rounds). Two early-bandit encounters were
+quick wins for endgame teams, intentionally retaining those teams' earned
+power advantage.
+
+An earlier ungeared 240-run comparison yielded 14/30 basic and 24/30
+tactical Nightmare wins. Since both excessive ease and excessive difficulty
+were tested, no blanket stat change was justified. Automated regression
+guardrails now require attainable lower modes, a significant tactical
+advantage, an upper bound on spam wins and trivial Nightmare wins, and
+successful tactical Nightmare boss clears for both canonical groups.
