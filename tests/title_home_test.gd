@@ -111,6 +111,17 @@ func _run() -> void:
 		_check(_button(game, "TitleAudioLicense").tooltip_text == "https://creativecommons.org/licenses/by/4.0/", "License link")
 		await _tap(view, game, "TitleAudioBack")
 		await _tap(view, game, "TitleBack")
+		await _tap(view, game, "TitleCollection")
+		var roster := game.find_child("CrossTeamSelect", true, false)
+		_check(roster != null, "Real roster opens.")
+		if roster != null:
+			for n in roster.find_children("*", "Button", true, false):
+				_check(Rect2(Vector2.ZERO, Vector2(view.size)).grow(1).encloses(n.get_global_rect()), "Roster fits %s at %s: %s" % [n.name, view.size, n.get_global_rect()])
+			for n in roster.find_children("CrossCard_*", "Button", true, false):
+				if n.disabled:
+					_check(n.text == "?" and n.icon == null, "Locked card hides spoiler.")
+			_check(roster.find_children("*", "ScrollContainer", true, false).filter(func(n):return n.is_visible_in_tree()).is_empty(), "No roster scrolling.")
+		await _tap(view, game, "TitleBack")
 	_check(_button(game, "TitleContinue").disabled, "No-save installs do not pretend there is something to continue.")
 	_check(Title.CHANNEL_URL == "https://www.youtube.com/@Thepalehorsemanreads", "Stories link leads to the creator’s verified YouTube channel.")
 	view.size = Vector2i(360, 640)
@@ -157,6 +168,45 @@ func _run() -> void:
 	_check(str(game.get("selected_campaign")) == "love_beyond" and bool(game.get("story_mode"))
 		and int(game.get("story_events")[game.get("event_index")].get("arc_part", 0)) == 11,
 		"A single Love Beyond save resumes its authored chapter without an extra chooser.")
+	game.free()
+	await process_frame
+	# Exercise the real selection and saved preset with a campaign unlock.
+	blades = Blades.initial()
+	blades.checkpoint = "chapter18_complete"
+	_check(Blades.write(blades), "Seed unlocked trio.")
+	original_blades = FileAccess.get_file_as_string(Blades.PATH)
+	view.size = Vector2i(1280,720)
+	game = _open(view)
+	await _wait_layout()
+	await _tap(view, game, "TitleCollection")
+	await _tap(view, game, "CrossFilterBlades")
+	for id in ["clover_dragon","calysta_jacket","vyrden"]:
+		await _tap(view, game, "CrossCard_blades_" + id)
+	var heading := game.find_child("CrossTeamName",true,false) as Label
+	_check(heading.text == "Team Blades", "Real lineup auto-name")
+	await _tap(view, game, "CrossSavePreset")
+	await _tap(view, game, "TitleBack")
+	await _tap(view, game, "TitleCollection")
+	heading = game.find_child("CrossTeamName",true,false) as Label
+	_check(heading.text == "Team Blades", "Team restored after leaving selector")
+	await _tap(view, game, "CrossSlot0")
+	await _tap(view, game, "CrossFilterLoveBeyond")
+	await _tap(view, game, "CrossCard_love_asmodeus")
+	heading = game.find_child("CrossTeamName",true,false) as Label
+	_check(heading.text == "Custom Team", "Name changes with new team")
+	await _tap(view, game, "CrossFilterBlades")
+	for dimensions in [Vector2i(360,640), Vector2i(740,360), Vector2i(320,420), Vector2i(650,320)]:
+		view.size = dimensions
+		await _wait_layout()
+		var picker := game.find_child("CrossTeamSelect", true, false)
+		var bounds := Rect2(Vector2.ZERO,Vector2(view.size)).grow(1)
+		for n in picker.find_children("*","Button",true,false):
+			_check(bounds.encloses(n.get_global_rect()), "Unlocked roster fits %s at %s (%s)" % [n.name,view.size,n.get_global_rect()])
+		if not _button(game,"CrossNext").disabled:
+			await _tap(view,game,"CrossNext")
+			await _tap(view,game,"CrossPrev")
+
+	_check(FileAccess.get_file_as_string(Store.SAVE_PATH)==original_love and FileAccess.get_file_as_string(Blades.PATH)==original_blades, "Selector never modifies campaigns")
 	game.free()
 	view.free()
 	if failed == 0:

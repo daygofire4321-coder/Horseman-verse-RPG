@@ -1,6 +1,7 @@
 extends Control
 const Audio := preload("res://scripts/core/combat_audio.gd")
 const AudioCredits := preload("res://scripts/core/audio_credits.gd")
+const CrossTeams := preload("res://scripts/core/cross_team_select.gd")
 ## Front door only. It delegates all save/campaign settings to the live game.
 const ART := "res://assets/paleverse/campaign_title.webp"
 const CHANNEL_URL := "https://www.youtube.com/@Thepalehorsemanreads"
@@ -123,6 +124,19 @@ func _paint_backdrop(placement: Rect2) -> void:
 func _layout() -> void:
 	layout_queued = false
 	if not visible or size.x < 1 or size.y < 1:
+		return
+	if page == "collection":
+		if get_node_or_null("CrossTeamSelect") != null:
+			return
+		for node in get_children():
+			remove_child(node)
+			node.queue_free()
+		buttons.clear()
+		stack = null
+		panel = null
+		var picker := CrossTeams.new()
+		picker.closed.connect(_go.bind("main"))
+		add_child(picker)
 		return
 	var previous := get_viewport().gui_get_focus_owner()
 	var previous_name := StringName("") if previous == null else previous.name
@@ -254,7 +268,7 @@ func _main() -> void:
 	resume.disabled = saves.is_empty()
 	resume.tooltip_text = "Start a campaign first." if saves.is_empty() else "Return to a saved campaign."
 	_button("TitleCampaigns", "Campaigns", game._title_campaigns, grid)
-	_button("TitleCollection", "Character Collection", _go.bind("collection"), grid)
+	_button("TitleCollection", "Roster & Teams", _go.bind("collection"), grid)
 	_button("TitleSettings", "Settings", game._title_settings, grid)
 	_button("TitleSaveSlots", "Save Slot %d" % game._title_slot_number(), _go.bind("slots"), grid)
 	_button("TitleCredits", "Credits", _go.bind("credits"), grid)
