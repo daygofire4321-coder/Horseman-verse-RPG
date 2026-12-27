@@ -25,3 +25,7 @@ The sound folder is intentionally gitignored, so normal updates keep your instal
 - Fictional action sounds are not a substitute for songs: missing private music remains silent. The private pack's licenses and original sources still need review before redistribution.
 - The public Guardian/Twin cinematic recordings were noticeably lower in decoded amplitude than the other bonds, so their baked playback gain was lifted by 6 dB. Raw recordings remain untouched, with sufficient headroom before the effects slider.
 - Decode QA (FFmpeg) passed all 40 public audio assets (16 WAV, 24 OGG) and all 59 creator-pack tracks/effects/ambiences from a separate private workspace. No decoded samples clipped. Private music ranged from -24.0 to -19.6 dBFS mean, and individual effects from -35.7 to -10.6 dBFS mean; existing volume and per-cue trims leave appropriate default headroom. This is an objective decode/level check rather than a physical listening test.
+
+## Audio attribution
+
+See [audio credits](audio_credits.md) for the verified source listings and attribution requirements. The two required CC BY 4.0 attributions are accessible from the title Credits → Audio credits and Blades ending credits. The remaining unverified sources and music permissions still require clearance before public release.

@@ -70,6 +70,17 @@ func _layout_test(view: SubViewport, game: Node) -> void:
 	_check(title.find_children("*", "ScrollContainer", true, false).is_empty(), "The title screen never scrolls.")
 
 
+func _check_credit_layout(view: SubViewport, game: Node, ids: Array) -> void:
+	var title := game.find_child("TitleHome", true, false) as Control
+	var bounds := Rect2(Vector2.ZERO, Vector2(view.size)).grow(1.0)
+	var stack := title.find_child("TitleMenuActions", true, false) as Control
+	_check(bounds.encloses(stack.get_global_rect()), "Credits fit at %s (%s)." % [view.size, stack.get_global_rect()])
+	for id in ids:
+		var b := _button(game, id)
+		_check(b != null and b.is_visible_in_tree() and bounds.encloses(b.get_global_rect()), "%s fits at %s." % [id, view.size])
+	_check(title.find_children("*", "ScrollContainer", true, false).is_empty(), "The credits do not scroll.")
+
+
 func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1" or OS.get_environment("XDG_DATA_HOME").is_empty():
 		quit(1)
@@ -82,6 +93,17 @@ func _run() -> void:
 		view.size = dimensions
 		await _wait_layout()
 		_layout_test(view, game)
+		await _tap(view, game, "TitleCredits")
+		_check_credit_layout(view, game, ["TitleCreditsStories", "TitleAudioCredits", "TitleBack"])
+		await _tap(view, game, "TitleAudioCredits")
+		_check_credit_layout(view, game, ["TitleAudioSource0", "TitleAudioSource1", "TitleAudioLicense", "TitleAudioBack"])
+		var a := _button(game, "TitleAudioSource0")
+		var b := _button(game, "TitleAudioSource1")
+		_check(a.text.contains("elmasmalo1") and a.tooltip_text.ends_with("/350841/"), "Level-Up attribution and original source")
+		_check(b.text.contains("CGEffex") and b.tooltip_text.ends_with("/94102/"), "Dragon attribution and original source")
+		_check(_button(game, "TitleAudioLicense").tooltip_text == "https://creativecommons.org/licenses/by/4.0/", "License link")
+		await _tap(view, game, "TitleAudioBack")
+		await _tap(view, game, "TitleBack")
 	_check(_button(game, "TitleContinue").disabled, "No-save installs do not pretend there is something to continue.")
 	_check(Title.CHANNEL_URL == "https://www.youtube.com/@Thepalehorsemanreads", "Stories link leads to the creator’s verified YouTube channel.")
 	view.size = Vector2i(360, 640)

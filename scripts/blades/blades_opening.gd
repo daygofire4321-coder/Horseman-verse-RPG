@@ -10,6 +10,7 @@ const PracticeStage := preload("res://scripts/blades/practice_stage.gd")
 const Practice := preload("res://scripts/blades/weapon_practice.gd")
 const Techniques := preload("res://scripts/blades/techniques.gd")
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const AudioCredits := preload("res://scripts/core/audio_credits.gd")
 const Adventures := preload("res://scripts/blades/adventures.gd")
 const Journal := preload("res://scripts/blades/field_journal.gd")
 const Binder := preload("res://scripts/blades/tremor_binder.gd")
@@ -420,6 +421,7 @@ func _render() -> void:
 		"pick": _practice_picker()
 		"finale_pick": _finale_picker()
 		"finale_credits": _finale_credits()
+		"audio_credits": _audio_credits()
 		"epilogue": _epilogue_view()
 		"camelot_pick": _camelot_picker()
 		"camelot_bonds": _camelot_bond_picker()
@@ -674,8 +676,29 @@ func _finale_credits()->void:
 	_text(box,"The Pale Horseman RPG",15,COLORS.quiet)
 	_text(box,"Thank you for playing.",16,COLORS.paper)
 	if Epilogue.available(progress) and not Save.is_blocked():_button(box,"BladesCreditsEpilogue","Replay epilogue" if Epilogue.seen(progress) else "Continue to epilogue",_open_epilogue.bind("finale_credits"))
+	_button(box,"BladesAudioCredits","Audio credits",_go.bind("audio_credits"))
 	_button(box,"BladesFinaleCreditsBack","Return to Blades",_go.bind("menu"))
 	_spacer(true)
+
+func _audio_credits()->void:
+	underlay.texture=_art_texture("story","ch26_horizon")
+	_spacer(true)
+	var box:=_panel()
+	_text(box,"Audio credits",20 if _compact() else 26,COLORS.calysta)
+	_text(box,"Freesound · CC BY 4.0",13,COLORS.quiet)
+	for i in AudioCredits.ATTRIBUTIONS.size():
+		var entry: Dictionary = AudioCredits.ATTRIBUTIONS[i]
+		var source:=_button(box,"BladesAudioSource%d" % i,"%s · %s" % [entry.title,entry.author],_open_credit_link.bind(entry.url))
+		source.tooltip_text=entry.url
+	_text(box,AudioCredits.MODIFICATIONS,12,COLORS.quiet)
+	var license:=_button(box,"BladesAudioLicense","CC BY 4.0 license",_open_credit_link.bind(AudioCredits.LICENSE_URL))
+	license.tooltip_text=AudioCredits.LICENSE_URL
+	_button(box,"BladesAudioBack","Back to ending credits",_go.bind("finale_credits"))
+	_spacer(true)
+
+func _open_credit_link(url:String)->void:
+	OS.shell_open(url)
+
 
 func _open_epilogue(return_to:String)->void:
 	if not Epilogue.available(progress) or Save.is_blocked():return

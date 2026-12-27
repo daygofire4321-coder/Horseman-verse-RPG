@@ -1,5 +1,6 @@
 extends Control
 const Audio := preload("res://scripts/core/combat_audio.gd")
+const AudioCredits := preload("res://scripts/core/audio_credits.gd")
 ## Front door only. It delegates all save/campaign settings to the live game.
 const ART := "res://assets/paleverse/campaign_title.webp"
 const CHANNEL_URL := "https://www.youtube.com/@Thepalehorsemanreads"
@@ -56,7 +57,7 @@ func _queue_layout() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and page != "main" and event.is_action_pressed("ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		_go("main")
+		_go("credits" if page == "audio_credits" else "main")
 
 
 func _screen_factor() -> float:
@@ -143,7 +144,8 @@ func _layout() -> void:
 	add_child(panel)
 	stack = VBoxContainer.new()
 	stack.name = "TitleMenuActions"
-	stack.add_theme_constant_override("separation", roundi((4.0 if compact else 8.0) * metric))
+	var gap := 2.0 if dense and page in ["credits", "audio_credits"] else (4.0 if compact else 8.0)
+	stack.add_theme_constant_override("separation", roundi(gap * metric))
 	panel.add_child(stack)
 	stack.resized.connect(_center_menu)
 	var inset := (14.0 if compact else 24.0) * metric
@@ -163,6 +165,7 @@ func _layout() -> void:
 		"slots": _slots_menu()
 		"collection": _collection()
 		"credits": _credits()
+		"audio_credits": _audio_credits()
 		_: _main()
 	_center_menu()
 	_connect_focus(previous_name)
@@ -324,7 +327,25 @@ func _credits() -> void:
 	_rule()
 	_label("Built with Godot Engine.", 14.0, MUTED)
 	_button("TitleCreditsStories", "Visit the original stories", _open_channel, null, true)
+	_button("TitleAudioCredits", "Audio credits", _go.bind("audio_credits"))
 	_button("TitleBack", "Back", _go.bind("main"))
+
+
+func _audio_credits() -> void:
+	_label("Audio credits", 19.0 if compact else 25.0, GOLD)
+	_label("Freesound · CC BY 4.0", 13.0, MUTED)
+	for i in AudioCredits.ATTRIBUTIONS.size():
+		var entry: Dictionary = AudioCredits.ATTRIBUTIONS[i]
+		var source := _button("TitleAudioSource%d" % i, "%s\n%s" % [entry.title, entry.author], _open_credit_link.bind(entry.url))
+		source.tooltip_text = entry.url
+	_label(AudioCredits.MODIFICATIONS, 12.0, MUTED)
+	var license := _button("TitleAudioLicense", "CC BY 4.0 license", _open_credit_link.bind(AudioCredits.LICENSE_URL))
+	license.tooltip_text = AudioCredits.LICENSE_URL
+	_button("TitleAudioBack", "Back", _go.bind("credits"))
+
+
+func _open_credit_link(url: String) -> void:
+	OS.shell_open(url)
 
 
 func _collection_step(amount: int) -> void:
