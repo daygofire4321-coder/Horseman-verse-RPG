@@ -1,4 +1,4 @@
-# The Pale Horseman RPG — optional sound pack credits
+# Pale Horseman: Beyond the Page — optional sound pack credits
 
 The original game, story and characters are by Brandon Day. The credits below apply to the optional creator-supplied audio pack, not to a license for the whole game. The original stock-sound listings were checked on December 26, 2026. This is source-listing verification, not a warranty of copyright ownership.
 

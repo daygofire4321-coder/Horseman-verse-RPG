@@ -240,8 +240,10 @@ func _main() -> void:
 	var title_size := 24.0 if compact else 31.0
 	if physical_column() < 220.0:
 		title_size = 19.0
-	_label("THE PALE HORSEMAN", title_size)
-	_label("Many stories. One universe.", 13 if compact else 16, GOLD)
+	var brand := _label("PALE HORSEMAN", 13.0 if compact else 16.0, GOLD)
+	brand.name = "TitleBrand"
+	var title := _label("BEYOND THE PAGE", title_size)
+	title.name = "TitleGameName"
 	_rule()
 	var grid := GridContainer.new()
 	grid.columns = 2 if dense else 1

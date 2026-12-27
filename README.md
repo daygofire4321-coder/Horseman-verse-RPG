@@ -1,10 +1,10 @@
-# Horseman-verse-RPG
+# Pale Horseman: Beyond the Page
 
-## Current main build — Love Beyond Arc One & Blades preview
+## Current main build — Love Beyond Arc One & Blades Book One
 
-Open `project.godot` in Godot and press **F5**. Includes the complete Arc One story adaptation, Episode Zero and Full Power forms, the first three Blades sections as a separate campaign, secret encounters, optional bounties, expanded battle animation, Bond Ultimates, compact controls, and the full homestead.
+Open `project.godot` in Godot and press **F5**. Includes the complete Arc One story adaptation, Episode Zero and Full Power forms, all 26 Blades chapters and the bonus epilogue as a separate campaign, secret encounters, optional bounties, expanded battle animation, Bond Ultimates, compact controls, and the full homestead.
 
-After Part Nine, choose **Homesteading** on the daily menu, then tap a numbered location on the growing homestead map for gardening, cooking, carpentry, 2D/3D figurines, decorating and fishing. The temporary **Love Beyond → Extras → Homestead Test Lab** provides direct minigame shortcuts with a disposable practice fixture; no story progress, unlocks or save files are changed. Save slots and Chapter Select remain separate from canonical progression. Existing saves are supported; back up important saves before testing. Desktop and simulated compact layouts were tested; physical Android still needs hands-on verification.
+After Part Nine, choose **Homesteading** on the daily menu, then tap a numbered location on the growing homestead map for gardening, cooking, carpentry, 2D/3D figurines, decorating and fishing. The temporary **Love Beyond → Extras → Homestead Test Lab** provides direct minigame shortcuts with a disposable practice fixture; no story progress, unlocks or save files are changed. Save slots and Chapter Select remain separate from canonical progression. Existing saves are supported: the new game title preserves the original `paleverse` user-data directory and all save filenames. Back up important saves before testing. Desktop and simulated compact layouts were tested; physical Android still needs hands-on verification.
 
 See [homestead visual polish](docs/minigame_visual_polish.md), [fishing](docs/fishing.md), and [tropical recipes](docs/tropical_recipe_book.md).
 

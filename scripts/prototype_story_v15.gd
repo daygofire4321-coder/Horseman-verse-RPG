@@ -207,7 +207,8 @@ func _title_panel(header: String, subtitle: String) -> VBoxContainer:
 	content.name = "CampaignMenuContent"
 	content.add_theme_constant_override("separation", 11)
 	card.add_child(content)
-	var eyebrow := _front_label(content, "THE PALE HORSEMAN", 17, UI_GOLD)
+	var eyebrow := _front_label(content, str(ProjectSettings.get_setting("application/config/name")).to_upper(), 15, UI_GOLD)
+	eyebrow.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	eyebrow.name = "CampaignBrand"
 	var title_label := _front_label(content, header, 27, UI_TEXT)
 	title_label.name = "CampaignPageTitle"

@@ -673,7 +673,8 @@ func _finale_credits()->void:
 	_text(box,"ENDLESS HORIZONS",23 if _compact() else 34,COLORS.calysta)
 	_text(box,"Blades of Courage and Ferocity",18 if _compact() else 24,COLORS.paper)
 	_text(box,"Story and characters by Brandon Day",15,COLORS.quiet)
-	_text(box,"The Pale Horseman RPG",15,COLORS.quiet)
+	var game_credit:=_text(box,str(ProjectSettings.get_setting("application/config/name")),15,COLORS.quiet)
+	game_credit.name="BladesGameCredit"
 	_text(box,"Thank you for playing.",16,COLORS.paper)
 	if Epilogue.available(progress) and not Save.is_blocked():_button(box,"BladesCreditsEpilogue","Replay epilogue" if Epilogue.seen(progress) else "Continue to epilogue",_open_epilogue.bind("finale_credits"))
 	_button(box,"BladesAudioCredits","Audio credits",_go.bind("audio_credits"))

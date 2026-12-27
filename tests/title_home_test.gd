@@ -49,6 +49,9 @@ func _open(view: SubViewport) -> Control:
 func _layout_test(view: SubViewport, game: Node) -> void:
 	var title := game.find_child("TitleHome", true, false) as Control
 	_check(title != null and title.is_visible_in_tree(), "The release scene boots to the real title.")
+	var brand := title.find_child("TitleBrand", true, false) as Label
+	var nameplate := title.find_child("TitleGameName", true, false) as Label
+	_check(brand != null and brand.text == "PALE HORSEMAN" and nameplate != null and nameplate.text == "BEYOND THE PAGE", "The exact new game branding is visible.")
 	var art := title.find_child("TitleIllustration", true, false) as TextureRect
 	var stack := title.find_child("TitleMenuActions", true, false) as Control
 	var bounds := Rect2(Vector2.ZERO, Vector2(view.size)).grow(1.0)
@@ -85,6 +88,10 @@ func _run() -> void:
 	if OS.get_environment("PALEVERSE_ISOLATED_TEST") != "1" or OS.get_environment("XDG_DATA_HOME").is_empty():
 		quit(1)
 		return
+	_check(ProjectSettings.get_setting("application/config/name") == "Pale Horseman: Beyond the Page", "Godot project has the new title.")
+	_check(bool(ProjectSettings.get_setting("application/config/use_custom_user_dir")), "Project rename preserves the legacy data directory.")
+	if OS.has_feature("linux") or OS.has_feature("windows") or OS.has_feature("macos") or OS.has_feature("bsd"):
+		_check(OS.get_user_data_dir().replace("\\", "/").to_lower().ends_with("/godot/app_userdata/paleverse"), "Save directory matches the pre-rename game.")
 	var view := SubViewport.new()
 	view.size = Vector2i(1280, 720)
 	root.add_child(view)

@@ -1,4 +1,4 @@
-# The Pale Horseman title screen
+# Pale Horseman: Beyond the Page — title screen
 
 The game starts on a dedicated home screen. Desktop puts the narrow, lightly
 shaded menu in the original illustration’s right-hand sky. Portrait displays
@@ -18,3 +18,5 @@ no-scroll arrangement; the artwork file is untouched.
 
 Opening the title, collection, settings, or campaign selector does not begin
 a campaign. Love Beyond and Blades save files remain separate.
+
+The project and player-facing branding changed from the earlier working title in December 2026. The legacy user-data folder remains `Godot/app_userdata/paleverse` on Windows/macOS and `godot/app_userdata/paleverse` on Linux, so existing saves and settings retain their location. The game content and repository name are unchanged. An already-installed Android APK must retain its previous package/unique_name and signing key on export; do not use a project-name-derived package ID for an update. The Android editor and actual APK update still require device testing.
